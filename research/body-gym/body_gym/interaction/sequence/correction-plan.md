@@ -1,0 +1,12 @@
+# Hearing a change of mind
+
+In the extra-voice screen, `tempo` continued at least 3° in the old direction on eight of the ten lines where the first phrase had been acted on before the contrary word. Preserve those results. In the exploratory `repair` arm, request an independent speech-motor reading on a new, audible prefix only during a carried movement, once per new prefix. Keep real ownership, phase, the playback clock and all normal higher-priority actions intact. Only consider the exact opposite of nod, shake, delight or disappointment. Confirm a one-word reversal at punctuation on handover. If it still applies, require fresh path validation from the current pose and a receipt from the same arbiter as in `tempo`. Limit this to a single revision in that speech turn. The inference path must never consult phrase content lists, fixture keys, ground truth, planned ends or future word times.
+
+Check matched examples in `extras`, including direction, the next 600 ms after the contrary word, command and simulated head travel after handover, wrong changes on the unambiguous follow-ups, stillness and rejection. Compare `clauses` and all four timing variants of the story. Repeat cut, hold, voice and copy controls where applicable. An answer corrected within one clause and a movement carried over punctuation are different situations. Keep these exploratory checks separate from the registered Mac comparison.
+
+
+## Replanning at actual handoff
+
+The first version recognized the contrary clause on 13 of 16 cases, including four where the bow had to be replaced by a lift. There were seven rejected proposals across six scenes. Two shake proposals exceeded the antenna travel limit after the previous nod had continued for the 120 ms of service. Four scenes saw nods rejected for clearance near a large yaw from a preceding shake. The four answers with a completed shake proposal at the start eventually got a nod through. Report these as failures of the original experiment, even if a later run does better.
+
+For `revise`, keep the semantic decision fixed. If the new evidence still applies at handoff, update the antenna projection from the current commanded pose. If the previous shake owns yaw, ask for that yaw to settle back to its original direction within the new nod. Preserve all other unowned axes. Keep the original two path checks, limits and active speaker priority. Compare rejections, active movements, preemption and gains from the original experiment.

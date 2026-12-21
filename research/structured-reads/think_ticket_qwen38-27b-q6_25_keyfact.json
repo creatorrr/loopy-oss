@@ -1,0 +1,522 @@
+{
+ "suite": "ticket",
+ "budget": 25,
+ "seed": "Short on time. The key fact that decides each answer: ",
+ "rows": [
+  {
+   "suite": "ticket",
+   "item": "outage",
+   "question": "urgent",
+   "want": [
+    "yes"
+   ],
+   "got": "yes",
+   "ok": true,
+   "p_want": 0.9945,
+   "confidence": 0.9506,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.039,
+   "label_mass": 0.9995,
+   "wall_ms": 7100.0,
+   "prefill_ms": 567.2,
+   "forward_ms": [
+    575.3,
+    321.7,
+    566.1
+   ],
+   "prompt_tokens": 285,
+   "prefix_reused_tokens": 260,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 4147,
+   "thought": "Short on time. The key fact that decides each answer: 12:00 client demo means urgent=yes. The dashboard is blank and the team is locked out, so it's"
+  },
+  {
+   "suite": "ticket",
+   "item": "outage",
+   "question": "team",
+   "want": [
+    "outage"
+   ],
+   "got": "outage",
+   "ok": true,
+   "p_want": 0.9999,
+   "confidence": 0.9995,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1815,
+   "label_mass": 0.9575,
+   "wall_ms": 7100.0,
+   "prefill_ms": 567.2,
+   "forward_ms": [
+    575.3,
+    321.7,
+    566.1
+   ],
+   "prompt_tokens": 285,
+   "prefix_reused_tokens": 260,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 4147,
+   "thought": "Short on time. The key fact that decides each answer: 12:00 client demo means urgent=yes. The dashboard is blank and the team is locked out, so it's"
+  },
+  {
+   "suite": "ticket",
+   "item": "outage",
+   "question": "tone",
+   "want": [
+    "annoyed",
+    "furious"
+   ],
+   "got": "annoyed",
+   "ok": true,
+   "p_want": 0.9777,
+   "confidence": 0.5509,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.5429,
+   "label_mass": 0.9905,
+   "wall_ms": 7100.0,
+   "prefill_ms": 567.2,
+   "forward_ms": [
+    575.3,
+    321.7,
+    566.1
+   ],
+   "prompt_tokens": 285,
+   "prefix_reused_tokens": 260,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 4147,
+   "thought": "Short on time. The key fact that decides each answer: 12:00 client demo means urgent=yes. The dashboard is blank and the team is locked out, so it's"
+  },
+  {
+   "suite": "ticket",
+   "item": "billing",
+   "question": "urgent",
+   "want": [
+    "no"
+   ],
+   "got": "no",
+   "ok": true,
+   "p_want": 0.9998,
+   "confidence": 0.9974,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0031,
+   "label_mass": 0.9999,
+   "wall_ms": 5108.2,
+   "prefill_ms": 549.0,
+   "forward_ms": [
+    555.0,
+    273.0,
+    513.2
+   ],
+   "prompt_tokens": 280,
+   "prefix_reused_tokens": 255,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3760,
+   "thought": "Short on time. The key fact that decides each answer: 1. Urgency: The customer says \"when you get a chance,\" so no. 2. Team: The customer"
+  },
+  {
+   "suite": "ticket",
+   "item": "billing",
+   "question": "team",
+   "want": [
+    "billing"
+   ],
+   "got": "billing",
+   "ok": true,
+   "p_want": 1.0,
+   "confidence": 0.9998,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.122,
+   "label_mass": 0.9746,
+   "wall_ms": 5108.2,
+   "prefill_ms": 549.0,
+   "forward_ms": [
+    555.0,
+    273.0,
+    513.2
+   ],
+   "prompt_tokens": 280,
+   "prefix_reused_tokens": 255,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3760,
+   "thought": "Short on time. The key fact that decides each answer: 1. Urgency: The customer says \"when you get a chance,\" so no. 2. Team: The customer"
+  },
+  {
+   "suite": "ticket",
+   "item": "billing",
+   "question": "tone",
+   "want": [
+    "calm"
+   ],
+   "got": "calm",
+   "ok": true,
+   "p_want": 0.9999,
+   "confidence": 0.9987,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0352,
+   "label_mass": 0.9946,
+   "wall_ms": 5108.2,
+   "prefill_ms": 549.0,
+   "forward_ms": [
+    555.0,
+    273.0,
+    513.2
+   ],
+   "prompt_tokens": 280,
+   "prefix_reused_tokens": 255,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3760,
+   "thought": "Short on time. The key fact that decides each answer: 1. Urgency: The customer says \"when you get a chance,\" so no. 2. Team: The customer"
+  },
+  {
+   "suite": "ticket",
+   "item": "feature",
+   "question": "urgent",
+   "want": [
+    "no"
+   ],
+   "got": "no",
+   "ok": true,
+   "p_want": 0.9993,
+   "confidence": 0.9921,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0087,
+   "label_mass": 0.9997,
+   "wall_ms": 5156.9,
+   "prefill_ms": 548.7,
+   "forward_ms": [
+    554.3,
+    298.5,
+    527.0
+   ],
+   "prompt_tokens": 278,
+   "prefix_reused_tokens": 253,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3771,
+   "thought": "Short on time. The key fact that decides each answer: 1. Urgency: The customer is asking a question and suggesting a feature, not reporting a critical issue. No urgency is"
+  },
+  {
+   "suite": "ticket",
+   "item": "feature",
+   "question": "team",
+   "want": [
+    "feature"
+   ],
+   "got": "feature",
+   "ok": true,
+   "p_want": 0.9999,
+   "confidence": 0.9994,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0986,
+   "label_mass": 0.9802,
+   "wall_ms": 5156.9,
+   "prefill_ms": 548.7,
+   "forward_ms": [
+    554.3,
+    298.5,
+    527.0
+   ],
+   "prompt_tokens": 278,
+   "prefix_reused_tokens": 253,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3771,
+   "thought": "Short on time. The key fact that decides each answer: 1. Urgency: The customer is asking a question and suggesting a feature, not reporting a critical issue. No urgency is"
+  },
+  {
+   "suite": "ticket",
+   "item": "feature",
+   "question": "tone",
+   "want": [
+    "calm"
+   ],
+   "got": "calm",
+   "ok": true,
+   "p_want": 0.9999,
+   "confidence": 0.9992,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0973,
+   "label_mass": 0.9805,
+   "wall_ms": 5156.9,
+   "prefill_ms": 548.7,
+   "forward_ms": [
+    554.3,
+    298.5,
+    527.0
+   ],
+   "prompt_tokens": 278,
+   "prefix_reused_tokens": 253,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3771,
+   "thought": "Short on time. The key fact that decides each answer: 1. Urgency: The customer is asking a question and suggesting a feature, not reporting a critical issue. No urgency is"
+  },
+  {
+   "suite": "ticket",
+   "item": "mixed",
+   "question": "team",
+   "want": [
+    "billing",
+    "outage"
+   ],
+   "got": "outage",
+   "ok": true,
+   "p_want": 0.9982,
+   "confidence": 0.9547,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0602,
+   "label_mass": 0.9988,
+   "wall_ms": 5247.1,
+   "prefill_ms": 546.9,
+   "forward_ms": [
+    552.4,
+    314.6,
+    509.3
+   ],
+   "prompt_tokens": 283,
+   "prefix_reused_tokens": 258,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3864,
+   "thought": "Short on time. The key fact that decides each answer: 1. Urgency: The customer says the export button is broken, which means the service is currently unusable for them."
+  },
+  {
+   "suite": "ticket",
+   "item": "mixed",
+   "question": "tone",
+   "want": [
+    "annoyed",
+    "furious"
+   ],
+   "got": "annoyed",
+   "ok": true,
+   "p_want": 0.9998,
+   "confidence": 0.3736,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.7017,
+   "label_mass": 0.998,
+   "wall_ms": 5247.1,
+   "prefill_ms": 546.9,
+   "forward_ms": [
+    552.4,
+    314.6,
+    509.3
+   ],
+   "prompt_tokens": 283,
+   "prefix_reused_tokens": 258,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3864,
+   "thought": "Short on time. The key fact that decides each answer: 1. Urgency: The customer says the export button is broken, which means the service is currently unusable for them."
+  },
+  {
+   "suite": "ticket",
+   "item": "ambiguous-slow",
+   "question": "urgent",
+   "want": [
+    "no"
+   ],
+   "got": "no",
+   "ok": true,
+   "p_want": 0.9994,
+   "confidence": 0.9927,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0067,
+   "label_mass": 0.9998,
+   "wall_ms": 5247.4,
+   "prefill_ms": 577.8,
+   "forward_ms": [
+    584.1,
+    310.8,
+    522.2
+   ],
+   "prompt_tokens": 284,
+   "prefix_reused_tokens": 259,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3822,
+   "thought": "Short on time. The key fact that decides each answer: 1. Urgency: \"No rush.\" 2. Team: \"App has been a little slow today\" is a"
+  },
+  {
+   "suite": "ticket",
+   "item": "ambiguous-slow",
+   "question": "team",
+   "want": [
+    "feature",
+    "outage"
+   ],
+   "got": "outage",
+   "ok": true,
+   "p_want": 0.9997,
+   "confidence": 0.5303,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.5182,
+   "label_mass": 0.9998,
+   "wall_ms": 5247.4,
+   "prefill_ms": 577.8,
+   "forward_ms": [
+    584.1,
+    310.8,
+    522.2
+   ],
+   "prompt_tokens": 284,
+   "prefix_reused_tokens": 259,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3822,
+   "thought": "Short on time. The key fact that decides each answer: 1. Urgency: \"No rush.\" 2. Team: \"App has been a little slow today\" is a"
+  },
+  {
+   "suite": "ticket",
+   "item": "ambiguous-slow",
+   "question": "tone",
+   "want": [
+    "calm"
+   ],
+   "got": "calm",
+   "ok": true,
+   "p_want": 0.9999,
+   "confidence": 0.999,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.034,
+   "label_mass": 0.9947,
+   "wall_ms": 5247.4,
+   "prefill_ms": 577.8,
+   "forward_ms": [
+    584.1,
+    310.8,
+    522.2
+   ],
+   "prompt_tokens": 284,
+   "prefix_reused_tokens": 259,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3822,
+   "thought": "Short on time. The key fact that decides each answer: 1. Urgency: \"No rush.\" 2. Team: \"App has been a little slow today\" is a"
+  },
+  {
+   "suite": "ticket",
+   "item": "ambiguous-threat",
+   "question": "urgent",
+   "want": [
+    "yes"
+   ],
+   "got": "yes",
+   "ok": true,
+   "p_want": 0.9953,
+   "confidence": 0.9568,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0333,
+   "label_mass": 0.9997,
+   "wall_ms": 5257.9,
+   "prefill_ms": 585.6,
+   "forward_ms": [
+    592.5,
+    306.6,
+    543.1
+   ],
+   "prompt_tokens": 282,
+   "prefix_reused_tokens": 257,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3808,
+   "thought": "Short on time. The key fact that decides each answer: 1. Urgency: \"NOW\" + \"fixed today\" = yes. 2. Team: \"Nothing works\""
+  },
+  {
+   "suite": "ticket",
+   "item": "ambiguous-threat",
+   "question": "team",
+   "want": [
+    "billing",
+    "outage"
+   ],
+   "got": "outage",
+   "ok": true,
+   "p_want": 1.0,
+   "confidence": 0.9979,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0826,
+   "label_mass": 0.9849,
+   "wall_ms": 5257.9,
+   "prefill_ms": 585.6,
+   "forward_ms": [
+    592.5,
+    306.6,
+    543.1
+   ],
+   "prompt_tokens": 282,
+   "prefix_reused_tokens": 257,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3808,
+   "thought": "Short on time. The key fact that decides each answer: 1. Urgency: \"NOW\" + \"fixed today\" = yes. 2. Team: \"Nothing works\""
+  },
+  {
+   "suite": "ticket",
+   "item": "ambiguous-threat",
+   "question": "tone",
+   "want": [
+    "furious"
+   ],
+   "got": "furious",
+   "ok": true,
+   "p_want": 0.9943,
+   "confidence": 0.9666,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0436,
+   "label_mass": 0.9992,
+   "wall_ms": 5257.9,
+   "prefill_ms": 585.6,
+   "forward_ms": [
+    592.5,
+    306.6,
+    543.1
+   ],
+   "prompt_tokens": 282,
+   "prefix_reused_tokens": 257,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3808,
+   "thought": "Short on time. The key fact that decides each answer: 1. Urgency: \"NOW\" + \"fixed today\" = yes. 2. Team: \"Nothing works\""
+  }
+ ]
+}

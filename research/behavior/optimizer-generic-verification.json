@@ -1,0 +1,44 @@
+{
+  "evidence": "Read-only verification of optimizer uncommitted artifacts; no inference rerun",
+  "source_checkout": "/home/diwank/github.com/creatorrr/reachy",
+  "source_head": "9d77118fe766f0941bd6cfe9ad70ab4cfac02799",
+  "sha256": {
+    "results_ar_distill6_lines.json": "7810563de088a033951ee79ad900d3960156980cbdc60d01cba1c4bbb2fa401a",
+    "auto_distill6_0.7_25_gap2.0.json": "2c632b23a5f79ab8e208ae274df9f0c5f45780c817376aa1020bde360d95885d",
+    "think_unit_distill6_25_keyfact.json": "38b9b5b956c7ed6b963b8bb8dc66689d8c40bc255a7bd834e83c9ed5bd45627f",
+    "vision_ar_distill6.json": "348ba1fa1803358623ae048e3d47aa6f38eb7fcfdb4cad33f6715e5fa05a61c9"
+  },
+  "thinking_off": {
+    "correct": 62,
+    "total": 64,
+    "n_probs": 64
+  },
+  "policy": {
+    "correct": 64,
+    "total": 64,
+    "requests": 46,
+    "escalated": 15,
+    "gap_s": 2.0,
+    "no_thought_median_ms": 263,
+    "thought_median_ms": 1032
+  },
+  "always_think_unit": {
+    "correct": 12,
+    "total": 12
+  },
+  "crosscheck": {
+    "agree": 5,
+    "total": 5
+  },
+  "vision": {
+    "correct_pass_rows": 8,
+    "pass_rows": 8,
+    "distinct_images": 4
+  },
+  "gpu_field_in_generic_report": "29.72 dedicated, 0.25 shared",
+  "behavior_run_gpu": {
+    "dedicated_gib": 29.864,
+    "shared_gib": 0.256,
+    "scope": "Windows aggregate GPU adapter counters, not process attribution"
+  }
+}

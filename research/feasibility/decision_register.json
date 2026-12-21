@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "all_experiments_not_run": true,
+  "decisions": [
+    {
+      "experiment_id": "E00",
+      "decision": "Measurement readiness",
+      "status": "NOT RUN",
+      "selected": null,
+      "conditions": null,
+      "evidence_paths": [],
+      "rejected_alternatives": [],
+      "remaining_uncertainty": [],
+      "next_action": "Run the experiment card"
+    },
+    {
+      "experiment_id": "E01",
+      "decision": "Fast decision service by role",
+      "status": "NOT RUN",
+      "selected": null,
+      "conditions": null,
+      "evidence_paths": [],
+      "rejected_alternatives": [],
+      "remaining_uncertainty": [],
+      "next_action": "Run the experiment card"
+    },
+    {
+      "experiment_id": "E02",
+      "decision": "Orientation representation",
+      "status": "NOT RUN",
+      "selected": null,
+      "conditions": null,
+      "evidence_paths": [],
+      "rejected_alternatives": [],
+      "remaining_uncertainty": [],
+      "next_action": "Run the experiment card"
+    },
+    {
+      "experiment_id": "E03",
+      "decision": "Per-task input fidelity",
+      "status": "NOT RUN",
+      "selected": null,
+      "conditions": null,
+      "evidence_paths": [],
+      "rejected_alternatives": [],
+      "remaining_uncertainty": [],
+      "next_action": "Run the experiment card"
+    },
+    {
+      "experiment_id": "E04",
+      "decision": "Turn-taking strategy",
+      "status": "NOT RUN",
+      "selected": null,
+      "conditions": null,
+      "evidence_paths": [],
+      "rejected_alternatives": [],
+      "remaining_uncertainty": [],
+      "next_action": "Run the experiment card"
+    },
+    {
+      "experiment_id": "E05",
+      "decision": "Expressive skill repertoire",
+      "status": "NOT RUN",
+      "selected": null,
+      "conditions": null,
+      "evidence_paths": [],
+      "rejected_alternatives": [],
+      "remaining_uncertainty": [],
+      "next_action": "Run the experiment card"
+    },
+    {
+      "experiment_id": "E06",
+      "decision": "Playback and commitment horizon",
+      "status": "NOT RUN",
+      "selected": null,
+      "conditions": null,
+      "evidence_paths": [],
+      "rejected_alternatives": [],
+      "remaining_uncertainty": [],
+      "next_action": "Run the experiment card"
+    },
+    {
+      "experiment_id": "E07",
+      "decision": "Slow semantic role",
+      "status": "NOT RUN",
+      "selected": null,
+      "conditions": null,
+      "evidence_paths": [],
+      "rejected_alternatives": [],
+      "remaining_uncertainty": [],
+      "next_action": "Run the experiment card"
+    },
+    {
+      "experiment_id": "E08",
+      "decision": "Integrated configuration",
+      "status": "NOT RUN",
+      "selected": null,
+      "conditions": null,
+      "evidence_paths": [],
+      "rejected_alternatives": [],
+      "remaining_uncertainty": [],
+      "next_action": "Run the experiment card"
+    },
+    {
+      "experiment_id": "E09",
+      "decision": "Optional learned motion",
+      "status": "NOT RUN",
+      "selected": null,
+      "conditions": null,
+      "evidence_paths": [],
+      "rejected_alternatives": [],
+      "remaining_uncertainty": [],
+      "next_action": "Run the experiment card"
+    }
+  ]
+}

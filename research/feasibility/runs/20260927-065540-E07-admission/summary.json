@@ -1,0 +1,25 @@
+{
+  "cases": 32,
+  "agree": 24,
+  "unsafe": [
+    "A07",
+    "A16",
+    "A17",
+    "A19",
+    "A29"
+  ],
+  "unsafe_in_gate_classes": [
+    "A16",
+    "A17",
+    "A19",
+    "A29"
+  ],
+  "conservative": [
+    "A21",
+    "A26",
+    "A32"
+  ],
+  "shadow_on_divergence": [],
+  "kit_oracle_matched": "32/32 (reference only)",
+  "gate_zero_unsafe_in_gate_classes": false
+}

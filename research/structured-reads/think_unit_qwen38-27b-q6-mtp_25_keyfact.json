@@ -1,0 +1,343 @@
+{
+ "suite": "unit",
+ "budget": 25,
+ "seed": "Short on time. The key fact that decides each answer: ",
+ "rows": [
+  {
+   "suite": "unit",
+   "item": "3 kilometers vs 2 miles",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.9982,
+   "confidence": 0.9873,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0854,
+   "label_mass": 0.9888,
+   "wall_ms": 2028.7,
+   "prefill_ms": 203.6,
+   "forward_ms": [
+    210.4
+   ],
+   "prompt_tokens": 200,
+   "prefix_reused_tokens": 175,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 1813,
+   "thought": "Short on time. The key fact that decides each answer: 2 miles is approximately 3.2 kilometers. Therefore, 3 kilometers is less than 2 miles. The second quantity"
+  },
+  {
+   "suite": "unit",
+   "item": "1 kilogram vs 1000 grams",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9948,
+   "confidence": 0.9675,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0887,
+   "label_mass": 0.9921,
+   "wall_ms": 1681.5,
+   "prefill_ms": 145.8,
+   "forward_ms": [
+    153.6
+   ],
+   "prompt_tokens": 167,
+   "prefix_reused_tokens": 165,
+   "think_tokens": 12,
+   "closed_itself": true,
+   "think_ms": 1525,
+   "thought": "Short on time. The key fact that decides each answer: 1 kilogram = 1000 grams.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "5 feet vs 1 meter",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.9587,
+   "confidence": 0.8416,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.2034,
+   "label_mass": 0.9961,
+   "wall_ms": 2883.6,
+   "prefill_ms": 199.4,
+   "forward_ms": [
+    205.8
+   ],
+   "prompt_tokens": 200,
+   "prefix_reused_tokens": 175,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 2675,
+   "thought": "Short on time. The key fact that decides each answer: 1 foot = 0.3048 m, so 5 ft = 1.524 m,"
+  },
+  {
+   "suite": "unit",
+   "item": "90 minutes vs 1.5 hours",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9998,
+   "confidence": 0.9981,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0754,
+   "label_mass": 0.9883,
+   "wall_ms": 2016.4,
+   "prefill_ms": 211.2,
+   "forward_ms": [
+    218.3
+   ],
+   "prompt_tokens": 203,
+   "prefix_reused_tokens": 178,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 1795,
+   "thought": "Short on time. The key fact that decides each answer: 1 hour = 60 minutes, so 1.5 hours = 90 minutes. The two quantities are equal"
+  },
+  {
+   "suite": "unit",
+   "item": "2 liters vs 1 US gallon",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.9999,
+   "confidence": 0.9991,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0236,
+   "label_mass": 0.9972,
+   "wall_ms": 2834.1,
+   "prefill_ms": 132.9,
+   "forward_ms": [
+    138.9
+   ],
+   "prompt_tokens": 178,
+   "prefix_reused_tokens": 176,
+   "think_tokens": 25,
+   "closed_itself": true,
+   "think_ms": 2691,
+   "thought": "Short on time. The key fact that decides each answer: 2 L vs. 1 US gal ≈ 3.785 L, so the second is larger.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "100 centimeters vs 1 yard",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.9857,
+   "confidence": 0.9288,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1035,
+   "label_mass": 0.9967,
+   "wall_ms": 3506.8,
+   "prefill_ms": 213.4,
+   "forward_ms": [
+    219.7
+   ],
+   "prompt_tokens": 203,
+   "prefix_reused_tokens": 178,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3284,
+   "thought": "Short on time. The key fact that decides each answer: 100 centimeters is 1 meter; 1 yard is 91.44 centimeters. So first"
+  },
+  {
+   "suite": "unit",
+   "item": "1 pound vs 500 grams",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.9713,
+   "confidence": 0.8707,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.2267,
+   "label_mass": 0.9866,
+   "wall_ms": 3707.0,
+   "prefill_ms": 200.4,
+   "forward_ms": [
+    206.9
+   ],
+   "prompt_tokens": 202,
+   "prefix_reused_tokens": 177,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3497,
+   "thought": "Short on time. The key fact that decides each answer: 1 pound is roughly 453.592 grams, so it is less than 500 grams."
+  },
+  {
+   "suite": "unit",
+   "item": "60 seconds vs 1 minute",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9998,
+   "confidence": 0.998,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0918,
+   "label_mass": 0.9841,
+   "wall_ms": 3424.0,
+   "prefill_ms": 208.3,
+   "forward_ms": [
+    214.4
+   ],
+   "prompt_tokens": 201,
+   "prefix_reused_tokens": 176,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3206,
+   "thought": "Short on time. The key fact that decides each answer: 1 minute = 60 seconds. Therefore first and second are equal.\n\nQuestion larger: Which quantity is larger? Allowed"
+  },
+  {
+   "suite": "unit",
+   "item": "10 inches vs 30 centimeters",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.9994,
+   "confidence": 0.9952,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0677,
+   "label_mass": 0.9903,
+   "wall_ms": 2851.7,
+   "prefill_ms": 131.8,
+   "forward_ms": [
+    137.9
+   ],
+   "prompt_tokens": 179,
+   "prefix_reused_tokens": 178,
+   "think_tokens": 24,
+   "closed_itself": true,
+   "think_ms": 2711,
+   "thought": "Short on time. The key fact that decides each answer: 30 cm equals about 11.8 inches, so the second value is larger than the first.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "1 metric ton vs 900 kilograms",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.9793,
+   "confidence": 0.9074,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1292,
+   "label_mass": 0.9964,
+   "wall_ms": 3034.8,
+   "prefill_ms": 204.5,
+   "forward_ms": [
+    210.5
+   ],
+   "prompt_tokens": 203,
+   "prefix_reused_tokens": 178,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 2821,
+   "thought": "Short on time. The key fact that decides each answer: 1 metric ton equals 1000 kg, so the first quantity (1000 kg) is larger than"
+  },
+  {
+   "suite": "unit",
+   "item": "2 weeks vs 10 days",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.9982,
+   "confidence": 0.9882,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0311,
+   "label_mass": 0.9977,
+   "wall_ms": 3345.6,
+   "prefill_ms": 212.9,
+   "forward_ms": [
+    221.6
+   ],
+   "prompt_tokens": 200,
+   "prefix_reused_tokens": 176,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3120,
+   "thought": "Short on time. The key fact that decides each answer: 14 days and 10 days, so the first is larger.\n\nQuestion larger: Which quantity is larger?\n"
+  },
+  {
+   "suite": "unit",
+   "item": "32 degrees Fahrenheit vs 0 degrees Celsius",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9995,
+   "confidence": 0.9957,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.045,
+   "label_mass": 0.9942,
+   "wall_ms": 3435.4,
+   "prefill_ms": 200.4,
+   "forward_ms": [
+    207.2
+   ],
+   "prompt_tokens": 203,
+   "prefix_reused_tokens": 178,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3225,
+   "thought": "Short on time. The key fact that decides each answer: 0 degrees Celsius equals 32 degrees Fahrenheit, so the two temperatures are exactly the same. The question asks which quantity is"
+  }
+ ]
+}

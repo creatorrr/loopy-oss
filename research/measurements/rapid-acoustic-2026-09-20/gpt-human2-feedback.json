@@ -1,0 +1,8 @@
+{
+  "provider": "gpt",
+  "voice": "marin",
+  "user_feedback": "barge in is still poor :/",
+  "nod_verdict": "not provided",
+  "next": "Gemini vision loop",
+  "interruption_fix_accepted": false
+}

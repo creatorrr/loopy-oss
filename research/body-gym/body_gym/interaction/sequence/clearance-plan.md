@@ -1,0 +1,5 @@
+# Preserve both validations and reuse identical box lookups
+
+The CPU runs with the pinned writer put the extra p95 at 52.08 ms for the original retiming, 65.15 ms for recovery and 72.17 ms when adding synchronous Mimi. The under-50 ms requirement stands. Inspect per-stage timings. Each pose can request the same refined clearance table reading for a goal and a lagged goal, or for prediction and commit. The table consumes an immutable box. Its output is independent of the servo history that produced the box.
+
+Compare two paths, interleaved, on the same 43 motion examples in the Mac CPU harness. Allocate a fresh bounded cache per proposal only, using exact box keys. Leave the original reading available and count misses. Run both original validations, including fresh history on each path, inverse kinematics and rate checks. Require identical paths, results and failure reasons. Never apply this to the live writer or change thresholds. Report p95 of each path and of the savings per pair, including the cost of preparing the cache. Repeat the reference and retain all runs even if system load varies. Keep this comparison separate from the registered gates.

@@ -1,0 +1,6 @@
+# Isolated CPU worker; install torch from https://download.pytorch.org/whl/cpu first.
+torch==2.11.0+cpu
+transformers @ https://github.com/huggingface/transformers/archive/536ecc007387a50e77603bb5d92100e9b07514cc.zip
+numpy>=2
+librosa>=0.11
+soundfile>=0.13

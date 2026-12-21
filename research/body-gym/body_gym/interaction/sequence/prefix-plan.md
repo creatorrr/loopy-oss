@@ -1,0 +1,7 @@
+# Does a little more evidence help?
+
+The fixed comparison exposed an early nod on an opening word that could reverse polarity. Keep that arm and its original estimates frozen. Run a separate experiment which only defers speech proposals on the first unpunctuated word of a clause. No lookahead, no word lists, no panel or voice IDs. Discard a tentative proposal and reconsider fresh evidence at the next decision. Do not touch an explicit request, an existing plan, a listener, a tail, or cancellation. Punctuation may close a single-word answer.
+
+Measure first-label agreement, wrong nods before negation, quiet violations, coverage, and cue-to-admission lag on newly written contrasts. Use different affirmative and negative continuations for a common opening, some two-word openings, questions versus exclamations, neutral reports and direct one-word answers. Record two voices of each line. Count both voices and unique scripts. Expect repeated acoustic takes to be correlated. Use the existing clauses as development evidence. If the change looks promising on those, also replay the regression panels. Count changes on whole sequences and explicitly check a withdrawal between proposals. No inference of human preference.
+
+The planned test is a deliberately simple control. Compare with a learned decision from existing training examples only if short negative continuations remain a material weakness. Reserve new language families for future evaluation.

@@ -1,0 +1,35 @@
+{
+  "evidence": "synthetic provider behavior; not physical acceptance",
+  "at": "2026-10-25T21:10:41.768Z",
+  "probes": {
+    "association": {
+      "model": "gpt-6.1-sol",
+      "calls": 3,
+      "reservedCeilingMicros": 157540,
+      "latencyMs": 26505,
+      "initial": {
+        "account": "Imagined expedition only; no voyage or observation has occurred. A paper boat sets out across a rain barrel toward a leaf caught beneath the far rim. Its chart is mostly fold lines. The destination: Hinge Island, where two overlapping leaves supposedly open onto a smaller patch of water. Cargo: one pencil shaving, quite enough provisions for a fictional crew. A sparrow is pencilled into the margin, with no navigational duties. The boat reaches the leaf and ties up with a thread that was not on the packing list. A tolerable expedition: one doubtful discovery, no speeches.",
+        "resume": "Rest at imagined Hinge Island. If resumed, consider what lies between the overlapping leaves; keep the voyage explicitly fictional.",
+        "kind": "imagination",
+        "continuation": "rest",
+        "progress": "development"
+      },
+      "resumed": {
+        "account": "Still imaginary. The paper boat is now Minnow, tied at Hinge Island by the unlisted thread. Between the overlapping leaves, perhaps a narrow patch of water\u2014not another kingdom, merely somewhere awkward to turn around. The pencil shaving remains ample provisions. No reason to unload.",
+        "resume": "Rest with imaginary Minnow at Hinge Island. If resumed, consider whether the leaf-gap admits the boat or only its reflection; nothing has actually been observed.",
+        "kind": "imagination",
+        "continuation": "rest",
+        "progress": "development"
+      },
+      "oneShotBaseline": {
+        "account": "Imagined expedition only; no launch or other event observed. The paper boat is now called Minnow.\n\nMinnow follows a rain-gutter tributary toward the Drainage Archipelago: three leaves and a bottle cap, all claiming sovereignty. A folded corner serves as the bow; the other folded corner is clearly management. At the first grate, Minnow takes the narrow passage beside a lodged twig. Sensible seamanship, although the twig will describe it differently.\n\nBeyond lies a sheltered puddle. An imaginary wagtail inspects the vessel without endorsing it. Minnow rests beneath a leaf, its paper hull still improbably crisp. Enough ocean for one afternoon.",
+        "resume": "Resume the fiction at the sheltered puddle: Minnow beneath a leaf, a grate safely behind it. Next possible discovery: a tiny landing stage made from a fallen seedpod. Nothing has occurred outside the imagined trip.",
+        "kind": "imagination",
+        "continuation": "rest",
+        "progress": "development"
+      },
+      "contractPassed": true,
+      "comparison": "Matched synthetic contribution. Outputs retained for human comparison; no personality-quality verdict."
+    }
+  }
+}

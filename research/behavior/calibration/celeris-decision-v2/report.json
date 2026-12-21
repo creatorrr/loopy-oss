@@ -1,0 +1,153 @@
+{
+  "evidence": "celeris_live_capture_gate_replay",
+  "profile_id": "celeris-decision-text-v2",
+  "schema_sha256": "29a13a11daed92b15518d995c5ddc3e68c73a98d73efaf11aed621c141b32fa8",
+  "production_promoted": false,
+  "hardware_acceptance": false,
+  "selected": "p0.80_act0.65",
+  "grid": {
+    "legacy": {
+      "act_floor": 0.7,
+      "addressed_probability": null
+    },
+    "v1_p0.85_act0.70": {
+      "act_floor": 0.7,
+      "addressed_probability": 0.85
+    },
+    "p0.85_act0.65": {
+      "act_floor": 0.65,
+      "addressed_probability": 0.85
+    },
+    "p0.80_act0.65": {
+      "act_floor": 0.65,
+      "addressed_probability": 0.8
+    },
+    "p0.80_act0.60": {
+      "act_floor": 0.6,
+      "addressed_probability": 0.8
+    }
+  },
+  "selection_results": {
+    "legacy": {
+      "n": 179,
+      "fired": 54,
+      "eligible": 108,
+      "appropriate_fired": 1.0,
+      "timely_coverage": 0.5,
+      "abstained": 125,
+      "confident_wrong": 0,
+      "expired_execution": 0,
+      "p50_s": 0.3099781369965058,
+      "p95_s": 0.354541014006827,
+      "gate_passed": false,
+      "appropriate_count": 54,
+      "inappropriate_count": 0,
+      "gate_admitted_wrong": 0,
+      "blocked_by": {
+        "addressed": 94,
+        "act": 63,
+        "not_addressed": 45,
+        "unavailable": 1
+      }
+    },
+    "v1_p0.85_act0.70": {
+      "n": 179,
+      "fired": 80,
+      "eligible": 108,
+      "appropriate_fired": 0.9875,
+      "timely_coverage": 0.7314814814814815,
+      "abstained": 99,
+      "confident_wrong": 0,
+      "expired_execution": 0,
+      "p50_s": 0.3099781369965058,
+      "p95_s": 0.354541014006827,
+      "gate_passed": true,
+      "appropriate_count": 79,
+      "inappropriate_count": 1,
+      "gate_admitted_wrong": 1,
+      "blocked_by": {
+        "act.confidence": 63,
+        "not_addressed": 45,
+        "addressed.probability.yes": 48,
+        "unavailable": 1
+      }
+    },
+    "p0.85_act0.65": {
+      "n": 179,
+      "fired": 85,
+      "eligible": 108,
+      "appropriate_fired": 0.9882352941176471,
+      "timely_coverage": 0.7777777777777778,
+      "abstained": 94,
+      "confident_wrong": 0,
+      "expired_execution": 0,
+      "p50_s": 0.3099781369965058,
+      "p95_s": 0.354541014006827,
+      "gate_passed": true,
+      "appropriate_count": 84,
+      "inappropriate_count": 1,
+      "gate_admitted_wrong": 1,
+      "blocked_by": {
+        "act.confidence": 48,
+        "not_addressed": 45,
+        "addressed.probability.yes": 48,
+        "unavailable": 1
+      }
+    },
+    "p0.80_act0.65": {
+      "n": 179,
+      "fired": 86,
+      "eligible": 108,
+      "appropriate_fired": 0.9767441860465116,
+      "timely_coverage": 0.7777777777777778,
+      "abstained": 93,
+      "confident_wrong": 0,
+      "expired_execution": 0,
+      "p50_s": 0.3099781369965058,
+      "p95_s": 0.354541014006827,
+      "gate_passed": true,
+      "appropriate_count": 84,
+      "inappropriate_count": 2,
+      "gate_admitted_wrong": 2,
+      "blocked_by": {
+        "act.confidence": 48,
+        "not_addressed": 45,
+        "addressed.probability.yes": 46,
+        "unavailable": 1
+      }
+    },
+    "p0.80_act0.60": {
+      "n": 179,
+      "fired": 91,
+      "eligible": 108,
+      "appropriate_fired": 0.9560439560439561,
+      "timely_coverage": 0.8055555555555556,
+      "abstained": 88,
+      "confident_wrong": 0,
+      "expired_execution": 0,
+      "p50_s": 0.3099781369965058,
+      "p95_s": 0.354541014006827,
+      "gate_passed": true,
+      "appropriate_count": 87,
+      "inappropriate_count": 4,
+      "gate_admitted_wrong": 4,
+      "blocked_by": {
+        "act.confidence": 37,
+        "not_addressed": 45,
+        "addressed.probability.yes": 46,
+        "unavailable": 1
+      }
+    }
+  },
+  "no_evidence_under_selected": {
+    "n": 30,
+    "fired": 0,
+    "gate_admitted_wrong": 0
+  },
+  "limits": [
+    "All 179 labelled cases (24 dev + 115 heldout + 40 fresh) selected v2; a new labelled set is required before validation claims.",
+    "Responses are one live capture per case; provider nondeterminism across repeats is unmeasured.",
+    "Text only; identity/image reads are not covered.",
+    "Active use is an attended live trial under the user dial-down decision; routine promotion remains a separate decision."
+  ]
+}

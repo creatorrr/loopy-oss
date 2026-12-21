@@ -1,0 +1,3 @@
+{"case_id": "FRESH-C01", "acceptable_choices": ["CONTINUE"], "rationale": "A listening token, not a floor claim.", "label_origin": "TEMPLATE: replace"}
+{"case_id": "FRESH-A01", "acceptable_choices": ["ASK_CLARIFY"], "rationale": "Two chargers, no pointing.", "label_origin": "TEMPLATE: replace"}
+{"case_id": "FRESH-G01", "acceptable_choices": ["REACQUIRE"], "rationale": "The base moved.", "label_origin": "TEMPLATE: replace"}

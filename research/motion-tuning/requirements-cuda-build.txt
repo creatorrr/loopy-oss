@@ -1,0 +1,8 @@
+# Verified Linux x86_64 compiler stack for torch 2.15.0's CUDA 13.2 wheel.
+# Install only when the host compiler does not match; this does not change the driver.
+nvidia-cuda-nvcc==13.2.86
+nvidia-cuda-crt==13.2.86
+nvidia-nvvm==13.2.86
+ninja==1.13.2
+setuptools==84.2.1
+wheel==0.48.0

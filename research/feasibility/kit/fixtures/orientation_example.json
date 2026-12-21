@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "purpose": "Proposed memory contract, not a measured room map",
+  "map_id": "tabletop_demo",
+  "frame": {
+    "id": "world4",
+    "version": 4,
+    "alignment": "valid_in_this_example",
+    "metric_calibration": "not_available",
+    "geometry_kind": "qualitative_zones_and_example_bearings"
+  },
+  "robot_capabilities": [
+    "look",
+    "speak",
+    "head_gesture",
+    "antenna_gesture"
+  ],
+  "zones": [
+    {
+      "id": "left_desk",
+      "label": "left desk"
+    },
+    {
+      "id": "center_desk",
+      "label": "center desk"
+    },
+    {
+      "id": "right_desk",
+      "label": "right desk"
+    },
+    {
+      "id": "rear_shelf",
+      "label": "rear shelf"
+    }
+  ],
+  "entities": [
+    {
+      "id": "mug_a",
+      "kind": "object",
+      "aliases": [
+        {
+          "text": "workshop mug",
+          "source": "synthetic_user_confirmation"
+        }
+      ],
+      "last_observation": {
+        "evidence_id": "ev31",
+        "seen_monotonic_ms": 9950,
+        "frame_version": 4,
+        "zone": "left_desk",
+        "bearing_deg": 20,
+        "bearing_uncertainty_deg": 6,
+        "depth_m": null,
+        "keyframe": "schematic_not_camera_data"
+      },
+      "current_location_status": "requires_live_refresh",
+      "affordances": [
+        {
+          "name": "holds_liquid",
+          "status": "hypothesized",
+          "source": "object_category",
+          "robot_can_execute": false
+        }
+      ]
+    },
+    {
+      "id": "notebook",
+      "kind": "object",
+      "aliases": [
+        {
+          "text": "work notebook",
+          "source": "synthetic_user_confirmation"
+        }
+      ],
+      "last_observation": {
+        "evidence_id": "ev32",
+        "seen_monotonic_ms": 9950,
+        "frame_version": 4,
+        "zone": "center_desk",
+        "depth_m": null
+      },
+      "affordances": [
+        {
+          "name": "writable",
+          "status": "observed",
+          "source": "synthetic_person_writing_event",
+          "robot_can_execute": false
+        }
+      ]
+    },
+    {
+      "id": "p1",
+      "kind": "person",
+      "identity_status": "manually_confirmed_for_fixture",
+      "aliases": [
+        {
+          "text": "Person A",
+          "source": "synthetic_user_confirmation"
+        }
+      ],
+      "current_track_id": null,
+      "current_location_status": "unknown"
+    }
+  ],
+  "relations": [
+    {
+      "subject": "mug_a",
+      "predicate": "left_of",
+      "object": "notebook",
+      "evidence_id": "ev31",
+      "frame_version": 4,
+      "status": "last_observed"
+    }
+  ],
+  "invalidation_rules": [
+    "Base/camera relocation invalidates spatial alignment, not aliases.",
+    "An occluded object retains identity, but last seen is not a fresh occupancy claim.",
+    "Affordance confidence does not imply actuator capability."
+  ],
+  "hot_view_example": {
+    "query": "workshop mug",
+    "entity_ids": [
+      "mug_a"
+    ],
+    "location_fresh": false,
+    "action": "reacquire_before_aim"
+  }
+}

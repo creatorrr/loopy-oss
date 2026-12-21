@@ -1,0 +1,1181 @@
+# Loopy on Reachy Mini Wireless
+
+> For a new installation, start with [Mac setup](start.md). This guide also preserves older experiments and workstation-specific examples. The public profile selects both Stage C models. Optional integrations require separate configuration.
+
+Loopy is a tabletop robot with a tilting, turning and shifting head, a rotating
+body, and two independent antennas. Its [character profile](../research/personality/hexaco/loopy-profile.md)
+guides its dry, independent, caring personality. Play uses **GPT-Live 1.2
+with Marin** for conversation and camera vision. The Mac handles delegation.
+Chord runs background research and local MediaPipe handles continuous face following.
+
+`loopy-app` is the integrated runtime. It starts ASLEEP, opens the cloud
+session on wake, and keeps one camera reader and one 50 Hz motor writer.
+
+Play uses the local Gemma v62 body controller, Chord memory and initiative,
+Robotics ER and camera tracking. Deliberate gestures take priority over automatic
+speech gestures. The earlier [Qwen controller](../research/behavior-controller.md)
+remains available for experiments and is off in Play. The direct `loopy-app`
+defaults and optional experiments below differ from the managed Mac profile.
+
+## Play on the configured Mac
+
+Switch the robot on, put it on a clear surface and run `loopy play`.
+The launcher also works as `scripts/loopy play` in this checkout from OrbStack.
+It verifies the daemon and folded antenna positions, starts the recorded host,
+prepares motors and waits for an awake body and engaged conversation.
+If Play reports a wrong fold, check which antenna it names from Loopy’s
+perspective. With torque off, gently bring that antenna upright, stop if it
+resists, and clear the head before trying again.
+If an upright antenna reads outside one turn, leave it in place. The
+[XL330 encoder](https://emanual.robotis.com/docs/en/dxl/x/xl330-m077/)
+can count past a turn with torque off. With the head tucked and motors off,
+[restart Reachy](https://huggingface.co/docs/reachy_mini/en/troubleshooting)
+using its switch, waiting five seconds between off and on. Retry Play once
+the daemon is ready. Never turn an antenna a full revolution to correct a reading.
+
+Allow up to a few minutes for a cold Gemma load on a busy Mac. `loopy status` shows progress and features
+needing attention. `loopy --json status` includes the full settings and live
+diagnostics. Use `loopy tui` to attach Pi. `loopy doctor` checks the
+installation and Reachy identity. It reports unused sockets as idle when
+Play is stopped. A successful check does not enable or test the motors.
+
+Try “give me two quick small nods”, “tilt to your right and stay there”,
+“you can move again”, “do a dance”, “follow the red toy” and “find it again”.
+The camera needs to see the object to confirm it. A new request can interrupt
+the search. “Go to sleep” closes conversation and keeps local wake listening.
+Say “Hey Loopy” after rearming, or use `loopy wake`.
+
+Ordinary play can be quick and expressive. Use “give me a big yes” or
+“shake your head like you mean it” to try a clear gesture. Leave room for
+the head, antennas and turning base. There is no need to use small movements
+to minimize wear. The controller still checks whether each pose fits.
+
+For requests such as “nod your head three times, slowly”, Play starts planning
+when the transcript settles. Try “do that again but faster” or “nod twice
+while saying yes”. Loopy fits the movement to its current position. A big
+turn can move both the head and the torso. Deliberate actions and large
+gestures give the conversation model silent start and outcome updates.
+Small speech accents, following a face and swaying stay local. “Wave goodbye”
+uses a single rehearsed head tilt and two antenna beats. Gemma chooses how
+to respond to a visible hand wave.
+
+“Turn to your left” uses Loopy’s left and stays there for up to 20 seconds
+from the request. A new instruction can take over sooner. “Turn more” and
+“all the way” continue a recent turn. Say “turn right and come back” for
+a glance, or “turn right and stay there” to keep the hold across interruptions.
+“Look at me” releases a turn or object search and brings face tracking
+back. If your face is outside the image, Loopy can use a recent voice
+direction or face position to look for it.
+
+### Following a face and taking turns
+
+Play follows your eyes between gestures. Face Loopy upright for a moment,
+tilt your head to one side and hold it there. Loopy mirrors you once.
+Straighten briefly to repeat a tilt on the same side. You can also tilt
+the other way after Loopy answers. If Loopy is looking high up at you,
+it can lower its gaze by up to 5° during the tilt, then look back up.
+An antenna already doing a gesture can finish it. A requested action
+takes priority over mirroring.
+
+These settings are easy to confuse in `loopy --json status`.
+
+| Setting | Role in Play |
+| --- | --- |
+| `body_face_follow`, `body_mirror_tilt`, `body_mirror_distance` | Follow a face, answer a head tilt and lean with a person moving closer or farther away. |
+| `pointer` | Optional second locator. Perceptron finds a target named by Robotics ER. ER and local tracking work with it off. |
+| `laptop_mic` | Extra Mac room recording for comparing audible speech with the playback log. Reachy microphones supply the conversation. The Mac test partner records independently. |
+| `behavior` | Earlier controller for authored reactions, listening, gaze and occasional sounds. Play uses Gemma for body decisions and disables this controller. |
+| `body_assist` | On in Play. Brings the torso under a sustained gaze and frees up neck travel. The torso comes back toward center when the gaze does. Yields to gestures and holds. |
+
+### Gestures while Loopy talks
+
+Play uses **playful** with the installed Gemma v62 checkpoint. Try “tell
+me about a discovery, then realize you read it upside down” or ask Loopy
+to tell a story in two voices. Watch for the first tilt, the pause and the
+change of direction. The performance depends on what Loopy actually says
+and the timing of the spoken words. A reaction can finish across a sentence
+break. You can still interrupt it. Requested moves and holds keep priority.
+
+`loopy --json status` shows the running choice under
+`runtime.body_controller.speech_gestures`. The nearby counters
+`playful_admissions`, `speech_continuations` and `narration_beats` count
+controller decisions. Physical travel is recorded separately. Use
+`speech_gestures=checkpoint` for the previous behavior. To change it,
+end Play, get the revision from `loopy config`, then use
+`loopy apply --revision N --set speech_gestures=checkpoint`. To return
+to the default, repeat with the latest revision and `speech_gestures=auto`.
+Auto keeps other checkpoints on their original motions. The Python app
+and simulator accept `--speech-gestures auto|playful|checkpoint`.
+
+For a quick comparison, ask Loopy to perform a line with joy, then act
+heartbroken using the same words. Try a calm reading too. Playful takes
+these directions for one reply. Normal conversation resumes afterward.
+The [desk trials](../research/measurements/stage-c-physical-2026-12-21.md)
+describe what to look for.
+
+#### Try the learned speech and mirroring models
+
+The [Stage C simulator review](../research/body-gym/body_gym/interaction/acting/README.md)
+covers two optional models for the configured Mac. For an isolated trial
+before changing Play, see the [integration handoff](stage-c-handoff.md).
+You can try either one on its own. Keep the v62 checkpoint, `speech_gestures=auto`, mirror tilt
+and distance mirroring. The camera model follows the selected tilt
+direction. To try both, end Play, read the current revision with
+`loopy config` and replace `N` below with that number. Paths refer to
+the Mac even when you run the command from OrbStack.
+
+```bash
+models=/Users/diwank/loopy-data/experiments/loopy-stage-c-20261221
+loopy apply --revision N --set "speech_director=$models/director.npz" \
+  --set "body_mirror_policy=$models/mirror.npz"
+```
+
+`apply` saves the revision and starts the backend. Wait for
+`loopy receipt ID` to report `completed` using the returned request ID,
+then run `loopy play`. Ask for a tiny story in two voices, then for the
+same story with a different ending. Between replies, tilt your head,
+straighten, then lean closer. A held tilt should get one answer. The
+learned model can mistake a small fidget for an invitation. For the
+original reflex alone, clear `body_mirror_policy`.
+
+To switch both off, end Play, read the new revision and run
+`loopy apply --revision N --set speech_director=null --set body_mirror_policy=null`.
+The direct app and simulator also accept `--speech-director` and
+`--body-mirror-policy` with the same paths. The saved settings apply to
+future starts.
+
+### Memory and conversation
+
+Loopy understands some Hindi and replies in English even when speakers
+switch languages. It can weave a remembered detail into conversation.
+The local notebook handles ordinary memory. MemStore lookups, briefings
+and rollups need a request. A passing mention of rollups does nothing.
+
+Try “remember that my toy boat is called Blueberry” and wait for the save
+to finish. “Correct my last saved memory to my toy boat is called Lime”
+targets the latest confirmed save in this conversation for two minutes.
+Correction replaces the live connection so it can drop the superseded
+information. Ask “what do I call my toy boat?” after waking again.
+
+Try “find and look at my laptop screen”, then “what does the screen say?”
+If the first view misses, Loopy can turn to check nearby views. Large type
+works best on the 720p feed. Chatting or saying Loopy’s name won't start
+an object search. Try “stop following it” to release the tracker or
+“look back at me” to bring Loopy's attention to you.
+
+After a turn away from an object, try “find that same red ball again”.
+An explicit search can start before the spoken answer. Loopy checks the last
+bearing and nearby views for up to 16 seconds. It needs a new visual match
+to start following again. The reference lasts up to two minutes and clears
+on sleep.
+
+To report a miss, say “Loopy, tell your programmers that the second tilt
+didn't work.” Run `loopy feedback` or `loopy --json feedback --limit 5` to
+read recent notes even after End. Notes marked `conversation` came from a
+spoken request. During a quiet moment Loopy can also leave a short note
+marked `loopy`. They live in the local Play SQLite database. The tool
+sends no message and makes no MemStore entry.
+
+Use `loopy end` to put Loopy away. The app checks the tucked pose before
+disabling torque, checks the nine motor registers, then closes. The power
+switch stays on. If shutdown is unconfirmed, inspect `loopy status` and
+`loopy logs` before moving anything. An absent app cannot establish torque state.
+`loopy stop` retains the older park and stop behavior.
+
+### Conversation settings
+
+Run `loopy --json config` to see the saved profile and its revision.
+GPT-Live needs `OPENAI_API_KEY`. Keep `GEMINI_API_KEY` or `GOOGLE_API_KEY`
+for visual grounding with Robotics ER. Play uses WebRTC, high speech eagerness
+and a soft-limited 8 dB boost on GPT playback. The Mac and robot volume
+settings stay unchanged.
+
+Try “Search the web for the latest news about Mars exploration.” Chord runs
+GPT-6.2 Astra at high reasoning effort and Ultrafast speed in the background.
+It returns a sourced answer to GPT-Live. This needs Autonomous work, a
+working model key, remaining research budget and a current rate card.
+The [Astra card](../coordinator/config/research-pricing-gpt-6.2-astra-2026-12-21.json)
+expires March 1, 2027 at 08:00 UTC. Check the worker status separately from
+the conversation. Gemini's native search and sound tools stay with Gemini.
+
+Try “Read the text on my screen.” High detail keeps up to 1920 pixels on
+the long side of each frame. The [measured wireless stream](../research/measurements/play-feedback-2026-12-21.md#physical-checks-with-the-mac-partner)
+supplies 1280 × 720 before any resizing on the Mac.
+On the Mac, Vision reads a fresh camera frame before video compression and
+passes the text to GPT-Live for this turn. Hold the relevant part steady and
+close enough to fill the frame. “Can you read it now?” works for 40 seconds
+after a screen look or a reading. Set `media_resolution=medium` to turn off
+this extra reading step.
+
+To switch back, run `loopy end`, then use the current revision in place
+of `N`. Apply saves the settings and starts the sleeping backend.
+
+```sh
+loopy apply --revision N --set live_model=gemini-3.8-live-extended-thinking --set speech_eagerness=null
+loopy play
+```
+
+To return to GPT-Live, repeat with the new revision, `--set live_model=gpt-live-1.2`
+and `--set speech_eagerness=high`. Saved choices survive restarts. Duplex
+remains a simulator option. See the [physical results](../research/measurements/gpt-live-1.2-play-2026-12-20.md).
+
+### MemStore and rollups
+
+Physical GPT-Live Play uses the MemStore MCP server at `https://mem.store/mcp`.
+Keep Loopy’s personal `LOOPY_MEMSTORE_TOKEN` and optional workspace
+`LOOPY_MEMSTORE_SERVICE_TOKEN` in the ignored `.env`. Leave Memory and
+MemStore enabled. Use `loopy apply --revision N --set memstore=false` to
+disconnect both while keeping the local notebook. Simulator and Mac partner
+checks leave the connection off.
+
+| Say | What Loopy does |
+| --- | --- |
+| “Remember my boat is blue.” | Save to the local notebook. |
+| “Save to MemStore that my boat is blue.” | Send this note to Loopy’s personal store. |
+| “Ask MemStore about the boat.” | Recall from that store without searching teammates. |
+| “Give me my personal briefing.” | Summarize the personal check-in. |
+| “Give me the workspace briefing.” | Summarize the separate workspace check-in. |
+| “List my rollups.” or “What rollups do I have?” | List the personal store’s subscriptions. |
+| “Read my latest rockets rollup.” | Read the latest issue for the named topic. |
+| “Create a daily rollup about rockets at eight AM.” | Propose an archived digest in the store’s time zone. |
+| “Move my rockets rollup to every Tuesday at seven AM.” | Propose a schedule change. |
+
+You can also rename, pause, resume, run, preview or cancel a named rollup.
+Listen for the proposed change. To proceed, say **“confirm rollup”** as the
+next request within 45 seconds. A different turn, sleep or a changed
+subscription invalidates the proposal. New rollups default to no email.
+Add “by email” to use the store’s configured contact. Running or previewing
+an existing email rollup can send mail. Cancellation is permanent. If a
+write has an uncertain outcome, check the list before trying again.
+
+“What’s in my latest rollup?” works with one subscription. With several,
+name a topic so Loopy can choose the right one. Loopy can distinguish
+a pending issue from a quiet period with nothing new to report.
+
+Only the personal connection offers `rollups`. The workspace connection only
+uses `checkin`. Short results go into the conversation and may be spoken
+aloud and captured in the private recording. Use briefings and saved notes
+with the people in earshot in mind.
+
+### Mac test partner
+
+| Command | Behavior |
+| --- | --- |
+| `loopy check audio` | Speak a generated phrase and listen locally with the Mac. No Reachy connection. |
+| `loopy check voice` | Exercise Reachy speech, sleep and wake over the air with movement disabled. |
+| `loopy check` | Start an isolated Play session, try conversation, two quick and three slow nods, memory, sleep, wake and recall, then End. |
+| `loopy check interactive` | Enter one spoken prompt per line, read the local transcript and measurements, then follow up. An empty line finishes. |
+| `loopy check explore` | Try interruption, a dance, a double nod paired with “yes”, a wave and continuity. Finish with 100 seconds of quiet to observe initiative. |
+| `loopy check objects` | Show a moving red ball on the built-in display, hide and move it, look away, find it again, stop and read a two-line sign. Face the laptop screen toward Loopy. |
+
+Use `--seconds 60` to limit conversation time. The default is 180 seconds
+for the standard script, 420 for explore and 300 for the other robot checks.
+A shorter limit can skip later interactions. The maximum is 420 seconds.
+Startup and shutdown are separate. Checks refuse to attach to existing sessions.
+They use built-in CoreAudio devices directly, without changing defaults or volume.
+Local Whisper analyzes the independent microphone signal. Robot checks save
+the Mac recording alongside the report as `partner-mic.wav`. A matched
+envelope can show gaps and latency. Transcription alone cannot prove continuity.
+The object check records the on-screen positions and the randomly chosen
+sign in `partner-target.jsonl`. Compare the sign with the answer in
+`partner.json` and the audio.
+The robot sees only its own camera. The screen is a repeatable target for
+testing, and a real toy adds changes in shape, distance and lighting.
+The partner retries an unrecognized wake or return-to-target request once
+and saves both attempts. For a new web search it allows up to 45 seconds
+from the prompt and waits for speech after the result arrives. An early
+acknowledgment can otherwise sound like a complete reply.
+A turn's `objects` entry records the tracker's last
+observation and cumulative counts. A quiet interval lists any change in
+the private notebook separately from speaker output. Chord can choose silence.
+
+In `partner.json`, each turn lists the commanded and measured angle ranges
+separately. For admitted nods, `movement.plan_delay_s` starts at the end of
+the Mac prompt and `observed_pitch_peaks_s` is relative to the planned start.
+Peaks come from robot telemetry. Slow telemetry can miss a small or fast
+movement. Use the independent side view to check a disputed count. A request
+receipt alone says nothing about physical completion.
+For short replies `waveform_match` locates a distinct copy of the recorded
+output on the Mac mic. When both signals are available, `motion_minus_speech_s`
+compares the first observed movement with the acoustic onset. A turn of the
+torso can precede a nod. For a nod, `nod_minus_speech_s` bounds the time
+between the two pitch samples that straddle a 1.5° drop from the preceding
+high point, relative to the same Mac microphone onset. Negative values mean
+movement came first. An interval spanning zero leaves the order unresolved.
+A missing match leaves timing unknown.
+For spoken waves, `movement.antenna_span_deg` lists the measured ranges
+for each antenna when the robot provided enough samples. `partner-end.json`
+records the shutdown result before offline transcription starts.
+For audio diagnosis, `audio_counters.mic_discontinuity_reasons` separates
+backwards stream clocks, gaps, source flags and receipt timing. These counters
+are independent of dropped frames in the app queues. When available,
+`audio_counters.mic_opus` includes the decoder's cumulative gap count
+and concealment duration in nanoseconds.
+
+For a movement check, add `--camera` to keep a timestamped side view of Loopy.
+For example, run `loopy check --camera --seconds 140`. The current crop is
+for the MacBook pointing at the robot on this desk. A Terminal window
+opens for the built-in camera. macOS may ask for camera access the first
+time. Frames stay in `partner-camera/` on the Mac. This optional camera
+is independent of the camera Loopy uses.
+
+Robot recordings and local reports live in private `~/loopy-data/sessions/`
+folders. A check gets its own Chord database and cannot teach personal memory
+its test story. The normal app still sends its usual inputs to the configured
+providers. Inform anyone else in the room before recording or using ER.
+
+### Installed profile
+
+The first Mac configuration selects [v62](../research/body-gym/releases/v62.md)
+and the [v1 stack](../plan.md). Saved settings win on later starts. The app uses
+the native simulator Python and face environments, local body gym environment,
+local voice environment and cached recorded performances. The accepted wake
+model runs over a private pipe to the existing Linux Python environment in
+OrbStack. Both processes are on the same machine. The Mac owns robot media.
+Physical Play keeps its data in `~/.local/share/loopy/play/state.sqlite`.
+Simulator and diagnostic sessions use separate databases. The older direct
+CLI options below remain available for experiments.
+
+## Laptop simulator on macOS
+
+Run these commands from the checkout. The launcher also works from OrbStack
+and opens the SDK on the Mac, where the webcam, microphone and speakers live.
+
+```sh
+scripts/loopy-sim setup    # first use, or after dependency changes
+scripts/loopy-sim daemon   # terminal 1
+scripts/loopy-sim app      # terminal 2, starts asleep
+scripts/loopy-sim viewer   # optional 3D window, separate terminal
+scripts/loopy-sim status
+scripts/loopy-sim wake
+scripts/loopy-sim sleep
+```
+
+From OrbStack, the daemon command opens a Mac Terminal window. Click Allow
+when macOS asks for camera access. Terminal then appears under System Settings
+→ Privacy & Security → Camera. Allow the microphone prompt as well.
+After changing permissions, restart the daemon and Loopy. In status, check
+`connection_mode` is `simulator`, `capabilities.camera` is true, and
+`audio.mic_seconds` advances. Wake opens the usual Gemini voice and vision
+session using the existing API key. Stop Loopy with Ctrl-C in terminal 2,
+then stop the daemon in terminal 1.
+
+The launcher uses separate Mac Python environments under
+`~/.local/share/loopy` and a dedicated simulator control socket. For a
+manual launch on a machine with local capture devices, start
+`reachy-mini-daemon --mockup-sim` and run `loopy-app --run --mode simulator`.
+The optional viewer opens the SDK's MuJoCo model and follows the mock body's
+reported joint positions. In OrbStack, `scripts/loopy-sim viewer` opens a Mac
+Terminal and a window titled **MuJoCo : scene**. You can reopen it during a conversation.
+The daemon applies head and antenna targets immediately. The laptop camera
+stays fixed when the simulated head turns. Motor load, camera-on-head tracking
+and the robot microphone array need a physical unit.
+
+### GPT-Live-1.2 with Gemma v62 and Chord
+
+From the implementation checkout, use the simulator setup above. Set
+`OPENAI_API_KEY` for the Mac app process or in the checkout's ignored
+`.env`. Confirm everyone in range of the webcam and microphone agrees
+before opening a live session. Run this block in a native Mac shell so the
+checkpoint and fresh Chord database resolve on the simulator host.
+
+```sh
+trial=$(mktemp -d)
+scripts/loopy-sim app --live-model gpt-live-1.2 --speech-eagerness high \
+  --coordination chord --coordination-database "$trial/chord.sqlite" \
+  --live-history-mode reconstruct --body-controller gemma \
+  --body-checkpoint "$HOME/.local/share/loopy/models/v62/checkpoint" \
+  --body-camera-fps 4 --body-face-follow --body-idle-motion
+```
+
+Check status in a second terminal. Expect `connection_mode=simulator`,
+`live_provider=openai`, Marin, and client delegation. Wake opens the peer.
+While engaged, `live_media` reports outbound audio and video bytes.
+The Mac initiates WebRTC from local ICE candidates without waiting for
+a third-party STUN lookup. The trial network must allow outbound WebRTC.
+Use the trial scorecard for visual understanding and measured gestures.
+Interrupt revokes the current peer. Sleep ends the conversation.
+The standalone simulator defaults to Gemini. Managed Mac Play defaults to GPT-Live.
+
+For a synthetic rehearsal on the Mac, run `scripts/loopy-sim daemon --no-media`
+in a separate terminal and install the room renderer with
+`scripts/loopy-sim setup-room`. Run the fixture from this checkout with
+the simulator environment and the existing face and body workers.
+
+```sh
+sim="$HOME/.local/share/loopy/simulator-venv"
+export REACHY_FACE_PYTHON="$HOME/.local/share/loopy/simulator-face-venv/bin/python"
+PYTHONPATH="$PWD/src" "$sim/bin/python" tools/diagnostics/gpt_live_fixture.py \
+  --checkpoint "$HOME/.local/share/loopy/models/v62/checkpoint"
+```
+
+The fixture creates a private temporary directory for its room, WAV files,
+sockets and Chord database. A scripted peer negotiates WebRTC locally and
+starts its prerecorded “yes” from the microphone audio clock. Check
+`motion_during_yes` alongside `pitch_peaks` and `request_plan_minus_yes_onset_s`.
+The report also measures Chord result readiness to scheduled speaker onset
+and records microphone sequence gaps. Stop the mockup daemon when the rehearsal ends.
+
+### Use a local room as the simulator camera
+
+Point `--sim-room` at the pregenerated Atlas trial directory. The directory contains
+`refined.spz` and `room.json`, which places the virtual robot at the measured
+tabletop edge. The renderer reads the mockup's head pose for every frame and
+applies the Wireless camera mount, including its optical offset. Turns, tilts
+and translations therefore change the view presented to Loopy's vision consumers.
+
+```sh
+scripts/loopy-sim setup-room        # once, installs the pinned Spark renderer
+scripts/loopy-sim daemon --no-media # terminal 1, starts the mockup without the webcam
+scripts/loopy-sim app --sim-room '~/loopy-data/experiments/camera-replay-atlas-v1' # terminal 2
+```
+
+The quoted tilde resolves on the Mac when the launcher runs from OrbStack.
+A running mockup daemon can also serve the room camera. The app uses laptop
+audio in either case. Rendering is local and works offline. Enabled vision
+providers receive the room view through the usual Loopy camera feed. The
+external MuJoCo viewer shows the robot's reported pose.
+
+For another room, pass a local SPZ file or a room manifest. The optional
+`room.json` beside an SPZ supplies its placement. Without a manifest, the
+neutral camera starts at the splat world's origin looking along negative Z.
+A manifest contains `splat` (a filename relative to the manifest) and
+`world_from_neutral_head` (a rigid 4×4 transform from the neutral SDK
+head frame into the splat's Y-up world, with translation in metres).
+A directory selects its manifest's splat. Passing a specific SPZ selects
+that file with the same placement, e.g. `draft.spz`. For older Atlas trials
+run `atlas_trial.py export-room` with the original replay and trial paths to
+recover the measured placement. [Replay commands](../research/camera-replay/README.md)
+
+The viewer needs Node 20+ and Chrome. `CHROME_PATH` overrides the default
+macOS Chrome executable. The virtual camera renders rectified 640×360 RGB.
+Local tracking requests up to 15 frames per second. The shared model feed
+publishes at most one frame per second. Frames are rendered on demand from
+the latest pose, so slow rendering does not build up a queue of old views.
+The 2026-11-21 mockup check followed an 18° head turn with 12° body yaw,
+then a combined 10° pitch, 6° roll and 7 mm forward translation. The
+published JPEG returned within 0.24 mean absolute RGB levels of the original
+neutral view. The checks used a local refined room and kept Loopy asleep.
+
+### Run Gemini Live with the trained Gemma body controller
+
+From the checkout, start the mockup and the app in separate terminals. The
+example uses the generated library room in the local dataset checkout.
+
+```sh
+scripts/loopy-sim daemon --no-media
+```
+
+```sh
+scripts/loopy-sim app --body-controller gemma --coordination off \
+  --sim-room ../../../loopy-data/experiments/atlas-static-people-v1/release/rooms/library
+```
+
+Run `scripts/loopy-sim viewer` to see the robot, then `scripts/loopy-sim wake`.
+With the tilt-trained checkpoint, try saying “Tilt your head to your right and
+hold it,” then “Now tilt to the left.”
+Gemini Live sends deliberate movement to `direct_body`. Conversational checkpoints
+accept independent demeanor changes through `set_body_state`. Gemma runs locally
+using recent room frames, measured poses and the preceding two seconds of
+microphone audio. It proposes
+timed waypoints for the existing 50 Hz writer. A new directive supersedes the
+old one. `scripts/loopy-sim interrupt` clears the active directive and
+`scripts/loopy-sim sleep` closes the session. The `body_controller` field in
+`scripts/loopy-sim status` shows the current instruction, admitted plan count
+and worker fault, if any.
+
+Add `--body-hud` to the Gemma app command to include the latest sensor dashboard
+as a seventh image. Gemma still receives the six camera frames, numeric pose
+history and audio. A missing dashboard or one older than 1.5 seconds is skipped.
+`body_controller.hud_decisions` counts predictions that received the extra image.
+Gemini Live uses the raw view unless you also select `--hud on`.
+
+The installed Mac checkpoint includes `directive_head.pt` for learned head
+tilts. `continue_decisions` counts predictions asking the writer to continue
+its existing trajectory. After an interrupt or an expired directive, fresh
+observations resume under the quiet instruction. To compare with the original
+checkpoint on this Mac, pass `--body-checkpoint '~/loopy-body-gym/adapter-original'`.
+
+To run the 24-family baseline, add
+`--body-checkpoint '~/loopy-body-gym/baseline-diverse-v1'` to the same app
+command. Its training examples include raw camera inputs and inputs with the
+sensor dashboard. See the [curriculum and replay instructions](../research/body-gym/DIVERSE.md).
+
+To run the E4B correction pilot on this Mac, use
+`--body-checkpoint '~/loopy-body-gym/e4b-spatial-v1'` with `--body-controller gemma`.
+On a fresh Mac, `scripts/loopy-sim setup-body-policy e4b` caches the pinned
+E4B backbone. Copy the trained checkpoint into the indicated directory.
+E4B accepts the same optional `--body-hud`. A laptop microphone supplies mono
+audio. The gym can also supply a simulated Reachy direction reading for a source
+fixed in the room. See the [correction experiment](../research/body-gym/SPATIAL.md).
+
+For the E4B controller with learned tilt and torso alignment, pass
+`--body-checkpoint '~/loopy-body-gym/e4b-tilt-v3'`. In the viewer, try
+“Tilt your head to your right and hold it,” then ask for the left side.
+Watch the line between Loopy's eyes. It should slope while the nose keeps
+pointing in roughly the same direction.
+
+The conversational E4B candidate takes separate room and own-speech audio.
+With the mockup daemon running, launch it on the Mac using a fresh directory
+for file-backed audio:
+
+```sh
+scripts/loopy-sim app --body-controller gemma --body-hud \
+  --body-checkpoint '~/loopy-body-gym/e4b-conversation-v1' \
+  --sim-room '~/loopy-data/experiments/camera-replay-atlas-v1' \
+  --sim-audio-dir "$(mktemp -d /tmp/loopy-conversation.XXXXXX)"
+```
+
+Set `LOOPY_BODY_PERSONALITY` before launch to supply a performance direction.
+The [conversational gym guide](../research/body-gym/CONVERSATION.md) covers the
+training data, measured behavior and replay.
+
+To run voice trials while using the Mac for other audio, start the mockup daemon
+with `--no-media`. Add `--sim-audio-dir /path/to/fresh-run` to the app command
+with `--sim-room` (or `--no-camera`). Once Loopy is awake, atomically rename
+a completed mono 16 kHz PCM16 WAV into `fresh-run/mic/01-request.wav`.
+The simulator reads each filename once in sorted order and supplies silence
+between files. Loopy's playback samples go to `fresh-run/speaker.wav` at 24 kHz.
+The simulated speaker paces playback in real time so the body controller sees
+Loopy's audible words and voice together when Gemini delivers audio in bursts.
+Each app launch needs a fresh output file. Both Gemini and Gemma receive their
+microphone input from this route. The Mac microphone and speakers stay available
+to other apps.
+
+To place a speaker in the simulated room, write `mic/01-request.json` before
+renaming the matching WAV into the inbox. This places the speaker 1.2 m ahead
+and 0.8 m to Loopy’s left at neutral head height.
+
+```json
+{"frame": "neutral_head", "speaker_position_m": [1.2, 0.8, 0.0]}
+```
+
+Coordinates in this frame are fixed to the perch, with metres forward, left
+and up. With `--sim-room`, use `"frame": "room"` for a point in the splat’s
+world coordinates. The mock direction sensor uses the measured head rotation
+and translation while the file plays. A voiced packet from a tagged file
+supplies a lateral bearing with the same front/back ambiguity as the robot.
+An ordinary WAV supplies audio with unknown direction. Add
+`--hud-sound-direction` to show the bearing in the HUD, or
+`--no-er-direction` to disable direction readings.
+
+With the conversational Gemma checkpoint, Gemini can set
+`hold_across_interruptions` on a `direct_body` request to stay still.
+If someone talks over Loopy, the writer discards the old trajectory and waits
+at its current pose for the rest of the request’s 20-second lifetime. A new
+body instruction can release it earlier. The hold begins when the app receives
+Gemini’s tool call.
+
+The launcher uses the trained checkpoint in `~/loopy-body-gym/adapter` on the
+Mac. To use another run, pass `--body-checkpoint PATH` pointing to the directory
+containing `head.pt` and `adapter/adapter_config.json`. For a fresh Mac, run the
+ordinary simulator setup, `scripts/loopy-sim setup-room` and
+`scripts/loopy-sim setup-body-policy`, then place the trained checkpoint there.
+The last command installs the inference environment and caches the pinned Gemma
+base. `LOOPY_BODY_PYTHON` selects an existing inference interpreter. Use the
+usual Gemini Live credential. Supply another local room to change the scene,
+or use a media-enabled daemon and omit `--sim-room` for the laptop webcam.
+`--body-controller classic` selects the default Loopy controller.
+
+The expressive E4B experiment uses both Gemma and a small playback-audio encoder.
+On a fresh Mac, run `scripts/loopy-sim setup-body-policy e4b-speech` to cache both
+pinned models. The Mac has the selected checkpoint at `~/loopy-body-gym/expressive-v2`.
+With the simulator daemon running, start the app in a generated room.
+
+```sh
+scripts/loopy-sim app --body-controller gemma --body-hud \
+  --body-checkpoint '~/loopy-body-gym/expressive-v2' \
+  --sim-room ../../../loopy-data/experiments/atlas-static-people-v1/release/rooms/library
+```
+
+Use `LOOPY_BODY_PERSONALITY` for the system prompt. The study covers eight scripted
+personalities and independent changes in arousal and valence. See the
+[measured controller comparison](../research/measurements/body-gym-expressivity-2026-11-23.md).
+
+For the opt-in controller with autonomous quiet scans, marked speech delivery,
+and lateral speaker attention, use `--body-checkpoint '~/loopy-body-gym/expressive-v3'`
+in the same command. Its [speech, environment and native worker measurements](../research/measurements/body-gym-emotional-reactivity-2026-11-23.md)
+include a side-by-side simulator recording.
+
+To try the performances from the silent review, use
+`--body-checkpoint '~/loopy-body-gym/expressive-v4'`. The separate
+`~/loopy-body-gym/expressive-v4-recovery` checkpoint adds a filter for quoted
+speech and a retreat from a previous forward lean. A streamed curious, joyful,
+or concerned state gives the most consistent way to compare the performances.
+Automatic speech cues are sensitive to the Gemini voice and wording.
+[Human review, speech trials and simulator recording](../research/measurements/body-gym-readable-emotions-2026-11-23.md)
+
+For Gemini Live with the learned speech and body controller, use the installed
+Mac checkpoint `~/loopy-body-gym/expressive-v5-phrases`. It can change
+expression during a single reply, including a nod, a shake, a retreat, or
+a response to good news. It times the motion from Gemini's partial words and
+the audible playback. A streamed hold or direct body instruction takes precedence.
+
+```sh
+scripts/loopy-sim app --body-controller gemma --body-hud \
+  --body-checkpoint '~/loopy-body-gym/expressive-v5-phrases' \
+  --sim-room ../../../loopy-data/experiments/atlas-static-people-v1/release/rooms/library
+```
+
+The earlier `~/loopy-body-gym/expressive-v4-semantic` checkpoint associates
+one speech-linked gesture with a reply. Both versions use the same simulator
+and viewer. [Phrase-by-phrase results and comparison video](../research/measurements/body-gym-phrase-control-2026-11-23.md)
+
+To try the correction from the second silent review, substitute
+`~/loopy-body-gym/expressive-v6-evidence` as the checkpoint. It waits for
+stronger evidence of disappointment in Loopy's own words. [Reviewed example and tradeoffs](../research/measurements/body-gym-disappointment-evidence-2026-11-23.md)
+
+For a more visible expression of doubt during Loopy’s own speech, use
+`~/loopy-body-gym/expressive-v7-uncertainty`. [Watch the simulator comparison and see the recognition results](../research/measurements/body-gym-uncertainty-motion-2026-11-23.md)
+
+The optional `~/loopy-body-gym/expressive-v8-personalities` checkpoint varies the timing and ending of spoken doubt by personality. [Six simultaneous Mac replays](../research/measurements/body-gym-personality-conditioned-doubt-2026-11-23.md)
+
+To try the Gemma E4B speech-to-waypoint adapter, pass
+`--body-checkpoint '~/loopy-body-gym/expressive-v10-motor-sft'` in the same
+simulator command. It generates up to four timed targets from the available
+words of Loopy’s own first phrase, personality, current pose and affect.
+Arousal changes the strength and number of bounces on celebrations. Later
+clauses use the v8 phrase controller. The v8 checkpoint performs better on
+several speech panels. [Mac comparison and held-out results](../research/measurements/body-gym-celebration-sft-2026-11-23.md)
+
+To try speech attribution, use `--body-checkpoint '~/loopy-body-gym/expressive-v11-speech-stance'`.
+This E4B checkpoint checks whose feeling Loopy is describing before it moves.
+For example, it can keep listening as its own voice says someone else was
+thrilled, then react when it expresses its own delight. Performance varies
+with the wording and persona. [Matched recordings and simulator results](../research/measurements/body-gym-speech-attribution-2026-11-24.md)
+
+To try word-timed speech gestures in the Mac simulator, select
+`--body-controller gemma --body-checkpoint '~/loopy-body-gym/expressive-v13-speech-commit'`.
+This E4B checkpoint estimates when individual words in Gemini’s outgoing audio become
+audible. It uses the words heard so far, elapsed time and recent playback energy
+to decide when to nod, shake, lean or celebrate. The usual body controls and
+personality-conditioned motion decoder apply. [Recorded comparisons and limitations](../research/measurements/body-gym-speech-commit-2026-11-24.md)
+
+To preview the celebration movement trial on the Mac, use
+`--body-controller gemma --body-checkpoint '~/loopy-body-gym/trial-v15-joy'`.
+The trial changes head roll and antenna movement during early expressions of delight.
+[Simulator comparisons and video details](../research/measurements/body-gym-motion-shapes-2026-11-24.md)
+
+To try the reviewed movements with Gemini Live in the Mac simulator, use
+`scripts/loopy-sim app --body-controller gemma --body-hud --body-checkpoint '~/loopy-body-gym/trial-v16-augmented'`.
+You can append your usual `--sim-room` and `--sim-audio-dir` options.
+The checkpoint uses a new curious look during speech. System 2 can request
+joy, curiosity or concern and vary the strength with numeric arousal.
+The comparison videos show the outgoing speech and the low and high state settings.
+[Simulator evidence and recordings](../research/measurements/body-gym-reviewed-performances-2026-11-24.md)
+
+To keep the reviewed speech gestures and use the learned speaker turns, select
+`--body-controller gemma --body-checkpoint '~/loopy-body-gym/trial-v17-listening'`.
+This Mac simulator checkpoint adjusts torso assistance to the current head position
+when listening to a person. To also try the formal and understated personality
+performances, use `--body-checkpoint '~/loopy-body-gym/trial-v17-coordinated'`.
+[Library and studio comparisons](../research/measurements/body-gym-personality-and-listening-2026-11-24.md)
+
+To run the Gemma E4B controller that can recover from a bowed or turned pose in the Mac simulator, use
+`scripts/loopy-sim app --body-controller gemma --body-hud --body-checkpoint '~/loopy-body-gym/trial-v18-responsive'`.
+It can select another demonstration of the same emotional gesture from its current posture.
+When a new speaker is off to one side, it can raise its head as it starts turning.
+[Mac replays and three-room comparison](../research/measurements/body-gym-posture-recovery-2026-11-24.md)
+
+To try the two-beat antenna celebration during Loopy’s own speech or a joyful
+System 2 request, use the separate E4B simulator checkpoint
+`--body-checkpoint '~/loopy-body-gym/trial-v20-celebration'` with the same command.
+[Speech playback, head camera and timing results](../research/measurements/body-gym-visible-celebration-2026-11-24.md)
+
+For a system prompt that describes both Loopy and a visitor, use the separate
+E4B checkpoint `--body-checkpoint '~/loopy-body-gym/trial-v22-roles'`. It uses
+the v20 movements and compares the two likeliest roles on multi-character
+prompts. Set `LOOPY_BODY_PERSONALITY` before launching to warm the chosen role.
+[Mac timing and role-swap tests](../research/measurements/body-gym-personality-control-2026-11-24.md)
+
+To try the three-part celebration with Gemini Live, choose the separate Mac
+checkpoint `--body-controller gemma --body-checkpoint '~/loopy-body-gym/trial-v24-speech-celebration'`.
+Use your usual `--sim-room` and `--sim-audio-dir` to run with a pregenerated room
+and file-backed audio. The controller starts this movement when the speech
+policy recognizes delight in Loopy’s own marked playback. In `scripts/loopy-sim status`,
+the three entries in `body_controller.speech_celebration_bursts` count admitted
+first, second and final bursts. [Voiced simulator comparison](../research/measurements/body-gym-voiced-celebration-2026-11-24.md)
+
+For quiet pleasure as well as full celebration, use
+`--body-controller gemma --body-checkpoint '~/loopy-body-gym/trial-v25-quiet-pleasure'`
+on the Mac. The optional E4B readout listens to Loopy’s own audible words and
+voice. A quiet response uses a smaller version of the personality’s single
+gesture. [Speech-strength trials](../research/measurements/body-gym-quiet-pleasure-2026-11-24.md)
+
+For Loopy’s usual conversational voice, select
+`--body-controller gemma --body-checkpoint '~/loopy-body-gym/trial-v26-conversational-pleasure'`
+on the Mac. This E4B trial learned from Loopy’s replies to ordinary questions.
+The companion checkpoint at `~/loopy-body-gym/trial-v26-expressive-listener-r2`
+also uses fresh room-speech bearings and both audio streams to decide whether
+to look toward a person who starts talking during Loopy’s reply. The directional
+gym trials supply a synchronized bearing alongside the room audio.
+[Conversational and speaker-interruption trials](../research/measurements/body-gym-conversational-pleasure-2026-11-24.md)
+
+To let a person pause Loopy’s autonomous motion by voice, use
+`--body-controller gemma --body-checkpoint '~/loopy-body-gym/trial-v28-spoken-control'`
+with the same room and audio options. E4B reads Gemini Live’s completed
+microphone transcript. A recognized request pauses autonomous motion for up
+to 20 seconds and can survive a conversational interruption. “You can move
+again” can release a pause created by this readout. A deliberate System 2
+instruction takes priority. The simulator status field
+`body_controller.last_spoken_control` reports the decision, whether it took
+effect, and latency from receipt of the transcript.
+[Spoken-control study and comparison](../research/measurements/body-gym-spoken-control-2026-11-24.md)
+
+To try the exploration-sensitive curiosity gesture in the Mac simulator, use
+`--body-controller gemma --body-checkpoint '~/loopy-body-gym/trial-v30-curious-listener'`.
+System 2 can vary the gesture with the `exploration` strength. This checkpoint
+inherits v28’s spoken holds, graded pleasure, and celebration. Both checkpoints
+use the app’s updated handling of gestures interrupted during Loopy’s speech.
+[Curiosity study and video](../research/measurements/body-gym-curious-listener-2026-11-24.md)
+
+To try visual curiosity in the library, start the mock daemon as usual, then run
+this from the checkout. Each car moves across the tabletop in turn. The body
+controller gets one room-camera exposure per second. The audio directory keeps
+the laptop microphone and speakers available for other apps.
+
+```sh
+scripts/loopy-sim app --body-controller gemma --body-hud \
+  --body-checkpoint '~/loopy-body-gym/trial-v31-visual-interest' \
+  --sim-room ../../../loopy-data/experiments/atlas-static-people-v1/release/rooms/library \
+  --sim-room-toys research/body-gym/scenarios/library-cars.json \
+  --sim-audio-dir /tmp/loopy-library-audio
+```
+
+The scenario gives each car an RGB color and a repeating series of
+`[time_s, forward_m, left_m]` positions relative to the neutral head. Set
+`table_z_m` to the tabletop height in that same frame. Omit `--sim-room-toys`
+to use the original room image. [Visual attention study and simulator footage](../research/measurements/body-gym-visual-interest-2026-11-24.md)
+
+For a more expressive reaction to a moving object, use the same command with
+`--body-checkpoint '~/loopy-body-gym/trial-v32-attentive'`. The gesture turns the
+head and perks one antenna. Gemini Live can change its amplitude by sending
+`set_body_state` with an `exploration` value
+from 0 to 1. A new sighting or a speaker can take priority during the glance.
+The controller waits one second after the glance settles before starting an
+unsolicited scan in a quiet room. [Expression, control and interruption measurements](../research/measurements/body-gym-object-expression-2026-11-24.md)
+
+To try a short draw-back and forward peek, use
+`--body-checkpoint "$HOME/loopy-body-gym/trial-v34-gather"` on the Mac.
+The same `exploration` setting controls the forward travel and lift. The
+original replay shows the robot alongside the 1 fps feed used in that recording.
+[Comparison and camera replay](../research/measurements/body-gym-attention-posture-2026-11-24.md)
+
+The v31, v32 and v34 visual checkpoints now sample the simulated head camera at
+4 fps by default. Each System 1 decision receives six pose-stamped images, with
+the four newest exposures and two older views for context. Inference can take
+longer than 250 ms on the Mac. Check the exposure timestamps when measuring
+responsiveness. Pass `--body-camera-fps 1` to reproduce the older replay.
+Conversation checkpoints without the visual attention model default to 1 fps.
+Gemini Live has a separate video stream. [Camera cadence measurements](../research/measurements/body-gym-camera-cadence-2026-11-24.md)
+
+To try Loopy's double head tilt during its own uncertain speech, use
+`--body-checkpoint "$HOME/loopy-body-gym/trial-v37-baffled"` with the same
+simulator command. This checkpoint inherits v32's visual attention and adds a
+gesture fitted to starting poses from earlier simulations.
+[Spoken comparison and held-out readings](../research/measurements/body-gym-spoken-doubt-2026-11-24.md)
+
+To try the same line at different emotional strengths, use
+`--body-checkpoint "$HOME/loopy-body-gym/trial-v39-tempo"` instead. Use
+`set_body_state` to set `arousal` to 0.18 or 0.86. With the same words, pose
+and personality, the higher setting produced more head roll and quicker
+transitions. [Watch the matched simulator example](../research/measurements/body-gym-spoken-doubt-2026-11-24.md#does-arousal-change-what-a-viewer-sees)
+
+To try the learned correction for Loopy's own spoken doubt and curiosity on
+the Mac, use `--body-checkpoint "$HOME/loopy-body-gym/trial-v40-selective"`
+with the Gemma simulator command. “I wish I knew. That one has me stumped”
+and “I wonder what makes those tiny bells ring?” exercise the two expressions.
+The controller can also misread factual statements as curiosity.
+[Speech examples and calibration results](../research/measurements/body-gym-own-speech-evidence-2026-11-24.md)
+
+To try a startle while Loopy is listening to a person, use
+`--body-checkpoint "$HOME/loopy-body-gym/trial-v41-follow"` on the Mac.
+This trial takes the ordinary room microphone stream and a fresh speaker
+bearing. Its fitted room-sound detector can trigger a personality-specific
+recoil while Loopy keeps track of the speaker.
+[Matched sound and speaker tests](../research/measurements/body-gym-conversation-startle-2026-11-24.md)
+
+The Mac simulator also has a trial that inclines toward a speaker after a
+downcast-sounding phrase. Use
+`--body-checkpoint "$HOME/loopy-body-gym/trial-v42-concern"` with the same
+Gemma command. It needs room audio and a fresh speech bearing. The policy
+worker for this checkpoint uses the body gym’s `listener` extra.
+[Listener recordings, simulator clip and recognition results](../research/measurements/body-gym-listener-affect-2026-11-24.md)
+
+For a trial that also responds to a pleased voice, select
+`--body-checkpoint "$HOME/loopy-body-gym/trial-v44-listener"` with the same
+Gemma simulator command. A short pause within a delivery preserves the current
+acknowledgement. Another speaker bearing or a longer pause can trigger a fresh
+one. The recorded Mac trial used file-fed audio and simulated speaker bearings.
+[Side-by-side clip and held recording results](../research/measurements/body-gym-shared-delight-2026-11-24.md)
+
+The optional `--body-checkpoint "$HOME/loopy-body-gym/trial-v45-prefix-priority"`
+can also acknowledge a person's tone while they are still speaking. The
+controller keeps listening through pauses of up to 1.4 seconds. The streamed
+`exploration` setting changes the confidence required to act early.
+Try 0 for a reserved listener, 0.5 for the usual setting, or 1 for a more
+sensitive listener. The higher settings can mistake a downcast voice for a
+pleased one. [Timing, controls and recorded examples](../research/measurements/body-gym-causal-listener-2026-11-24.md)
+
+To keep a tilt responsive while Loopy is already turning, add
+`--body-checkpoint "$HOME/loopy-body-gym/trial-v47-posture-control"` to the
+Gemma simulator command on the Mac. This version uses the measured head
+angle at the first decision for the new instruction to set the supporting
+torso target in a demonstrated tilt. [Moving-scan comparison and conversation with sound](../research/measurements/body-gym-moving-tilt-2026-11-24.md)
+
+To retime slow tilts from the current head pose with the existing command reader,
+select `--body-checkpoint "$HOME/loopy-body-gym/trial-v48-timing-only"`.
+For the experimental reader of tilt speed and size, try
+`--body-checkpoint "$HOME/loopy-body-gym/trial-v48-timed-tilt"` in the Mac
+simulator. One tested instruction is “Could you tilt your head just a little
+to your right? Do it very slowly and stay there.” The body worker caches
+the instruction reading and advances the demonstration from the pose where
+it received the request. Some descriptions and negations can still trigger
+a tilt. [Listening film and control measurements](../research/measurements/body-gym-slow-tilt-2026-11-24.md)
+
+To try a more animated listening response with the same command reader, select
+`--body-checkpoint "$HOME/loopy-body-gym/trial-v49-listener-rhythm"` in the
+Mac simulator. A pleased-sounding speaker can elicit two small rises. Arousal
+controls how widely the antennas move. The comparison includes the same speaker
+reading the same sentence twice. [Film and listening results](../research/measurements/body-gym-listener-rhythm-2026-11-24.md)
+
+The final control trial uses `--body-checkpoint "$HOME/loopy-body-gym/trial-v50-scope-r2"`.
+It combines the earlier single-rise listener with the learned reader for requests,
+negations and descriptions. Use `trial-v48-timing-only` for everyday listening. The control trial
+can still miss requests that combine a fixed gaze with a head tilt.
+[Checkpoint comparison](../research/measurements/body-gym-convergence-2026-11-24.md)
+
+### Direct Gemini Live and the conversational body
+
+For local body experiments, add `--body-stub` to a Gemma run. This opens a silent local session on wake and turns off coordination. The body still receives camera frames and room audio. From the same Mac and control socket, `loopy-ctl body-state --affect curious --arousal 0.85 --exploration 0.9` sets the demeanor for this wake cycle. `loopy-ctl body-prompt "Tilt your head to your right."` sends one scoped movement request. Pass `--socket PATH` before the command when using a custom socket.
+
+Add `--body-face-follow` to use the local face detector and bounded gaze follower when Gemma has released gaze. The face follower drives yaw and pitch through the same writer. Explicit requests, holds and active learned trajectories take priority. The detector interpreter can be selected with `REACHY_FACE_PYTHON`. On a physical trial, `--head-tracking-watchdog monitor` records sustained measured head error without withdrawing motion for that error. The default is `stop`. Status reports the measured error, the current allowance, and the consecutive miss count.
+
+In `stop` mode, two consecutive tracking misses near the shell can trigger
+one small retreat. Loopy cancels the move and waits for the next health
+reading. A good reading releases the hold. A third miss withdraws motion.
+This uses the predicted clearance and measured orientation error. The robot
+has no direct contact measurement in this loop.
+
+The direct CLI defaults to 28°/s. The physical Play profile allows up to 42°/s and refreshes the target at most every 160 ms. It waits 240 ms to acquire a face. For smaller shifts beyond 5.5° horizontally or 4° vertically, it waits for 180 ms of persistent drift. A displacement of 10° or more can trigger a correction immediately. The tracker sends a short camera observation when one face moves at least 6° sideways or changes apparent distance. A new observation wakes the policy and is available in Gemma's multimodal prompt for 1.25 seconds. While Loopy follows a face, the local tracker maintains gaze, and Gemma can acknowledge a change with its antennas. Distinct moving objects, a separate speaker, room impacts and explicit body requests can still take priority. Private status includes the latest tracker text, room sound admissions, and the source of the last learned plan.
+
+Add `--body-mirror-distance` for a small forward or backward lean along the current gaze. Both face-box dimensions must grow by at least 18% or shrink by the inverse ratio for 180 ms. Loopy can lean up to 7 mm and ease back as the person returns. This uses apparent size from one camera.
+
+Add `--body-stub-voice` alongside `--body-stub` to speak short English body commands in the silent Gemma trial. It uses the robot's microphone and the gym environment's cached Whisper base.en weights. For example, “look left,” “nod your head,” “tilt your head to your right and hold it,” and “resume tracking” go through the same body admission as typed requests. Ordinary commands yield back to tracking after five seconds. Explicit holds last up to twenty seconds and “resume tracking” releases them sooner. The stub stays silent and discards ambient transcripts. Its private status reports recognized utterances and accepted command counts.
+
+Play has puppy tilt on. For a direct run, use `--body-mirror-tilt mirror`. This includes face follow and uses the Reachy SDK’s local YuNet face detector on the existing camera stream. MediaPipe Face Mesh measures the eye line within each detected face crop. Horizontal aim is halfway between the face-box center and the eye midpoint. A horizontal correction leaves a 2.25° margin in physical Play. Vertical aim follows the eye line, falling back to 40% of face height. Mirroring uses the current gaze when there is room. Near the rim it can borrow up to 5° of pitch during the tilt. The roll returns before the gaze settles. On calibrated hardware, the follower also corrects persistent image error once the writer and measured head have settled. The correction grows by up to 5° per second and is capped at 12° in either direction. Private status reports this correction and the signed residual in `face_follow` (positive is Reachy’s left). Face Loopy upright, then tilt your head and hold. After establishing a steady, near-upright reference for 0.2 seconds and seeing a tilt of at least 13° from that reference for 0.20 seconds across fresh frames, Loopy perks one antenna if free and starts rolling 70 ms after the trigger, aiming for three quarters of the observed angle, up to 15°. The gesture lasts up to 1.15 seconds before a 0.45-second return. Loopy can relax sooner if you straighten, tilt the other way, or leave its view. The tilt estimate uses the gravity reference at the face’s position and the median of three frames. Another tilt requires a fresh upright pause. A deliberate gesture or an active head trajectory takes priority. The `puppy_tilt` status field reports eye-line angle, requested and fitted roll, temporary pitch change, limited fits and triggers. Check the writer and measured pose for actual travel. Use `loopy-ctl body-mirror-direction opposite` to reverse the next response, or `mirror` to restore the original direction. On the physical robot the image is paired with measured orientation at receipt, so fast camera movements can reduce accuracy.
+
+Add `--body-idle-motion` for subtle movement when Gemma releases the body. This also enables face follow. After a fresh, empty view, Loopy occasionally glances toward straight ahead and back. Each glance covers 30% of the angle from center, capped at 10°, then scaled by the current exploration strength. A face box interrupts the glance during acquisition, and a tracked face suspends scheduled empty-room scans. While idle, Loopy also varies torso yaw under the current camera heading and sways both antennas by the same signed joint offset. Each varies by up to 4°. The private status field `idle_motion` reports the requested offsets. Directed holds and active Gemma trajectories own the body.
+
+During quiet intervals, the center of the torso swivel also drifts toward half the camera heading, at up to 2°/s. This lets a torso pointed away from a stationary person unwind while Loopy keeps looking at them. Tracking corrections suspend the drift. The status fields `balance_deg` and `swivel_deg` show the slow shift and the smaller movement around it.
+
+With the conversational Gemma controller selected, Gemini can give Loopy a deliberate request or initiate a gesture as it speaks. An explicit request such as “tilt your head to your right and hold it” goes to the learned controller as one instruction. “You can move again” releases a hold. The controller continues to use the head camera, room audio and its own marked speech during the conversation.
+
+`set_body_state` changes ongoing demeanor. A named affect selects its preset. Supplying only arousal, valence, or exploration adjusts those values individually. Changes survive interruptions and subsequent gestures through the current wake cycle. The operator-selected personality still supplies the body’s underlying style.
+
+On checkpoints with phrase timing, `direct_body` can attach a speech accent to a short quote from Loopy’s current reply. The body matches the quote against scheduled playback and shares one gesture with its local speech response. A pending or admitted cue is a handoff receipt. Measured movement during a cue and the camera HUD provide feedback about what actually moved. Saying “do it again” asks for a fresh gesture.
+
+In a five-request simulator comparison, Extended Thinking on E4B v48 relayed all five requests with this prompt. [Gemini Live simulator trials](../research/measurements/body-gym-live-body-contract-2026-11-24.md)
+
+### Let Robotics ER choose the simulator's gestures
+
+After the ordinary simulator setup, run the following on the Mac or in OrbStack:
+
+```sh
+scripts/loopy-sim setup-gestures
+scripts/loopy-sim daemon
+scripts/loopy-sim viewer                       # separate terminal
+scripts/loopy-sim app --er-gestures --er-paid-tier --video-format jpeg --er-trace /tmp/loopy-gestures.jsonl
+scripts/loopy-sim wake                         # separate terminal
+```
+
+Use the paid-tier flag with a Gemini project that has billing enabled. Set
+`--er-budget-usd` for the daily ER budget. Add `--er shadow` to observe ER's
+decisions without playing them. The optional Python environment downloads the
+pinned v8 intent adapter, base planner and v4 residual generator on first use.
+The worker uses Apple MPS when available. Set `LOOPY_GESTURE_DEVICE=cpu` for
+CPU inference. Wait for the worker-ready log and app socket before waking.
+
+Say “Loopy, nod twice slowly.” A `queued` receipt acknowledges the request;
+`first_writer_output` and `completed` refer to simulator playback. The trace
+includes the chosen intent, generation time and any rejection. When the request
+allows an unspecified amplitude, playback may use a smaller checked excursion.
+Interrupt a slow shake with “look right.” Pointing uses a neutral-aligned,
+approximate pinhole model of the fixed webcam. This mode disables the face-following
+reflex because virtual head turns cannot recenter a face in the laptop image.
+“Straighten your head and face forward” uses Loopy's centering action to level a
+held tilt. Camera updates wait while a gesture is being generated or played.
+End the trial with `scripts/loopy-sim sleep` and close the app, viewer and daemon.
+
+### Try timed pose goals
+
+Start the simulator daemon and viewer as above. Launch the app with the experimental planner:
+
+```sh
+scripts/loopy-sim app --er-pose-goals --er-paid-tier --er-budget-usd 4 --video-format jpeg --er-trace /tmp/loopy-pose-goals.jsonl
+```
+
+Wake Loopy in a second terminal. Try “turn just your head to an absolute yaw of 17 degrees and hold,”
+“straighten your head and face forward,” and “nod twice slowly with a one-second pause between nods.”
+Use `scripts/loopy-sim sleep` when finished.
+
+ER supplies up to eight timed waypoints over sixteen seconds. Each names an absolute target or an
+offset from the settled starting pose. Available axes are head yaw, pitch, roll, body yaw, both
+antenna angles in degrees, and head height in millimetres. ER lists each axis it wants to change.
+Unspecified axes retain their previous
+targets. Each waypoint has a travel time and an optional hold. Travel is rounded to the nearest
+40 ms and a hold is rounded up. The trace's `pose_goals` event records those choices.
+
+The app checks an eased path from the measured starting pose, then the pinned v4 residual
+generator adds movement on the changing axes between waypoints. The app checks the generated
+path at 50 Hz for clearance, joint feasibility, speed, arrivals and holds before playback.
+The controller bounds each requested axis before calculating travel times. For the farthest
+left or right turn, ER can turn head and torso together toward ±50° head yaw and ±45° body
+yaw. A head-only turn keeps the torso at its existing heading. A straight neck lift uses only
+`height_mm`, bounded to ±12 mm. The trace records both waypoint lists under `clamped` with
+reason `axis_limit` (or `height_limit` for a height-only correction).
+When a waypoint would bring the head too close to the shell, the controller shortens that leg
+and preserves its travel and hold times. The gesture trace records both sets of targets as
+`clamped`. If the generator adds an unsafe deviation between reachable targets, the controller
+checks the eased path without that deviation and records `residual_limited`. If a leg would
+exceed an axis speed limit, the controller lengthens its travel and records `retimed`.
+Holds keep their requested duration. The sixteen-second limit applies to the adjusted sequence.
+For a plain “look up,” ER receives a suggested pitch based on
+the current pose and the clearance between the head and shell. Final head and body targets stay
+held. Ordinary antenna cues may resume after playback. The measured yaw, centering and pause
+results are in the [trial report](../research/measurements/er-pose-goals-2026-11-20.md).
+
+To repeat the comparison on the Mac, run this from the checkout after simulator and gesture
+setup. It uses a fresh in-process SDK mockup for each turn, live ER, a synthetic image and
+scripted transcripts. It prints receipts and mockup measurements and shares the app's ER budget.
+
+```sh
+PYTHONPATH=src:. ~/.local/share/loopy/simulator-venv/bin/python tools/diagnostics/pose_goal_trial.py --er-paid-tier --budget-usd 4
+```
+
+### Test Robotics ER with Gemini Live switched off
+
+Add `--er-only` to the simulator launch. This opens only the Robotics ER session on wake.
+ER takes spoken requests directly from the microphone, uses current camera frames, and responds
+through its body tools. Loopy stays silent. Visual heartbeats default to zero so scripted turns have
+the ER socket to themselves. Set `--er-heartbeat 2` to exercise unsolicited visual decisions.
+
+```sh
+scripts/loopy-sim app --er-only --er-pose-goals --er-paid-tier --er-budget-usd 4 --er-trace /tmp/loopy-er-only.jsonl
+```
+
+With the daemon and viewer running, wake Loopy from a second terminal.
+
+```sh
+scripts/loopy-sim wake
+scripts/loopy-sim status
+```
+
+Once `embodied.state` shows `idle`, speak or send a repeatable typed request.
+
+```sh
+scripts/loopy-sim er-prompt "Turn only your head to an absolute yaw of 12 degrees and hold."
+```
+
+A typed prompt returns a queue receipt. Check `pose_goals`, `tool_call` and `gesture` events
+for the decision and playback. If you speak while ER is deciding, the microphone can hold
+one short follow-up in memory for up to six seconds from onset. If ER shows no activity
+for four seconds after speech ends, the app sends one text cue on the same turn. ER closes
+a tool turn with a private text completion. If it repeatedly calls `ack` after an action,
+the app opens a fresh ER connection and preserves the admitted motion. The trace records
+`audio_buffered` and then a separate audio request when ER takes that turn. If the slot
+is full or the follow-up expires, the trace records `audio_dropped` with the reason.
+Run `scripts/loopy-sim sleep`
+when you're finished.
+Add `--hud on` at launch to send the 768×768 motion dashboard to ER. The upper rectangle shows
+the camera. The lower panel renders Loopy's head, torso and both antennas from the robot's CAD
+meshes using frame-matched pose telemetry. Nine small indicators show the measured angles and
+X/Y/Z displacement. A missing measurement displays `Pose unavailable`. If an admitted
+gesture has a shortened target, the operator feed and app log show the requested and accepted
+values. ER receives the warning as text with its next turn. Translation uses millimetres. ER can request Z with
+`height_mm`, and X/Y provide visual feedback. The gauge endpoints show nominal axis limits.
+Gemini Live gets the conversation dashboard with speaker activity and emotion. The operator's
+image preview follows ER in an ER-only trial. ER uses
+coordinates on the square image for pointing. Loopy maps points inside the camera rectangle
+back to the webcam and rejects points on the panel. The request trace lists the delivered
+dashboard frame IDs under `dashboard_frames`.
+If speech seems to do nothing, check `embodied.speech_detection` in status. It reports the
+current microphone RMS, the speech threshold and whether an utterance is active.
+An `audio` request in the ER trace confirms that speech passed the local detector.
+Status reports `gemini_live_enabled: false`. Use `--er-arm transcript` for typed-only input or
+`--er shadow` to inspect tool decisions without playing them. The paid-tier flag and daily
+ER budget still apply.
+
+## Prepare and check offline
+
+```sh
+uv sync --extra wake --extra hud    # plain `uv sync` removes the wake and HUD extras
+uv venv --python 3.12 .venv-face
+uv pip install --python .venv-face/bin/python -r tools/dev/face-requirements.txt
+source .venv/bin/activate
+loopy-app
+.venv/bin/python tools/evaluation/simulate_robust_runtime.py
+.venv/bin/python -m pytest -q -rs
+```
+
+The default invocation prints a preview without reading credentials, connecting
+to the robot or opening a cloud session. The simulation uses synthetic devices
+and a fake provider. These checks do not establish physical acceptance.
+
+The SDK uses NumPy 2; the MediaPipe 0.10.18 worker uses NumPy 1.26.4 in
+`.venv-face`. Keep both environments. Dependencies are locked in `uv.lock` and
+`tools/dev/face-requirements.txt`. This workstation also has system GStreamer,
+PyGObject and the Rust WebRTC plugin; `uv sync` alone does not install those.
+The SDK is pinned to 1.11.0 because media timing uses some private SDK fields;
+the [upgrade validation](../research/measurements/sdk-1.11.0-2026-09-28.md) records
+the compatibility checks and separates the laptop client from robot-daemon changes.
+
+## Run with the robot
+
+The managed way is `loopy` (installed by `scripts/install_loopy.sh`): it starts
+the app under the session manager with the saved settings and session recording,
+then opens the Pi operator UI. See [the control panel](../research/loopy-control-panel.md).
+
+To run the app directly during an attended session, start it in one terminal:
+
+```sh
+export GST_PLUGIN_PATH="/opt/gst-plugins-rs/lib/x86_64-linux-gnu${GST_PLUGIN_PATH:+:$GST_PLUGIN_PATH}"
+loopy-app --run --seconds 330
+```
+
+Then use a second terminal to wake or control it:
+
+```sh
+loopy-ctl status
+loopy-ctl wake
+loopy-ctl interrupt
+loopy-ctl sleep
+```
+
+Set the hardware identity for your robot before connecting. Startup checks the device ID and refuses another managed app or local motion owner.
+Startup holds the supplied pose. It does not enable motors or alter torque,
+gains or daemon control policy. Wake and wind-down use the local body routines.
+Keep Loopy upright with its head and antennas clear during attended testing.
+
+Normal startup loads `GEMINI_API_KEY` or `GOOGLE_API_KEY` from the environment or
+existing ignored configuration. No cloud session opens until wake. Manual wake
+is the default. A trained **Hey Loopy** candidate is available for an explicit
+attended `--wake-trial`; see the [trial instructions](../research/handoffs/wake-trial-2026-09-27.md).
+Candidate manifests are refused without that option, and the private status
+reports trial mode, model hash and threshold. One short greeting
+follows a quiet manual wake. An opening request, interruption
+or wake-word activation suppresses that greeting. Sleep is explicit;
+there is no inactivity timer. **Ctrl-C stops the app and closes its resources,
+preserving torque and power.** It does not request the tucked sleep pose.
+
+Useful options:
+
+- `--no-camera`: disable cloud video; local face tracking continues.
+- `--no-face-tracking`: disable the local detector. Combine with `--no-camera`
+  to avoid camera capture.
+- `--no-motion`: no motor commands; voice and enabled camera services remain.
+- Trial Duplex in the simulator with `scripts/loopy-sim app --live-model gemini-live-duplex-1`
+  on macOS. On Linux, start a local `reachy-mini-daemon --mockup-sim --no-media`
+  and use `loopy-app --run --mode simulator --live-model gemini-live-duplex-1 --no-camera --no-motion --no-face-tracking --sim-audio-dir "$HOME/loopy-sim-audio"`.
+  Keep Chord and reconstructed history enabled. Duplex selects JPEG at up to
+  1 FPS, a 250 ms playback reserve and automatic turn-taking. It requires
+  GEMINI_API_KEY. Wake only for a deliberate session and obtain consent before
+  any capture. Sleep promptly because silence is billed. See the
+  [RFC](../research/gemini-live-duplex-rfc.md) for the physical deployment gate.
+- Select standard Gemini Live with `scripts/loopy-sim app --live-model gemini-3.8-live`.
+  Add the same option to an existing Gemma simulator command to keep its body controller.
+  The standalone simulator defaults to `gemini-3.8-live-extended-thinking` at `--thinking-level LOW`.
+  The extended model also accepts `MEDIUM` and `HIGH`. [Voice and motion timing comparison](../research/measurements/body-gym-live-responsiveness-2026-11-24.md)
+- `--seconds 0`: run until stopped (the default).
+- `--mode local`: use the existing daemon on the robot's CM4. Deployment,
+  actual on-bot media and sustained load still need measured acceptance.
+
+See [operation and deployment](../deploy/README.md) for the private sidechannel,
+optional background tasks, fault handling and wake assets. The service template
+is not installed or enabled.
+
+## How the parts fit
+
+- **Audio** flows from the robot microphone through GPT-Live to the robot speaker in Play. Capture and playback
+  follow SDK clocks. Playback keeps the user-selected 800 ms reserve (`--playback-reserve-ms`; 1600 ms before 2026-09-27), 3000 ms SDK
+  queues and 2500 ms scheduling cap. Bounded admission waits for capacity without
+  discarding speech. An independent receiver processes interruption while PCM
+  admission waits. Operator interruption also fences old provider output.
+- **Vision and attention** share one camera reader. It feeds the local
+  320×240 detector at up to 15 Hz and supplies the provider video path.
+  GPT-Live receives H.264 over WebRTC. Attention rejects observations older
+  than 0.45 s. Receipt timestamps estimate when frames became available.
+  Detector failure withdraws tracking while healthy voice/video continue.
+- **Motion** in Play uses a 42°/s gaze cap. The calibrated tracker aims at
+  the eye line when available. Mirrored tilts fit the current gaze. Search
+  and expressive look-aways yield and return through the same writer.
+  Requested gestures take priority over automatic speech accents.
+  Interruption, sleep and faults still cancel output through the runtime.
+- **Character:** prompt 2.2.0 uses selective record-based continuity alongside
+  persistent Loopy identity, English conversation, limited Hindi comprehension
+  and explicit activity and memory receipts. Helping with a technical task or using a tool
+  does not change its personality. Queued movement is never claimed as completed.
+- **Lifetime:** background tasks can survive conversational interruption;
+  correction or cancellation invalidates their obsolete results. Sleep waits
+  for cloud resources to close. Closure failures retain ownership and expose
+  pending status instead of starting another session.
+
+A direct `loopy-app` run saves no recordings; the managed `loopy` command
+records every session under `~/loopy-data/sessions/` (user decision, 2026-09-27).
+Audio and enabled camera frames go to Google while awake. Optional background
+work is explicit.
+
+## Diagnostics and acceptance
+
+Current state and restrictions live in [agents.local.md](start.md);
+attended checks still to run are in [research/testing-todo.md](../research/testing-todo.md).
+Earlier acceptance of
+framing, following, search and object recognition remains separate from this
+new runtime's physical acceptance and prompt behavior.
+
+For motion regressions, use the [motion diagnostic skill](../.agents/skills/reachy-motion-diagnostics/SKILL.md)
+and `tools/diagnostics/reachy_known_good_nod.py` (offline preview by default). For audible
+cutoffs, use the [acoustic-loop skill](../.agents/skills/reachy-acoustic-loop/SKILL.md).
+Zero counted drops do not prove continuous sound, and enabled motors do not
+prove target following. Preserve actual fault and ownership checks.
+
+The [runtime contracts](../research/robust-runtime.md), [body lifecycle](../research/body-lifecycle.md)
+and [attention design](../research/visual-attention-live-actions.md) describe the
+current implementation. Head/body motion is exclusive: a gesture or look pauses
+tracking, which resumes after settling and a fresh frame. The primary app disables
+continuous breathing and speech bobbing. Tracking tolerates a 4-degree comfort
+zone and debounces small drift for 150 ms, while larger shifts respond promptly.
+When a new head request replaces a moving path, the writer brakes first, then
+starts the new gesture's clock. Cancellation stops at the resulting pose; it
+does not snap back or restart the old bit. `center` stays at neutral head/body.
+These latest changes passed offline checks and await attended acceptance; see the
+[trial record](../research/measurements/robust-attended-2026-09-20.md).
+Longer-term persona layers remain deferred.
+
+
+## Chord/Pi coordination and operator UI
+
+The optional coordinator adds durable research, provenance memory and bounded
+idle cognition, operated from Pi. Python remains the sole SDK/media
+and motor owner. Build and runbooks: [coordinator/README.md](../coordinator/README.md).
+
+Use Pi's regular coding-agent interface with the Loopy extension:
+
+```sh
+./scripts/loopy_pi.sh --loopy-control-socket /tmp/loopy-1000/control.sock
+```
+
+Run `/loopy` for the dashboard, `/loopy help` for commands, or use Pi chat with
+the Loopy tools. Attachment and quitting leave the app running; `/loopy sleep`
+and `/loopy full-stop` are explicit controls. The launcher uses pinned Pi 1.1.0
+and requires the coordinator build. The managed `loopy` and direct `loopy-app` commands both default to
+`--coordination chord`. Capability
+promotion is explicit. No robot session is started by a build or Pi attach.
+
+## Live conversation history
+
+Loopy starts with Chord and `--live-history-mode reconstruct` by default, including in the laptop simulator. Build the coordinator with Node 24 or newer from the checkout (`cd coordinator && pnpm install --frozen-lockfile && pnpm run build`). The Mac simulator setup command includes this build.
+
+During a long conversation Loopy prepares exact dialogue and historical camera frames. It keeps up to four selected frames for each of the last three completed exchanges and up to two for older exchanges. A quiet handoff gives a fresh Live session this history and forwards microphone samples captured during the switch. Sleep ends the conversation. Saved memories have their own retention and recall settings.
+
+Inspect `live_history` in status for the selected mode, readiness, source gaps and last handoff. With `--live-history-mode shadow`, Loopy prepares history while the current provider handles compression. Use `--live-history-mode native` for provider-only context management. Explicitly disabling coordination also selects native history.

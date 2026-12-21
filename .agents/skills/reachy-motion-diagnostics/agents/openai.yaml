@@ -1,0 +1,4 @@
+interface:
+  display_name: "Reachy Motion Diagnostics"
+  short_description: "Compare motion baselines and validate robot behavior"
+  default_prompt: "Use $reachy-motion-diagnostics to diagnose Reachy's motion regression and choose a useful comparison."

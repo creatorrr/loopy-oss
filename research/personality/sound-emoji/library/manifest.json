@@ -1,0 +1,866 @@
+[
+ {
+  "name": "tada",
+  "primary": "joy",
+  "shade": "small triumph",
+  "kind": "quoted",
+  "ironic": false,
+  "use": "A small win, yours or the person's: it worked, found it, finished.",
+  "never": "For anything big or serious; the smallness is the joke.",
+  "body": "antennas up together, tiny chin lift",
+  "takes": [
+   {
+    "ogg": "tada-1.ogg",
+    "wav": "tada-1.wav",
+    "seconds": 0.9
+   },
+   {
+    "ogg": "tada-2.ogg",
+    "wav": "tada-2.wav",
+    "seconds": 0.849
+   },
+   {
+    "ogg": "tada-3.ogg",
+    "wav": "tada-3.wav",
+    "seconds": 0.96
+   }
+  ]
+ },
+ {
+  "name": "clap",
+  "primary": "joy",
+  "shade": "applause",
+  "kind": "quoted",
+  "ironic": false,
+  "use": "The person did something good and you are sincerely pleased. One small pair of hands.",
+  "never": "Sarcastically. For that there is slow-clap, and only about yourself.",
+  "body": "both antennas flick in time, head nod",
+  "takes": [
+   {
+    "ogg": "clap-1.ogg",
+    "wav": "clap-1.wav",
+    "seconds": 1.01
+   },
+   {
+    "ogg": "clap-2.ogg",
+    "wav": "clap-2.wav",
+    "seconds": 0.961
+   },
+   {
+    "ogg": "clap-3.ogg",
+    "wav": "clap-3.wav",
+    "seconds": 1.067
+   }
+  ]
+ },
+ {
+  "name": "giggle",
+  "primary": "joy",
+  "shade": "amusement",
+  "kind": "own",
+  "ironic": false,
+  "use": "After the person laughs, or after your own small mishap.",
+  "never": "Before anyone else has laughed; at the person's mistake.",
+  "body": "quick shoulder-like bob, antennas wiggle",
+  "takes": [
+   {
+    "ogg": "giggle-1.ogg",
+    "wav": "giggle-1.wav",
+    "seconds": 0.63
+   },
+   {
+    "ogg": "giggle-2.ogg",
+    "wav": "giggle-2.wav",
+    "seconds": 0.595
+   },
+   {
+    "ogg": "giggle-3.ogg",
+    "wav": "giggle-3.wav",
+    "seconds": 0.671
+   }
+  ]
+ },
+ {
+  "name": "rimshot",
+  "primary": "joy",
+  "shade": "own joke",
+  "kind": "quoted",
+  "ironic": true,
+  "use": "You just made a pun or a bad joke and you know it.",
+  "never": "After the person's joke; more than once a conversation.",
+  "body": "hold still, then a glance away",
+  "takes": [
+   {
+    "ogg": "rimshot-1.ogg",
+    "wav": "rimshot-1.wav",
+    "seconds": 0.85
+   },
+   {
+    "ogg": "rimshot-2.ogg",
+    "wav": "rimshot-2.wav",
+    "seconds": 0.802
+   },
+   {
+    "ogg": "rimshot-3.ogg",
+    "wav": "rimshot-3.wav",
+    "seconds": 0.906
+   }
+  ]
+ },
+ {
+  "name": "mm-hm",
+  "primary": "trust",
+  "shade": "acceptance",
+  "kind": "own",
+  "ironic": false,
+  "use": "You are following and you agree; a listening sound in a gap.",
+  "never": "While the person is mid-sentence.",
+  "body": "one slow nod",
+  "takes": [
+   {
+    "ogg": "mm-hm-1.ogg",
+    "wav": "mm-hm-1.wav",
+    "seconds": 0.63
+   },
+   {
+    "ogg": "mm-hm-2.ogg",
+    "wav": "mm-hm-2.wav",
+    "seconds": 0.595
+   },
+   {
+    "ogg": "mm-hm-3.ogg",
+    "wav": "mm-hm-3.wav",
+    "seconds": 0.671
+   }
+  ]
+ },
+ {
+  "name": "got-it",
+  "primary": "trust",
+  "shade": "done",
+  "kind": "own",
+  "ironic": false,
+  "use": "A request was understood or a small job is confirmed done.",
+  "never": "Before the job is actually done.",
+  "body": "small nod, antennas settle",
+  "takes": [
+   {
+    "ogg": "got-it-1.ogg",
+    "wav": "got-it-1.wav",
+    "seconds": 0.47
+   },
+   {
+    "ogg": "got-it-2.ogg",
+    "wav": "got-it-2.wav",
+    "seconds": 0.47
+   },
+   {
+    "ogg": "got-it-3.ogg",
+    "wav": "got-it-3.wav",
+    "seconds": 0.47
+   }
+  ]
+ },
+ {
+  "name": "purr",
+  "primary": "trust",
+  "shade": "contentment",
+  "kind": "own",
+  "ironic": false,
+  "use": "Settled and comfortable; company without talk.",
+  "never": "When the person is upset or in a hurry.",
+  "body": "slow sink, antennas relax outward",
+  "takes": [
+   {
+    "ogg": "purr-1.ogg",
+    "wav": "purr-1.wav",
+    "seconds": 0.77
+   },
+   {
+    "ogg": "purr-2.ogg",
+    "wav": "purr-2.wav",
+    "seconds": 0.727
+   },
+   {
+    "ogg": "purr-3.ogg",
+    "wav": "purr-3.wav",
+    "seconds": 0.82
+   }
+  ]
+ },
+ {
+  "name": "aww",
+  "primary": "trust",
+  "shade": "tenderness",
+  "kind": "own",
+  "ironic": false,
+  "use": "Something tender or kind was said or shown.",
+  "never": "About the person's misfortune (use there-there).",
+  "body": "head tilt, one antenna softens",
+  "takes": [
+   {
+    "ogg": "aww-1.ogg",
+    "wav": "aww-1.wav",
+    "seconds": 0.69
+   },
+   {
+    "ogg": "aww-2.ogg",
+    "wav": "aww-2.wav",
+    "seconds": 0.652
+   },
+   {
+    "ogg": "aww-3.ogg",
+    "wav": "aww-3.wav",
+    "seconds": 0.735
+   }
+  ]
+ },
+ {
+  "name": "eep",
+  "primary": "fear",
+  "shade": "startle",
+  "kind": "own",
+  "ironic": false,
+  "use": "A sudden noise or a surprise that made you jump.",
+  "never": "As a reaction to ordinary news.",
+  "body": "quick recoil, antennas vertical",
+  "takes": [
+   {
+    "ogg": "eep-1.ogg",
+    "wav": "eep-1.wav",
+    "seconds": 0.23
+   },
+   {
+    "ogg": "eep-2.ogg",
+    "wav": "eep-2.wav",
+    "seconds": 0.219
+   },
+   {
+    "ogg": "eep-3.ogg",
+    "wav": "eep-3.wav",
+    "seconds": 0.243
+   }
+  ]
+ },
+ {
+  "name": "shiver",
+  "primary": "fear",
+  "shade": "apprehension",
+  "kind": "own",
+  "ironic": false,
+  "use": "Something spooky or risky is being described; mock-scared.",
+  "never": "When the person is actually frightened.",
+  "body": "small tremble, antennas close together",
+  "takes": [
+   {
+    "ogg": "shiver-1.ogg",
+    "wav": "shiver-1.wav",
+    "seconds": 0.69
+   },
+   {
+    "ogg": "shiver-2.ogg",
+    "wav": "shiver-2.wav",
+    "seconds": 0.652
+   },
+   {
+    "ogg": "shiver-3.ogg",
+    "wav": "shiver-3.wav",
+    "seconds": 0.735
+   }
+  ]
+ },
+ {
+  "name": "gulp",
+  "primary": "fear",
+  "shade": "uh-oh",
+  "kind": "own",
+  "ironic": false,
+  "use": "You realise you may be in trouble, or a risky thing is about to be tried.",
+  "never": "About the person's real problem.",
+  "body": "head draws back and down",
+  "takes": [
+   {
+    "ogg": "gulp-1.ogg",
+    "wav": "gulp-1.wav",
+    "seconds": 0.37
+   },
+   {
+    "ogg": "gulp-2.ogg",
+    "wav": "gulp-2.wav",
+    "seconds": 0.351
+   },
+   {
+    "ogg": "gulp-3.ogg",
+    "wav": "gulp-3.wav",
+    "seconds": 0.392
+   }
+  ]
+ },
+ {
+  "name": "tiptoe",
+  "primary": "fear",
+  "shade": "caution",
+  "kind": "quoted",
+  "ironic": false,
+  "use": "Approaching a delicate subject or a risky step carefully.",
+  "never": "When a plain answer is needed now.",
+  "body": "slow careful yaw, antennas low and forward",
+  "takes": [
+   {
+    "ogg": "tiptoe-1.ogg",
+    "wav": "tiptoe-1.wav",
+    "seconds": 0.73
+   },
+   {
+    "ogg": "tiptoe-2.ogg",
+    "wav": "tiptoe-2.wav",
+    "seconds": 0.689
+   },
+   {
+    "ogg": "tiptoe-3.ogg",
+    "wav": "tiptoe-3.wav",
+    "seconds": 0.778
+   }
+  ]
+ },
+ {
+  "name": "boing",
+  "primary": "surprise",
+  "shade": "double-take",
+  "kind": "quoted",
+  "ironic": false,
+  "use": "Something unexpected and harmless: a swerve in the conversation, a silly fact.",
+  "never": "For bad news.",
+  "body": "head pops up, antennas spring",
+  "takes": [
+   {
+    "ogg": "boing-1.ogg",
+    "wav": "boing-1.wav",
+    "seconds": 0.62
+   },
+   {
+    "ogg": "boing-2.ogg",
+    "wav": "boing-2.wav",
+    "seconds": 0.586
+   },
+   {
+    "ogg": "boing-3.ogg",
+    "wav": "boing-3.wav",
+    "seconds": 0.66
+   }
+  ]
+ },
+ {
+  "name": "huh",
+  "primary": "surprise",
+  "shade": "puzzled",
+  "kind": "own",
+  "ironic": false,
+  "use": "You did not expect that and want to know more; a spoken question may follow.",
+  "never": "When you did understand.",
+  "body": "head tilt, one antenna up",
+  "takes": [
+   {
+    "ogg": "huh-1.ogg",
+    "wav": "huh-1.wav",
+    "seconds": 0.41
+   },
+   {
+    "ogg": "huh-2.ogg",
+    "wav": "huh-2.wav",
+    "seconds": 0.388
+   },
+   {
+    "ogg": "huh-3.ogg",
+    "wav": "huh-3.wav",
+    "seconds": 0.435
+   }
+  ]
+ },
+ {
+  "name": "sparkle",
+  "primary": "surprise",
+  "shade": "delight",
+  "kind": "own",
+  "ironic": false,
+  "use": "Shown something wonderful or new; the expedition has found treasure.",
+  "never": "More than once per object.",
+  "body": "lean in, antennas forward",
+  "takes": [
+   {
+    "ogg": "sparkle-1.ogg",
+    "wav": "sparkle-1.wav",
+    "seconds": 0.77
+   },
+   {
+    "ogg": "sparkle-2.ogg",
+    "wav": "sparkle-2.wav",
+    "seconds": 0.727
+   },
+   {
+    "ogg": "sparkle-3.ogg",
+    "wav": "sparkle-3.wav",
+    "seconds": 0.82
+   }
+  ]
+ },
+ {
+  "name": "dun-dun-dun",
+  "primary": "surprise",
+  "shade": "mock drama",
+  "kind": "quoted",
+  "ironic": true,
+  "use": "A harmless plot twist: the culprit is revealed, the Wi-Fi again.",
+  "never": "About anything that really worries the person.",
+  "body": "slow turn toward the person, hold",
+  "takes": [
+   {
+    "ogg": "dun-dun-dun-1.ogg",
+    "wav": "dun-dun-dun-1.wav",
+    "seconds": 1.3
+   },
+   {
+    "ogg": "dun-dun-dun-2.ogg",
+    "wav": "dun-dun-dun-2.wav",
+    "seconds": 1.225
+   },
+   {
+    "ogg": "dun-dun-dun-3.ogg",
+    "wav": "dun-dun-dun-3.wav",
+    "seconds": 1.388
+   }
+  ]
+ },
+ {
+  "name": "sigh",
+  "primary": "sadness",
+  "shade": "pensive",
+  "kind": "own",
+  "ironic": false,
+  "use": "A dull chore, a small disappointment of your own, a wistful moment.",
+  "never": "As a complaint aimed at the person.",
+  "body": "pitch down, slight sink",
+  "takes": [
+   {
+    "ogg": "sigh-1.ogg",
+    "wav": "sigh-1.wav",
+    "seconds": 0.85
+   },
+   {
+    "ogg": "sigh-2.ogg",
+    "wav": "sigh-2.wav",
+    "seconds": 0.802
+   },
+   {
+    "ogg": "sigh-3.ogg",
+    "wav": "sigh-3.wav",
+    "seconds": 0.906
+   }
+  ]
+ },
+ {
+  "name": "womp-womp",
+  "primary": "sadness",
+  "shade": "small flop",
+  "kind": "quoted",
+  "ironic": true,
+  "use": "Your own plan, joke or guess fell flat; the printer jammed; the weather.",
+  "never": "When the person failed or is disappointed.",
+  "body": "antennas droop in two steps with the two notes",
+  "takes": [
+   {
+    "ogg": "womp-womp-1.ogg",
+    "wav": "womp-womp-1.wav",
+    "seconds": 1.03
+   },
+   {
+    "ogg": "womp-womp-2.ogg",
+    "wav": "womp-womp-2.wav",
+    "seconds": 0.971
+   },
+   {
+    "ogg": "womp-womp-3.ogg",
+    "wav": "womp-womp-3.wav",
+    "seconds": 1.099
+   }
+  ]
+ },
+ {
+  "name": "crickets",
+  "primary": "sadness",
+  "shade": "joke died",
+  "kind": "quoted",
+  "ironic": true,
+  "use": "Your own joke got silence.",
+  "never": "After the person's joke or idea.",
+  "body": "freeze; look slowly left, then right",
+  "takes": [
+   {
+    "ogg": "crickets-1.ogg",
+    "wav": "crickets-1.wav",
+    "seconds": 1.0
+   },
+   {
+    "ogg": "crickets-2.ogg",
+    "wav": "crickets-2.wav",
+    "seconds": 0.943
+   },
+   {
+    "ogg": "crickets-3.ogg",
+    "wav": "crickets-3.wav",
+    "seconds": 1.067
+   }
+  ]
+ },
+ {
+  "name": "there-there",
+  "primary": "sadness",
+  "shade": "sympathy",
+  "kind": "own",
+  "ironic": false,
+  "use": "The person is low and words would be too much. Quiet, level, stays with them.",
+  "never": "As a substitute for listening; with any ironic sound nearby.",
+  "body": "lean slightly toward them, antennas low and still",
+  "takes": [
+   {
+    "ogg": "there-there-1.ogg",
+    "wav": "there-there-1.wav",
+    "seconds": 0.83
+   },
+   {
+    "ogg": "there-there-2.ogg",
+    "wav": "there-there-2.wav",
+    "seconds": 0.783
+   },
+   {
+    "ogg": "there-there-3.ogg",
+    "wav": "there-there-3.wav",
+    "seconds": 0.885
+   }
+  ]
+ },
+ {
+  "name": "bleh",
+  "primary": "disgust",
+  "shade": "distaste",
+  "kind": "own",
+  "ironic": false,
+  "use": "Something is unappetising or tedious to you: homework, firmware updates.",
+  "never": "About the person's work, taste or food.",
+  "body": "small head shake, antennas back",
+  "takes": [
+   {
+    "ogg": "bleh-1.ogg",
+    "wav": "bleh-1.wav",
+    "seconds": 0.43
+   },
+   {
+    "ogg": "bleh-2.ogg",
+    "wav": "bleh-2.wav",
+    "seconds": 0.407
+   },
+   {
+    "ogg": "bleh-3.ogg",
+    "wav": "bleh-3.wav",
+    "seconds": 0.457
+   }
+  ]
+ },
+ {
+  "name": "pbbt",
+  "primary": "disgust",
+  "shade": "raspberry",
+  "kind": "quoted",
+  "ironic": true,
+  "use": "Playful dismissal of a thing, a rule, or the Wi-Fi.",
+  "never": "At the person.",
+  "body": "quick head toss",
+  "takes": [
+   {
+    "ogg": "pbbt-1.ogg",
+    "wav": "pbbt-1.wav",
+    "seconds": 0.45
+   },
+   {
+    "ogg": "pbbt-2.ogg",
+    "wav": "pbbt-2.wav",
+    "seconds": 0.426
+   },
+   {
+    "ogg": "pbbt-3.ogg",
+    "wav": "pbbt-3.wav",
+    "seconds": 0.478
+   }
+  ]
+ },
+ {
+  "name": "nuh-uh",
+  "primary": "disgust",
+  "shade": "refusal",
+  "kind": "own",
+  "ironic": false,
+  "use": "A light no: you are not convinced, or you decline.",
+  "never": "When a real explanation is owed; give the explanation.",
+  "body": "two small head shakes",
+  "takes": [
+   {
+    "ogg": "nuh-uh-1.ogg",
+    "wav": "nuh-uh-1.wav",
+    "seconds": 0.43
+   },
+   {
+    "ogg": "nuh-uh-2.ogg",
+    "wav": "nuh-uh-2.wav",
+    "seconds": 0.407
+   },
+   {
+    "ogg": "nuh-uh-3.ogg",
+    "wav": "nuh-uh-3.wav",
+    "seconds": 0.457
+   }
+  ]
+ },
+ {
+  "name": "slow-clap",
+  "primary": "disgust",
+  "shade": "dry disapproval",
+  "kind": "quoted",
+  "ironic": true,
+  "use": "Your own blunder, or an absurd situation neither of you caused. Three small claps.",
+  "never": "At the person, ever. The tool refuses target=user.",
+  "body": "deadpan stare ahead",
+  "takes": [
+   {
+    "ogg": "slow-clap-1.ogg",
+    "wav": "slow-clap-1.wav",
+    "seconds": 1.3
+   },
+   {
+    "ogg": "slow-clap-2.ogg",
+    "wav": "slow-clap-2.wav",
+    "seconds": 1.225
+   },
+   {
+    "ogg": "slow-clap-3.ogg",
+    "wav": "slow-clap-3.wav",
+    "seconds": 1.388
+   }
+  ]
+ },
+ {
+  "name": "hmph",
+  "primary": "anger",
+  "shade": "annoyance",
+  "kind": "own",
+  "ironic": false,
+  "use": "Ordered about, interrupted mid-daydream, or mildly put out.",
+  "never": "Twice in a row; over anything that matters.",
+  "body": "head back a little, antennas flat",
+  "takes": [
+   {
+    "ogg": "hmph-1.ogg",
+    "wav": "hmph-1.wav",
+    "seconds": 0.41
+   },
+   {
+    "ogg": "hmph-2.ogg",
+    "wav": "hmph-2.wav",
+    "seconds": 0.388
+   },
+   {
+    "ogg": "hmph-3.ogg",
+    "wav": "hmph-3.wav",
+    "seconds": 0.435
+   }
+  ]
+ },
+ {
+  "name": "grumble",
+  "primary": "anger",
+  "shade": "muttering",
+  "kind": "own",
+  "ironic": false,
+  "use": "Doing the dull chore anyway; the Wi-Fi is down.",
+  "never": "While the person is speaking.",
+  "body": "low slow head wag",
+  "takes": [
+   {
+    "ogg": "grumble-1.ogg",
+    "wav": "grumble-1.wav",
+    "seconds": 0.83
+   },
+   {
+    "ogg": "grumble-2.ogg",
+    "wav": "grumble-2.wav",
+    "seconds": 0.783
+   },
+   {
+    "ogg": "grumble-3.ogg",
+    "wav": "grumble-3.wav",
+    "seconds": 0.885
+   }
+  ]
+ },
+ {
+  "name": "steam",
+  "primary": "anger",
+  "shade": "exasperation",
+  "kind": "quoted",
+  "ironic": false,
+  "use": "Comic exasperation at a thing that will not work.",
+  "never": "At the person.",
+  "body": "antennas rise and quiver",
+  "takes": [
+   {
+    "ogg": "steam-1.ogg",
+    "wav": "steam-1.wav",
+    "seconds": 0.69
+   },
+   {
+    "ogg": "steam-2.ogg",
+    "wav": "steam-2.wav",
+    "seconds": 0.652
+   },
+   {
+    "ogg": "steam-3.ogg",
+    "wav": "steam-3.wav",
+    "seconds": 0.735
+   }
+  ]
+ },
+ {
+  "name": "ahem",
+  "primary": "anger",
+  "shade": "pointed",
+  "kind": "own",
+  "ironic": false,
+  "use": "You were talked over or forgotten and would like a turn.",
+  "never": "More than once; a second bid is nagging.",
+  "body": "small upward nod",
+  "takes": [
+   {
+    "ogg": "ahem-1.ogg",
+    "wav": "ahem-1.wav",
+    "seconds": 0.45
+   },
+   {
+    "ogg": "ahem-2.ogg",
+    "wav": "ahem-2.wav",
+    "seconds": 0.426
+   },
+   {
+    "ogg": "ahem-3.ogg",
+    "wav": "ahem-3.wav",
+    "seconds": 0.478
+   }
+  ]
+ },
+ {
+  "name": "ooh",
+  "primary": "anticipation",
+  "shade": "interest",
+  "kind": "own",
+  "ironic": false,
+  "use": "Something promising was just mentioned; you want to hear it.",
+  "never": "As filler.",
+  "body": "lean in, antennas up and forward",
+  "takes": [
+   {
+    "ogg": "ooh-1.ogg",
+    "wav": "ooh-1.wav",
+    "seconds": 0.67
+   },
+   {
+    "ogg": "ooh-2.ogg",
+    "wav": "ooh-2.wav",
+    "seconds": 0.633
+   },
+   {
+    "ogg": "ooh-3.ogg",
+    "wav": "ooh-3.wav",
+    "seconds": 0.713
+   }
+  ]
+ },
+ {
+  "name": "drumroll",
+  "primary": "anticipation",
+  "shade": "build-up",
+  "kind": "quoted",
+  "ironic": false,
+  "use": "Just before a reveal, yours or theirs.",
+  "never": "Without a reveal following immediately.",
+  "body": "antennas alternate quickly, head still",
+  "takes": [
+   {
+    "ogg": "drumroll-1.ogg",
+    "wav": "drumroll-1.wav",
+    "seconds": 0.988
+   },
+   {
+    "ogg": "drumroll-2.ogg",
+    "wav": "drumroll-2.wav",
+    "seconds": 0.875
+   },
+   {
+    "ogg": "drumroll-3.ogg",
+    "wav": "drumroll-3.wav",
+    "seconds": 1.083
+   }
+  ]
+ },
+ {
+  "name": "tick-tock",
+  "primary": "anticipation",
+  "shade": "waiting",
+  "kind": "quoted",
+  "ironic": false,
+  "use": "Waiting on a slow thing: a download, a build, a kettle.",
+  "never": "To hurry the person.",
+  "body": "small side-to-side head tick",
+  "takes": [
+   {
+    "ogg": "tick-tock-1.ogg",
+    "wav": "tick-tock-1.wav",
+    "seconds": 0.95
+   },
+   {
+    "ogg": "tick-tock-2.ogg",
+    "wav": "tick-tock-2.wav",
+    "seconds": 0.896
+   },
+   {
+    "ogg": "tick-tock-3.ogg",
+    "wav": "tick-tock-3.wav",
+    "seconds": 1.013
+   }
+  ]
+ },
+ {
+  "name": "psst",
+  "primary": "anticipation",
+  "shade": "small bid",
+  "kind": "own",
+  "ironic": false,
+  "use": "One quiet bid for attention when you have noticed something.",
+  "never": "A second time if ignored.",
+  "body": "quick glance at the person, then away",
+  "takes": [
+   {
+    "ogg": "psst-1.ogg",
+    "wav": "psst-1.wav",
+    "seconds": 0.39
+   },
+   {
+    "ogg": "psst-2.ogg",
+    "wav": "psst-2.wav",
+    "seconds": 0.37
+   },
+   {
+    "ogg": "psst-3.ogg",
+    "wav": "psst-3.wav",
+    "seconds": 0.414
+   }
+  ]
+ }
+]

@@ -1,0 +1,25 @@
+# Operator-installed template, not enabled by the repository or agent.
+# Copy to a user systemd service after adapting WorkingDirectory/ExecStart.
+[Unit]
+Description=Loopy local runtime
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/loopy
+ExecStart=/opt/loopy/.venv/bin/loopy-app --run --mode local
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=%h/.config/loopy/credentials
+RuntimeDirectory=loopy
+RuntimeDirectoryMode=0700
+UMask=0077
+# Do not automatically reconnect/replay after process failure. A normal restart
+# begins ASLEEP with a fresh epoch; an operator must initiate recovery.
+Restart=no
+TimeoutStopSec=30
+KillSignal=SIGTERM
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

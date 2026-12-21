@@ -1,0 +1,78 @@
+# livekit-wakeword training config for "hey reachy"
+# Usage:
+#   livekit-wakeword setup --config hey_reachy.yaml
+#   livekit-wakeword run hey_reachy.yaml
+# Field reference: references/training.md in this skill; upstream configs/prod.yaml.
+
+model_name: hey_reachy
+
+# Spelling variants so Piper covers both vowel readings of "reachy"
+# ("reachy" is not in CMUDict and gets split into subwords).
+target_phrases:
+  - "hey reachy"
+  - "hey reachie"
+  - "hey reechee"
+
+# ---------------------------------------------------------------- data
+n_samples: 25000              # drop to 5000 for a pipeline smoke test
+n_samples_val: 5000
+n_background_samples: 2000
+n_background_samples_val: 500
+tts_batch_size: 50
+tts_backend: piper_vits       # English. Use voxcpm for other languages.
+
+# Things that sound like the phrase and must NOT wake the robot.
+# Bare "reachy" is the most common false trigger; "reach", "richie", "ritchie"
+# were the observed ASR confusions in a Reachy Mini deployment.
+custom_negative_phrases:
+  - "reachy"
+  - "reach"
+  - "reach me"
+  - "reaching"
+  - "hey peachy"
+  - "hey preachy"
+  - "hey richie"
+  - "hey ritchie"
+  - "hey ricky"
+  - "hey teach me"
+  - "a reach"
+  - "hey breezy"
+  - "hey ready"
+  - "hey really"
+  - "the reach"
+  - "hey reach out"
+
+noise_scales: [0.98]
+noise_scale_ws: [0.98]
+length_scales: [0.75, 1.0, 1.25]
+slerp_weights: [0.2, 0.35, 0.5, 0.65, 0.8]
+
+# ---------------------------------------------------------------- paths
+data_dir: ./data
+output_dir: ./output
+
+# ---------------------------------------------------------------- augmentation
+augmentation:
+  clip_duration: 2.0          # keep 2.0 for the bundled 16-step embedding window
+  batch_size: 16
+  rounds: 3                   # 1 for a smoke test
+  background_paths: [./data/backgrounds]
+  rir_paths: [./data/rirs]
+
+# ---------------------------------------------------------------- model
+model:
+  model_type: conv_attention  # only dnn can export to TFLite; we deploy ONNX
+  model_size: small           # right size for the CM4; medium matches LiveKit's published numbers
+
+# ---------------------------------------------------------------- training
+steps: 100000                 # 30000 for a smoke test
+learning_rate: 0.0001
+weight_decay: 0.01
+label_smoothing: 0.05
+max_negative_weight: 3000
+target_fp_per_hour: 0.1
+batch_n_per_class:
+  positive: 50
+  adversarial_negative: 50
+  ACAV100M_sample: 1024
+  background_noise: 50

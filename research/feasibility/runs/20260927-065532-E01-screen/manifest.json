@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "status": "COMPLETED",
+  "experiment_id": "E01",
+  "run_id": "20260927-065532-E01-screen",
+  "date_utc": "2026-09-27T06:55:32+00:00",
+  "repo_commit": "caf1bf3ac1a47df5e0f83b8fa1ca36195d31bf57",
+  "working_tree_patch_hash": "7ba485076e04e760048373536f060781ad4bbff744ed454a5b243d0ae0f785d3",
+  "host_hardware": {
+    "system": "Linux",
+    "release": "6.18.40.1-microsoft-standard-WSL2",
+    "machine": "x86_64",
+    "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+    "logical_cpus": 32,
+    "memory_gib": 62.4,
+    "gpu": [],
+    "wsl": true
+  },
+  "runtime_versions": {
+    "python": "3.12.3",
+    "sdk": "1.10.0",
+    "local_model_build": null,
+    "openai": "3.16.0",
+    "httpx": "0.28.1",
+    "numpy": "2.2.6"
+  },
+  "provider": [
+    "rules"
+  ],
+  "requested_model": null,
+  "resolved_model": {
+    "rules": "rules-e7b33be41abd"
+  },
+  "checkpoint_sha256": null,
+  "reasoning_setting": null,
+  "prompt_hash": "3205ff3030848d7b346a5491f9f52d5d9542bf03ec6a51923dec994ed532d9ac",
+  "case_set_hash": "71eec78f1cb0bdac09a63c8705d63303b85c716c63f893bf4d885a3d21e51618",
+  "gold_hash": "4d032ad30b9c641aa0bf71f82d27bff2361d75a7937f3122714e4008271d2313",
+  "split": "synthetic_smoke",
+  "unique_episode_count": 24,
+  "repetitions_per_episode": 1,
+  "modality": "text",
+  "cache_condition": "one synthetic probe per arm (cold start), then interleaved warm",
+  "concurrency": 1,
+  "retry_policy": "no retries (SDK max_retries=0; one terminal row per case)",
+  "random_seed": 20260927,
+  "clock_calibration": {
+    "host_clock": "monotonic",
+    "external_offset_ms": null,
+    "uncertainty_ms": null
+  },
+  "frozen_gates": {
+    "useful_by_deadline_min": 0.9,
+    "valid_output_min": 0.98,
+    "critical_stratum_useful_min": 0.8,
+    "fast_cue_p95_ms": 350,
+    "attention_p95_ms": 800,
+    "fresh_unique_episodes_min": 60,
+    "fresh_abstention_correct_min": 10,
+    "stale_effect_admissions": 0
+  },
+  "baseline_configuration": {
+    "audio_reserve_ms": 1600,
+    "audio_reserve_ms_verified_in": "loopy_app.py: playback_lead_ms=1600",
+    "sdk_queue_ms": 3000,
+    "sdk_queue_ms_verified_in": "reachy_media.py: PLAYBACK_QUEUE_NS = 3_000_000_000",
+    "admission_cap_ms": 2500,
+    "admission_cap_ms_verified_in": "reachy_media.py: MAX_SCHEDULED_AHEAD_MS = 2500",
+    "motion_envelope": "record actual accepted config (tracking speed flag, brake 60 deg/s^2)"
+  },
+  "input_data_scope": "observable case inputs only; gold read after results by the kit scorer",
+  "evidence_paths": [
+    "events.jsonl",
+    "manifest.json",
+    "probes.json",
+    "report.md",
+    "results.jsonl",
+    "roles.md",
+    "score.json"
+  ],
+  "setup_minutes": null,
+  "execution_minutes": null,
+  "notes": [
+    "wait_limit_s=5.0",
+    "gap_ms=0.0"
+  ],
+  "kit_version_sha256": "a2804793047f4aaff1255f926d77ecb191eede609d8bc0536a977dbc14f4aace",
+  "working_tree": {
+    "repo_commit": "caf1bf3ac1a47df5e0f83b8fa1ca36195d31bf57",
+    "working_tree_patch_hash": "7ba485076e04e760048373536f060781ad4bbff744ed454a5b243d0ae0f785d3",
+    "working_tree_dirty": true,
+    "untracked_files": 0
+  },
+  "blocked_arms": [],
+  "cold_start_ms": {
+    "rules": null
+  },
+  "finished_utc": "2026-09-27T06:55:32+00:00"
+}

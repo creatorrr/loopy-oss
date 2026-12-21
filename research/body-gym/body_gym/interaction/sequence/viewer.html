@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Loopy · Motion study</title>
+<style>
+:root{color-scheme:dark;--ink:#edf3ef;--muted:#abc0c0;--panel:#182124;--line:#344447;--mint:#79efc5;--amber:#ffd18f}
+*{box-sizing:border-box} body{margin:0;background:#0f1618;color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1400px;margin:auto;padding:22px 3vw 18px}
+header,nav,.row,.choice,.buttons{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+h1{margin:0;font-size:21px;font-weight:550;letter-spacing:-.3px}
+h1 span{color:var(--mint);font-weight:850;letter-spacing:1.5px;font-size:17px;padding-right:15px}
+.muted,footer{color:var(--muted);font-size:13px}
+select,button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer}
+button:hover,select:hover{background:#263537} button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,.chart:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button[aria-pressed=true],button[aria-current=true]{background:#203f39;color:var(--mint);border-color:#487d70}
+#about{margin:6px 0 18px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:20px}
+section,aside{min-width:0}
+aside{padding:14px 0 6px;border:1px solid var(--line);background:var(--panel);border-radius:14px;display:flex;flex-direction:column}
+aside h2,.kicker{margin:0;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1.25px;font-weight:600}
+aside h2{padding:2px 18px 12px}
+#chapters{display:flex;flex-direction:column;padding:0 8px;gap:2px;overflow-y:auto;flex:1;max-height:687px}
+#chapters button{display:grid;grid-template-columns:24px minmax(0,1fr) 38px;align-items:center;text-align:left;gap:5px;border-color:transparent;padding:10px 7px;line-height:1.3;font-size:14px}
+#chapters small,output,time{font:12px ui-monospace,monospace;font-variant-numeric:tabular-nums;color:var(--muted)}
+#chapters small:last-child{text-align:right}
+#lines{padding:12px 8px 8px;border-top:1px solid var(--line);margin-top:10px}
+#lines button{background:none;text-align:left;width:100%;border-color:transparent;display:grid;grid-template-columns:36px 1fr;gap:6px;align-items:baseline;font-size:14px}
+#lines button:hover,#lines button[aria-current=true]{background:#213d37;color:var(--mint)}
+#lines time{font-size:11px}
+aside:has(#lines:not([hidden])) #chapters{flex:0 0 auto}
+.summary .jump{padding:2px 3px;border:none;background:none;color:inherit}
+.summary .jump:hover{color:#fff;text-decoration:underline}
+@media (min-width:521px){.summary b{min-width:98px}}
+video{display:block;width:100%;aspect-ratio:1008/492;background:#181c1f;border-radius:13px}
+nav{justify-content:space-between;margin:12px 0}
+nav strong{font-size:18px;font-weight:500}
+.buttons{gap:5px} .buttons button,.buttons select{padding:6px 11px;font-size:13px}
+#plot{border:1px solid var(--line);border-radius:13px;padding:12px 18px 14px;background:var(--panel)}
+#plot .row{gap:8px}
+.summary{color:var(--muted);font-size:13px;min-height:42px}
+.summary div{display:flex;gap:8px;align-items:baseline}
+.summary b{font-weight:600;min-width:80px}
+.summary div:first-child b{color:var(--amber)}
+.summary div:last-child b{color:var(--mint)}
+canvas{width:100%;height:106px;display:block;cursor:crosshair;margin-block:6px}
+footer{margin-top:18px;max-width:1000px}a{color:var(--mint)}
+#failure{color:var(--amber)}
+#dialogue{font-size:15px;display:grid;gap:4px;margin-top:7px;min-height:24px}
+#dialogue[hidden]{display:none}
+#dialogue b{color:var(--mint);margin-right:9px}
+#dialogue .room{color:#c3d3ff}
+@media(max-width:900px){main{padding:16px}.stage{grid-template-columns:1fr;gap:14px}#chapters{display:grid;grid-template-columns:1fr 1fr}#chapters button{padding:8px 6px}nav{gap:8px}header{gap:8px}#about{margin-bottom:10px}.choice{gap:6px}}
+@media(max-width:520px){main{padding:12px}.row{gap:6px}#plot{padding:10px}#chapters{display:flex}.choice{width:100%;justify-content:space-between}select{max-width:84vw;font-size:14px}.buttons button,.buttons select{padding:6px 9px}h1{font-size:19px}.summary b{min-width:68px}.summary{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1><span>LOOPY</span> Motion study</h1>
+<div class="choice"><label for="take" class="muted">Compare</label><select id="take"></select></div>
+</header>
+<div id="about" class="muted"></div>
+<div class="stage">
+<section>
+<video id="player" controls playsinline preload="auto" aria-label="Side by side simulator recording"></video>
+<div id="failure" role="status"></div>
+<div id="dialogue" aria-live="polite"></div>
+<nav>
+<strong id="current"></strong>
+<div class="buttons">
+<button id="prev" aria-label="Previous clip">Previous</button><button id="next" aria-label="Next clip">Next</button>
+<button id="loop" aria-pressed="false">Loop clip</button>
+<button id="captions" aria-controls="dialogue" aria-pressed="true">Captions</button>
+<select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value="0.75">0.75×</option><option value="0.5">0.5×</option><option value="0.25">0.25×</option></select>
+</div>
+</nav>
+<div id="plot">
+<div class="row"><span class="kicker">Movement from first frame</span>
+<div class="buttons"><button id="head" aria-pressed="true">Head</button><button id="ear" aria-pressed="false">Antennas</button></div></div>
+<canvas class="chart" id="chart" role="slider" tabindex="0" aria-label="Position within clip" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"></canvas>
+<div id="events" class="summary"></div>
+</div>
+</section>
+<aside><h2>Chapters</h2><div id="chapters"></div><div id="lines" hidden></div></aside>
+</div>
+<footer>
+Dots mark accepted gestures, including partial starts. Times are seconds from the start of each clip. The traces show simulated head rotation or the larger of the two antenna displacements, in degrees. Click a trace to seek. Each scene starts from the same posture. Within a scene, motion carries across turns.<br>
+Local MuJoCo replays with synthetic speech from <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro</a> and <a href="https://commons.wikimedia.org/wiki/File:Laughter.ogg">laughter by ezwa</a>. No hardware was involved.</footer>
+</main>
+<script>
+"use strict"
+const studies=STUDY_DATA
+const el=id=>document.getElementById(id)
+const v=el("player"), c=el("chart"), colors=["#ffd18f","#79efc5"]
+let study, index, clip, mode="head", looping=false
+let lastLine
+function caption(ms) {
+ if(!clip)return
+ const lines=clip.captions.filter(([a,b])=>ms>=a&&ms<b)
+ const key=JSON.stringify(lines)
+ if(lastLine===key)return
+ lastLine=key
+ for (const b of el("lines").querySelectorAll("button"))
+  b.setAttribute("aria-current",String(lines.some(([a])=>a===Number(b.dataset.at))))
+ el("dialogue").replaceChildren()
+ for(const [,,who,text] of lines) {
+  const row=document.createElement("div"), speaker=document.createElement("b")
+  speaker.textContent=who
+  if(who==="Room")speaker.className="room"
+  row.append(speaker,document.createTextNode(text))
+  el("dialogue").append(row)
+ }
+}
+const clock=t=>Math.floor(t/60000)+":"+String(Math.floor((t/1000)%60)).padStart(2,"0")
+const speed=()=>{v.playbackRate=Number(el("speed").value)}
+function revealPlayer(){
+ if (matchMedia("(max-width:900px)").matches && v.getBoundingClientRect().top<0)
+  v.scrollIntoView({block:"start"})
+}
+function jump(ms) {
+ revealPlayer()
+ v.currentTime=(clip.start+Math.max(0,ms-420))/1000
+ v.play().catch(e=>{if(e.name!=="AbortError")el("failure").textContent="Use the video controls to start playback."})
+ draw()
+}
+function detail(i) {
+ index=i
+ clip=study.clips[index]
+ lastLine=undefined
+ const lines=el("lines")
+ lines.replaceChildren()
+ lines.hidden=clip.captions.length<6
+ if (!lines.hidden){
+  const title=document.createElement("h2")
+  title.textContent="Loopy’s lines"
+  lines.append(title)
+  for (const [a,,who,text] of clip.captions){
+   if(who!=="Loopy")continue
+   const b=document.createElement("button"), t=document.createElement("time"), q=document.createElement("span")
+   t.textContent=clock(a)
+   q.textContent=text
+   b.dataset.at=a
+   b.append(t,q)
+   b.onclick=()=>jump(a)
+   lines.append(b)
+  }
+ }
+ el("prev").disabled=i===0
+ el("next").disabled=i===study.clips.length-1
+ el("current").textContent=clip.title
+ Array.from(el("chapters").children).forEach((b,j)=>b.setAttribute("aria-current",String(i===j)))
+ el("events").replaceChildren()
+ for (const t of clip.traces){
+  const line=document.createElement("div"), b=document.createElement("b"), text=document.createElement("span")
+  b.textContent=t.arm
+  if(!t.events.length)text.textContent="No gesture"
+  for(const [ms,name] of t.events){
+   if (text.childNodes.length)text.append(document.createTextNode(" · "))
+   const btn=document.createElement("button")
+   btn.className="jump"
+   btn.textContent=(ms/1000).toFixed(2)+"s "+name
+   btn.onclick=()=>jump(ms)
+   text.append(btn)
+  }
+  line.append(b,text)
+  el("events").append(line)
+ }
+}
+function seek(i, play=true) {
+ if(i<0||i>=study.clips.length)return
+ if (play)revealPlayer()
+ detail(i)
+ v.currentTime=clip.start/1000
+ if(play)v.play().catch(e=>{if(e.name!=="AbortError")el("failure").textContent="Use the video controls to start playback."})
+ draw()
+}
+function select(i, chapter) {
+ const was=clip?.id
+ v.pause()
+ study=studies[i]
+ el("failure").textContent=""
+ el("about").textContent=study.about
+ el("chapters").replaceChildren()
+ for (const [j,s] of study.clips.entries()){
+  const button=document.createElement("button")
+  for(const [name,val] of [["small",String(j+1).padStart(2,"0")],["span",s.title],["small",clock(s.start)]]){
+   const span=document.createElement(name)
+   span.textContent=val
+   button.append(span)
+  }
+  button.onclick=()=>seek(j)
+  el("chapters").append(button)
+ }
+ const start=Number.isInteger(chapter)&&chapter>=0&&chapter<study.clips.length ? chapter : Math.max(0,study.clips.findIndex(s=>s.id===was))
+ detail(start)
+ v.onloadedmetadata=()=>{speed();seek(start,false)}
+ v.src="data:video/mp4;base64,"+study.video
+ draw()
+}
+function update(){
+ if(!clip||v.readyState<1)return
+ const t=v.currentTime*1000
+ if(t>=clip.end&&looping&&!v.seeking){seek(index,!v.paused||v.ended);return}
+ const i=study.clips.findIndex(s=>s.end>t)
+ if(i>=0&&i!==index)detail(i)
+ draw()
+}
+function draw(){
+ if(!clip)return
+ caption(v.currentTime*1000-clip.start)
+ const width=c.clientWidth,height=c.clientHeight,dpr=window.devicePixelRatio||1
+ if(c.width!==Math.floor(width*dpr)||c.height!==Math.floor(height*dpr)){
+   c.width=width*dpr
+   c.height=height*dpr
+ }
+ const ctx=c.getContext("2d")
+ ctx.setTransform(dpr,0,0,dpr,0,0)
+ ctx.clearRect(0,0,width,height)
+ const n=clip.end-clip.start,peak=Math.max(5,...clip.traces.flatMap(t=>t[mode]))
+ const top=Math.ceil(peak/5)*5,w=width-46,h=height-34
+ const X=ms=>33+w*ms/n,Y=d=>12+h*(1-d/top)
+ const progress=Math.min(n,Math.max(0,Math.round(v.currentTime*1000)-clip.start))
+ c.setAttribute("aria-valuemax",n)
+ c.setAttribute("aria-valuenow",progress)
+ c.setAttribute("aria-valuetext",(progress/1000).toFixed(2)+" seconds")
+ ctx.font="11px monospace"
+ ctx.fillStyle="#abc0c0"
+ ctx.strokeStyle="#354347"
+ ctx.lineWidth=1
+ for (let d of [0,top/2,top]){
+   ctx.beginPath();ctx.moveTo(33,Y(d));ctx.lineTo(width-12,Y(d));ctx.stroke()
+   ctx.fillText(d+"°",0,Y(d)+4)
+ }
+ const step=Math.max(1,Math.ceil((n/1000)/(w/50)))
+ for(let ms=0;ms<=n;ms+=1000*step)ctx.fillText((ms/1000)+"s",X(ms)-6,height-6)
+ clip.traces.forEach((t,j)=>{
+   const vals=t[mode]
+   ctx.strokeStyle=ctx.fillStyle=colors[j]
+   ctx.lineWidth=j?2:3
+   ctx.beginPath()
+   vals.forEach((a,k)=>ctx.lineTo(X(k*40),Y(a)))
+   ctx.stroke()
+   for(const [ms] of t.events){
+     ctx.beginPath()
+     ctx.arc(X(ms),Y(vals[Math.min(vals.length-1,Math.round(ms/40))]),j?3:4.5,0,2*Math.PI)
+     ctx.fill()
+   }
+ })
+ ctx.strokeStyle="#ffffff";ctx.lineWidth=1
+ ctx.beginPath();ctx.moveTo(X(progress),4);ctx.lineTo(X(progress),height-18);ctx.stroke()
+}
+function scrub(r){
+ const at=clip.start+Math.max(0,Math.min(1,r))*(clip.end-clip.start-40)
+ v.currentTime=at/1000
+ draw()
+}
+c.onclick=e=>scrub((e.offsetX-33)/(c.clientWidth-46))
+c.onkeydown=e=>{
+ if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return
+ e.preventDefault()
+ const off=v.currentTime*1000-clip.start
+ scrub(e.key==="Home"?0:e.key==="End"?1:(off+(e.key==="ArrowLeft"?-100:100))/(clip.end-clip.start-40))
+}
+el("prev").onclick=()=>seek(index-1)
+el("next").onclick=()=>seek(index+1)
+el("loop").onclick=()=>{looping=!looping;el("loop").setAttribute("aria-pressed",String(looping))}
+el("speed").onchange=speed
+el("captions").onclick=()=>{
+ el("dialogue").hidden=!el("dialogue").hidden
+ el("captions").setAttribute("aria-pressed",String(!el("dialogue").hidden))
+ draw()
+}
+for (const k of ["head","ear"]) el(k).onclick=()=>{
+ mode=k
+ for(const key of ["head","ear"]) el(key).setAttribute("aria-pressed",String(key===mode))
+ draw()
+}
+const topics={"playful":"Playful","play-session":"Play in conversation","vivid-look":"Stronger gestures","vivid-style":"Wider movement","highlights":"Quick review","why-wait":"Why wait","early-look":"Early cues","story-final":"Combined","story-best":"The envelope","story-pair":"Expression timing","story-look":"First story","recovery-look":"Motion","outcome":"Revision","showcase":"First test","pause-look":"Listening","prefix-look":"Openings","short-look":"Brief replies","transfer-look":"Four voices","reconsider-look":"Reversals","style-look":"Speech style","style-transfer":"Longer replies","next-voices":"New voices","timing-look":"End of phrase"}
+studies.forEach((s,i)=>el("take").add(new Option((topics[s.name]||s.name)+" · "+s.labels.join(" / "),String(i))))
+el("take").onchange=()=>select(Number(el("take").value))
+v.onerror=()=>{el("failure").textContent="This browser could not play the included MP4."}
+v.onplaying=()=>{el("failure").textContent=""}
+v.onseeked=v.ontimeupdate=update
+v.onended=()=>{if(looping)seek(index)}
+window.addEventListener("resize",draw)
+function tick(){if(!v.paused)update();requestAnimationFrame(tick)}
+function openChapter(){
+ const [name, number]=location.hash.slice(1).split("/")
+ let i=studies.findIndex(s=>s.name===name)
+ if(i<0)i=studies.findIndex(s=>s.name==="story-final")
+ if(i<0)i=Math.max(0,studies.findIndex(s=>s.name==="story-best"))
+ el("take").value=String(i)
+ select(i, Number(number)-1)
+}
+window.addEventListener("hashchange",openChapter)
+openChapter()
+tick()
+</script>
+</body>
+</html>

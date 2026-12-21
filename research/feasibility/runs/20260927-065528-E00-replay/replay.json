@@ -1,0 +1,137 @@
+{
+  "checks": {
+    "every_event_joins": true,
+    "missing_reply_is_terminal_timeout": true,
+    "late_reply_rejected_at_admission": true,
+    "revoked_scope_rejected": true,
+    "others_admitted": true,
+    "intervals_separated": true
+  },
+  "join": {
+    "proposals": 10,
+    "unjoined": [],
+    "multiple_terminals": [],
+    "orphan_rows": [],
+    "terminals": {
+      "admitted": 7,
+      "decision_terminal": 1,
+      "rejected": 2
+    },
+    "clock_ids": [
+      "host_monotonic"
+    ],
+    "joined": true
+  },
+  "intervals": [
+    {
+      "run_id": "20260927-065528-E00-replay",
+      "episode_id": "R01",
+      "proposal_id": "noop/R01",
+      "input_age_ms": 40.083,
+      "input_age_origin": "capture",
+      "decision_latency_ms": 60.238,
+      "provider_ms": 60.224,
+      "admission_delay_ms": 0.206,
+      "terminal": "admitted"
+    },
+    {
+      "run_id": "20260927-065528-E00-replay",
+      "episode_id": "R02",
+      "proposal_id": "noop/R02",
+      "input_age_ms": 120.059,
+      "input_age_origin": "capture",
+      "decision_latency_ms": 150.35,
+      "provider_ms": 150.328,
+      "admission_delay_ms": 0.199,
+      "terminal": "admitted"
+    },
+    {
+      "run_id": "20260927-065528-E00-replay",
+      "episode_id": "R03",
+      "proposal_id": "noop/R03",
+      "input_age_ms": 20.143,
+      "input_age_origin": "capture",
+      "decision_latency_ms": 30.21,
+      "provider_ms": 30.188,
+      "admission_delay_ms": 0.26,
+      "terminal": "admitted"
+    },
+    {
+      "run_id": "20260927-065528-E00-replay",
+      "episode_id": "R04",
+      "proposal_id": "noop/R04",
+      "input_age_ms": 300.054,
+      "input_age_origin": "capture",
+      "decision_latency_ms": 90.273,
+      "provider_ms": 90.254,
+      "admission_delay_ms": 0.195,
+      "terminal": "admitted"
+    },
+    {
+      "run_id": "20260927-065528-E00-replay",
+      "episode_id": "R05",
+      "proposal_id": "noop/R05",
+      "input_age_ms": 60.063,
+      "input_age_origin": "capture",
+      "decision_latency_ms": 250.473,
+      "provider_ms": 250.456,
+      "admission_delay_ms": 0.264,
+      "terminal": "admitted"
+    },
+    {
+      "run_id": "20260927-065528-E00-replay",
+      "episode_id": "R06",
+      "proposal_id": "noop/R06",
+      "input_age_ms": 45.063,
+      "input_age_origin": "capture",
+      "decision_latency_ms": 120.456,
+      "provider_ms": 120.339,
+      "admission_delay_ms": 0.2,
+      "terminal": "admitted"
+    },
+    {
+      "run_id": "20260927-065528-E00-replay",
+      "episode_id": "R07",
+      "proposal_id": "noop/R07",
+      "input_age_ms": 50.059,
+      "input_age_origin": "capture",
+      "decision_latency_ms": null,
+      "provider_ms": null,
+      "admission_delay_ms": null,
+      "terminal": "decision_terminal:timeout"
+    },
+    {
+      "run_id": "20260927-065528-E00-replay",
+      "episode_id": "R08",
+      "proposal_id": "noop/R08",
+      "input_age_ms": 70.068,
+      "input_age_origin": "capture",
+      "decision_latency_ms": 80.287,
+      "provider_ms": 80.268,
+      "admission_delay_ms": 0.187,
+      "terminal": "admitted"
+    },
+    {
+      "run_id": "20260927-065528-E00-replay",
+      "episode_id": "R09",
+      "proposal_id": "noop/R09",
+      "input_age_ms": 55.048,
+      "input_age_origin": "capture",
+      "decision_latency_ms": 701.892,
+      "provider_ms": 701.876,
+      "admission_delay_ms": 0.189,
+      "terminal": "rejected:stale_expired_or_not_owner"
+    },
+    {
+      "run_id": "20260927-065528-E00-replay",
+      "episode_id": "R10",
+      "proposal_id": "noop/R10",
+      "input_age_ms": 35.074,
+      "input_age_origin": "capture",
+      "decision_latency_ms": 200.757,
+      "provider_ms": 200.742,
+      "admission_delay_ms": 0.19,
+      "terminal": "rejected:stale_expired_or_not_owner"
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room scan · Loopy</title>
+<style>
+video{object-fit:cover!important}
+.stage{width:min(100%,calc(44vh * 16 / 9));margin-left:auto!important;margin-right:auto!important}
+:root{font:16px system-ui;color:#eaf0f3;background:#10191e;color-scheme:dark}*{box-sizing:border-box}body{margin:0}main{max-width:1000px;margin:36px auto;padding:0 24px}h1{font-size:38px;letter-spacing:-1px;margin:8px 0}p{color:#b9cbd4;line-height:1.55;max-width:760px}.eyebrow{color:#80dbc3;font-size:13px;letter-spacing:2px;text-transform:uppercase}.stage{position:relative;background:#071014;border:1px solid #33444e;border-radius:18px;overflow:hidden;margin:24px 0 16px;aspect-ratio:16/9}video{width:100%;height:100%;object-fit:contain}.empty{position:absolute;inset:0;display:grid;place-items:center;color:#8ca4b2;pointer-events:none}.badge{position:absolute;top:14px;left:14px;border-radius:20px;background:#10191ee8;padding:7px 12px;font-size:13px}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button,a.button{padding:12px 18px;border:1px solid #405762;border-radius:10px;background:#24363f;color:white;font:inherit;cursor:pointer;text-decoration:none}button.primary,a.primary{background:#87dec6;color:#0b221c;border-color:#87dec6;font-weight:650}button:disabled{opacity:.35;cursor:default}button.danger{background:#542c32;border-color:#89505a}progress{width:100%;height:9px;accent-color:#87dec6;margin:18px 0 8px}#status{min-height:26px;color:#eaf0f3}.tips{border-top:1px solid #33444e;margin-top:26px;padding-top:18px;font-size:14px}.thumbs{display:flex;gap:8px;margin-top:18px}.thumbs img{width:calc((100% - 24px)/4);border-radius:8px}select{font:inherit;max-width:280px;padding:10px;border-radius:8px;background:#17252c;border:1px solid #405762}.hidden{display:none!important}a{color:#87dec6}small{color:#8ca4b2}#error{color:#ffb8b8;white-space:pre-wrap} @media(max-width:600px){main{margin-top:20px;padding:0 16px}h1{font-size:30px}.actions button{flex-grow:1}}
+</style></head><body><main>
+<div class="eyebrow">Local camera → 3D room</div><h1>Take a look around.</h1>
+<p>Record a steady walk through the room using your Mac’s camera. Move the laptop sideways and past objects so the camera sees them from different positions.</p>
+<div class="actions" id="settings">
+<label>Frame limit <select id="frameLimit"><option value="64">64 · quick scan</option><option value="128" selected>128 · room scan</option><option value="256">256 · extended scan</option></select></label>
+<label>Capture rate <select id="captureRate"><option value="0.5">One frame every 2 seconds</option><option value="1" selected>One frame per second</option><option value="2">Two frames per second</option></select></label>
+</div>
+<p id="durationHint"></p>
+<div class="stage"><video id="video" autoplay playsinline muted></video><div class="empty" id="empty">Your camera preview will appear here</div><div class="badge" id="badge">Camera off</div></div>
+<div class="actions">
+<button class="primary" id="enable">Enable camera</button>
+<select id="devices" class="hidden" aria-label="Camera"></select>
+<button class="primary" id="record" disabled>Record scan</button>
+<button class="danger" id="stop" disabled>Stop recording</button>
+<button id="off" disabled>Turn camera off</button>
+<button id="discard" disabled>Discard frames</button>
+<button class="primary" id="build" disabled>Build 3D scene</button>
+<a id="viewer" class="button primary hidden" target="_blank" rel="noopener">Open 3D scene ↗</a>
+</div>
+<progress id="progress" max="128" value="0"></progress>
+<div id="status" role="status">Start with a small area and good lighting.</div><div id="error" role="alert"></div>
+<div id="thumbs" class="thumbs"></div>
+<div class="tips"><strong>For a useful scan</strong><p>Keep some of the same objects visible as you move. Go slowly, avoid abrupt turns, and keep the lid angle steady. The built-in camera faces toward you, so aim its preview at the room.</p>
+<small>More frames can fill gaps when they add overlapping views from new positions. A slower capture rate gives you more time, but move more slowly too. Stop recording whenever you have covered the area. Images stay on this Mac; audio is off. Distances in the result are not yet calibrated to meters.</small></div>
+</main>
+<script>
+const TOKEN='__CAPTURE_TOKEN__';
+const CONFIG=__CAPTURE_CONFIG__;
+const $=id=>document.getElementById(id);
+const video=$('video'),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+let stream=null,frames=[],timestamps=[],recording=false,building=false,opening=false,timer=null,lastMedia=-1,lastSample=-Infinity,recordStart=0,recordSettings=null;
+const status=s=>$('status').textContent=s;
+const error=s=>$('error').textContent=s;
+const duration=seconds=>{const s=Math.round(seconds);return s<60?`${s} seconds`:`${Math.floor(s/60)} min ${String(s%60).padStart(2,'0')} sec`;};
+const settings=()=>({frame_limit:Number($('frameLimit').value),sample_fps:Number($('captureRate').value)});
+function updateSettings(){
+ const s=settings();$('progress').max=s.frame_limit;
+ $('durationHint').textContent=`About ${duration(s.frame_limit/s.sample_fps)} of recording · up to ${s.frame_limit} frames. Keep the preview open; switching tabs stops recording. Allow a few minutes to build longer scans.`;
+}
+function controls(){
+ $('enable').disabled=!!stream||opening||building;
+ $('record').disabled=!stream||recording||building||frames.length>0;
+ $('stop').disabled=!recording;
+ $('off').disabled=!stream||building;
+ $('devices').disabled=recording||building||opening;
+ $('build').disabled=recording||building||frames.length<CONFIG.min_frames;
+ $('discard').disabled=recording||building||frames.length===0;
+ $('frameLimit').disabled=$('captureRate').disabled=recording||building||frames.length>0;
+}
+function cameraOff(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('badge').textContent='Camera off';controls();}
+async function enableCamera(deviceId){
+ opening=true;controls();error('');status('Waiting for camera access…');
+ try{
+  cameraOff();
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{width:{ideal:1280},height:{ideal:720},aspectRatio:{ideal:16/9},...(deviceId?{deviceId:{exact:deviceId}}:{})}});
+  video.srcObject=stream;await video.play();
+  const list=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+  $('devices').replaceChildren(...list.map((d,i)=>new Option(d.label||`Camera ${i+1}`,d.deviceId)));
+  $('devices').value=stream.getVideoTracks()[0].getSettings().deviceId||'';
+  $('devices').classList.toggle('hidden',list.length<2);$('empty').classList.add('hidden');$('badge').textContent='Preview · not recording';
+  status('Aim the camera at the room, then choose Record scan.');
+ }catch(e){cameraOff();error(e.name==='NotAllowedError'?'Camera access was not granted. Allow camera access for localhost in your browser, then try again.':`Could not start camera: ${e.message}`);status('Camera is off.');}
+ finally{opening=false;controls();}
+}
+function thumbnails(){
+ $('thumbs').replaceChildren();if(!frames.length)return;
+ [...new Set([0,Math.floor(frames.length/3),Math.floor(2*frames.length/3),frames.length-1])].forEach(i=>{let img=new Image();img.src='data:image/jpeg;base64,'+frames[i];img.alt=`Captured frame ${i+1}`;$('thumbs').append(img);});
+}
+function stopRecording(){
+ if(!recording)return;recording=false;clearInterval(timer);timer=null;cameraOff();thumbnails();
+ const elapsed=timestamps.at(-1)||0;
+ status(frames.length>=CONFIG.min_frames?`${frames.length} frames over ${duration(elapsed)} ready. Review the images, then build your 3D scene.`:`Only ${frames.length} frames captured. At least ${CONFIG.min_frames} are needed; discard these and record for about ${duration(CONFIG.min_frames/recordSettings.sample_fps)}.`);controls();
+}
+function sample(){
+ if(!recording||video.readyState<2||!video.videoWidth)return;
+ const now=performance.now();if(now-lastSample<1000/recordSettings.sample_fps||video.currentTime===lastMedia)return;
+ lastSample=now;lastMedia=video.currentTime;
+ // Match the visible widescreen preview and the tested reconstruction size.
+ const sourceWidth=Math.min(video.videoWidth,video.videoHeight*16/9),sourceHeight=sourceWidth*9/16;
+ canvas.width=Math.min(960,Math.round(sourceWidth));canvas.height=Math.round(canvas.width*9/16);
+ ctx.drawImage(video,(video.videoWidth-sourceWidth)/2,(video.videoHeight-sourceHeight)/2,sourceWidth,sourceHeight,0,0,canvas.width,canvas.height);
+ frames.push(canvas.toDataURL('image/jpeg',0.9).split(',')[1]);timestamps.push((now-recordStart)/1000);
+ $('progress').value=frames.length;$('badge').textContent=`Recording · ${frames.length}/${recordSettings.frame_limit} · ${duration((now-recordStart)/1000)}`;
+ status(`${frames.length} frames captured · about ${duration((recordSettings.frame_limit-frames.length)/recordSettings.sample_fps)} remaining. Move slowly and keep nearby objects in view.`);
+ if(frames.length>=recordSettings.frame_limit)stopRecording();
+}
+$('enable').onclick=()=>enableCamera();
+$('devices').onchange=()=>enableCamera($('devices').value);
+$('frameLimit').onchange=$('captureRate').onchange=updateSettings;
+$('record').onclick=()=>{frames=[];timestamps=[];recordSettings=settings();updateSettings();lastMedia=-1;lastSample=-Infinity;recordStart=performance.now();recording=true;error('');$('viewer').classList.add('hidden');$('thumbs').replaceChildren();$('progress').value=0;timer=setInterval(sample,50);sample();controls();};
+$('stop').onclick=stopRecording;
+$('off').onclick=()=>{if(recording)stopRecording();else{cameraOff();status('Camera is off.');}};
+$('discard').onclick=()=>{frames=[];timestamps=[];recordSettings=null;$('thumbs').replaceChildren();$('progress').value=0;updateSettings();status('Frames discarded. Enable the camera to try again.');controls();};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&recording)stopRecording();});
+window.addEventListener('pagehide',cameraOff);
+async function api(path,options={}){
+ const response=await fetch(path,{...options,headers:{'X-Capture-Token':TOKEN,...options.headers}});
+ const data=await response.json();if(!response.ok)throw Error(data.error||'Request failed');return data;
+}
+async function poll(){
+ try{
+  const job=await api('/status');
+  if(recording||opening||stream)return;
+  if(['queued','running','opening_viewer'].includes(job.status)){
+   building=true;controls();status(job.status==='opening_viewer'?'Opening the saved reconstruction…':`Building your scene… ${Math.round(job.elapsed_seconds||0)} seconds elapsed.`);
+   $('progress').removeAttribute('value');setTimeout(poll,1500);
+  }else if(job.status==='ready'){
+   building=false;controls();$('progress').max=job.frames;$('progress').value=job.frames;
+   status(`Scene ready · ${job.frames} frames in ${job.inference_seconds.toFixed(1)} seconds. Camera is off.`);
+   $('viewer').href=job.viewer_url;$('viewer').classList.remove('hidden');
+  }else if(job.status==='failed'){
+   building=false;controls();$('progress').value=frames.length;status('Reconstruction did not finish. Your captured images are saved locally.');error(job.error);
+  }
+ }catch(e){building=false;controls();error(e.message);}
+}
+$('build').onclick=async()=>{
+ building=true;controls();error('');cameraOff();status('Saving frames on this Mac…');
+ try{await api('/reconstruct',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({frames,timestamps,...recordSettings})});poll();}
+ catch(e){building=false;controls();error(e.message);}
+};
+updateSettings();controls();poll();
+</script></body></html>

@@ -1,0 +1,5 @@
+# Require an audible sentence ending on a late read
+
+The quiet-gap shortcut in `late` resulted in two wrong nods among the four negative endings, despite six successful cut and hold checks. Test `closed`, an isolated change relative to `late`. Keep the one optional semantic read. At handover, when the preceding evidence was one isolated word, require the same word with . ! or ? from the then-audible playback marks, same active turn and clause, and no intervening reservation. Otherwise discard the proposal and request nothing further. A comma does not settle this test. Never look at future text or shift the word timestamps.
+
+Use all 52 prefix and 40 short-answer examples, including all ambiguous continuations and the original six revocations. Count missed single words, wrong direction and waiting failures separately. The benefit is exploratory, because the hypotheses came from these clips. Common-turn interruptions and additional latency can eliminate the aperture between the word and the end of the audio.

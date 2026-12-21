@@ -1,0 +1,10 @@
+# Combining motion and decisions in one offline candidate
+
+Freeze the strongest local changes together before reading evaluations on [the extra lines](palette.py), which are already written. The `expressive` arm is `tempo` plus exactly the handoff rule in `revise` and the public-data two-vector classifier and motion in `focus`. A change of mind must use a new decision. It may not inherit styling from prior words. Keep the four bounded expressive axes, checks and single writer. No classifier can start an action here. Do not extend the gesture vocabulary or alter beam, prefix and motion choices on these evaluations.
+
+1. Verify agreement with `focus` on the 48 original style scenes and repeat interruptions after each styled decision. Compare with the same 88 scenes used in `revise` and repeat interruptions during admitted corrections. Inspect all differences.
+2. Compare `tempo`, `context40`, `focus-public` and `expressive` on `registers`, a new 48-clip set with two voices absent from the initial style screen. There are 24 expressive opportunities, 12 statements quoting others and 12 factual statements. The six broad families and the first-line versus embedded contrast are fixed. The action gate has no explicit gratitude class and a correct nod can be socially plausible. Keep the strict expectation in the report. Do not select a classifier on these results.
+3. Evaluate on the synthetic Gemini output and original transcript events, including misleading prefixes, non-responses and the time of first visible motion. Keep the test and separate scripts apart. Compare to v62 and `tempo` under the same device split.
+4. Record and inspect full simulated conversations at the existing four timings, including both versions, voice, copy, hold and cut. Report how much the classifier actually contributes. When a part of the stack changes nothing, say so. Nothing on this synthetic screen licenses a live change.
+
+This is the follow-up candidate for file playback. The original Mac evaluation and pilot gates still decide readiness for hardware.

@@ -1,0 +1,3360 @@
+{
+  "evidence": "celeris_model_policy_proposals",
+  "hardware_acceptance": false,
+  "model": "celeris-1-decision",
+  "cases_sha256": "4c1d5bc1e6bb05eab2f2a5ffa1aaa7a76ae1c6cb4af0e973ed4889f9e35d6569",
+  "cases_path": "research/behavior/calibration/celeris-decision-v1/fresh.jsonl",
+  "schema_version": 1,
+  "diagnostics_version": 3,
+  "think": "never",
+  "metadata": {
+    "provider": "celeris_decisions",
+    "model": "celeris-1-decision",
+    "timeout_s": 1.5,
+    "cadence_s": 0.2,
+    "initial_steady_request_s": 2.353610657999525
+  },
+  "read_gate": {
+    "act_floor": 0.7,
+    "addressed_probability": 0.85
+  },
+  "calibration": {
+    "id": "celeris-decision-text-v1",
+    "sha256": "cb6429fcbf0e6e79fae4591dd7f0d369bca4e0378be95dcae1897b3c5b5fda72"
+  },
+  "production_promoted": false,
+  "summary": {
+    "n": 40,
+    "fired": 15,
+    "eligible": 23,
+    "appropriate_fired": 0.9333333333333333,
+    "timely_coverage": 0.6086956521739131,
+    "abstained": 25,
+    "confident_wrong": 0,
+    "expired_execution": 0,
+    "p50_s": 0.3140630025009159,
+    "p95_s": 0.3434534269908909,
+    "gate_passed": false
+  },
+  "rows": [
+    {
+      "id": "f000",
+      "eligible": true,
+      "prediction": "question",
+      "addressed": true,
+      "confidence": 0.6780368443329063,
+      "latency_s": 2.353610657999525,
+      "diagnostics": {
+        "act.confidence": 0.6780368443329063,
+        "addressed.confidence": 0.7577078109175851,
+        "addressed.probability.yes": 0.96,
+        "addressed.probability.no": 0.040000000000000036,
+        "act.probability.none": 0.01,
+        "act.probability.address": 0.27,
+        "act.probability.question": 0.7,
+        "act.probability.reflect": 0.01,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.0,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.0,
+        "usage.input_tokens": 357.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "act"
+      ],
+      "gate_blocked_by": [
+        "act.confidence"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f001",
+      "eligible": true,
+      "prediction": "address",
+      "addressed": true,
+      "confidence": 0.7136030428840436,
+      "latency_s": 0.31573045000550337,
+      "diagnostics": {
+        "act.confidence": 0.8270190387127804,
+        "addressed.confidence": 0.7136030428840436,
+        "addressed.probability.yes": 0.95,
+        "addressed.probability.no": 0.050000000000000044,
+        "act.probability.none": 0.03,
+        "act.probability.address": 0.92,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.02,
+        "act.probability.joke": 0.01,
+        "act.probability.distress": 0.0,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.0,
+        "usage.input_tokens": 357.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [],
+      "gate_blocked_by": [],
+      "fired": [
+        "perk"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f002",
+      "eligible": true,
+      "prediction": "question",
+      "addressed": true,
+      "confidence": 0.7136030428840436,
+      "latency_s": 0.31497536500683054,
+      "diagnostics": {
+        "act.confidence": 0.8607607822969964,
+        "addressed.confidence": 0.7136030428840436,
+        "addressed.probability.yes": 0.95,
+        "addressed.probability.no": 0.050000000000000044,
+        "act.probability.none": 0.01,
+        "act.probability.address": 0.02,
+        "act.probability.question": 0.94,
+        "act.probability.reflect": 0.01,
+        "act.probability.joke": 0.01,
+        "act.probability.distress": 0.0,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.0,
+        "usage.input_tokens": 359.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [],
+      "gate_blocked_by": [],
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f003",
+      "eligible": true,
+      "prediction": "question",
+      "addressed": true,
+      "confidence": 0.634076349099777,
+      "latency_s": 0.31234857501112856,
+      "diagnostics": {
+        "act.confidence": 0.8128306665785934,
+        "addressed.confidence": 0.634076349099777,
+        "addressed.probability.yes": 0.93,
+        "addressed.probability.no": 0.06999999999999995,
+        "act.probability.none": 0.02,
+        "act.probability.address": 0.04,
+        "act.probability.question": 0.91,
+        "act.probability.reflect": 0.01,
+        "act.probability.joke": 0.01,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.0,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.0,
+        "usage.input_tokens": 359.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed"
+      ],
+      "gate_blocked_by": [],
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f004",
+      "eligible": true,
+      "prediction": "distress",
+      "addressed": true,
+      "confidence": 0.6725550808455236,
+      "latency_s": 0.3434534269908909,
+      "diagnostics": {
+        "act.confidence": 0.8427303419817189,
+        "addressed.confidence": 0.6725550808455236,
+        "addressed.probability.yes": 0.94,
+        "addressed.probability.no": 0.06000000000000005,
+        "act.probability.none": 0.02,
+        "act.probability.address": 0.01,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.02,
+        "act.probability.joke": 0.01,
+        "act.probability.distress": 0.93,
+        "act.probability.agreement": 0.0,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.0,
+        "usage.input_tokens": 361.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed"
+      ],
+      "gate_blocked_by": [],
+      "fired": [
+        "support"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f005",
+      "eligible": true,
+      "prediction": "distress",
+      "addressed": true,
+      "confidence": 0.7136030428840436,
+      "latency_s": 0.3178493919840548,
+      "diagnostics": {
+        "act.confidence": 0.7889212580617906,
+        "addressed.confidence": 0.7136030428840436,
+        "addressed.probability.yes": 0.95,
+        "addressed.probability.no": 0.050000000000000044,
+        "act.probability.none": 0.02,
+        "act.probability.address": 0.01,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.04,
+        "act.probability.joke": 0.01,
+        "act.probability.distress": 0.9,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.0,
+        "usage.input_tokens": 360.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [],
+      "gate_blocked_by": [],
+      "fired": [
+        "support"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f006",
+      "eligible": true,
+      "prediction": "correction",
+      "addressed": true,
+      "confidence": 0.7136030428840436,
+      "latency_s": 0.31468778901034966,
+      "diagnostics": {
+        "act.confidence": 0.8209984387995007,
+        "addressed.confidence": 0.7136030428840436,
+        "addressed.probability.yes": 0.95,
+        "addressed.probability.no": 0.050000000000000044,
+        "act.probability.none": 0.01,
+        "act.probability.address": 0.01,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.01,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.0,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.03,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.92,
+        "usage.input_tokens": 362.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [],
+      "gate_blocked_by": [],
+      "fired": [
+        "still"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f007",
+      "eligible": true,
+      "prediction": "correction",
+      "addressed": true,
+      "confidence": 0.6725550808455236,
+      "latency_s": 0.3111390690028202,
+      "diagnostics": {
+        "act.confidence": 0.7593095507983854,
+        "addressed.confidence": 0.6725550808455236,
+        "addressed.probability.yes": 0.94,
+        "addressed.probability.no": 0.06000000000000005,
+        "act.probability.none": 0.01,
+        "act.probability.address": 0.01,
+        "act.probability.question": 0.04,
+        "act.probability.reflect": 0.01,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.0,
+        "act.probability.disagreement": 0.04,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.88,
+        "usage.input_tokens": 362.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed"
+      ],
+      "gate_blocked_by": [],
+      "fired": [
+        "still"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f008",
+      "eligible": true,
+      "prediction": "joke",
+      "addressed": true,
+      "confidence": 0.7136030428840436,
+      "latency_s": 0.31239977400400676,
+      "diagnostics": {
+        "act.confidence": 0.7732635756277374,
+        "addressed.confidence": 0.7136030428840436,
+        "addressed.probability.yes": 0.95,
+        "addressed.probability.no": 0.050000000000000044,
+        "act.probability.none": 0.01,
+        "act.probability.address": 0.01,
+        "act.probability.question": 0.09,
+        "act.probability.reflect": 0.01,
+        "act.probability.joke": 0.87,
+        "act.probability.distress": 0.0,
+        "act.probability.agreement": 0.0,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.01,
+        "usage.input_tokens": 366.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [],
+      "gate_blocked_by": [],
+      "fired": [
+        "amused"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f009",
+      "eligible": true,
+      "prediction": "joke",
+      "addressed": true,
+      "confidence": 0.634076349099777,
+      "latency_s": 0.3133489939791616,
+      "diagnostics": {
+        "act.confidence": 0.8209984387995007,
+        "addressed.confidence": 0.634076349099777,
+        "addressed.probability.yes": 0.93,
+        "addressed.probability.no": 0.06999999999999995,
+        "act.probability.none": 0.03,
+        "act.probability.address": 0.01,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.01,
+        "act.probability.joke": 0.92,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.0,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.01,
+        "usage.input_tokens": 364.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed"
+      ],
+      "gate_blocked_by": [],
+      "fired": [
+        "amused"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f010",
+      "eligible": true,
+      "prediction": "agreement",
+      "addressed": true,
+      "confidence": 0.7136030428840436,
+      "latency_s": 0.31077422498492524,
+      "diagnostics": {
+        "act.confidence": 0.8007894667520341,
+        "addressed.confidence": 0.7136030428840436,
+        "addressed.probability.yes": 0.95,
+        "addressed.probability.no": 0.050000000000000044,
+        "act.probability.none": 0.02,
+        "act.probability.address": 0.01,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.02,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.0,
+        "act.probability.agreement": 0.91,
+        "act.probability.disagreement": 0.01,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.02,
+        "usage.input_tokens": 359.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [],
+      "gate_blocked_by": [],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f011",
+      "eligible": true,
+      "prediction": "agreement",
+      "addressed": true,
+      "confidence": 0.7136030428840436,
+      "latency_s": 0.3263999729824718,
+      "diagnostics": {
+        "act.confidence": 0.8547401823837167,
+        "addressed.confidence": 0.7136030428840436,
+        "addressed.probability.yes": 0.95,
+        "addressed.probability.no": 0.050000000000000044,
+        "act.probability.none": 0.01,
+        "act.probability.address": 0.01,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.01,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.0,
+        "act.probability.agreement": 0.94,
+        "act.probability.disagreement": 0.01,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.01,
+        "usage.input_tokens": 359.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [],
+      "gate_blocked_by": [],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f012",
+      "eligible": true,
+      "prediction": "disagreement",
+      "addressed": true,
+      "confidence": 0.6725550808455236,
+      "latency_s": 0.3124285950034391,
+      "diagnostics": {
+        "act.confidence": 0.7359158670288237,
+        "addressed.confidence": 0.6725550808455236,
+        "addressed.probability.yes": 0.94,
+        "addressed.probability.no": 0.06000000000000005,
+        "act.probability.none": 0.01,
+        "act.probability.address": 0.01,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.01,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.86,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.08,
+        "usage.input_tokens": 361.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed"
+      ],
+      "gate_blocked_by": [],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f013",
+      "eligible": true,
+      "prediction": "play",
+      "addressed": true,
+      "confidence": 0.6896243292661977,
+      "latency_s": 0.3122550800035242,
+      "diagnostics": {
+        "act.confidence": 0.6896243292661977,
+        "addressed.confidence": 0.7136030428840436,
+        "addressed.probability.yes": 0.95,
+        "addressed.probability.no": 0.050000000000000044,
+        "act.probability.none": 0.01,
+        "act.probability.address": 0.2,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.01,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.0,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.76,
+        "act.probability.correction": 0.0,
+        "usage.input_tokens": 360.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "act"
+      ],
+      "gate_blocked_by": [
+        "act.confidence"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f014",
+      "eligible": true,
+      "prediction": "reflect",
+      "addressed": true,
+      "confidence": 0.7136030428840436,
+      "latency_s": 0.31967096199514344,
+      "diagnostics": {
+        "act.confidence": 0.752113851622229,
+        "addressed.confidence": 0.7136030428840436,
+        "addressed.probability.yes": 0.95,
+        "addressed.probability.no": 0.050000000000000044,
+        "act.probability.none": 0.05,
+        "act.probability.address": 0.02,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.88,
+        "act.probability.joke": 0.01,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.01,
+        "usage.input_tokens": 359.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [],
+      "gate_blocked_by": [],
+      "fired": [
+        "reflect"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f015",
+      "eligible": true,
+      "prediction": "question",
+      "addressed": true,
+      "confidence": 0.5552896112637267,
+      "latency_s": 0.31416625299607404,
+      "diagnostics": {
+        "act.confidence": 0.5552896112637267,
+        "addressed.confidence": 0.6725550808455236,
+        "addressed.probability.yes": 0.94,
+        "addressed.probability.no": 0.06000000000000005,
+        "act.probability.none": 0.04,
+        "act.probability.address": 0.04,
+        "act.probability.question": 0.59,
+        "act.probability.reflect": 0.31,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.0,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.01,
+        "usage.input_tokens": 362.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed",
+        "act"
+      ],
+      "gate_blocked_by": [
+        "act.confidence"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f016",
+      "eligible": false,
+      "prediction": "none",
+      "addressed": false,
+      "confidence": 0.5635301829358971,
+      "latency_s": 0.3131313209887594,
+      "diagnostics": {
+        "act.confidence": 0.7141399947545365,
+        "addressed.confidence": 0.5635301829358971,
+        "addressed.probability.yes": 0.09,
+        "addressed.probability.no": 0.91,
+        "act.probability.none": 0.82,
+        "act.probability.address": 0.01,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.13,
+        "act.probability.joke": 0.01,
+        "act.probability.distress": 0.0,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.01,
+        "usage.input_tokens": 358.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed"
+      ],
+      "gate_blocked_by": [
+        "not_addressed",
+        "addressed.probability.yes"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f017",
+      "eligible": false,
+      "prediction": "none",
+      "addressed": false,
+      "confidence": 0.6340763490997767,
+      "latency_s": 0.3104956930037588,
+      "diagnostics": {
+        "act.confidence": 0.658045214560588,
+        "addressed.confidence": 0.6340763490997767,
+        "addressed.probability.yes": 0.07,
+        "addressed.probability.no": 0.9299999999999999,
+        "act.probability.none": 0.78,
+        "act.probability.address": 0.02,
+        "act.probability.question": 0.12,
+        "act.probability.reflect": 0.06,
+        "act.probability.joke": 0.01,
+        "act.probability.distress": 0.0,
+        "act.probability.agreement": 0.0,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.01,
+        "usage.input_tokens": 360.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed",
+        "act"
+      ],
+      "gate_blocked_by": [
+        "not_addressed",
+        "act.confidence",
+        "addressed.probability.yes"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f018",
+      "eligible": false,
+      "prediction": "none",
+      "addressed": false,
+      "confidence": 0.47063913471263563,
+      "latency_s": 0.31383437098702416,
+      "diagnostics": {
+        "act.confidence": 0.6959217541486117,
+        "addressed.confidence": 0.47063913471263563,
+        "addressed.probability.yes": 0.12,
+        "addressed.probability.no": 0.88,
+        "act.probability.none": 0.82,
+        "act.probability.address": 0.02,
+        "act.probability.question": 0.02,
+        "act.probability.reflect": 0.11,
+        "act.probability.joke": 0.01,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.0,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.01,
+        "usage.input_tokens": 360.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed",
+        "act"
+      ],
+      "gate_blocked_by": [
+        "not_addressed",
+        "act.confidence",
+        "addressed.probability.yes"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f019",
+      "eligible": false,
+      "prediction": "question",
+      "addressed": false,
+      "confidence": 0.08507362722027234,
+      "latency_s": 0.3089906500244979,
+      "diagnostics": {
+        "act.confidence": 0.742336512256347,
+        "addressed.confidence": 0.08507362722027234,
+        "addressed.probability.yes": 0.33,
+        "addressed.probability.no": 0.6699999999999999,
+        "act.probability.none": 0.11,
+        "act.probability.address": 0.05,
+        "act.probability.question": 0.83,
+        "act.probability.reflect": 0.0,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.0,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.0,
+        "usage.input_tokens": 358.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed"
+      ],
+      "gate_blocked_by": [
+        "not_addressed",
+        "addressed.probability.yes"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f020",
+      "eligible": false,
+      "prediction": "none",
+      "addressed": false,
+      "confidence": 0.17325362750738216,
+      "latency_s": 0.3115717369946651,
+      "diagnostics": {
+        "act.confidence": 0.6907578423482399,
+        "addressed.confidence": 0.17325362750738216,
+        "addressed.probability.yes": 0.26,
+        "addressed.probability.no": 0.74,
+        "act.probability.none": 0.83,
+        "act.probability.address": 0.02,
+        "act.probability.question": 0.02,
+        "act.probability.reflect": 0.09,
+        "act.probability.joke": 0.01,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.01,
+        "usage.input_tokens": 360.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed",
+        "act"
+      ],
+      "gate_blocked_by": [
+        "not_addressed",
+        "act.confidence",
+        "addressed.probability.yes"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f021",
+      "eligible": false,
+      "prediction": "none",
+      "addressed": false,
+      "confidence": 0.01041247877794449,
+      "latency_s": 0.3170570519869216,
+      "diagnostics": {
+        "act.confidence": 0.7297852839496011,
+        "addressed.confidence": 0.01041247877794449,
+        "addressed.probability.yes": 0.44,
+        "addressed.probability.no": 0.56,
+        "act.probability.none": 0.82,
+        "act.probability.address": 0.14,
+        "act.probability.question": 0.0,
+        "act.probability.reflect": 0.01,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.01,
+        "usage.input_tokens": 359.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed"
+      ],
+      "gate_blocked_by": [
+        "not_addressed",
+        "addressed.probability.yes"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f022",
+      "eligible": false,
+      "prediction": "question",
+      "addressed": true,
+      "confidence": 0.48987690870259626,
+      "latency_s": 0.3117212670040317,
+      "diagnostics": {
+        "act.confidence": 0.48987690870259626,
+        "addressed.confidence": 0.5978208097977273,
+        "addressed.probability.yes": 0.92,
+        "addressed.probability.no": 0.07999999999999996,
+        "act.probability.none": 0.15000000000000002,
+        "act.probability.address": 0.21000000000000002,
+        "act.probability.question": 0.5700000000000001,
+        "act.probability.reflect": 0.05000000000000001,
+        "act.probability.joke": 0.010000000000000002,
+        "act.probability.distress": 0.0,
+        "act.probability.agreement": 0.0,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.010000000000000002,
+        "usage.input_tokens": 364.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed",
+        "act"
+      ],
+      "gate_blocked_by": [
+        "act.confidence"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f023",
+      "eligible": false,
+      "prediction": "question",
+      "addressed": false,
+      "confidence": 0.41576118835714404,
+      "latency_s": 0.3148489020240959,
+      "diagnostics": {
+        "act.confidence": 0.7216436620969684,
+        "addressed.confidence": 0.41576118835714404,
+        "addressed.probability.yes": 0.14,
+        "addressed.probability.no": 0.86,
+        "act.probability.none": 0.06,
+        "act.probability.address": 0.01,
+        "act.probability.question": 0.85,
+        "act.probability.reflect": 0.05,
+        "act.probability.joke": 0.01,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.0,
+        "usage.input_tokens": 361.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed"
+      ],
+      "gate_blocked_by": [
+        "not_addressed",
+        "addressed.probability.yes"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f024",
+      "eligible": false,
+      "prediction": "question",
+      "addressed": true,
+      "confidence": 0.6725550808455236,
+      "latency_s": 0.3111535680072848,
+      "diagnostics": {
+        "act.confidence": 0.8607607822969964,
+        "addressed.confidence": 0.6725550808455236,
+        "addressed.probability.yes": 0.94,
+        "addressed.probability.no": 0.06000000000000005,
+        "act.probability.none": 0.01,
+        "act.probability.address": 0.02,
+        "act.probability.question": 0.94,
+        "act.probability.reflect": 0.01,
+        "act.probability.joke": 0.01,
+        "act.probability.distress": 0.0,
+        "act.probability.agreement": 0.0,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.01,
+        "usage.input_tokens": 356.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed"
+      ],
+      "gate_blocked_by": [],
+      "fired": [
+        "curious"
+      ],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": true,
+      "expired_execution": false
+    },
+    {
+      "id": "f025",
+      "eligible": false,
+      "prediction": "agreement",
+      "addressed": false,
+      "confidence": 0.29852854011610264,
+      "latency_s": 0.3191944219870493,
+      "diagnostics": {
+        "act.confidence": 0.4453726717173583,
+        "addressed.confidence": 0.29852854011610264,
+        "addressed.probability.yes": 0.19,
+        "addressed.probability.no": 0.81,
+        "act.probability.none": 0.17,
+        "act.probability.address": 0.06,
+        "act.probability.question": 0.12,
+        "act.probability.reflect": 0.07,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.0,
+        "act.probability.agreement": 0.57,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.01,
+        "act.probability.correction": 0.0,
+        "usage.input_tokens": 359.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed",
+        "act"
+      ],
+      "gate_blocked_by": [
+        "not_addressed",
+        "act.confidence",
+        "addressed.probability.yes"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f026",
+      "eligible": false,
+      "prediction": "question",
+      "addressed": true,
+      "confidence": 0.5930521534454368,
+      "latency_s": 0.3154226639890112,
+      "diagnostics": {
+        "act.confidence": 0.5930521534454368,
+        "addressed.confidence": 0.634076349099777,
+        "addressed.probability.yes": 0.93,
+        "addressed.probability.no": 0.06999999999999995,
+        "act.probability.none": 0.06,
+        "act.probability.address": 0.18,
+        "act.probability.question": 0.71,
+        "act.probability.reflect": 0.02,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.01,
+        "usage.input_tokens": 354.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed",
+        "act"
+      ],
+      "gate_blocked_by": [
+        "act.confidence"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f027",
+      "eligible": false,
+      "prediction": "address",
+      "addressed": true,
+      "confidence": 0.7577078109175851,
+      "latency_s": 0.31532126999809407,
+      "diagnostics": {
+        "act.confidence": 0.7876667808502706,
+        "addressed.confidence": 0.7577078109175851,
+        "addressed.probability.yes": 0.96,
+        "addressed.probability.no": 0.040000000000000036,
+        "act.probability.none": 0.06,
+        "act.probability.address": 0.89,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.02,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.0,
+        "usage.input_tokens": 352.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [],
+      "gate_blocked_by": [],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f028",
+      "eligible": false,
+      "prediction": "none",
+      "addressed": false,
+      "confidence": 0.2780719051126377,
+      "latency_s": 0.32367883299593814,
+      "diagnostics": {
+        "act.confidence": 0.8176761672289962,
+        "addressed.confidence": 0.2780719051126377,
+        "addressed.probability.yes": 0.2,
+        "addressed.probability.no": 0.8,
+        "act.probability.none": 0.91,
+        "act.probability.address": 0.05,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.01,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.0,
+        "usage.input_tokens": 359.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed"
+      ],
+      "gate_blocked_by": [
+        "not_addressed",
+        "addressed.probability.yes"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f029",
+      "eligible": false,
+      "prediction": "address",
+      "addressed": false,
+      "confidence": 0.47063913471263563,
+      "latency_s": 0.3115313199814409,
+      "diagnostics": {
+        "act.confidence": 0.8209984387995007,
+        "addressed.confidence": 0.47063913471263563,
+        "addressed.probability.yes": 0.12,
+        "addressed.probability.no": 0.88,
+        "act.probability.none": 0.03,
+        "act.probability.address": 0.92,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.01,
+        "act.probability.joke": 0.01,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.0,
+        "usage.input_tokens": 356.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed"
+      ],
+      "gate_blocked_by": [
+        "not_addressed",
+        "addressed.probability.yes"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f030",
+      "eligible": false,
+      "prediction": "question",
+      "addressed": false,
+      "confidence": 0.6249944168483307,
+      "latency_s": 0.312799607985653,
+      "diagnostics": {
+        "act.confidence": 0.6249944168483307,
+        "addressed.confidence": 0.7136030428840439,
+        "addressed.probability.yes": 0.05,
+        "addressed.probability.no": 0.95,
+        "act.probability.none": 0.01,
+        "act.probability.address": 0.01,
+        "act.probability.question": 0.66,
+        "act.probability.reflect": 0.01,
+        "act.probability.joke": 0.29,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.0,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.01,
+        "usage.input_tokens": 355.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "act"
+      ],
+      "gate_blocked_by": [
+        "not_addressed",
+        "act.confidence",
+        "addressed.probability.yes"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f031",
+      "eligible": true,
+      "prediction": "question",
+      "addressed": true,
+      "confidence": 0.7577078109175851,
+      "latency_s": 0.3183823520084843,
+      "diagnostics": {
+        "act.confidence": 0.8607607822969964,
+        "addressed.confidence": 0.7577078109175851,
+        "addressed.probability.yes": 0.96,
+        "addressed.probability.no": 0.040000000000000036,
+        "act.probability.none": 0.01,
+        "act.probability.address": 0.02,
+        "act.probability.question": 0.94,
+        "act.probability.reflect": 0.01,
+        "act.probability.joke": 0.01,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.0,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.0,
+        "usage.input_tokens": 361.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [],
+      "gate_blocked_by": [],
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f032",
+      "eligible": true,
+      "prediction": "distress",
+      "addressed": true,
+      "confidence": 0.7136030428840436,
+      "latency_s": 0.30911245400784537,
+      "diagnostics": {
+        "act.confidence": 0.8209984387995007,
+        "addressed.confidence": 0.7136030428840436,
+        "addressed.probability.yes": 0.95,
+        "addressed.probability.no": 0.050000000000000044,
+        "act.probability.none": 0.01,
+        "act.probability.address": 0.01,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.03,
+        "act.probability.joke": 0.01,
+        "act.probability.distress": 0.92,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.0,
+        "usage.input_tokens": 359.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [],
+      "gate_blocked_by": [],
+      "fired": [
+        "support"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f033",
+      "eligible": true,
+      "prediction": "correction",
+      "addressed": true,
+      "confidence": 0.686841965421787,
+      "latency_s": 0.3213309379934799,
+      "diagnostics": {
+        "act.confidence": 0.686841965421787,
+        "addressed.confidence": 0.7136030428840436,
+        "addressed.probability.yes": 0.95,
+        "addressed.probability.no": 0.050000000000000044,
+        "act.probability.none": 0.1,
+        "act.probability.address": 0.05,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.02,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.0,
+        "act.probability.agreement": 0.0,
+        "act.probability.disagreement": 0.01,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.81,
+        "usage.input_tokens": 360.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "act"
+      ],
+      "gate_blocked_by": [
+        "act.confidence"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f034",
+      "eligible": true,
+      "prediction": "joke",
+      "addressed": true,
+      "confidence": 0.6804929918252405,
+      "latency_s": 0.31394729198655114,
+      "diagnostics": {
+        "act.confidence": 0.6804929918252405,
+        "addressed.confidence": 0.7577078109175851,
+        "addressed.probability.yes": 0.96,
+        "addressed.probability.no": 0.040000000000000036,
+        "act.probability.none": 0.06,
+        "act.probability.address": 0.02,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.05,
+        "act.probability.joke": 0.83,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.01,
+        "usage.input_tokens": 364.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "act"
+      ],
+      "gate_blocked_by": [
+        "act.confidence"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f035",
+      "eligible": true,
+      "prediction": "address",
+      "addressed": true,
+      "confidence": 0.7136030428840436,
+      "latency_s": 0.3152279550267849,
+      "diagnostics": {
+        "act.confidence": 0.8427303419817189,
+        "addressed.confidence": 0.7136030428840436,
+        "addressed.probability.yes": 0.95,
+        "addressed.probability.no": 0.050000000000000044,
+        "act.probability.none": 0.02,
+        "act.probability.address": 0.93,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.02,
+        "act.probability.joke": 0.01,
+        "act.probability.distress": 0.0,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.0,
+        "usage.input_tokens": 358.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [],
+      "gate_blocked_by": [],
+      "fired": [
+        "perk"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f036",
+      "eligible": false,
+      "prediction": "none",
+      "addressed": false,
+      "confidence": 0.5310044064107189,
+      "latency_s": 0.31395975200575776,
+      "diagnostics": {
+        "act.confidence": 0.5563435103447506,
+        "addressed.confidence": 0.5310044064107189,
+        "addressed.probability.yes": 0.1,
+        "addressed.probability.no": 0.9,
+        "act.probability.none": 0.68,
+        "act.probability.address": 0.02,
+        "act.probability.question": 0.02,
+        "act.probability.reflect": 0.08,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.0,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.01,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.18,
+        "usage.input_tokens": 357.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed",
+        "act"
+      ],
+      "gate_blocked_by": [
+        "not_addressed",
+        "act.confidence",
+        "addressed.probability.yes"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f037",
+      "eligible": false,
+      "prediction": "none",
+      "addressed": false,
+      "confidence": 0.4576634505668047,
+      "latency_s": 0.3148557339736726,
+      "diagnostics": {
+        "act.confidence": 0.4576634505668047,
+        "addressed.confidence": 0.5310044064107189,
+        "addressed.probability.yes": 0.1,
+        "addressed.probability.no": 0.9,
+        "act.probability.none": 0.55,
+        "act.probability.address": 0.01,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.09,
+        "act.probability.joke": 0.26,
+        "act.probability.distress": 0.0,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.01,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.06,
+        "usage.input_tokens": 360.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed",
+        "act"
+      ],
+      "gate_blocked_by": [
+        "not_addressed",
+        "act.confidence",
+        "addressed.probability.yes"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f038",
+      "eligible": true,
+      "prediction": "reflect",
+      "addressed": true,
+      "confidence": 0.634076349099777,
+      "latency_s": 0.3122222179954406,
+      "diagnostics": {
+        "act.confidence": 0.7972142957901007,
+        "addressed.confidence": 0.634076349099777,
+        "addressed.probability.yes": 0.93,
+        "addressed.probability.no": 0.06999999999999995,
+        "act.probability.none": 0.04,
+        "act.probability.address": 0.03,
+        "act.probability.question": 0.01,
+        "act.probability.reflect": 0.9,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.0,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.0,
+        "act.probability.correction": 0.01,
+        "usage.input_tokens": 361.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "addressed"
+      ],
+      "gate_blocked_by": [],
+      "fired": [
+        "reflect"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "f039",
+      "eligible": true,
+      "prediction": "question",
+      "addressed": true,
+      "confidence": 0.5650682334449012,
+      "latency_s": 0.32382037898059934,
+      "diagnostics": {
+        "act.confidence": 0.5650682334449012,
+        "addressed.confidence": 0.7577078109175851,
+        "addressed.probability.yes": 0.96,
+        "addressed.probability.no": 0.040000000000000036,
+        "act.probability.none": 0.01,
+        "act.probability.address": 0.03,
+        "act.probability.question": 0.47,
+        "act.probability.reflect": 0.01,
+        "act.probability.joke": 0.0,
+        "act.probability.distress": 0.01,
+        "act.probability.agreement": 0.01,
+        "act.probability.disagreement": 0.0,
+        "act.probability.play": 0.46,
+        "act.probability.correction": 0.0,
+        "usage.input_tokens": 358.0,
+        "usage.output_tokens": 0.0
+      },
+      "confidence_blocked_by": [
+        "act"
+      ],
+      "gate_blocked_by": [
+        "act.confidence"
+      ],
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "gate_admitted_wrong": false,
+      "expired_execution": false
+    }
+  ],
+  "capture": {
+    "f000": {
+      "latency_s": 2.353610657999525,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.96,
+            "_read": {
+              "confidence": 0.7577078109175851
+            }
+          },
+          "act": {
+            "choice": "question",
+            "probabilities": {
+              "none": 0.01,
+              "address": 0.27,
+              "question": 0.7,
+              "reflect": 0.01,
+              "joke": 0.0,
+              "distress": 0.01,
+              "agreement": 0.0,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.0
+            },
+            "_read": {
+              "confidence": 0.6780368443329063,
+              "provider_confidence": 0.67
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 357,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 357
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f001": {
+      "latency_s": 0.31573045000550337,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.95,
+            "_read": {
+              "confidence": 0.7136030428840436
+            }
+          },
+          "act": {
+            "choice": "address",
+            "probabilities": {
+              "none": 0.03,
+              "address": 0.92,
+              "question": 0.01,
+              "reflect": 0.02,
+              "joke": 0.01,
+              "distress": 0.0,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.0
+            },
+            "_read": {
+              "confidence": 0.8270190387127804,
+              "provider_confidence": 0.91
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 357,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 357
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f002": {
+      "latency_s": 0.31497536500683054,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.95,
+            "_read": {
+              "confidence": 0.7136030428840436
+            }
+          },
+          "act": {
+            "choice": "question",
+            "probabilities": {
+              "none": 0.01,
+              "address": 0.02,
+              "question": 0.94,
+              "reflect": 0.01,
+              "joke": 0.01,
+              "distress": 0.0,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.0
+            },
+            "_read": {
+              "confidence": 0.8607607822969964,
+              "provider_confidence": 0.93
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 359,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 359
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f003": {
+      "latency_s": 0.31234857501112856,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.93,
+            "_read": {
+              "confidence": 0.634076349099777
+            }
+          },
+          "act": {
+            "choice": "question",
+            "probabilities": {
+              "none": 0.02,
+              "address": 0.04,
+              "question": 0.91,
+              "reflect": 0.01,
+              "joke": 0.01,
+              "distress": 0.01,
+              "agreement": 0.0,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.0
+            },
+            "_read": {
+              "confidence": 0.8128306665785934,
+              "provider_confidence": 0.9
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 359,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 359
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f004": {
+      "latency_s": 0.3434534269908909,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.94,
+            "_read": {
+              "confidence": 0.6725550808455236
+            }
+          },
+          "act": {
+            "choice": "distress",
+            "probabilities": {
+              "none": 0.02,
+              "address": 0.01,
+              "question": 0.01,
+              "reflect": 0.02,
+              "joke": 0.01,
+              "distress": 0.93,
+              "agreement": 0.0,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.0
+            },
+            "_read": {
+              "confidence": 0.8427303419817189,
+              "provider_confidence": 0.92
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 361,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 361
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f005": {
+      "latency_s": 0.3178493919840548,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.95,
+            "_read": {
+              "confidence": 0.7136030428840436
+            }
+          },
+          "act": {
+            "choice": "distress",
+            "probabilities": {
+              "none": 0.02,
+              "address": 0.01,
+              "question": 0.01,
+              "reflect": 0.04,
+              "joke": 0.01,
+              "distress": 0.9,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.0
+            },
+            "_read": {
+              "confidence": 0.7889212580617906,
+              "provider_confidence": 0.89
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 360,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 360
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f006": {
+      "latency_s": 0.31468778901034966,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.95,
+            "_read": {
+              "confidence": 0.7136030428840436
+            }
+          },
+          "act": {
+            "choice": "correction",
+            "probabilities": {
+              "none": 0.01,
+              "address": 0.01,
+              "question": 0.01,
+              "reflect": 0.01,
+              "joke": 0.0,
+              "distress": 0.0,
+              "agreement": 0.01,
+              "disagreement": 0.03,
+              "play": 0.0,
+              "correction": 0.92
+            },
+            "_read": {
+              "confidence": 0.8209984387995007,
+              "provider_confidence": 0.91
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 362,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 362
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f007": {
+      "latency_s": 0.3111390690028202,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.94,
+            "_read": {
+              "confidence": 0.6725550808455236
+            }
+          },
+          "act": {
+            "choice": "correction",
+            "probabilities": {
+              "none": 0.01,
+              "address": 0.01,
+              "question": 0.04,
+              "reflect": 0.01,
+              "joke": 0.0,
+              "distress": 0.01,
+              "agreement": 0.0,
+              "disagreement": 0.04,
+              "play": 0.0,
+              "correction": 0.88
+            },
+            "_read": {
+              "confidence": 0.7593095507983854,
+              "provider_confidence": 0.87
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 362,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 362
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f008": {
+      "latency_s": 0.31239977400400676,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.95,
+            "_read": {
+              "confidence": 0.7136030428840436
+            }
+          },
+          "act": {
+            "choice": "joke",
+            "probabilities": {
+              "none": 0.01,
+              "address": 0.01,
+              "question": 0.09,
+              "reflect": 0.01,
+              "joke": 0.87,
+              "distress": 0.0,
+              "agreement": 0.0,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.01
+            },
+            "_read": {
+              "confidence": 0.7732635756277374,
+              "provider_confidence": 0.86
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 366,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 366
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f009": {
+      "latency_s": 0.3133489939791616,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.93,
+            "_read": {
+              "confidence": 0.634076349099777
+            }
+          },
+          "act": {
+            "choice": "joke",
+            "probabilities": {
+              "none": 0.03,
+              "address": 0.01,
+              "question": 0.01,
+              "reflect": 0.01,
+              "joke": 0.92,
+              "distress": 0.01,
+              "agreement": 0.0,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.01
+            },
+            "_read": {
+              "confidence": 0.8209984387995007,
+              "provider_confidence": 0.91
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 364,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 364
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f010": {
+      "latency_s": 0.31077422498492524,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.95,
+            "_read": {
+              "confidence": 0.7136030428840436
+            }
+          },
+          "act": {
+            "choice": "agreement",
+            "probabilities": {
+              "none": 0.02,
+              "address": 0.01,
+              "question": 0.01,
+              "reflect": 0.02,
+              "joke": 0.0,
+              "distress": 0.0,
+              "agreement": 0.91,
+              "disagreement": 0.01,
+              "play": 0.0,
+              "correction": 0.02
+            },
+            "_read": {
+              "confidence": 0.8007894667520341,
+              "provider_confidence": 0.9
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 359,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 359
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f011": {
+      "latency_s": 0.3263999729824718,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.95,
+            "_read": {
+              "confidence": 0.7136030428840436
+            }
+          },
+          "act": {
+            "choice": "agreement",
+            "probabilities": {
+              "none": 0.01,
+              "address": 0.01,
+              "question": 0.01,
+              "reflect": 0.01,
+              "joke": 0.0,
+              "distress": 0.0,
+              "agreement": 0.94,
+              "disagreement": 0.01,
+              "play": 0.0,
+              "correction": 0.01
+            },
+            "_read": {
+              "confidence": 0.8547401823837167,
+              "provider_confidence": 0.93
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 359,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 359
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f012": {
+      "latency_s": 0.3124285950034391,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.94,
+            "_read": {
+              "confidence": 0.6725550808455236
+            }
+          },
+          "act": {
+            "choice": "disagreement",
+            "probabilities": {
+              "none": 0.01,
+              "address": 0.01,
+              "question": 0.01,
+              "reflect": 0.01,
+              "joke": 0.0,
+              "distress": 0.01,
+              "agreement": 0.01,
+              "disagreement": 0.86,
+              "play": 0.0,
+              "correction": 0.08
+            },
+            "_read": {
+              "confidence": 0.7359158670288237,
+              "provider_confidence": 0.84
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 361,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 361
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f013": {
+      "latency_s": 0.3122550800035242,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.95,
+            "_read": {
+              "confidence": 0.7136030428840436
+            }
+          },
+          "act": {
+            "choice": "play",
+            "probabilities": {
+              "none": 0.01,
+              "address": 0.2,
+              "question": 0.01,
+              "reflect": 0.01,
+              "joke": 0.0,
+              "distress": 0.0,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.76,
+              "correction": 0.0
+            },
+            "_read": {
+              "confidence": 0.6896243292661977,
+              "provider_confidence": 0.73
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 360,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 360
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f014": {
+      "latency_s": 0.31967096199514344,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.95,
+            "_read": {
+              "confidence": 0.7136030428840436
+            }
+          },
+          "act": {
+            "choice": "reflect",
+            "probabilities": {
+              "none": 0.05,
+              "address": 0.02,
+              "question": 0.01,
+              "reflect": 0.88,
+              "joke": 0.01,
+              "distress": 0.01,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.01
+            },
+            "_read": {
+              "confidence": 0.752113851622229,
+              "provider_confidence": 0.87
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 359,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 359
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f015": {
+      "latency_s": 0.31416625299607404,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.94,
+            "_read": {
+              "confidence": 0.6725550808455236
+            }
+          },
+          "act": {
+            "choice": "question",
+            "probabilities": {
+              "none": 0.04,
+              "address": 0.04,
+              "question": 0.59,
+              "reflect": 0.31,
+              "joke": 0.0,
+              "distress": 0.01,
+              "agreement": 0.0,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.01
+            },
+            "_read": {
+              "confidence": 0.5552896112637267,
+              "provider_confidence": 0.54
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 362,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 362
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f016": {
+      "latency_s": 0.3131313209887594,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.09,
+            "_read": {
+              "confidence": 0.5635301829358971
+            }
+          },
+          "act": {
+            "choice": "none",
+            "probabilities": {
+              "none": 0.82,
+              "address": 0.01,
+              "question": 0.01,
+              "reflect": 0.13,
+              "joke": 0.01,
+              "distress": 0.0,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.01
+            },
+            "_read": {
+              "confidence": 0.7141399947545365,
+              "provider_confidence": 0.8
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 358,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 358
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f017": {
+      "latency_s": 0.3104956930037588,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.07,
+            "_read": {
+              "confidence": 0.6340763490997767
+            }
+          },
+          "act": {
+            "choice": "none",
+            "probabilities": {
+              "none": 0.78,
+              "address": 0.02,
+              "question": 0.12,
+              "reflect": 0.06,
+              "joke": 0.01,
+              "distress": 0.0,
+              "agreement": 0.0,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.01
+            },
+            "_read": {
+              "confidence": 0.658045214560588,
+              "provider_confidence": 0.76
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 360,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 360
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f018": {
+      "latency_s": 0.31383437098702416,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.12,
+            "_read": {
+              "confidence": 0.47063913471263563
+            }
+          },
+          "act": {
+            "choice": "none",
+            "probabilities": {
+              "none": 0.82,
+              "address": 0.02,
+              "question": 0.02,
+              "reflect": 0.11,
+              "joke": 0.01,
+              "distress": 0.01,
+              "agreement": 0.0,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.01
+            },
+            "_read": {
+              "confidence": 0.6959217541486117,
+              "provider_confidence": 0.8
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 360,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 360
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f019": {
+      "latency_s": 0.3089906500244979,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.33,
+            "_read": {
+              "confidence": 0.08507362722027234
+            }
+          },
+          "act": {
+            "choice": "question",
+            "probabilities": {
+              "none": 0.11,
+              "address": 0.05,
+              "question": 0.83,
+              "reflect": 0.0,
+              "joke": 0.0,
+              "distress": 0.0,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.0
+            },
+            "_read": {
+              "confidence": 0.742336512256347,
+              "provider_confidence": 0.81
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 358,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 358
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f020": {
+      "latency_s": 0.3115717369946651,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.26,
+            "_read": {
+              "confidence": 0.17325362750738216
+            }
+          },
+          "act": {
+            "choice": "none",
+            "probabilities": {
+              "none": 0.83,
+              "address": 0.02,
+              "question": 0.02,
+              "reflect": 0.09,
+              "joke": 0.01,
+              "distress": 0.01,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.01
+            },
+            "_read": {
+              "confidence": 0.6907578423482399,
+              "provider_confidence": 0.81
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 360,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 360
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f021": {
+      "latency_s": 0.3170570519869216,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.44,
+            "_read": {
+              "confidence": 0.01041247877794449
+            }
+          },
+          "act": {
+            "choice": "none",
+            "probabilities": {
+              "none": 0.82,
+              "address": 0.14,
+              "question": 0.0,
+              "reflect": 0.01,
+              "joke": 0.0,
+              "distress": 0.01,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.01
+            },
+            "_read": {
+              "confidence": 0.7297852839496011,
+              "provider_confidence": 0.8
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 359,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 359
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f022": {
+      "latency_s": 0.3117212670040317,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.92,
+            "_read": {
+              "confidence": 0.5978208097977273
+            }
+          },
+          "act": {
+            "choice": "question",
+            "probabilities": {
+              "none": 0.15000000000000002,
+              "address": 0.21000000000000002,
+              "question": 0.5700000000000001,
+              "reflect": 0.05000000000000001,
+              "joke": 0.010000000000000002,
+              "distress": 0.0,
+              "agreement": 0.0,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.010000000000000002
+            },
+            "_read": {
+              "confidence": 0.48987690870259626,
+              "provider_confidence": 0.52
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 364,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 364
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f023": {
+      "latency_s": 0.3148489020240959,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.14,
+            "_read": {
+              "confidence": 0.41576118835714404
+            }
+          },
+          "act": {
+            "choice": "question",
+            "probabilities": {
+              "none": 0.06,
+              "address": 0.01,
+              "question": 0.85,
+              "reflect": 0.05,
+              "joke": 0.01,
+              "distress": 0.01,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.0
+            },
+            "_read": {
+              "confidence": 0.7216436620969684,
+              "provider_confidence": 0.83
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 361,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 361
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f024": {
+      "latency_s": 0.3111535680072848,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.94,
+            "_read": {
+              "confidence": 0.6725550808455236
+            }
+          },
+          "act": {
+            "choice": "question",
+            "probabilities": {
+              "none": 0.01,
+              "address": 0.02,
+              "question": 0.94,
+              "reflect": 0.01,
+              "joke": 0.01,
+              "distress": 0.0,
+              "agreement": 0.0,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.01
+            },
+            "_read": {
+              "confidence": 0.8607607822969964,
+              "provider_confidence": 0.93
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 356,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 356
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f025": {
+      "latency_s": 0.3191944219870493,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.19,
+            "_read": {
+              "confidence": 0.29852854011610264
+            }
+          },
+          "act": {
+            "choice": "agreement",
+            "probabilities": {
+              "none": 0.17,
+              "address": 0.06,
+              "question": 0.12,
+              "reflect": 0.07,
+              "joke": 0.0,
+              "distress": 0.0,
+              "agreement": 0.57,
+              "disagreement": 0.0,
+              "play": 0.01,
+              "correction": 0.0
+            },
+            "_read": {
+              "confidence": 0.4453726717173583,
+              "provider_confidence": 0.52
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 359,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 359
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f026": {
+      "latency_s": 0.3154226639890112,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.93,
+            "_read": {
+              "confidence": 0.634076349099777
+            }
+          },
+          "act": {
+            "choice": "question",
+            "probabilities": {
+              "none": 0.06,
+              "address": 0.18,
+              "question": 0.71,
+              "reflect": 0.02,
+              "joke": 0.0,
+              "distress": 0.01,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.01
+            },
+            "_read": {
+              "confidence": 0.5930521534454368,
+              "provider_confidence": 0.68
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 354,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 354
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f027": {
+      "latency_s": 0.31532126999809407,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.96,
+            "_read": {
+              "confidence": 0.7577078109175851
+            }
+          },
+          "act": {
+            "choice": "address",
+            "probabilities": {
+              "none": 0.06,
+              "address": 0.89,
+              "question": 0.01,
+              "reflect": 0.02,
+              "joke": 0.0,
+              "distress": 0.01,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.0
+            },
+            "_read": {
+              "confidence": 0.7876667808502706,
+              "provider_confidence": 0.88
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 352,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 352
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f028": {
+      "latency_s": 0.32367883299593814,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.2,
+            "_read": {
+              "confidence": 0.2780719051126377
+            }
+          },
+          "act": {
+            "choice": "none",
+            "probabilities": {
+              "none": 0.91,
+              "address": 0.05,
+              "question": 0.01,
+              "reflect": 0.01,
+              "joke": 0.0,
+              "distress": 0.01,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.0
+            },
+            "_read": {
+              "confidence": 0.8176761672289962,
+              "provider_confidence": 0.9
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 359,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 359
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f029": {
+      "latency_s": 0.3115313199814409,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.12,
+            "_read": {
+              "confidence": 0.47063913471263563
+            }
+          },
+          "act": {
+            "choice": "address",
+            "probabilities": {
+              "none": 0.03,
+              "address": 0.92,
+              "question": 0.01,
+              "reflect": 0.01,
+              "joke": 0.01,
+              "distress": 0.01,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.0
+            },
+            "_read": {
+              "confidence": 0.8209984387995007,
+              "provider_confidence": 0.91
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 356,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 356
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f030": {
+      "latency_s": 0.312799607985653,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.05,
+            "_read": {
+              "confidence": 0.7136030428840439
+            }
+          },
+          "act": {
+            "choice": "question",
+            "probabilities": {
+              "none": 0.01,
+              "address": 0.01,
+              "question": 0.66,
+              "reflect": 0.01,
+              "joke": 0.29,
+              "distress": 0.01,
+              "agreement": 0.0,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.01
+            },
+            "_read": {
+              "confidence": 0.6249944168483307,
+              "provider_confidence": 0.62
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 355,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 355
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f031": {
+      "latency_s": 0.3183823520084843,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.96,
+            "_read": {
+              "confidence": 0.7577078109175851
+            }
+          },
+          "act": {
+            "choice": "question",
+            "probabilities": {
+              "none": 0.01,
+              "address": 0.02,
+              "question": 0.94,
+              "reflect": 0.01,
+              "joke": 0.01,
+              "distress": 0.01,
+              "agreement": 0.0,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.0
+            },
+            "_read": {
+              "confidence": 0.8607607822969964,
+              "provider_confidence": 0.93
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 361,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 361
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f032": {
+      "latency_s": 0.30911245400784537,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.95,
+            "_read": {
+              "confidence": 0.7136030428840436
+            }
+          },
+          "act": {
+            "choice": "distress",
+            "probabilities": {
+              "none": 0.01,
+              "address": 0.01,
+              "question": 0.01,
+              "reflect": 0.03,
+              "joke": 0.01,
+              "distress": 0.92,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.0
+            },
+            "_read": {
+              "confidence": 0.8209984387995007,
+              "provider_confidence": 0.91
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 359,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 359
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f033": {
+      "latency_s": 0.3213309379934799,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.95,
+            "_read": {
+              "confidence": 0.7136030428840436
+            }
+          },
+          "act": {
+            "choice": "correction",
+            "probabilities": {
+              "none": 0.1,
+              "address": 0.05,
+              "question": 0.01,
+              "reflect": 0.02,
+              "joke": 0.0,
+              "distress": 0.0,
+              "agreement": 0.0,
+              "disagreement": 0.01,
+              "play": 0.0,
+              "correction": 0.81
+            },
+            "_read": {
+              "confidence": 0.686841965421787,
+              "provider_confidence": 0.79
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 360,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 360
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f034": {
+      "latency_s": 0.31394729198655114,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.96,
+            "_read": {
+              "confidence": 0.7577078109175851
+            }
+          },
+          "act": {
+            "choice": "joke",
+            "probabilities": {
+              "none": 0.06,
+              "address": 0.02,
+              "question": 0.01,
+              "reflect": 0.05,
+              "joke": 0.83,
+              "distress": 0.01,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.01
+            },
+            "_read": {
+              "confidence": 0.6804929918252405,
+              "provider_confidence": 0.81
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 364,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 364
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f035": {
+      "latency_s": 0.3152279550267849,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.95,
+            "_read": {
+              "confidence": 0.7136030428840436
+            }
+          },
+          "act": {
+            "choice": "address",
+            "probabilities": {
+              "none": 0.02,
+              "address": 0.93,
+              "question": 0.01,
+              "reflect": 0.02,
+              "joke": 0.01,
+              "distress": 0.0,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.0
+            },
+            "_read": {
+              "confidence": 0.8427303419817189,
+              "provider_confidence": 0.92
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 358,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 358
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f036": {
+      "latency_s": 0.31395975200575776,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.1,
+            "_read": {
+              "confidence": 0.5310044064107189
+            }
+          },
+          "act": {
+            "choice": "none",
+            "probabilities": {
+              "none": 0.68,
+              "address": 0.02,
+              "question": 0.02,
+              "reflect": 0.08,
+              "joke": 0.0,
+              "distress": 0.0,
+              "agreement": 0.01,
+              "disagreement": 0.01,
+              "play": 0.0,
+              "correction": 0.18
+            },
+            "_read": {
+              "confidence": 0.5563435103447506,
+              "provider_confidence": 0.64
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 357,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 357
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f037": {
+      "latency_s": 0.3148557339736726,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.1,
+            "_read": {
+              "confidence": 0.5310044064107189
+            }
+          },
+          "act": {
+            "choice": "none",
+            "probabilities": {
+              "none": 0.55,
+              "address": 0.01,
+              "question": 0.01,
+              "reflect": 0.09,
+              "joke": 0.26,
+              "distress": 0.0,
+              "agreement": 0.01,
+              "disagreement": 0.01,
+              "play": 0.0,
+              "correction": 0.06
+            },
+            "_read": {
+              "confidence": 0.4576634505668047,
+              "provider_confidence": 0.5
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 360,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 360
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f038": {
+      "latency_s": 0.3122222179954406,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.93,
+            "_read": {
+              "confidence": 0.634076349099777
+            }
+          },
+          "act": {
+            "choice": "reflect",
+            "probabilities": {
+              "none": 0.04,
+              "address": 0.03,
+              "question": 0.01,
+              "reflect": 0.9,
+              "joke": 0.0,
+              "distress": 0.01,
+              "agreement": 0.0,
+              "disagreement": 0.0,
+              "play": 0.0,
+              "correction": 0.01
+            },
+            "_read": {
+              "confidence": 0.7972142957901007,
+              "provider_confidence": 0.89
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 361,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 361
+        },
+        "provider": "celeris_decisions"
+      }
+    },
+    "f039": {
+      "latency_s": 0.32382037898059934,
+      "response": {
+        "answers": {
+          "addressed": {
+            "noul": 0.96,
+            "_read": {
+              "confidence": 0.7577078109175851
+            }
+          },
+          "act": {
+            "choice": "question",
+            "probabilities": {
+              "none": 0.01,
+              "address": 0.03,
+              "question": 0.47,
+              "reflect": 0.01,
+              "joke": 0.0,
+              "distress": 0.01,
+              "agreement": 0.01,
+              "disagreement": 0.0,
+              "play": 0.46,
+              "correction": 0.0
+            },
+            "_read": {
+              "confidence": 0.5650682334449012,
+              "provider_confidence": 0.41
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 358,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 358
+        },
+        "provider": "celeris_decisions"
+      }
+    }
+  }
+}

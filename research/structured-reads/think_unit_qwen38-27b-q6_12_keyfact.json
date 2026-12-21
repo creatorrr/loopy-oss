@@ -1,0 +1,343 @@
+{
+ "suite": "unit",
+ "budget": 12,
+ "seed": "Short on time. The key fact that decides each answer: ",
+ "rows": [
+  {
+   "suite": "unit",
+   "item": "3 kilometers vs 2 miles",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.7042,
+   "confidence": 0.4202,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.6752,
+   "label_mass": 0.9941,
+   "wall_ms": 4338.4,
+   "prefill_ms": 530.0,
+   "forward_ms": [
+    537.8
+   ],
+   "prompt_tokens": 187,
+   "prefix_reused_tokens": 162,
+   "think_tokens": 12,
+   "closed_itself": false,
+   "think_ms": 2434,
+   "thought": "Short on time. The key fact that decides each answer: 2 miles is approximately 3.2 kilometers. Therefore,"
+  },
+  {
+   "suite": "unit",
+   "item": "1 kilogram vs 1000 grams",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9948,
+   "confidence": 0.9671,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0883,
+   "label_mass": 0.9923,
+   "wall_ms": 2525.4,
+   "prefill_ms": 443.7,
+   "forward_ms": [
+    450.5
+   ],
+   "prompt_tokens": 167,
+   "prefix_reused_tokens": 165,
+   "think_tokens": 12,
+   "closed_itself": true,
+   "think_ms": 2069,
+   "thought": "Short on time. The key fact that decides each answer: 1 kilogram = 1000 grams.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "5 feet vs 1 meter",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.7705,
+   "confidence": 0.4281,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.6896,
+   "label_mass": 0.9894,
+   "wall_ms": 2644.3,
+   "prefill_ms": 540.3,
+   "forward_ms": [
+    546.8
+   ],
+   "prompt_tokens": 187,
+   "prefix_reused_tokens": 162,
+   "think_tokens": 12,
+   "closed_itself": false,
+   "think_ms": 2091,
+   "thought": "Short on time. The key fact that decides each answer: 1 foot = 0.3048 m,"
+  },
+  {
+   "suite": "unit",
+   "item": "90 minutes vs 1.5 hours",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9945,
+   "confidence": 0.9658,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1254,
+   "label_mass": 0.9848,
+   "wall_ms": 2609.3,
+   "prefill_ms": 519.2,
+   "forward_ms": [
+    526.2
+   ],
+   "prompt_tokens": 190,
+   "prefix_reused_tokens": 165,
+   "think_tokens": 12,
+   "closed_itself": false,
+   "think_ms": 2076,
+   "thought": "Short on time. The key fact that decides each answer: 1 hour = 60 minutes, so 1."
+  },
+  {
+   "suite": "unit",
+   "item": "2 liters vs 1 US gallon",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.8705,
+   "confidence": 0.6054,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.4967,
+   "label_mass": 0.989,
+   "wall_ms": 2677.8,
+   "prefill_ms": 565.2,
+   "forward_ms": [
+    574.8
+   ],
+   "prompt_tokens": 188,
+   "prefix_reused_tokens": 163,
+   "think_tokens": 12,
+   "closed_itself": false,
+   "think_ms": 2097,
+   "thought": "Short on time. The key fact that decides each answer: 2 L vs. 1 US gal ≈ 3."
+  },
+  {
+   "suite": "unit",
+   "item": "100 centimeters vs 1 yard",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.4717,
+   "confidence": 0.1782,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 1.0111,
+   "label_mass": 0.974,
+   "wall_ms": 2640.8,
+   "prefill_ms": 542.9,
+   "forward_ms": [
+    548.9
+   ],
+   "prompt_tokens": 190,
+   "prefix_reused_tokens": 165,
+   "think_tokens": 12,
+   "closed_itself": false,
+   "think_ms": 2085,
+   "thought": "Short on time. The key fact that decides each answer: 100 centimeters is 1 meter; 1"
+  },
+  {
+   "suite": "unit",
+   "item": "1 pound vs 500 grams",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "first",
+   "ok": false,
+   "p_want": 0.0634,
+   "confidence": 0.6519,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.4965,
+   "label_mass": 0.9766,
+   "wall_ms": 2610.0,
+   "prefill_ms": 539.7,
+   "forward_ms": [
+    548.7
+   ],
+   "prompt_tokens": 189,
+   "prefix_reused_tokens": 164,
+   "think_tokens": 12,
+   "closed_itself": false,
+   "think_ms": 2055,
+   "thought": "Short on time. The key fact that decides each answer: 1 pound is roughly 453.592"
+  },
+  {
+   "suite": "unit",
+   "item": "60 seconds vs 1 minute",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9804,
+   "confidence": 0.901,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.2137,
+   "label_mass": 0.9805,
+   "wall_ms": 2618.7,
+   "prefill_ms": 537.1,
+   "forward_ms": [
+    546.1
+   ],
+   "prompt_tokens": 188,
+   "prefix_reused_tokens": 163,
+   "think_tokens": 12,
+   "closed_itself": false,
+   "think_ms": 2065,
+   "thought": "Short on time. The key fact that decides each answer: 1 minute = 60 seconds. The question asks which"
+  },
+  {
+   "suite": "unit",
+   "item": "10 inches vs 30 centimeters",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.9461,
+   "confidence": 0.7915,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.2929,
+   "label_mass": 0.99,
+   "wall_ms": 2632.6,
+   "prefill_ms": 543.6,
+   "forward_ms": [
+    552.6
+   ],
+   "prompt_tokens": 190,
+   "prefix_reused_tokens": 165,
+   "think_tokens": 12,
+   "closed_itself": false,
+   "think_ms": 2073,
+   "thought": "Short on time. The key fact that decides each answer: 30 cm equals about 11.8 inches,"
+  },
+  {
+   "suite": "unit",
+   "item": "1 metric ton vs 900 kilograms",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.982,
+   "confidence": 0.914,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1221,
+   "label_mass": 0.9964,
+   "wall_ms": 2633.9,
+   "prefill_ms": 537.0,
+   "forward_ms": [
+    543.3
+   ],
+   "prompt_tokens": 190,
+   "prefix_reused_tokens": 165,
+   "think_tokens": 12,
+   "closed_itself": false,
+   "think_ms": 2084,
+   "thought": "Short on time. The key fact that decides each answer: 1 metric ton equals 1000 kg, so"
+  },
+  {
+   "suite": "unit",
+   "item": "2 weeks vs 10 days",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.9957,
+   "confidence": 0.9736,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0588,
+   "label_mass": 0.9962,
+   "wall_ms": 2627.1,
+   "prefill_ms": 532.1,
+   "forward_ms": [
+    540.3
+   ],
+   "prompt_tokens": 188,
+   "prefix_reused_tokens": 163,
+   "think_tokens": 12,
+   "closed_itself": false,
+   "think_ms": 2080,
+   "thought": "Short on time. The key fact that decides each answer: 14 days and 10 days, so the first"
+  },
+  {
+   "suite": "unit",
+   "item": "32 degrees Fahrenheit vs 0 degrees Celsius",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9974,
+   "confidence": 0.9822,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0916,
+   "label_mass": 0.9884,
+   "wall_ms": 2633.1,
+   "prefill_ms": 541.1,
+   "forward_ms": [
+    549.5
+   ],
+   "prompt_tokens": 190,
+   "prefix_reused_tokens": 165,
+   "think_tokens": 12,
+   "closed_itself": false,
+   "think_ms": 2076,
+   "thought": "Short on time. The key fact that decides each answer: 0 degrees Celsius equals 32 degrees Fahrenheit, so the"
+  }
+ ]
+}

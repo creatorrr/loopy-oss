@@ -1,0 +1,515 @@
+"""Loopy's saved choices and feature catalog. Importing performs no I/O."""
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import os
+import shutil
+from pathlib import Path
+
+from loopy.paths import CHECKOUT_ROOT
+from loopy.runtime.app import parser, validate_args
+
+ROOT = CHECKOUT_ROOT
+SPECIAL = {'run', 'seconds', 'socket', 'coordination_socket', 'coordination_database',
+           'operator_config',
+           'coordination_promote', 'wake_model', 'wake_manifest', 'wake_trial',
+           'no_motion', 'no_camera', 'no_face_tracking'}
+# Settings of removed features; older saved files may still carry them.
+RETIRED = {'background'}
+LABELS = {'motion': 'Motion commands', 'camera': 'Cloud camera', 'face_tracking': 'Face tracking',
+          'hud': 'Perception HUD', 'diarization': 'Speaker tracking', 'wake': 'Hey Loopy', 'interaction': 'Coordinated interaction',
+          'cognition': 'Background research', 'memory': 'Memory', 'autonomy': 'Autonomous work',
+          'behavior': 'Local behavior', 'er': 'Robotics ER', 'er_track': 'Object tracking',
+          'pointer': 'Visual pointing', 'body_assist': 'Body turn assist', 'sounds': 'Nonverbal sounds',
+          'recording': 'Session recording', 'laptop_mic': 'Record laptop microphone',
+          'reach_model': 'Head clearance model', 'coordination': 'Coordination mode'}
+LABELS.update({'memstore': 'Personal MemStore', 'media_resolution': 'Live video detail', 'include_thoughts': 'Live thinking summaries',
+               'live_model': 'Live voice model',
+               'live_history_mode': 'Live conversation history',
+               'hud_sound_direction': 'HUD sound direction (experimental)',
+               'behavior_provider': 'Behavior inference', 'identity_provider': 'Face matching inference',
+               'video_format': 'Live image format', 'er_paid_tier': 'Robotics ER paid billing confirmed',
+               'coordination_research_pricing': 'Research pricing card',
+               'worker_model': 'Research worker model', 'worker_effort': 'Research reasoning effort',
+               'worker_speed': 'Research speed',
+               'wake_model': 'Wake model file', 'wake_manifest': 'Wake evaluation manifest',
+               'reads_url': 'Local behavior service URL', 'reads_model': 'Local behavior model',
+               'hardware_id': 'Robot identity', 'host': 'Robot address',
+               'no_motion_recovery': 'Disable automatic link recovery',
+               'identity_gallery': 'Known faces file', 'identity_trace': 'Face-match log',
+               'voice_gallery': 'Known voices file', 'voice_python': 'Voice worker Python',
+               'voice_model': 'Voice embedding model',
+               'behavior_gate': 'Local interpretation thresholds',
+               'behavior_trace': 'Local behavior log', 'behavior_disposition': 'Local mood cues',
+               'behavior_autonomy': 'Local attention bids', 'behavior_vision': 'Local scene input',
+               'allow_image_contention': 'Allow competing vision tasks',
+               'er_only': 'Robotics ER without Gemini Live', 'er_arm': 'Robotics ER speech input', 'er_calibration': 'Robotics ER camera calibration',
+               'pointer_mode': 'Visual pointing mode'})
+DESCRIPTIONS = {
+    'live_history_mode': 'Native keeps provider compression. Shadow prepares and measures local conversation history without switching sessions. Reconstruct uses that history for fresh-session handoffs. Shadow and Reconstruct require the coordinator. Apply through the managed restart; sleep ends the conversation.',
+    'worker_model': 'OpenAI model used for background research and memory consolidation. Requires a matching verified pricing card; separate from the live voice model and local behavior.',
+    'worker_effort': 'How much reasoning the research worker uses: low is quicker; higher levels spend more time and tokens on analysis. Applies to search, synthesis and memory consolidation.',
+    'worker_speed': 'Use the selected model’s rate card. Ultrafast on GPT-6.2 Astra costs 3× the standard token rate through February 28, 2027 Pacific. The autonomous spending limit stays in place.',
+    'behavior_provider': 'Local uses Qwen on this laptop. OpenAI uses the Decisions API with GPT-6 Luna; Celeris reads each incoming/outgoing transcript delta with recent context and can react during speech. OpenAI runs in Shadow only; Celeris can run actively with the celeris behavior gate.',
+    'identity_provider': 'Local shares Qwen with behavior. OpenAI and Celeris send enrolled reference images and a current face crop to their Decisions APIs, freeing local inference capacity.',
+    'include_thoughts': 'Ask Gemini for thinking summaries and show any returned summaries in Pi. Availability depends on the model; not every turn includes one.',
+    'camera': 'Let the live conversation model see camera frames while Loopy is awake. Local face tracking has its own switch.',
+    'laptop_mic': 'Save a separate Mac room recording to check audible replies. Loopy still listens through Reachy. The Mac test partner has its own recording.',
+    'body_assist': 'Bring the torso under a sustained gaze. In Play this happens between gestures and yields to holds.',
+    'body_mirror_policy': 'Optional local NPZ file for deciding when to answer a tilt or lean. Leave blank for the standard reflex.',
+    'speech_director': 'Optional local NPZ file for choosing how to act out speech with Gemma. Leave blank for the installed speech controller.',
+    'body_mirror_tilt': 'After a brief upright pause, answer a sustained head tilt once. Mirror copies the angle, opposite reverses it. Requested gestures take priority.',
+    'interaction': 'Coordinate conversation actions through Chord: track turns and route requests through the robot host. The host still controls all motion.',
+    'memory': 'Save completed user transcripts and sourced notes in a local database across sessions. Review, correct or forget them in Memory; consolidation needs Autonomous work.',
+    'memstore': 'Use MemStore MCP for requested notes, recall, briefings and personal rollups. Ordinary memories stay in the local notebook.',
+    'cognition': 'Enable a separate research worker to search the web and summarize findings. Jobs can continue while Loopy sleeps; this does not enable self-directed jobs.',
+    'autonomy': 'Let Loopy start research and consolidate saved notes during quiet time or sleep, within its daily budget. Does not grant autonomous movement.',
+    'hardware_id': 'The expected physical robot ID. Connection checks reject a different robot; this is not a person or face identity.',
+    'identity_gallery': 'Optional file of enrolled people for experimental face matching. Matches are observations only; leave empty to use anonymous face IDs.',
+    'voice_gallery': 'Optional enrolled voice profiles stored outside Git. Requires Speaker tracking; uncertain and overlapping speech stays anonymous. This does not identify a visible face or authorize access.',
+    'identity_trace': 'Optional diagnostic log of face-match decisions. Does not enroll anyone or enable face recognition by itself.',
+    'behavior': 'Earlier controller for listening gestures, gaze, reactions and optional sounds. Shadow logs decisions. Play uses Gemma and keeps this off.',
+    'behavior_gate': 'Speech interpretation thresholds: legacy uses the original gates; distill uses the local Distill calibration; celeris is an expressive live trial with act concentration >=0.45 and incoming addressed probability >=0.65. Outgoing text uses its known provider origin. Meaningful partial phrases can react; holding text is excluded.',
+    'behavior_trace': 'Optional diagnostic file for local interpretations and gesture decisions. Does not turn local behavior on.',
+    'behavior_disposition': 'Track temporary curiosity, warmth and playfulness from conversation for local behavior. Resets between awake sessions; requires Local behavior.',
+    'behavior_autonomy': 'Allow one quiet antenna attention bid after friendly engagement and a long pause. Requires Local behavior; separate from autonomous research.',
+    'behavior_vision': 'Include a current camera image in local interpretation requests. Experimental; sharing the model with other vision tasks can increase latency.',
+    'reads_url': 'Address of the local decision service used by Local behavior and experimental face matching. Runs on the laptop, not the robot.',
+    'reads_model': '35B Q6_K (distill) is Qwen3.8-35B-A3B-Q6_K.gguf, the selected model. 27B Q6_K (q6) is a separate dense fallback, not a quantization switch. Does not change Gemini or the research worker.',
+    'allow_image_contention': 'Allow experimental local vision features to share the decision service. This can increase latency; it does not enable a camera or upload images by itself.',
+    'er_arm': 'Auto sends Gemini Live transcripts during conversation and microphone speech in ER-only mode. Select transcript in ER-only mode for typed prompts only.',
+    'er_paid_tier': 'Confirm the Google project used by Robotics ER already has paid billing. This switch does not enable billing or change your Google account.',
+    'er_calibration': 'Convert image positions into gaze directions using camera calibration: sdk uses supplied values; measured uses local measurements; measured-pitch changes only vertical aim.',
+    'pointer': 'Ask Perceptron to locate an object named by Robotics ER in the camera image. ER and local object tracking work with this off.',
+    'pointer_mode': 'Choose whether visual pointing only compares and logs results (shadow), or can refine approved gaze targets (on). Requires Visual pointing and Robotics ER.',
+}
+PRIMARY = {'hud', 'diarization', 'wake', 'motion', 'camera', 'face_tracking', 'body_assist', 'interaction',
+           'cognition', 'memory', 'autonomy', 'behavior', 'er', 'er_track', 'pointer',
+           'sounds', 'recording', 'recorded_moves', 'laptop_mic'}
+DEPENDENCIES = {'autonomy': ['cognition', 'memory'], 'memstore': ['memory'], 'er_track': ['er', 'face_tracking'],
+                'pointer': ['er'], 'body_assist': ['motion'], 'laptop_mic': ['recording']}
+LIVE_CONTROLS = [{'key': k, 'effect': 'live'} for k in
+                 ('wake', 'sleep', 'interrupt', 'autonomy_pause', 'autonomy_resume',
+                  'release_antennas', 'enable_motors', 'release_all', 'recover_motors')]
+
+
+def catalog() -> list[dict]:
+    result = []
+    for action in parser()._actions:
+        key = action.dest
+        if key in SPECIAL or key == 'help':
+            continue
+        default = str(action.default) if isinstance(action.default, Path) else action.default
+        choices = list(action.choices) if action.choices else None
+        if choices is not None and default is None:
+            choices.insert(0, None)
+        result.append({'key': key, 'label': LABELS.get(key, key.replace('_', ' ').capitalize()),
+                       'default': default, 'choices': choices,
+                       'kind': 'boolean' if isinstance(default, bool) else
+                               'number' if action.type in (int, float) else 'text',
+                       'effect': 'restart', 'advanced': key not in PRIMARY,
+                       'description': DESCRIPTIONS.get(key, action.help or ''), 'dependencies': DEPENDENCIES.get(key, [])})
+    for key, default, choices in [('motion', True, None), ('camera', True, None),
+                                  ('face_tracking', True, None), ('wake', 'off', ['off', 'configured', 'trial']),
+                                  ('wake_model', None, None), ('wake_manifest', None, None),
+                                  ('interaction', True, None), ('cognition', True, None),
+                                  ('memory', True, None), ('autonomy', False, None),
+                                  ('recording', True, None), ('laptop_mic', True, None),
+                                  ('reads_model', 'distill', ['distill', 'q6'])]:
+        result.append({'key': key, 'label': LABELS.get(key, key.replace('_', ' ').capitalize()),
+                       'default': default, 'choices': choices,
+                       'kind': 'boolean' if isinstance(default, bool) else 'text',
+                       'effect': 'restart', 'advanced': key not in PRIMARY,
+                       'description': DESCRIPTIONS.get(key, ''), 'dependencies': DEPENDENCIES.get(key, [])})
+    order = ['wake', 'motion', 'camera', 'face_tracking', 'body_assist', 'interaction',
+             'cognition', 'memory', 'autonomy', 'behavior', 'er', 'er_track', 'pointer',
+             'sounds', 'recording', 'laptop_mic', 'recorded_moves']
+    return sorted(result, key=lambda row: order.index(row['key']) if row['key'] in order else len(order))
+
+
+def defaults() -> dict:
+    settings = {row['key']: row['default'] for row in catalog()}
+    settings.update(coordination='chord', behavior='off', host='reachy-mini.local',
+                    coordination_research_pricing=str(ROOT / 'coordinator/config/research-pricing-gpt-6.2-astra-2026-12-21.json'))
+    model = ROOT / 'wake/local/hey-loopy-first-candidate-20260921/hey_loopy.onnx'
+    manifest = ROOT / 'wake/local/hey-loopy-accepted-20261011/hey_loopy.manifest.json'
+    if model.is_file() and manifest.is_file():
+        settings.update(wake='configured', wake_model=str(model), wake_manifest=str(manifest))
+    return settings
+
+
+def play_defaults() -> dict:
+    """First-run Mac profile. Saved operator choices take precedence thereafter."""
+    from loopy.runtime.arguments import GPT_LIVE_MODEL
+    from dotenv import dotenv_values
+    env = {**dotenv_values(ROOT / '.env'), **os.environ}
+    models = Path.home() / '.local/share/loopy/models'
+    er = 'on' if env.get('LOOPY_ER_PAID_TIER') == '1' else 'off'
+    return validate(dict(
+        host=env.get('LOOPY_HOST') or 'reachy-mini.local',
+        hardware_id=env.get('LOOPY_HARDWARE_ID') or 'configure-your-reachy',
+        body_controller='gemma', live_model=GPT_LIVE_MODEL, video_format='jpeg',
+        media_resolution='high', memstore=bool(env.get('LOOPY_MEMSTORE_TOKEN')),
+        body_checkpoint=str(models / 'v62/checkpoint'), speech_gestures='playful',
+        speech_director=str(models / 'stage-c/director.npz'),
+        body_mirror_policy=str(models / 'stage-c/mirror.npz'),
+        body_face_follow=True, body_idle_motion=True, body_assist='on', body_mirror_tilt='mirror',
+        body_mirror_distance=True, body_camera_fps=4, body_hud=True, hud='on',
+        tracking_speed=42, reach_model='refined', er=er, er_track=er,
+        er_paid_tier=er == 'on', er_heartbeat=0, er_track_seconds=20,
+        sounds=True, recorded_moves=True, autonomy=True, laptop_mic=False, wake='configured',
+        wake_model=str(models / 'wake/hey_loopy.onnx'),
+        wake_manifest=str(models / 'wake/hey_loopy.manifest.json'),
+    ))
+
+
+def active(value) -> bool:
+    return value is not None and value is not False and value not in ('off', '')
+
+
+def validate(settings: dict) -> dict:
+    if not isinstance(settings, dict):
+        raise ValueError('Settings must be an object')
+    known = {row['key']: row for row in catalog()}
+    settings = {key: value for key, value in settings.items() if key not in RETIRED}
+    unknown = set(settings) - known.keys()
+    if unknown:
+        raise ValueError('Unknown settings: ' + ', '.join(sorted(unknown)))
+    result = defaults() | settings
+    if 'live_history_mode' not in settings and result['coordination'] == 'off':
+        result['live_history_mode'] = 'native'
+    # Migrate this repository's former default only. Custom operator rate cards
+    # and explicit app flags retain their own validity checks.
+    old = str(ROOT / 'coordinator/config/research-pricing-gpt-6.1-sol-2026-10-18.json')
+    sol = str(ROOT / 'coordinator/config/research-pricing-gpt-6.1-sol-2026-12-20.json')
+    if result.get('coordination_research_pricing') == old or 'coordination_research_pricing' not in settings:
+        if result['worker_model'] == 'gpt-6.1-sol':
+            result['coordination_research_pricing'] = sol
+        elif result['worker_model'] == 'gpt-6.2-astra':
+            result['coordination_research_pricing'] = defaults()['coordination_research_pricing']
+    for key, value in result.items():
+        row = known[key]
+        if row.get('available') is False and value != row['default']:
+            raise ValueError(f'{key} is not available')
+        if row['kind'] == 'number' and value is None and row['default'] is None:
+            continue  # The runtime resolves optional numeric defaults.
+        if row['kind'] == 'boolean' and type(value) is not bool:
+            raise ValueError(f'{key} must be a boolean')
+        if row['kind'] == 'number' and (type(value) not in (int, float)):
+            raise ValueError(f'{key} must be a number')
+        if key == 'body_camera_fps' and type(value) is not int:
+            raise ValueError('body_camera_fps must be an integer')
+        if row['kind'] == 'text' and value is not None and not isinstance(value, str):
+            raise ValueError(f'{key} must be text')
+        if row['choices'] is not None and value not in row['choices']:
+            raise ValueError(f'{key} must be one of {row["choices"]}')
+        if isinstance(value, str) and any(c in value for c in ('\x00', '\n', '\r')):
+            raise ValueError(f'{key} contains control characters')
+    for key in ('body_mirror_policy', 'speech_director'):
+        if result[key] == '':
+            result[key] = None
+    check = namespace(result)
+    # A selected but missing wake pair is a readiness block, not a reason to
+    # prevent editing or starting the other configured capabilities.
+    if result['wake'] != 'off' and (not result.get('wake_model') or not result.get('wake_manifest')):
+        check.wake_model = check.wake_manifest = None
+        check.wake_trial = False
+    if (check.er != 'off' or check.er_only) and check.er_trace is None:
+        check.er_trace = Path('managed-er.jsonl')
+    validate_args(check)
+    return result
+
+
+def namespace(settings: dict) -> argparse.Namespace:
+    args = parser().parse_args([])
+    for key in vars(args):
+        if key not in SPECIAL and key in settings:
+            value = settings[key]
+            setattr(args, key, Path(value) if value is not None and key in {
+                'sim_room', 'body_checkpoint', 'body_mirror_policy', 'speech_director', 'behavior_trace', 'identity_gallery', 'identity_trace', 'er_trace',
+                'hud_calibration', 'hud_fibo_harness', 'diarization_python', 'diarization_model',
+                'voice_gallery', 'voice_python', 'voice_model',
+                'pointer_trace', 'coordination_research_pricing'} else value)
+    if args.mode == 'simulator':
+        # Saved network coordinates belong to the physical profile.
+        args.host = '127.0.0.1'
+    args.coordination_promote = [key for key in ('interaction', 'cognition', 'memory', 'autonomy') if settings.get(key)]
+    args.no_motion = not settings['motion']
+    args.no_camera = not settings['camera']
+    args.no_face_tracking = not settings['face_tracking']
+    args.wake_model = Path(settings['wake_model']) if settings.get('wake_model') and settings['wake'] != 'off' else None
+    args.wake_manifest = Path(settings['wake_manifest']) if settings.get('wake_manifest') and settings['wake'] != 'off' else None
+    args.wake_trial = settings['wake'] == 'trial'
+    return args
+
+
+def app_arguments(settings: dict, control: Path, coordination: Path, traces: Path) -> list[str]:
+    args = namespace(settings)
+    args.run = True
+    args.socket, args.coordination_socket = control, coordination
+    if (args.er != 'off' or args.er_only) and args.er_trace is None:
+        args.er_trace = traces / 'er.jsonl'
+    output = []
+    for action in parser()._actions:
+        if not action.option_strings or action.dest == 'help':
+            continue
+        value = getattr(args, action.dest)
+        if value is None or value is False:
+            continue
+        flag = action.option_strings[0]
+        if isinstance(action, argparse._StoreTrueAction):
+            output.append(flag)
+        elif isinstance(action, argparse._AppendAction):
+            for item in value:
+                output.extend((flag, str(item)))
+        else:
+            output.extend((flag, str(value)))
+    return output
+
+
+def imported_settings(arguments: list[str]) -> dict:
+    args = parser().parse_args(arguments)
+    result = defaults()
+    for key, value in vars(args).items():
+        if key not in SPECIAL:
+            result[key] = str(value) if isinstance(value, Path) else value
+    result.update(motion=not args.no_motion, camera=not args.no_camera,
+                  face_tracking=not args.no_face_tracking,
+                  wake='trial' if args.wake_trial else 'configured' if args.wake_model else 'off',
+                  wake_model=str(args.wake_model) if args.wake_model else None,
+                  wake_manifest=str(args.wake_manifest) if args.wake_manifest else None)
+    for key in ('interaction', 'cognition', 'memory', 'autonomy'):
+        result[key] = key in args.coordination_promote
+    if str(result['coordination_research_pricing']).endswith('coordinator/config/research-pricing-2026-09-28.json'):
+        result['coordination_research_pricing'] = defaults()['coordination_research_pricing']
+    return result
+
+
+def credentials() -> dict[str, bool]:
+    from dotenv import dotenv_values
+    env = dotenv_values(ROOT / '.env')
+    return {key: bool(os.environ.get(key) or env.get(key)) for key in
+            ('GEMINI_API_KEY', 'GOOGLE_API_KEY', 'OPENAI_API_KEY', 'CELERIS_API_KEY', 'PERCEPTRON_API_KEY', 'OPENROUTER_API_KEY')}
+
+
+def readiness(settings: dict) -> dict[str, dict]:
+    """Local, no paid requests; failing optional features do not veto the host."""
+    ready = {}
+    keys = credentials()
+    def block(key, reason, remedy):
+        ready[key] = {'reason': reason, 'remedy': remedy}
+    from loopy.runtime.arguments import GPT_LIVE_MODEL
+    if settings.get('live_model') == GPT_LIVE_MODEL:
+        if not keys['OPENAI_API_KEY']:
+            block('session', 'credentials_missing', 'Set OPENAI_API_KEY for GPT-Live')
+        if settings['er'] != 'off' and not (keys['GEMINI_API_KEY'] or keys['GOOGLE_API_KEY']):
+            block('er', 'credentials_missing', 'Set GEMINI_API_KEY or GOOGLE_API_KEY for Robotics ER')
+    elif not (keys['GEMINI_API_KEY'] or keys['GOOGLE_API_KEY']):
+        block('session', 'credentials_missing', 'Set GEMINI_API_KEY or GOOGLE_API_KEY in the project .env')
+    if settings.get('body_controller') == 'gemma':
+        checkpoint = Path(settings.get('body_checkpoint') or '')
+        if settings['mode'] == 'network' and not all(
+                (checkpoint / name).is_file() for name in ('head.pt', 'adapter/adapter_config.json')):
+            block('session', 'checkpoint_missing', 'Install the selected Gemma body checkpoint')
+        for key in ('body_mirror_policy', 'speech_director'):
+            file = settings.get(key)
+            if file and not Path(file).expanduser().is_file():
+                block(key, 'model_missing', 'Select a local NPZ model or clear the optional file')
+    if settings.get('identity_gallery'):
+        try:
+            from loopy.perception.identity import Gallery
+            Gallery.load(Path(settings['identity_gallery']), repo=ROOT)
+        except (OSError, ValueError, KeyError, TypeError):
+            block('identity_gallery', 'gallery_invalid', 'Select a reviewed face gallery')
+    if settings['wake'] != 'off':
+        try:
+            from loopy.behavior.wake import LivekitDetector
+            LivekitDetector(settings['wake_model'] or '', settings['wake_manifest'] or '',
+                            evaluation=settings['wake'] == 'trial')
+        except Exception as exc:
+            block('wake', 'wake_assets_invalid', f'Select matching installed model and manifest ({type(exc).__name__})')
+    if settings['face_tracking'] and not (ROOT / '.venv-face/bin/python').is_file() and not os.environ.get('REACHY_FACE_PYTHON'):
+        block('face_tracking', 'face_environment_missing', 'Prepare the face worker environment from deploy/README.md')
+    if settings.get('diarization', 'off') != 'off':
+        if (not Path(settings['diarization_python']).is_file() or not all(
+                (Path(settings['diarization_model']) / name).is_file()
+                for name in ('config.json', 'processor_config.json', 'model.safetensors', 'source.json'))):
+            block('diarization', 'diarization_assets_missing', 'Install the isolated Nemotron worker and pinned model; see research/speech-diarization.md')
+    if settings.get('voice_gallery'):
+        try:
+            from loopy.perception.voice import MODEL_FILE, VoiceGallery
+            VoiceGallery.load(settings['voice_gallery'])
+            if not Path(settings['voice_python']).is_file() or not (Path(settings['voice_model']) / MODEL_FILE).is_file():
+                raise ValueError('Missing voice worker/model')
+        except (OSError, ValueError, KeyError, TypeError):
+            block('voice_gallery', 'voice_assets_invalid', 'Prepare the local voice worker and reviewed profiles; see research/voice-recognition.md')
+    if settings.get('behavior_provider', 'local') == 'openai' and settings['behavior'] != 'off' and not keys['OPENAI_API_KEY']:
+        block('behavior', 'credentials_missing', 'Set OPENAI_API_KEY for OpenAI Decisions')
+    if settings.get('identity_provider', 'local') == 'openai' and settings.get('identity_gallery') and not keys['OPENAI_API_KEY']:
+        block('identity_gallery', 'credentials_missing', 'Set OPENAI_API_KEY for OpenAI face comparisons')
+    if settings.get('behavior_provider', 'local') == 'celeris' and settings['behavior'] != 'off' and not keys['CELERIS_API_KEY']:
+        block('behavior', 'credentials_missing', 'Set CELERIS_API_KEY for Celeris Decisions')
+    if settings.get('identity_provider', 'local') == 'celeris' and settings.get('identity_gallery') and not keys['CELERIS_API_KEY']:
+        block('identity_gallery', 'credentials_missing', 'Set CELERIS_API_KEY for Celeris face comparisons')
+    if settings['cognition'] or settings['autonomy']:
+        if not keys['OPENAI_API_KEY']:
+            block('cognition', 'credentials_missing', 'Set OPENAI_API_KEY in the project .env')
+        else:
+            from datetime import datetime, timezone
+            try:
+                card = json.loads(Path(settings['coordination_research_pricing']).read_text())
+                multipliers = card.get('speedMultipliers', {})
+                if not isinstance(multipliers, dict) or any(
+                    speed not in ('default', 'fast', 'ultrafast') or type(value) is not int
+                    or not 1 <= value <= 100 or (speed == 'default' and value != 1)
+                    for speed, value in multipliers.items()
+                ):
+                    raise ValueError('Invalid speed pricing')
+                now = datetime.now(timezone.utc)
+                valid = datetime.fromisoformat(card['verifiedAt'].replace('Z', '+00:00')) <= now < datetime.fromisoformat(card['validUntil'].replace('Z', '+00:00'))
+                if not valid:
+                    block('cognition', 'pricing_expired', 'Import a currently verified pricing card in Setup; dates are never extended automatically')
+                elif card['model'] != settings['worker_model'] or card.get('ratesAreCeilings') is not True or any(
+                    type(card.get(k)) is not int or card[k] <= 0 for k in ('inputMicrosPerMillion', 'outputMicrosPerMillion', 'searchCallMicros')):
+                    raise ValueError('Invalid card')
+                elif settings.get('worker_speed', 'default') != 'default':
+                    multiplier = multipliers.get(settings['worker_speed'])
+                    if type(multiplier) is not int or not 1 <= multiplier <= 100:
+                        block('cognition', 'pricing_speed_unverified', 'Select a pricing card that verifies the chosen research speed, or use default speed')
+            except (OSError, ValueError, KeyError, TypeError):
+                block('cognition', 'pricing_invalid', 'Select a valid pricing card for the configured worker model')
+    if settings['pointer'] != 'off' and not (keys['PERCEPTRON_API_KEY'] or keys['OPENROUTER_API_KEY']):
+        block('pointer', 'credentials_missing', 'Set PERCEPTRON_API_KEY or OPENROUTER_API_KEY in the project .env')
+    if settings['coordination'] != 'off' and not (ROOT / 'coordinator/dist/main.js').is_file():
+        block('session', 'coordinator_build_missing', 'Run cd coordinator && pnpm build')
+    if settings['live_history_mode'] != 'native' and settings['coordination'] != 'chord':
+        block('live_history_mode', 'coordinator_unavailable', 'Enable Chord coordination in Setup to persist conversation history; native compression remains available')
+    return ready
+
+
+def effective(settings: dict, blocked: dict) -> dict:
+    result = copy.deepcopy(settings)
+    for key in blocked:
+        if key == 'wake':
+            result['wake'] = 'off'
+        elif key == 'live_history_mode':
+            result[key] = 'native'
+        elif key == 'face_tracking':
+            result.update(face_tracking=False, er_track='off', body_face_follow=False,
+                          body_mirror_distance=False, body_mirror_tilt=None, body_mirror_policy=None,
+                          body_idle_motion=False, body_assist='off', identity_gallery=None)
+        elif key == 'cognition':
+            # Keep memory and interaction, but never advertise unusable paid work.
+            result['cognition'] = result['autonomy'] = False
+        elif key == 'er':
+            result.update(er='off', er_track='off', er_calibration='sdk', pointer='off')
+        elif key in ('pointer', 'diarization'):
+            result[key] = 'off'
+            if key == 'diarization':
+                result['voice_gallery'] = None
+        elif key == 'voice_gallery':
+            result['voice_gallery'] = None
+        elif key == 'behavior':
+            result['behavior'] = 'off'
+        elif key in ('identity_gallery', 'body_mirror_policy', 'speech_director'):
+            result[key] = None
+    return result
+
+
+def feature_rows(requested: dict, applied: dict | None, runtime: dict | None,
+                 blocked: dict | None = None) -> list[dict]:
+    blocked = blocked or {}
+    rows = []
+    awake = runtime and runtime.get('state') == 'engaged'
+    for definition in catalog():
+        key = definition['key']
+        want = requested.get(key)
+        have = applied.get(key) if applied is not None else None
+        state, reason, remedy = 'Unknown', 'runtime_unavailable', 'Start Loopy or reconnect'
+        if definition.get('available') is False:
+            state, reason, remedy = 'Blocked', 'not_implemented', definition['description']
+        elif key in blocked:
+            state, reason, remedy = 'Blocked', blocked[key]['reason'], blocked[key]['remedy']
+        elif key == 'autonomy' and active(want) and 'cognition' in blocked:
+            state, reason, remedy = 'Blocked', blocked['cognition']['reason'], blocked['cognition']['remedy']
+        elif runtime is not None and applied is not None:
+            state, reason, remedy = ('Ready' if active(have) else 'Off'), '', ''
+            if awake and active(have):
+                state = 'Active'
+            if key == 'wake' and active(have):
+                wake = runtime.get('wake') or {}
+                state = 'Ready' if wake.get('ready') else 'Starting' if wake.get('listening') else 'Paused'
+                reason = str(wake.get('paused') or wake.get('model_status') or '')
+                if awake and not wake.get('listening'):
+                    reason = 'already_awake'
+                if wake.get('error'):
+                    state, reason = 'Fault', str(wake['error'])
+            if key == 'live_history_mode':
+                history = runtime.get('live_history') or {}
+                if have == 'native':
+                    state, reason = 'Ready', 'native_compression'
+                elif not awake:
+                    state, reason = 'Ready', 'prepares_when_awake'
+                elif not history.get('ready'):
+                    state, reason = 'Blocked', history.get('reason') or 'history_not_ready'
+                else:
+                    state, reason = 'Active', 'shadow_preparation' if have == 'shadow' else ''
+                if history.get('image_selector') == 'authentication_failed':
+                    reason = reason or 'image_selection_authentication_failed'
+                    remedy = ('Visual history selection paused. Check the configured OpenAI key before the next '
+                              'Play session. Original history is retained.')
+            if key in ('motion', 'face_tracking', 'camera'):
+                cap = {'face_tracking': 'tracking'}.get(key, key)
+                if awake and active(have) and not (runtime.get('capabilities') or {}).get(cap):
+                    state, reason = 'Blocked', 'runtime_capability_unavailable'
+            if key == 'hud' and active(have):
+                perception = runtime.get('perception') or {}
+                if not perception:
+                    state, reason = 'Starting', 'perception_unavailable'
+                elif perception.get('faults'):
+                    state, reason = 'Ready', 'partial: ' + ', '.join(sorted(perception['faults']))
+                elif have == 'preview':
+                    state, reason = 'Ready', 'local_preview'
+                if not perception.get('calibrated'):
+                    remedy = 'Calibrate timing and audio alignment before enabling projected sound sectors'
+            if key == 'diarization' and active(have):
+                diarization = runtime.get('diarization') or {}
+                if diarization.get('fault'):
+                    state, reason = 'Fault', diarization['fault']
+                elif diarization.get('state') == 'loading':
+                    state, reason = 'Starting', 'loading_local_model'
+                elif not diarization:
+                    state, reason = 'Starting', 'diarization_unavailable'
+                elif have == 'preview':
+                    state, reason = 'Ready', 'local_preview'
+            if key == 'motion' and runtime.get('motion_fault'):
+                state, reason = 'Fault', str(runtime['motion_fault'])
+            if key == 'face_tracking' and (runtime.get('attention') or {}).get('fault'):
+                state, reason = 'Fault', str(runtime['attention']['fault'])
+            if key == 'autonomy' and active(have):
+                coord = runtime.get('coordination') or {}
+                cognition = coord.get('cognition') or {}
+                if 'autonomy' not in coord.get('promoted', []):
+                    state, reason = 'Blocked', 'not_promoted'
+                elif not cognition.get('autonomy_enabled'):
+                    state, reason = 'Paused', 'operator_paused'
+            if key in ('cognition', 'memory', 'interaction') and active(have):
+                coord = runtime.get('coordination') or {}
+                if not coord.get('healthy'):
+                    state, reason = 'Blocked', 'coordinator_unavailable'
+                elif key == 'cognition' and any(t.get('status') == 'running' for t in (coord.get('cognition') or {}).get('tasks', [])):
+                    state = 'Active'
+        rows.append(definition | {'requested': want, 'applied': have, 'state': state,
+                                  'reason': reason, 'remedy': remedy,
+                                  'pending': applied is not None and want != have})
+    return rows
+
+
+def disk_check(path: Path) -> dict:
+    parent = path
+    while not parent.exists():
+        parent = parent.parent
+    return {'path': str(path), 'writable': os.access(parent, os.W_OK),
+            'free_bytes': shutil.disk_usage(parent).free}

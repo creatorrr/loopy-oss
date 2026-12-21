@@ -1,0 +1,189 @@
+{
+  "checked_date": "2026-09-27",
+  "sources": [
+    {
+      "id": "S01",
+      "title": "S01 · HomeBody — Stanford TML / Caltech, September 2026",
+      "urls": [
+        "https://tml.stanford.edu/homebody/",
+        "https://github.com/Stanford-TML/homebody"
+      ],
+      "checked_date": "2026-09-27",
+      "kind": "primary_research_or_official_documentation",
+      "claim_notes_file": "SOURCES.md#s01"
+    },
+    {
+      "id": "S02",
+      "title": "S02 · DyaPlex — NVIDIA / HKUST, 2026",
+      "urls": [
+        "https://research.nvidia.com/labs/amri/projects/DyaPlex/",
+        "https://arxiv.org/abs/2606.03874"
+      ],
+      "checked_date": "2026-09-27",
+      "kind": "primary_research_or_official_documentation",
+      "claim_notes_file": "SOURCES.md#s02"
+    },
+    {
+      "id": "S03",
+      "title": "S03 · ProAct — 2026",
+      "urls": [
+        "https://proactrobot.github.io/",
+        "https://arxiv.org/abs/2602.14048"
+      ],
+      "checked_date": "2026-09-27",
+      "kind": "primary_research_or_official_documentation",
+      "claim_notes_file": "SOURCES.md#s03"
+    },
+    {
+      "id": "S04",
+      "title": "S04 · MIRA — 2026",
+      "urls": [
+        "https://arxiv.org/abs/2609.24547",
+        "https://arxiv.org/html/2609.24547v2"
+      ],
+      "checked_date": "2026-09-27",
+      "kind": "primary_research_or_official_documentation",
+      "claim_notes_file": "SOURCES.md#s04"
+    },
+    {
+      "id": "S05",
+      "title": "S05 · ELEGNT — Apple, 2025",
+      "urls": [
+        "https://machinelearning.apple.com/research/elegnt-expressive-functional-movement",
+        "https://arxiv.org/abs/2501.12493"
+      ],
+      "checked_date": "2026-09-27",
+      "kind": "primary_research_or_official_documentation",
+      "claim_notes_file": "SOURCES.md#s05"
+    },
+    {
+      "id": "S06",
+      "title": "S06 · Design and Control of a Bipedal Robotic Character — Disney Research, 2024",
+      "urls": [
+        "https://la.disneyresearch.com/publication/design-and-control-of-a-bipedal-robotic-character/"
+      ],
+      "checked_date": "2026-09-27",
+      "kind": "primary_research_or_official_documentation",
+      "claim_notes_file": "SOURCES.md#s06"
+    },
+    {
+      "id": "S07",
+      "title": "S07 · MaAI — Kyoto project",
+      "urls": [
+        "https://maai-kyoto.github.io/MaAI/",
+        "https://github.com/MaAI-Kyoto/MaAI"
+      ],
+      "checked_date": "2026-09-27",
+      "kind": "primary_research_or_official_documentation",
+      "claim_notes_file": "SOURCES.md#s07"
+    },
+    {
+      "id": "S08",
+      "title": "S08 · RESPOND — Microsoft Research, 2026",
+      "urls": [
+        "https://www.microsoft.com/en-us/research/publication/respond-responsive-engagement-strategy-for-predictive-orchestration-and-dialogue/"
+      ],
+      "checked_date": "2026-09-27",
+      "kind": "primary_research_or_official_documentation",
+      "claim_notes_file": "SOURCES.md#s08"
+    },
+    {
+      "id": "S09",
+      "title": "S09 · Gemini Robotics ER streaming — Google documentation",
+      "urls": [
+        "https://ai.google.dev/gemini-api/docs/robotics-streaming"
+      ],
+      "checked_date": "2026-09-27",
+      "kind": "primary_research_or_official_documentation",
+      "claim_notes_file": "SOURCES.md#s09"
+    },
+    {
+      "id": "S10",
+      "title": "S10 · Jev — TypeSafe official documentation",
+      "urls": [
+        "https://docs.typesafe.ai/api",
+        "https://docs.typesafe.ai/concepts/state",
+        "https://docs.typesafe.ai/models"
+      ],
+      "checked_date": "2026-09-27",
+      "kind": "primary_research_or_official_documentation",
+      "claim_notes_file": "SOURCES.md#s10"
+    },
+    {
+      "id": "S11",
+      "title": "S11 · Cerebras Inference — official documentation",
+      "urls": [
+        "https://inference-docs.cerebras.ai/api-reference/models/public-models",
+        "https://inference-docs.cerebras.ai/capabilities/structured-outputs",
+        "https://inference-docs.cerebras.ai/capabilities/tool-use"
+      ],
+      "checked_date": "2026-09-27",
+      "kind": "primary_research_or_official_documentation",
+      "claim_notes_file": "SOURCES.md#s11"
+    },
+    {
+      "id": "S12",
+      "title": "S12 · OpenAI Luna — official model documentation",
+      "urls": [
+        "https://developers.openai.com/api/docs/models/gpt-6-luna",
+        "https://developers.openai.com/api/docs/models/gpt-5.6-luna"
+      ],
+      "checked_date": "2026-09-27",
+      "kind": "primary_research_or_official_documentation",
+      "claim_notes_file": "SOURCES.md#s12"
+    },
+    {
+      "id": "R01",
+      "title": "R01 · Reachy baseline and dependencies — private repository",
+      "urls": [
+        "https://github.com/creatorrr/reachy/blob/9182908516300002c72c7a46a074bbb444e2fe1d/README.md",
+        "https://github.com/creatorrr/reachy/blob/9182908516300002c72c7a46a074bbb444e2fe1d/agents.local.md",
+        "https://github.com/creatorrr/reachy/blob/9182908516300002c72c7a46a074bbb444e2fe1d/pyproject.toml"
+      ],
+      "checked_date": "2026-09-27",
+      "kind": "private_repository",
+      "claim_notes_file": "SOURCES.md#r01"
+    },
+    {
+      "id": "R02",
+      "title": "R02 · Multimodal fusion plan — private repository",
+      "urls": [
+        "https://github.com/creatorrr/reachy/blob/9182908516300002c72c7a46a074bbb444e2fe1d/research/multimodal-fusion-plan.md"
+      ],
+      "checked_date": "2026-09-27",
+      "kind": "private_repository",
+      "claim_notes_file": "SOURCES.md#r02"
+    },
+    {
+      "id": "R03",
+      "title": "R03 · Local structured reads — private repository",
+      "urls": [
+        "https://github.com/creatorrr/reachy/blob/9182908516300002c72c7a46a074bbb444e2fe1d/research/structured-reads/README.md"
+      ],
+      "checked_date": "2026-09-27",
+      "kind": "private_repository",
+      "claim_notes_file": "SOURCES.md#r03"
+    },
+    {
+      "id": "R04",
+      "title": "R04 · First attended ER shadow handoff — private repository",
+      "urls": [
+        "https://github.com/creatorrr/reachy/blob/9182908516300002c72c7a46a074bbb444e2fe1d/research/handoffs/er-shadow-2026-09-24.md"
+      ],
+      "checked_date": "2026-09-27",
+      "kind": "private_repository",
+      "claim_notes_file": "SOURCES.md#r04"
+    },
+    {
+      "id": "R05",
+      "title": "R05 · ER ring-1 synthetic cloud measurements — private repository",
+      "urls": [
+        "https://github.com/creatorrr/reachy/blob/9182908516300002c72c7a46a074bbb444e2fe1d/research/measurements/er-ring1-2026-09-24.md"
+      ],
+      "checked_date": "2026-09-27",
+      "kind": "private_repository",
+      "claim_notes_file": "SOURCES.md#r05"
+    }
+  ],
+  "note": "Project availability and account/model access need recheck before execution."
+}

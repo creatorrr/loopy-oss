@@ -1,0 +1,5 @@
+# Additional synthetic speech for transfer and disagreement
+
+Freeze the existing `word` and `phrase` rules before checking additional speakers. Use four Kokoro voices outside this sequence study's previous panels, with matched test sentences. Include isolated words from the short panel, new short phrases, matched unmarked everyday words, an ambiguous opening followed by a negation, a favorable answer, settling a question mid-sentence, and explicit reversals. Score semantic labels, untagged direction, quiet controls, and visible movement separately. For a reversal count whether the earlier action is still increasing in its initial direction after the contrary word becomes audible, whether the controller ever changes its decision, and whether the initial gesture is short enough to keep. Do not label the first decision wrong simply because a later correction exists.
+
+Use a separate neutral speaker sentence for the mixed-echo probe. There is no shared evaluation with the emotion or speech classifier training data. These are repeated scripts across voices, not independent natural conversations or a human preference test.

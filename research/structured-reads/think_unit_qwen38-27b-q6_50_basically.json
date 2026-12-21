@@ -1,0 +1,343 @@
+{
+ "suite": "unit",
+ "budget": 50,
+ "seed": "Quick take: basically, ",
+ "rows": [
+  {
+   "suite": "unit",
+   "item": "3 kilometers vs 2 miles",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.9999,
+   "confidence": 0.9989,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0442,
+   "label_mass": 0.994,
+   "wall_ms": 7609.1,
+   "prefill_ms": 437.2,
+   "forward_ms": [
+    445.0
+   ],
+   "prompt_tokens": 191,
+   "prefix_reused_tokens": 189,
+   "think_tokens": 46,
+   "closed_itself": true,
+   "think_ms": 6106,
+   "thought": "Quick take: basically, 1 mile is approximately 1.609 kilometers. So 2 miles is approximately 3.218 kilometers.\n3 kilometers vs 3.218 kilometers. The second one is larger.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "1 kilogram vs 1000 grams",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9999,
+   "confidence": 0.9993,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0985,
+   "label_mass": 0.9821,
+   "wall_ms": 3353.2,
+   "prefill_ms": 485.6,
+   "forward_ms": [
+    492.7
+   ],
+   "prompt_tokens": 167,
+   "prefix_reused_tokens": 165,
+   "think_tokens": 19,
+   "closed_itself": true,
+   "think_ms": 2853,
+   "thought": "Quick take: basically, 1 kilogram is same as 1000 grams. So answer is equal.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "5 feet vs 1 meter",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.9941,
+   "confidence": 0.9662,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0849,
+   "label_mass": 0.9932,
+   "wall_ms": 6009.8,
+   "prefill_ms": 449.6,
+   "forward_ms": [
+    455.4
+   ],
+   "prompt_tokens": 189,
+   "prefix_reused_tokens": 187,
+   "think_tokens": 44,
+   "closed_itself": true,
+   "think_ms": 5548,
+   "thought": "Quick take: basically, 1 foot is equal to 0.3048 meters. So, 5 feet is equal to 1.524 meters. Therefore, 5 feet is greater than 1 meter.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "90 minutes vs 1.5 hours",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 1.0,
+   "confidence": 0.9997,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.029,
+   "label_mass": 0.9961,
+   "wall_ms": 6718.4,
+   "prefill_ms": 540.2,
+   "forward_ms": [
+    546.2
+   ],
+   "prompt_tokens": 221,
+   "prefix_reused_tokens": 196,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6167,
+   "thought": "Quick take: basically, 1.5 hours is 90 minutes. So they're equal.\n\nThe question: Which quantity is larger? Options: A: first, B: second, C: equal.\n\nSo answer: C.\n\nFormat: one line per"
+  },
+  {
+   "suite": "unit",
+   "item": "2 liters vs 1 US gallon",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.9999,
+   "confidence": 0.9993,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0365,
+   "label_mass": 0.9953,
+   "wall_ms": 4670.1,
+   "prefill_ms": 450.5,
+   "forward_ms": [
+    457.2
+   ],
+   "prompt_tokens": 178,
+   "prefix_reused_tokens": 176,
+   "think_tokens": 32,
+   "closed_itself": true,
+   "think_ms": 4206,
+   "thought": "Quick take: basically, 1 US gallon equals about 3.785 liters, so 1 US gallon is bigger than 2 liters. The answer is B.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "100 centimeters vs 1 yard",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.9976,
+   "confidence": 0.9839,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0723,
+   "label_mass": 0.9919,
+   "wall_ms": 4420.8,
+   "prefill_ms": 493.0,
+   "forward_ms": [
+    500.0
+   ],
+   "prompt_tokens": 177,
+   "prefix_reused_tokens": 175,
+   "think_tokens": 29,
+   "closed_itself": true,
+   "think_ms": 3915,
+   "thought": "Quick take: basically, 1 yard is approximately 91.44 centimeters. So 100 centimeters is greater than 1 yard.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "1 pound vs 500 grams",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.6673,
+   "confidence": 0.265,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.9347,
+   "label_mass": 0.9737,
+   "wall_ms": 6724.3,
+   "prefill_ms": 531.4,
+   "forward_ms": [
+    539.5
+   ],
+   "prompt_tokens": 220,
+   "prefix_reused_tokens": 195,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6177,
+   "thought": "Quick take: basically, 1 pound is heavier than 500 grams.\n\n1 pound = 453.592 grams, which is less than 500 grams. Wait, 1 pound is 453.592 grams"
+  },
+  {
+   "suite": "unit",
+   "item": "60 seconds vs 1 minute",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9999,
+   "confidence": 0.9994,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0674,
+   "label_mass": 0.9892,
+   "wall_ms": 4382.7,
+   "prefill_ms": 485.1,
+   "forward_ms": [
+    491.1
+   ],
+   "prompt_tokens": 175,
+   "prefix_reused_tokens": 173,
+   "think_tokens": 29,
+   "closed_itself": true,
+   "think_ms": 3883,
+   "thought": "Quick take: basically, 1 minute is just 60 seconds in different words. So they're exactly the same length. No need to overthink this.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "10 inches vs 30 centimeters",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.9998,
+   "confidence": 0.9978,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0609,
+   "label_mass": 0.9914,
+   "wall_ms": 3323.2,
+   "prefill_ms": 476.5,
+   "forward_ms": [
+    483.1
+   ],
+   "prompt_tokens": 167,
+   "prefix_reused_tokens": 165,
+   "think_tokens": 19,
+   "closed_itself": true,
+   "think_ms": 2835,
+   "thought": "Quick take: basically, 30 cm = 11.81 inches, so second is larger.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "1 metric ton vs 900 kilograms",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.9963,
+   "confidence": 0.9774,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0522,
+   "label_mass": 0.9964,
+   "wall_ms": 3751.1,
+   "prefill_ms": 488.1,
+   "forward_ms": [
+    493.6
+   ],
+   "prompt_tokens": 171,
+   "prefix_reused_tokens": 169,
+   "think_tokens": 23,
+   "closed_itself": true,
+   "think_ms": 3253,
+   "thought": "Quick take: basically, 1 metric ton equals 1000 kg, which is more than 900 kg.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "2 weeks vs 10 days",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "equal",
+   "ok": false,
+   "p_want": 0.0001,
+   "confidence": 0.9981,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0844,
+   "label_mass": 0.9866,
+   "wall_ms": 3393.8,
+   "prefill_ms": 447.4,
+   "forward_ms": [
+    453.0
+   ],
+   "prompt_tokens": 166,
+   "prefix_reused_tokens": 164,
+   "think_tokens": 20,
+   "closed_itself": true,
+   "think_ms": 2936,
+   "thought": "Quick take: basically, 10 days and 2 weeks are equal, so the answer is C: equal.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "32 degrees Fahrenheit vs 0 degrees Celsius",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 1.0,
+   "confidence": 0.9998,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0577,
+   "label_mass": 0.9904,
+   "wall_ms": 6724.3,
+   "prefill_ms": 529.5,
+   "forward_ms": [
+    535.4
+   ],
+   "prompt_tokens": 221,
+   "prefix_reused_tokens": 196,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6183,
+   "thought": "Quick take: basically, 0°C is freezing point, which is 32°F. So they are equal. The user wants answer in format \"id: label\". The question id is \"larger\". Allowed answers: A first, B second, C equal. So"
+  }
+ ]
+}

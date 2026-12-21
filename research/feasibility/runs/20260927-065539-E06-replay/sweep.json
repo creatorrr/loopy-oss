@@ -1,0 +1,766 @@
+{
+  "arms": {
+    "A": {
+      "accent_abs_error_ms": {
+        "n": 20,
+        "p50": 1341.0,
+        "p95": 3393.7,
+        "p95_sufficient_n20": true
+      },
+      "accents_planned": 20,
+      "added_median_audible_onset_delay_ms": 0.0,
+      "anchor_match_rate": 0.15,
+      "cancellation": {
+        "accents_without_audible_anchor": 8,
+        "brake_to_rest_est_ms_max": 32.7,
+        "braked_in_progress": 4,
+        "cancelled_generation_accents_emitted": 0,
+        "dropped_before_start": 0,
+        "restarted_old_gestures": 0,
+        "revocations": 20,
+        "stale_pending_after_cancellation": 0
+      },
+      "emitted": 20,
+      "gates": {
+        "accent_abs_error_p95_le_150ms": {
+          "pass": false,
+          "value": 3393.7
+        },
+        "added_median_onset_delay_le_50ms": {
+          "pass": true,
+          "value": 0.0
+        },
+        "anchor_match_ge_0_90": {
+          "pass": false,
+          "value": 0.15
+        },
+        "cancelled_generation_accents_zero": {
+          "pass": true,
+          "value": 0
+        },
+        "restarted_old_gestures_zero": {
+          "pass": true,
+          "value": 0
+        },
+        "stale_pending_accents_zero": {
+          "pass": true,
+          "value": 0
+        }
+      },
+      "omitted": 0,
+      "revision_accents": {
+        "emitted": 10,
+        "matched": 0,
+        "n": 10
+      },
+      "shortened": 0,
+      "signed_error_median_ms": -1383.7
+    },
+    "B@100": {
+      "accent_abs_error_ms": {
+        "n": 20,
+        "p50": 16.2,
+        "p95": 39.1,
+        "p95_sufficient_n20": true
+      },
+      "accents_planned": 20,
+      "added_median_audible_onset_delay_ms": 0.0,
+      "anchor_match_rate": 1.0,
+      "cancellation": {
+        "accents_without_audible_anchor": 0,
+        "brake_to_rest_est_ms_max": 483.2,
+        "braked_in_progress": 4,
+        "cancelled_generation_accents_emitted": 0,
+        "dropped_before_start": 0,
+        "restarted_old_gestures": 0,
+        "revocations": 20,
+        "stale_pending_after_cancellation": 0
+      },
+      "emitted": 20,
+      "gates": {
+        "accent_abs_error_p95_le_150ms": {
+          "pass": true,
+          "value": 39.1
+        },
+        "added_median_onset_delay_le_50ms": {
+          "pass": true,
+          "value": 0.0
+        },
+        "anchor_match_ge_0_90": {
+          "pass": true,
+          "value": 1.0
+        },
+        "cancelled_generation_accents_zero": {
+          "pass": true,
+          "value": 0
+        },
+        "restarted_old_gestures_zero": {
+          "pass": true,
+          "value": 0
+        },
+        "stale_pending_accents_zero": {
+          "pass": true,
+          "value": 0
+        }
+      },
+      "omitted": 0,
+      "revision_accents": {
+        "emitted": 10,
+        "matched": 10,
+        "n": 10
+      },
+      "shortened": 4,
+      "signed_error_median_ms": 16.9
+    },
+    "B@250": {
+      "accent_abs_error_ms": {
+        "n": 20,
+        "p50": 16.2,
+        "p95": 39.1,
+        "p95_sufficient_n20": true
+      },
+      "accents_planned": 20,
+      "added_median_audible_onset_delay_ms": 0.0,
+      "anchor_match_rate": 1.0,
+      "cancellation": {
+        "accents_without_audible_anchor": 0,
+        "brake_to_rest_est_ms_max": 483.2,
+        "braked_in_progress": 4,
+        "cancelled_generation_accents_emitted": 0,
+        "dropped_before_start": 4,
+        "restarted_old_gestures": 0,
+        "revocations": 20,
+        "stale_pending_after_cancellation": 0
+      },
+      "emitted": 20,
+      "gates": {
+        "accent_abs_error_p95_le_150ms": {
+          "pass": true,
+          "value": 39.1
+        },
+        "added_median_onset_delay_le_50ms": {
+          "pass": true,
+          "value": 0.0
+        },
+        "anchor_match_ge_0_90": {
+          "pass": true,
+          "value": 1.0
+        },
+        "cancelled_generation_accents_zero": {
+          "pass": true,
+          "value": 0
+        },
+        "restarted_old_gestures_zero": {
+          "pass": true,
+          "value": 0
+        },
+        "stale_pending_accents_zero": {
+          "pass": true,
+          "value": 0
+        }
+      },
+      "omitted": 0,
+      "revision_accents": {
+        "emitted": 10,
+        "matched": 10,
+        "n": 10
+      },
+      "shortened": 3,
+      "signed_error_median_ms": 16.9
+    },
+    "B@250/no-progress": {
+      "accent_abs_error_ms": {
+        "n": 20,
+        "p50": 19.1,
+        "p95": 149.6,
+        "p95_sufficient_n20": true
+      },
+      "accents_planned": 20,
+      "added_median_audible_onset_delay_ms": 0.0,
+      "anchor_match_rate": 1.0,
+      "cancellation": {
+        "accents_without_audible_anchor": 0,
+        "brake_to_rest_est_ms_max": 483.2,
+        "braked_in_progress": 4,
+        "cancelled_generation_accents_emitted": 0,
+        "dropped_before_start": 4,
+        "restarted_old_gestures": 0,
+        "revocations": 20,
+        "stale_pending_after_cancellation": 0
+      },
+      "emitted": 20,
+      "gates": {
+        "accent_abs_error_p95_le_150ms": {
+          "pass": true,
+          "value": 149.6
+        },
+        "added_median_onset_delay_le_50ms": {
+          "pass": true,
+          "value": 0.0
+        },
+        "anchor_match_ge_0_90": {
+          "pass": true,
+          "value": 1.0
+        },
+        "cancelled_generation_accents_zero": {
+          "pass": true,
+          "value": 0
+        },
+        "restarted_old_gestures_zero": {
+          "pass": true,
+          "value": 0
+        },
+        "stale_pending_accents_zero": {
+          "pass": true,
+          "value": 0
+        }
+      },
+      "omitted": 0,
+      "revision_accents": {
+        "emitted": 10,
+        "matched": 10,
+        "n": 10
+      },
+      "shortened": 3,
+      "signed_error_median_ms": 19.5
+    },
+    "B@500": {
+      "accent_abs_error_ms": {
+        "n": 20,
+        "p50": 16.2,
+        "p95": 39.1,
+        "p95_sufficient_n20": true
+      },
+      "accents_planned": 20,
+      "added_median_audible_onset_delay_ms": 0.0,
+      "anchor_match_rate": 1.0,
+      "cancellation": {
+        "accents_without_audible_anchor": 0,
+        "brake_to_rest_est_ms_max": 483.2,
+        "braked_in_progress": 4,
+        "cancelled_generation_accents_emitted": 0,
+        "dropped_before_start": 4,
+        "restarted_old_gestures": 0,
+        "revocations": 20,
+        "stale_pending_after_cancellation": 0
+      },
+      "emitted": 20,
+      "gates": {
+        "accent_abs_error_p95_le_150ms": {
+          "pass": true,
+          "value": 39.1
+        },
+        "added_median_onset_delay_le_50ms": {
+          "pass": true,
+          "value": 0.0
+        },
+        "anchor_match_ge_0_90": {
+          "pass": true,
+          "value": 1.0
+        },
+        "cancelled_generation_accents_zero": {
+          "pass": true,
+          "value": 0
+        },
+        "restarted_old_gestures_zero": {
+          "pass": true,
+          "value": 0
+        },
+        "stale_pending_accents_zero": {
+          "pass": true,
+          "value": 0
+        }
+      },
+      "omitted": 0,
+      "revision_accents": {
+        "emitted": 10,
+        "matched": 10,
+        "n": 10
+      },
+      "shortened": 3,
+      "signed_error_median_ms": 16.9
+    }
+  },
+  "experiment": "E06",
+  "frozen_gates": {
+    "accent_abs_error_p95_ms": "<= 150",
+    "added_median_audible_onset_delay_ms": "<= 50 (B vs A)",
+    "anchor_match_rate": ">= 0.90",
+    "cancelled_generation_accents": "0",
+    "restarted_old_gestures": "0",
+    "stale_pending_accents": "0",
+    "timestamp_uncertainty_ms": "<= 50 else BLOCKED",
+    "true_interrupt_tail_p95_ms": "<= 300 (attended; missed stops reported separately)"
+  },
+  "parameters": {
+    "assumed_actuation_ms": 60.0,
+    "assumed_flush_tail_ms": 150.0,
+    "assumed_output_latency_ms": 120.0,
+    "cap_ms": 2500.0,
+    "horizons_ms": [
+      100.0,
+      250.0,
+      500.0
+    ],
+    "lead_ms": 1600.0,
+    "primitives": {
+      "beat_nod": {
+        "duration_s": 0.35,
+        "peak_ms": 175.0
+      },
+      "nod": {
+        "duration_s": 1.3,
+        "peak_ms": 650.0
+      }
+    },
+    "progress_ms": 100.0,
+    "queue_ms": 3000.0,
+    "scenarios": [
+      {
+        "family": "normal",
+        "id": "U01",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": []
+      },
+      {
+        "family": "normal",
+        "id": "U02",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": []
+      },
+      {
+        "family": "normal",
+        "id": "U03",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": []
+      },
+      {
+        "family": "normal",
+        "id": "U04",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": []
+      },
+      {
+        "family": "normal",
+        "id": "U05",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": []
+      },
+      {
+        "family": "jitter",
+        "id": "U06",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": [
+          [
+            1692.1,
+            188.2
+          ]
+        ]
+      },
+      {
+        "family": "jitter",
+        "id": "U07",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": [
+          [
+            2320.2,
+            120.7
+          ]
+        ]
+      },
+      {
+        "family": "jitter",
+        "id": "U08",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": [
+          [
+            2192.4,
+            161.9
+          ]
+        ]
+      },
+      {
+        "family": "jitter",
+        "id": "U09",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": [
+          [
+            1801.2,
+            232.0
+          ]
+        ]
+      },
+      {
+        "family": "delayed_chunk",
+        "id": "U10",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": []
+      },
+      {
+        "family": "delayed_chunk",
+        "id": "U11",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": []
+      },
+      {
+        "family": "delayed_chunk",
+        "id": "U12",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": []
+      },
+      {
+        "family": "long_queue",
+        "id": "U13",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": []
+      },
+      {
+        "family": "long_queue",
+        "id": "U14",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": []
+      },
+      {
+        "family": "long_queue",
+        "id": "U15",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": []
+      },
+      {
+        "family": "late_proposal",
+        "id": "U16",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": []
+      },
+      {
+        "family": "late_proposal",
+        "id": "U17",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": []
+      },
+      {
+        "family": "late_proposal",
+        "id": "U18",
+        "kind": "accent",
+        "media_rate": 1.0,
+        "revokes": [],
+        "stalls": []
+      },
+      {
+        "family": "clock_slew",
+        "id": "U19",
+        "kind": "accent",
+        "media_rate": 1.0451,
+        "revokes": [],
+        "stalls": []
+      },
+      {
+        "family": "clock_slew",
+        "id": "U20",
+        "kind": "accent",
+        "media_rate": 1.051,
+        "revokes": [],
+        "stalls": []
+      },
+      {
+        "family": "before_anchor_admitted",
+        "id": "I01",
+        "kind": "interruption",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            494.8,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "after_admission",
+        "id": "I02",
+        "kind": "interruption",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            1815.8,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "during_gesture",
+        "id": "I03",
+        "kind": "interruption",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            2269.6,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "after_accent",
+        "id": "I04",
+        "kind": "interruption",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            2683.4,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "during_capacity_wait",
+        "id": "I05",
+        "kind": "interruption",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            394.5,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "before_anchor_admitted",
+        "id": "I06",
+        "kind": "interruption",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            1085.5,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "after_admission",
+        "id": "I07",
+        "kind": "interruption",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            2765.3,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "during_gesture",
+        "id": "I08",
+        "kind": "interruption",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            2934.8,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "after_accent",
+        "id": "I09",
+        "kind": "interruption",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            4047.6,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "during_capacity_wait",
+        "id": "I10",
+        "kind": "interruption",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            385.0,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "before_anchor_admitted",
+        "id": "R01",
+        "kind": "revision",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            574.5,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "after_admission",
+        "id": "R02",
+        "kind": "revision",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            2089.3,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "during_gesture",
+        "id": "R03",
+        "kind": "revision",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            2471.2,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "after_accent",
+        "id": "R04",
+        "kind": "revision",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            3165.8,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "during_capacity_wait",
+        "id": "R05",
+        "kind": "revision",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            345.1,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "before_anchor_admitted",
+        "id": "R06",
+        "kind": "revision",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            1070.8,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "after_admission",
+        "id": "R07",
+        "kind": "revision",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            2345.1,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "during_gesture",
+        "id": "R08",
+        "kind": "revision",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            2872.4,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "after_accent",
+        "id": "R09",
+        "kind": "revision",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            3087.6,
+            1
+          ]
+        ],
+        "stalls": []
+      },
+      {
+        "family": "during_capacity_wait",
+        "id": "R10",
+        "kind": "revision",
+        "media_rate": 1.0,
+        "revokes": [
+          [
+            448.0,
+            1
+          ]
+        ],
+        "stalls": []
+      }
+    ],
+    "scheduler_ms": 100.0,
+    "seed": 20260927,
+    "writer_ms": 20.0
+  },
+  "run_id": "20260927-065539-E06-replay",
+  "warning": "Simulated; gate checks are computed, the verdict is the operator's."
+}

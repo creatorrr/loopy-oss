@@ -1,0 +1,64 @@
+{
+  "provider": "openai_decisions",
+  "model": "gpt-6-luna",
+  "request_count": 28,
+  "median_request_s": 0.29520643149953685,
+  "max_request_s": 4.974159233002865,
+  "groups": {
+    "decision": {
+      "complete": 10,
+      "total": 10,
+      "macro_coverage_or_zero_abstention": 1.0,
+      "selected": 15,
+      "irrelevant": 1,
+      "redundant": 0,
+      "wrong": 1,
+      "clean_complete": 9,
+      "median_episode_s": 0.7579820294995443
+    },
+    "uniform": {
+      "complete": 2,
+      "total": 10,
+      "macro_coverage_or_zero_abstention": 0.31666666666666665,
+      "selected": 20,
+      "irrelevant": 14,
+      "redundant": 0,
+      "wrong": 1,
+      "clean_complete": 2
+    },
+    "speech_boundaries": {
+      "complete": 4,
+      "total": 10,
+      "macro_coverage_or_zero_abstention": 0.5,
+      "selected": 20,
+      "irrelevant": 10,
+      "redundant": 1,
+      "wrong": 2,
+      "clean_complete": 3
+    },
+    "permuted": {
+      "complete": 3,
+      "total": 3,
+      "macro_coverage_or_zero_abstention": 1.0,
+      "selected": 6,
+      "irrelevant": 1,
+      "redundant": 0,
+      "wrong": 1,
+      "clean_complete": 2,
+      "median_episode_s": 0.6347271699924022
+    },
+    "sheet": {
+      "complete": 2,
+      "total": 2,
+      "macro_coverage_or_zero_abstention": 1.0,
+      "selected": 4,
+      "irrelevant": 0,
+      "redundant": 0,
+      "wrong": 0,
+      "clean_complete": 2,
+      "median_episode_s": 0.9275931700030924
+    }
+  },
+  "zero_image_correct": 2,
+  "errors": []
+}

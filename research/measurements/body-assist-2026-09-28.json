@@ -1,0 +1,440 @@
+{
+ "parameters": {
+  "GAZE_YAW_MAX": 70.0,
+  "LEAD_DEG": 3.0,
+  "LEAD_S": 0.4,
+  "COMFORT_DEG": 10.0,
+  "RETURN_DWELL_S": 1.5,
+  "SPEED": 35.0,
+  "ACCEL": 60.0,
+  "BODY_MAX": 45.0,
+  "REL_MAX": 50.0
+ },
+ "tracking_speed_deg_s": 18,
+ "scenarios": {
+  "face 45 level": {
+   "off": {
+    "min_clearance_mm": 3.0,
+    "body_travel_deg": 0.0,
+    "body_motions": 0,
+    "body_reversals": 0,
+    "max_body_deg": 0.0,
+    "max_body_speed": 0.0,
+    "max_body_accel": 0.0,
+    "final_yaw": 32.9,
+    "final_body": 0.0,
+    "final_pitch": -0.0,
+    "time_to_face_s": null,
+    "faced_s": 0.0,
+    "final_yaw_error": 12.1,
+    "final_pitch_error": 0.0
+   },
+   "on": {
+    "min_clearance_mm": 5.61,
+    "body_travel_deg": 23.5,
+    "body_motions": 1,
+    "body_reversals": 0,
+    "max_body_deg": 23.5,
+    "max_body_speed": 18.2,
+    "max_body_accel": 64.1,
+    "final_yaw": 45.0,
+    "final_body": 23.5,
+    "final_pitch": -0.0,
+    "time_to_face_s": 2.52,
+    "faced_s": 4.5,
+    "final_yaw_error": 0.0,
+    "final_pitch_error": 0.0
+   }
+  },
+  "face 60 level": {
+   "off": {
+    "min_clearance_mm": 3.0,
+    "body_travel_deg": 0.0,
+    "body_motions": 0,
+    "body_reversals": 0,
+    "max_body_deg": 0.0,
+    "max_body_speed": 0.0,
+    "max_body_accel": 0.0,
+    "final_yaw": 32.9,
+    "final_body": 0.0,
+    "final_pitch": -0.0,
+    "time_to_face_s": null,
+    "faced_s": 0.0,
+    "final_yaw_error": 27.1,
+    "final_pitch_error": 0.0
+   },
+   "on": {
+    "min_clearance_mm": 5.5,
+    "body_travel_deg": 38.2,
+    "body_motions": 1,
+    "body_reversals": 0,
+    "max_body_deg": 38.2,
+    "max_body_speed": 18.2,
+    "max_body_accel": 63.3,
+    "final_yaw": 60.0,
+    "final_body": 38.2,
+    "final_pitch": -0.0,
+    "time_to_face_s": 3.34,
+    "faced_s": 3.68,
+    "final_yaw_error": 0.0,
+    "final_pitch_error": 0.0
+   }
+  },
+  "face 45 pitch 10": {
+   "off": {
+    "min_clearance_mm": 3.0,
+    "body_travel_deg": 0.0,
+    "body_motions": 0,
+    "body_reversals": 0,
+    "max_body_deg": 0.0,
+    "max_body_speed": 0.0,
+    "max_body_accel": 0.0,
+    "final_yaw": 32.9,
+    "final_body": 0.0,
+    "final_pitch": 0.0,
+    "time_to_face_s": null,
+    "faced_s": 0.0,
+    "final_yaw_error": 12.1,
+    "final_pitch_error": 10.0
+   },
+   "on": {
+    "min_clearance_mm": 4.48,
+    "body_travel_deg": 33.8,
+    "body_motions": 1,
+    "body_reversals": 0,
+    "max_body_deg": 33.8,
+    "max_body_speed": 27.1,
+    "max_body_accel": 64.8,
+    "final_yaw": 45.0,
+    "final_body": 33.8,
+    "final_pitch": 10.0,
+    "time_to_face_s": 2.52,
+    "faced_s": 4.5,
+    "final_yaw_error": 0.0,
+    "final_pitch_error": 0.0
+   }
+  },
+  "face 60 pitch 10": {
+   "off": {
+    "min_clearance_mm": 3.0,
+    "body_travel_deg": 0.0,
+    "body_motions": 0,
+    "body_reversals": 0,
+    "max_body_deg": 0.0,
+    "max_body_speed": 0.0,
+    "max_body_accel": 0.0,
+    "final_yaw": 32.9,
+    "final_body": 0.0,
+    "final_pitch": 0.0,
+    "time_to_face_s": null,
+    "faced_s": 0.0,
+    "final_yaw_error": 27.1,
+    "final_pitch_error": 10.0
+   },
+   "on": {
+    "min_clearance_mm": 3.74,
+    "body_travel_deg": 45.0,
+    "body_motions": 1,
+    "body_reversals": 0,
+    "max_body_deg": 45.0,
+    "max_body_speed": 27.1,
+    "max_body_accel": 65.5,
+    "final_yaw": 60.0,
+    "final_body": 45.0,
+    "final_pitch": 10.0,
+    "time_to_face_s": 3.34,
+    "faced_s": 3.68,
+    "final_yaw_error": 0.0,
+    "final_pitch_error": 0.0
+   }
+  },
+  "face -60 pitch 10": {
+   "off": {
+    "min_clearance_mm": 3.0,
+    "body_travel_deg": 0.0,
+    "body_motions": 0,
+    "body_reversals": 0,
+    "max_body_deg": 0.0,
+    "max_body_speed": 0.0,
+    "max_body_accel": 0.0,
+    "final_yaw": -41.3,
+    "final_body": 0.0,
+    "final_pitch": 0.0,
+    "time_to_face_s": null,
+    "faced_s": 0.0,
+    "final_yaw_error": 18.7,
+    "final_pitch_error": 10.0
+   },
+   "on": {
+    "min_clearance_mm": 5.32,
+    "body_travel_deg": 42.9,
+    "body_motions": 1,
+    "body_reversals": 0,
+    "max_body_deg": 42.9,
+    "max_body_speed": 20.5,
+    "max_body_accel": 64.8,
+    "final_yaw": -60.0,
+    "final_body": -42.9,
+    "final_pitch": 10.0,
+    "time_to_face_s": 3.8,
+    "faced_s": 3.22,
+    "final_yaw_error": 0.0,
+    "final_pitch_error": 0.0
+   }
+  },
+  "ER look 60 pitch 10 (6 s hold)": {
+   "off": {
+    "min_clearance_mm": 3.0,
+    "body_travel_deg": 0.0,
+    "body_motions": 0,
+    "body_reversals": 0,
+    "max_body_deg": 0.0,
+    "max_body_speed": 0.0,
+    "max_body_accel": 0.0,
+    "final_yaw": 32.9,
+    "final_body": 0.0,
+    "final_pitch": 0.0,
+    "time_to_face_s": null,
+    "faced_s": 0.0,
+    "final_yaw_error": 27.1,
+    "final_pitch_error": 10.0
+   },
+   "on": {
+    "min_clearance_mm": 3.0,
+    "body_travel_deg": 45.0,
+    "body_motions": 1,
+    "body_reversals": 0,
+    "max_body_deg": 45.0,
+    "max_body_speed": 35.0,
+    "max_body_accel": 67.4,
+    "final_yaw": 60.0,
+    "final_body": 45.0,
+    "final_pitch": 10.0,
+    "time_to_face_s": 1.6,
+    "faced_s": 3.42,
+    "final_yaw_error": 0.0,
+    "final_pitch_error": 0.0
+   }
+  },
+  "ER look 45 level (6 s hold)": {
+   "off": {
+    "min_clearance_mm": 3.0,
+    "body_travel_deg": 0.0,
+    "body_motions": 0,
+    "body_reversals": 0,
+    "max_body_deg": 0.0,
+    "max_body_speed": 0.0,
+    "max_body_accel": 0.0,
+    "final_yaw": 32.9,
+    "final_body": 0.0,
+    "final_pitch": 0.0,
+    "time_to_face_s": null,
+    "faced_s": 0.0,
+    "final_yaw_error": 12.1,
+    "final_pitch_error": 0.0
+   },
+   "on": {
+    "min_clearance_mm": 3.0,
+    "body_travel_deg": 27.8,
+    "body_motions": 1,
+    "body_reversals": 0,
+    "max_body_deg": 27.8,
+    "max_body_speed": 35.0,
+    "max_body_accel": 62.6,
+    "final_yaw": 45.0,
+    "final_body": 27.8,
+    "final_pitch": 0.0,
+    "time_to_face_s": 0.76,
+    "faced_s": 4.26,
+    "final_yaw_error": 0.0,
+    "final_pitch_error": 0.0
+   }
+  },
+  "ER look 60 pitch 10 (1.5 s hold, app default)": {
+   "off": {
+    "min_clearance_mm": 3.0,
+    "body_travel_deg": 0.0,
+    "body_motions": 0,
+    "body_reversals": 0,
+    "max_body_deg": 0.0,
+    "max_body_speed": 0.0,
+    "max_body_accel": 0.0,
+    "final_yaw": 0.0,
+    "final_body": 0.0,
+    "final_pitch": 0.0,
+    "time_to_face_s": null,
+    "faced_s": 0.0,
+    "final_yaw_error": 60.0,
+    "final_pitch_error": 10.0
+   },
+   "on": {
+    "min_clearance_mm": 3.0,
+    "body_travel_deg": 90.0,
+    "body_motions": 2,
+    "body_reversals": 1,
+    "max_body_deg": 45.0,
+    "max_body_speed": 35.0,
+    "max_body_accel": 67.4,
+    "final_yaw": 0.0,
+    "final_body": 0.0,
+    "final_pitch": 0.0,
+    "time_to_face_s": 1.52,
+    "faced_s": 0.72,
+    "final_yaw_error": 60.0,
+    "final_pitch_error": 10.0
+   }
+  },
+  "track 60 pitch 5": {
+   "off": {
+    "min_clearance_mm": 3.0,
+    "body_travel_deg": 0.0,
+    "body_motions": 0,
+    "body_reversals": 0,
+    "max_body_deg": 0.0,
+    "max_body_speed": 0.0,
+    "max_body_accel": 0.0,
+    "final_yaw": 25.5,
+    "final_body": 0.0,
+    "final_pitch": 3.0,
+    "time_to_face_s": null,
+    "faced_s": 0.0,
+    "final_yaw_error": 34.5,
+    "final_pitch_error": 2.0
+   },
+   "on": {
+    "min_clearance_mm": 5.75,
+    "body_travel_deg": 43.9,
+    "body_motions": 1,
+    "body_reversals": 0,
+    "max_body_deg": 43.9,
+    "max_body_speed": 22.6,
+    "max_body_accel": 63.1,
+    "final_yaw": 60.0,
+    "final_body": 43.9,
+    "final_pitch": 5.0,
+    "time_to_face_s": 3.52,
+    "faced_s": 3.5,
+    "final_yaw_error": 0.0,
+    "final_pitch_error": 0.0
+   }
+  },
+  "sweep 0>60>-60>0 at 10 deg/s": {
+   "off": {
+    "min_clearance_mm": 3.0,
+    "body_travel_deg": 0.0,
+    "body_motions": 0,
+    "body_reversals": 0,
+    "max_body_deg": 0.0,
+    "max_body_speed": 0.0,
+    "max_body_accel": 0.0,
+    "final_yaw": -2.1,
+    "final_body": 0.0,
+    "final_pitch": -0.0,
+    "sweep_mean_yaw_error": 8.7,
+    "sweep_max_yaw_error": 27.1
+   },
+   "on": {
+    "min_clearance_mm": 4.22,
+    "body_travel_deg": 113.0,
+    "body_motions": 5,
+    "body_reversals": 2,
+    "max_body_deg": 35.3,
+    "max_body_speed": 35.0,
+    "max_body_accel": 67.3,
+    "final_yaw": -2.1,
+    "final_body": 0.0,
+    "final_pitch": -0.0,
+    "sweep_mean_yaw_error": 6.9,
+    "sweep_max_yaw_error": 8.2
+   }
+  },
+  "hover 29+-2.5 level": {
+   "off": {
+    "min_clearance_mm": 3.0,
+    "body_travel_deg": 0.0,
+    "body_motions": 0,
+    "body_reversals": 0,
+    "max_body_deg": 0.0,
+    "max_body_speed": 0.0,
+    "max_body_accel": 0.0,
+    "final_yaw": 29.3,
+    "final_body": 0.0,
+    "final_pitch": -0.0
+   },
+   "on": {
+    "min_clearance_mm": 5.51,
+    "body_travel_deg": 7.6,
+    "body_motions": 1,
+    "body_reversals": 0,
+    "max_body_deg": 7.6,
+    "max_body_speed": 18.2,
+    "max_body_accel": 60.1,
+    "final_yaw": 29.3,
+    "final_body": 7.6,
+    "final_pitch": -0.0
+   }
+  },
+  "hover 16+-2.5 pitch 10": {
+   "off": {
+    "min_clearance_mm": 3.06,
+    "body_travel_deg": 0.0,
+    "body_motions": 0,
+    "body_reversals": 0,
+    "max_body_deg": 0.0,
+    "max_body_speed": 0.0,
+    "max_body_accel": 0.0,
+    "final_yaw": 16.3,
+    "final_body": 0.0,
+    "final_pitch": 10.0
+   },
+   "on": {
+    "min_clearance_mm": 4.77,
+    "body_travel_deg": 3.2,
+    "body_motions": 1,
+    "body_reversals": 0,
+    "max_body_deg": 3.2,
+    "max_body_speed": 13.5,
+    "max_body_accel": 65.0,
+    "final_yaw": 16.3,
+    "final_body": 3.2,
+    "final_pitch": 10.0
+   }
+  },
+  "out 60 then back to 0": {
+   "off": {
+    "min_clearance_mm": 3.0,
+    "body_travel_deg": 0.0,
+    "body_motions": 0,
+    "body_reversals": 0,
+    "max_body_deg": 0.0,
+    "max_body_speed": 0.0,
+    "max_body_accel": 0.0,
+    "final_yaw": 2.0,
+    "final_body": 0.0,
+    "final_pitch": -0.0
+   },
+   "on": {
+    "min_clearance_mm": 5.28,
+    "body_travel_deg": 76.5,
+    "body_motions": 2,
+    "body_reversals": 1,
+    "max_body_deg": 38.2,
+    "max_body_speed": 35.0,
+    "max_body_accel": 64.7,
+    "final_yaw": 2.0,
+    "final_body": 0.0,
+    "final_pitch": -0.0
+   }
+  }
+ },
+ "tick_ms": {
+  "off": 0.307,
+  "on": 0.699
+ },
+ "flag_off_vs": {
+  "revision": "origin/main",
+  "scenarios": 13,
+  "max_abs_difference": 0.0,
+  "identical": true
+ }
+}

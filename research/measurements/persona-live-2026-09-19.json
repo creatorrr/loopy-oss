@@ -1,0 +1,114 @@
+{
+  "date": "2026-09-19",
+  "timezone": "Asia/Singapore",
+  "base_commit": "20c8bf7",
+  "implementation": "local staged audio and reminder fixes; persona sheet 1.0.0",
+  "hardware_id": "configure-your-reachy",
+  "configuration": {
+    "recorded_moves": false,
+    "motion": true,
+    "local_face_tracking": true,
+    "playback_reserve_ms": 1600,
+    "scheduling_cap_ms": 2500,
+    "sdk_queue_ms": 3000
+  },
+  "user_feedback": [
+    "Return to Marin",
+    "Voice and listening feel good; invitation not tested",
+    "worked :) prolly needs a bit more tweaking but great first run"
+  ],
+  "runs": [
+    {
+      "voice": "meridian",
+      "session_ready_local": "23:22:12",
+      "stopped_local": "23:25:38",
+      "exit_code": 0,
+      "stop_reason": "user requested switch to Marin",
+      "reminder_events": [],
+      "classifier_timeouts": 3,
+      "final_audio_metrics": {
+        "playback_rebuffers": 0,
+        "speech_rebuffers": 0,
+        "silence_refills": 95,
+        "playback_capacity_waits": 0,
+        "playback_max_capacity_wait_ms": 0.0,
+        "playback_blocked_lead_ms": 0.0,
+        "playback_blocked_buffer_ms": 0.0,
+        "playback_current_lead_ms": 0.0,
+        "playback_max_lead_ms": 1979.7,
+        "playback_max_late_ms": 0.0,
+        "playback_min_lead_ms": 1383.5,
+        "mic_peak": 0.99753,
+        "speaker_peak": 0.76562,
+        "mic_seconds": 197.0,
+        "received_seconds": 188.9,
+        "speaker_seconds": 188.9,
+        "mic_dropped_frames": 0,
+        "speaker_dropped_frames": 0,
+        "speaker_queue_ms": 0,
+        "largest_output_chunk_ms": 100,
+        "largest_output_packet_gap_ms": 819.7,
+        "sdk_output_overruns": 0,
+        "sdk_output_queued_buffers": 0,
+        "sdk_output_queue_ms": 0.0
+      },
+      "final_camera_counts": "frames=1832 face detections=60",
+      "last_reported_familiarity": 0.25
+    },
+    {
+      "voice": "marin",
+      "session_ready_local": "23:26:06",
+      "stopped_local": "23:31:38",
+      "exit_code": 0,
+      "stop_reason": "330-second configured session limit",
+      "reminder_events": [
+        "23:30:09 reachy.live: Persona reminder sent; event_id=anchor sheet_version=1.0.0",
+        "23:30:09 reachy.live: Persona reminder acknowledged; event_id=anchor sheet_version=1.0.0"
+      ],
+      "classifier_timeouts": 2,
+      "final_audio_metrics": {
+        "playback_rebuffers": 0,
+        "speech_rebuffers": 0,
+        "silence_refills": 203,
+        "playback_capacity_waits": 0,
+        "playback_max_capacity_wait_ms": 0.0,
+        "playback_blocked_lead_ms": 0.0,
+        "playback_blocked_buffer_ms": 0.0,
+        "playback_current_lead_ms": 0.0,
+        "playback_max_lead_ms": 1898.1,
+        "playback_max_late_ms": 0.0,
+        "playback_min_lead_ms": 869.1,
+        "mic_peak": 1.0,
+        "speaker_peak": 0.62109,
+        "mic_seconds": 324.5,
+        "received_seconds": 309.3,
+        "speaker_seconds": 309.3,
+        "mic_dropped_frames": 0,
+        "speaker_dropped_frames": 0,
+        "speaker_queue_ms": 0,
+        "largest_output_chunk_ms": 100,
+        "largest_output_packet_gap_ms": 680.5,
+        "sdk_output_overruns": 0,
+        "sdk_output_queued_buffers": 0,
+        "sdk_output_queue_ms": 0.0
+      },
+      "final_camera_counts": "frames=3030 face detections=246",
+      "last_reported_familiarity": 0.26
+    }
+  ],
+  "limitations": [
+    "Neither run hit the capacity-wait path; recovery at the cap remains offline-tested only.",
+    "Reminder acknowledgment establishes API delivery, not improved character consistency.",
+    "Automatic once-only invitation, ignored-invitation behavior and capability-honesty cases were not separately accepted.",
+    "Face reacquisition after a single missed detection resets familiarity; low logged familiarity can gate the automatic invitation."
+  ],
+  "after_stop": {
+    "checked_at_utc": "2026-09-19T15:32:27.776453+00:00",
+    "local_app_lock": "free",
+    "managed_app_active": false,
+    "identity_matches": true,
+    "daemon_ready": true,
+    "motor_mode": "enabled",
+    "speaker_volume": 100
+  }
+}

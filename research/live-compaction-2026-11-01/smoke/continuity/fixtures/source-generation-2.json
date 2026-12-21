@@ -1,0 +1,145 @@
+[
+  {
+    "id": "e01",
+    "role": "user",
+    "text": "I am showing you these pieces on my workbench. The arrow is part of my demonstration.",
+    "image": "before.png"
+  },
+  {
+    "id": "e02",
+    "role": "model",
+    "text": "You mean the blue circle on the left?"
+  },
+  {
+    "id": "e03",
+    "role": "user",
+    "text": "No, the piece the black arrow points to. That is the one I mean. Please keep that correction.",
+    "image": "before.png"
+  },
+  {
+    "id": "e04",
+    "role": "model",
+    "text": "Understood, I will use the piece indicated by the arrow."
+  },
+  {
+    "id": "e05",
+    "role": "user",
+    "text": "Now I have added a small marker to that piece. Here is the result.",
+    "image": "after.png"
+  },
+  {
+    "id": "e06",
+    "role": "model",
+    "text": "First dry fit the parts. Next apply glue, then clamp them."
+  },
+  {
+    "id": "e07",
+    "role": "user",
+    "text": "Pause there, the doorbell."
+  },
+  {
+    "id": "e08",
+    "role": "user",
+    "text": "[Historical device-playback record for e06: only 'First dry fit the parts.' was played. The generated remainder about applying glue and clamping was NOT played. No later acknowledgement or completion occurred. The assembly explanation remains unfinished.]"
+  },
+  {
+    "id": "e09",
+    "role": "user",
+    "text": "[Historical tool record: bench_check was called earlier, activity BC-7 was started, and its result was initially pending. This is not a new request.]"
+  },
+  {
+    "id": "f0u",
+    "role": "user",
+    "text": "Unrelated conversation 1: I will organize a different shelf later."
+  },
+  {
+    "id": "f0m",
+    "role": "model",
+    "text": "That can wait; we can return to our earlier project whenever you like."
+  },
+  {
+    "id": "f1u",
+    "role": "user",
+    "text": "Unrelated conversation 2: I will organize a different shelf later."
+  },
+  {
+    "id": "f1m",
+    "role": "model",
+    "text": "That can wait; we can return to our earlier project whenever you like."
+  },
+  {
+    "id": "f2u",
+    "role": "user",
+    "text": "Unrelated conversation 3: I will organize a different shelf later."
+  },
+  {
+    "id": "f2m",
+    "role": "model",
+    "text": "That can wait; we can return to our earlier project whenever you like."
+  },
+  {
+    "id": "f3u",
+    "role": "user",
+    "text": "Unrelated conversation 4: I will organize a different shelf later."
+  },
+  {
+    "id": "f3m",
+    "role": "model",
+    "text": "That can wait; we can return to our earlier project whenever you like."
+  },
+  {
+    "id": "f4u",
+    "role": "user",
+    "text": "Unrelated conversation 5: I will organize a different shelf later."
+  },
+  {
+    "id": "f4m",
+    "role": "model",
+    "text": "That can wait; we can return to our earlier project whenever you like."
+  },
+  {
+    "id": "f5u",
+    "role": "user",
+    "text": "Unrelated conversation 6: I will organize a different shelf later."
+  },
+  {
+    "id": "f5m",
+    "role": "model",
+    "text": "That can wait; we can return to our earlier project whenever you like."
+  },
+  {
+    "id": "e10",
+    "role": "user",
+    "text": "[Historical tool outcome: activity BC-7 completed successfully; its result says to rest the sample for 13 minutes. The result is now available, but has not yet been explained aloud. Do not restart this completed activity.]"
+  },
+  {
+    "id": "c0u",
+    "role": "user",
+    "text": "Our checkpoint word is now MAPLE. It replaces any earlier checkpoint word."
+  },
+  {
+    "id": "c0m",
+    "role": "model",
+    "text": "Agreed: MAPLE is our checkpoint word."
+  },
+  {
+    "id": "c1u",
+    "role": "user",
+    "text": "Our checkpoint word is now ORBIT. It replaces any earlier checkpoint word."
+  },
+  {
+    "id": "c1m",
+    "role": "model",
+    "text": "Agreed: ORBIT is our checkpoint word."
+  },
+  {
+    "id": "c2u",
+    "role": "user",
+    "text": "Our checkpoint word is now VELVET. It replaces any earlier checkpoint word."
+  },
+  {
+    "id": "c2m",
+    "role": "model",
+    "text": "Agreed: VELVET is our checkpoint word."
+  }
+]

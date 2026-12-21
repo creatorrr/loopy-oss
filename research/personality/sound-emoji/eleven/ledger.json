@@ -1,0 +1,639 @@
+{
+ "seconds": 131.19999999999993,
+ "items": {
+  "giggle-1a": {
+   "prompt": "It gives one short quiet giggle, three or four bouncing syllables, amused not mocking.",
+   "seconds": 1.2
+  },
+  "giggle-1b": {
+   "prompt": "It gives one short quiet giggle, three or four bouncing syllables, amused not mocking.",
+   "seconds": 1.2
+  },
+  "giggle-2a": {
+   "prompt": "A brief soft chuckle from a small robot, 'heh-heh-heh', warm and understated.",
+   "seconds": 1.2
+  },
+  "giggle-2b": {
+   "prompt": "A brief soft chuckle from a small robot, 'heh-heh-heh', warm and understated.",
+   "seconds": 1.2
+  },
+  "ooh-1a": {
+   "prompt": "It says a single rising 'ooh?' of interest, curious and pleased, ending held and open.",
+   "seconds": 1.0
+  },
+  "ooh-1b": {
+   "prompt": "It says a single rising 'ooh?' of interest, curious and pleased, ending held and open.",
+   "seconds": 1.0
+  },
+  "ooh-2a": {
+   "prompt": "One short intrigued rising hum, 'oooh', as if shown something promising.",
+   "seconds": 1.0
+  },
+  "ooh-2b": {
+   "prompt": "One short intrigued rising hum, 'oooh', as if shown something promising.",
+   "seconds": 1.0
+  },
+  "bleh-1a": {
+   "prompt": "It says one short 'bleh' of mild distaste, falling and flat, playful not rude.",
+   "seconds": 0.8
+  },
+  "bleh-1b": {
+   "prompt": "It says one short 'bleh' of mild distaste, falling and flat, playful not rude.",
+   "seconds": 0.8
+  },
+  "bleh-2a": {
+   "prompt": "A small unimpressed 'ehh' sound, brief, falling pitch, dry.",
+   "seconds": 0.8
+  },
+  "bleh-2b": {
+   "prompt": "A small unimpressed 'ehh' sound, brief, falling pitch, dry.",
+   "seconds": 0.8
+  },
+  "nuh-uh-1a": {
+   "prompt": "It says a light two-note 'nuh-uh' meaning no, high then low, short and cheeky.",
+   "seconds": 0.8
+  },
+  "nuh-uh-1b": {
+   "prompt": "It says a light two-note 'nuh-uh' meaning no, high then low, short and cheeky.",
+   "seconds": 0.8
+  },
+  "nuh-uh-2a": {
+   "prompt": "Two quick staccato hums 'mm-mm' meaning no, gentle refusal.",
+   "seconds": 0.8
+  },
+  "nuh-uh-2b": {
+   "prompt": "Two quick staccato hums 'mm-mm' meaning no, gentle refusal.",
+   "seconds": 0.8
+  },
+  "ahem-1a": {
+   "prompt": "It clears its throat politely once, a tiny 'ahem', to ask for a turn to speak.",
+   "seconds": 0.8
+  },
+  "ahem-1b": {
+   "prompt": "It clears its throat politely once, a tiny 'ahem', to ask for a turn to speak.",
+   "seconds": 0.8
+  },
+  "ahem-2a": {
+   "prompt": "A very small polite cough-like 'ahem' from a little robot.",
+   "seconds": 0.8
+  },
+  "ahem-2b": {
+   "prompt": "A very small polite cough-like 'ahem' from a little robot.",
+   "seconds": 0.8
+  },
+  "psst-1a": {
+   "prompt": "It whispers one quick 'psst' to get attention, soft and breathy, just once.",
+   "seconds": 0.6
+  },
+  "psst-1b": {
+   "prompt": "It whispers one quick 'psst' to get attention, soft and breathy, just once.",
+   "seconds": 0.6
+  },
+  "psst-2a": {
+   "prompt": "A quiet short 'pst!' whisper, secretive and friendly.",
+   "seconds": 0.6
+  },
+  "psst-2b": {
+   "prompt": "A quiet short 'pst!' whisper, secretive and friendly.",
+   "seconds": 0.6
+  },
+  "there-there-1a": {
+   "prompt": "It makes a soft sympathetic coo, two gentle level notes 'mm, mm', comforting and quiet.",
+   "seconds": 1.3
+  },
+  "there-there-1b": {
+   "prompt": "It makes a soft sympathetic coo, two gentle level notes 'mm, mm', comforting and quiet.",
+   "seconds": 1.3
+  },
+  "there-there-2a": {
+   "prompt": "A tender low 'aww' of sympathy, slow, soft, ending level, staying with someone sad.",
+   "seconds": 1.3
+  },
+  "there-there-2b": {
+   "prompt": "A tender low 'aww' of sympathy, slow, soft, ending level, staying with someone sad.",
+   "seconds": 1.3
+  },
+  "gulp-1a": {
+   "prompt": "It makes one nervous cartoon 'gulp' swallow sound, small and quick.",
+   "seconds": 0.6
+  },
+  "gulp-1b": {
+   "prompt": "It makes one nervous cartoon 'gulp' swallow sound, small and quick.",
+   "seconds": 0.6
+  },
+  "gulp-2a": {
+   "prompt": "A tiny worried 'uh-oh' in two falling notes, quiet.",
+   "seconds": 0.8
+  },
+  "gulp-2b": {
+   "prompt": "A tiny worried 'uh-oh' in two falling notes, quiet.",
+   "seconds": 0.8
+  },
+  "shiver-1a": {
+   "prompt": "It shivers with a quick quiet teeth-chattering 'brrr', slightly scared, short.",
+   "seconds": 1.0
+  },
+  "shiver-1b": {
+   "prompt": "It shivers with a quick quiet teeth-chattering 'brrr', slightly scared, short.",
+   "seconds": 1.0
+  },
+  "shiver-2a": {
+   "prompt": "A small trembling 'eee' whimper with a quiver, mock-scared, brief.",
+   "seconds": 1.0
+  },
+  "shiver-2b": {
+   "prompt": "A small trembling 'eee' whimper with a quiver, mock-scared, brief.",
+   "seconds": 1.0
+  },
+  "sigh-1a": {
+   "prompt": "It lets out one small wistful sigh, airy and falling, not dramatic.",
+   "seconds": 1.2
+  },
+  "sigh-1b": {
+   "prompt": "It lets out one small wistful sigh, airy and falling, not dramatic.",
+   "seconds": 1.2
+  },
+  "hmph-1a": {
+   "prompt": "It says one short annoyed 'hmph', low and clipped, mildly put out, not angry.",
+   "seconds": 0.7
+  },
+  "hmph-1b": {
+   "prompt": "It says one short annoyed 'hmph', low and clipped, mildly put out, not angry.",
+   "seconds": 0.7
+  },
+  "huh-1a": {
+   "prompt": "It says one short puzzled 'huh?', rising, curious.",
+   "seconds": 0.6
+  },
+  "huh-1b": {
+   "prompt": "It says one short puzzled 'huh?', rising, curious.",
+   "seconds": 0.6
+  },
+  "yay-1a": {
+   "prompt": "It says one small happy 'yay!' , bright and short, understated delight.",
+   "seconds": 0.8
+  },
+  "yay-1b": {
+   "prompt": "It says one small happy 'yay!' , bright and short, understated delight.",
+   "seconds": 0.8
+  },
+  "yay-2a": {
+   "prompt": "A tiny pleased 'ta-da!' sung in two notes by a small robot voice.",
+   "seconds": 1.0
+  },
+  "yay-2b": {
+   "prompt": "A tiny pleased 'ta-da!' sung in two notes by a small robot voice.",
+   "seconds": 1.0
+  },
+  "m-giggle-a": {
+   "prompt": "One short quiet chuckle, three soft bouncing syllables, amused, low-key.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-giggle-b": {
+   "prompt": "One short quiet chuckle, three soft bouncing syllables, amused, low-key.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-giggle-c": {
+   "prompt": "One short quiet chuckle, three soft bouncing syllables, amused, low-key.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-ooh-a": {
+   "prompt": "One short intrigued rising hum, 'oooh', as if shown something promising; ends held and open.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-ooh-b": {
+   "prompt": "One short intrigued rising hum, 'oooh', as if shown something promising; ends held and open.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-ooh-c": {
+   "prompt": "One short intrigued rising hum, 'oooh', as if shown something promising; ends held and open.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-bleh-a": {
+   "prompt": "One short 'bleh' of mild distaste, falling and flat, playful not rude.",
+   "seconds": 0.8,
+   "round": 2
+  },
+  "m-bleh-b": {
+   "prompt": "One short 'bleh' of mild distaste, falling and flat, playful not rude.",
+   "seconds": 0.8,
+   "round": 2
+  },
+  "m-bleh-c": {
+   "prompt": "One short 'bleh' of mild distaste, falling and flat, playful not rude.",
+   "seconds": 0.8,
+   "round": 2
+  },
+  "m-nuh-uh-a": {
+   "prompt": "Two quick staccato hums, 'mm-mm', meaning no; a gentle refusal.",
+   "seconds": 0.8,
+   "round": 2
+  },
+  "m-nuh-uh-b": {
+   "prompt": "Two quick staccato hums, 'mm-mm', meaning no; a gentle refusal.",
+   "seconds": 0.8,
+   "round": 2
+  },
+  "m-nuh-uh-c": {
+   "prompt": "Two quick staccato hums, 'mm-mm', meaning no; a gentle refusal.",
+   "seconds": 0.8,
+   "round": 2
+  },
+  "m-ahem-a": {
+   "prompt": "One tiny polite throat-clear, 'ahem', soft and breathy, asking for a turn.",
+   "seconds": 0.8,
+   "round": 2
+  },
+  "m-ahem-b": {
+   "prompt": "One tiny polite throat-clear, 'ahem', soft and breathy, asking for a turn.",
+   "seconds": 0.8,
+   "round": 2
+  },
+  "m-ahem-c": {
+   "prompt": "One tiny polite throat-clear, 'ahem', soft and breathy, asking for a turn.",
+   "seconds": 0.8,
+   "round": 2
+  },
+  "m-psst-a": {
+   "prompt": "One quick whispered 'psst', soft air only, friendly and secretive.",
+   "seconds": 0.6,
+   "round": 2
+  },
+  "m-psst-b": {
+   "prompt": "One quick whispered 'psst', soft air only, friendly and secretive.",
+   "seconds": 0.6,
+   "round": 2
+  },
+  "m-psst-c": {
+   "prompt": "One quick whispered 'psst', soft air only, friendly and secretive.",
+   "seconds": 0.6,
+   "round": 2
+  },
+  "m-there-there-a": {
+   "prompt": "A tender low 'aww' of sympathy, slow and soft, ending level.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-there-there-b": {
+   "prompt": "A tender low 'aww' of sympathy, slow and soft, ending level.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-there-there-c": {
+   "prompt": "A tender low 'aww' of sympathy, slow and soft, ending level.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-gulp-a": {
+   "prompt": "One small nervous cartoon gulp, a quick swallow sound, quiet.",
+   "seconds": 0.6,
+   "round": 2
+  },
+  "m-gulp-b": {
+   "prompt": "One small nervous cartoon gulp, a quick swallow sound, quiet.",
+   "seconds": 0.6,
+   "round": 2
+  },
+  "m-gulp-c": {
+   "prompt": "One small nervous cartoon gulp, a quick swallow sound, quiet.",
+   "seconds": 0.6,
+   "round": 2
+  },
+  "m-shiver-a": {
+   "prompt": "A quick quiet shivering 'brrr', soft teeth-chatter, mock-scared, brief.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-shiver-b": {
+   "prompt": "A quick quiet shivering 'brrr', soft teeth-chatter, mock-scared, brief.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-shiver-c": {
+   "prompt": "A quick quiet shivering 'brrr', soft teeth-chatter, mock-scared, brief.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-sigh-a": {
+   "prompt": "One small wistful sigh, airy and falling, not dramatic.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-sigh-b": {
+   "prompt": "One small wistful sigh, airy and falling, not dramatic.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-sigh-c": {
+   "prompt": "One small wistful sigh, airy and falling, not dramatic.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-hmph-a": {
+   "prompt": "One short 'hmph' through the nose, low and clipped, mildly put out, not angry.",
+   "seconds": 0.7,
+   "round": 2
+  },
+  "m-hmph-b": {
+   "prompt": "One short 'hmph' through the nose, low and clipped, mildly put out, not angry.",
+   "seconds": 0.7,
+   "round": 2
+  },
+  "m-hmph-c": {
+   "prompt": "One short 'hmph' through the nose, low and clipped, mildly put out, not angry.",
+   "seconds": 0.7,
+   "round": 2
+  },
+  "m-huh-a": {
+   "prompt": "One short puzzled 'huh?', rising gently, curious.",
+   "seconds": 0.6,
+   "round": 2
+  },
+  "m-huh-b": {
+   "prompt": "One short puzzled 'huh?', rising gently, curious.",
+   "seconds": 0.6,
+   "round": 2
+  },
+  "m-huh-c": {
+   "prompt": "One short puzzled 'huh?', rising gently, curious.",
+   "seconds": 0.6,
+   "round": 2
+  },
+  "m-yay-a": {
+   "prompt": "One small pleased 'yay', soft and short, understated delight.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-yay-b": {
+   "prompt": "One small pleased 'yay', soft and short, understated delight.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-yay-c": {
+   "prompt": "One small pleased 'yay', soft and short, understated delight.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-mm-hm-a": {
+   "prompt": "A soft two-note affirmative hum, 'mm-hm', low then slightly higher, settled and agreeing.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-mm-hm-b": {
+   "prompt": "A soft two-note affirmative hum, 'mm-hm', low then slightly higher, settled and agreeing.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-mm-hm-c": {
+   "prompt": "A soft two-note affirmative hum, 'mm-hm', low then slightly higher, settled and agreeing.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-aww-a": {
+   "prompt": "A soft fond 'aww', rising then settling, touched by something kind.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-aww-b": {
+   "prompt": "A soft fond 'aww', rising then settling, touched by something kind.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-aww-c": {
+   "prompt": "A soft fond 'aww', rising then settling, touched by something kind.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-eep-a": {
+   "prompt": "One tiny startled 'eep', very short, soft rather than sharp.",
+   "seconds": 0.5,
+   "round": 2
+  },
+  "m-eep-b": {
+   "prompt": "One tiny startled 'eep', very short, soft rather than sharp.",
+   "seconds": 0.5,
+   "round": 2
+  },
+  "m-eep-c": {
+   "prompt": "One tiny startled 'eep', very short, soft rather than sharp.",
+   "seconds": 0.5,
+   "round": 2
+  },
+  "m-grumble-a": {
+   "prompt": "A brief low muttering grumble under the breath, four or five mumbled syllables, no words.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-grumble-b": {
+   "prompt": "A brief low muttering grumble under the breath, four or five mumbled syllables, no words.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-grumble-c": {
+   "prompt": "A brief low muttering grumble under the breath, four or five mumbled syllables, no words.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-purr-a": {
+   "prompt": "A short contented low purring hum, steady and cosy.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-purr-b": {
+   "prompt": "A short contented low purring hum, steady and cosy.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "m-purr-c": {
+   "prompt": "A short contented low purring hum, steady and cosy.",
+   "seconds": 1.1,
+   "round": 2
+  },
+  "r3-ahem-voice-a": {
+   "prompt": "A single soft 'ahem': a small polite throat-clear, two short breathy syllables 'uh-hm', quiet.",
+   "seconds": 0.8,
+   "round": 3,
+   "shared_voice": true
+  },
+  "r3-ahem-voice-b": {
+   "prompt": "A single soft 'ahem': a small polite throat-clear, two short breathy syllables 'uh-hm', quiet.",
+   "seconds": 0.8,
+   "round": 3,
+   "shared_voice": true
+  },
+  "r3-ahem-human-a": {
+   "prompt": "A person politely clearing their throat once, softly, 'ahem'. Close, dry, quiet, no background.",
+   "seconds": 0.9,
+   "round": 3,
+   "shared_voice": false
+  },
+  "r3-ahem-human-b": {
+   "prompt": "A person politely clearing their throat once, softly, 'ahem'. Close, dry, quiet, no background.",
+   "seconds": 0.9,
+   "round": 3,
+   "shared_voice": false
+  },
+  "r3-ahem-hum-a": {
+   "prompt": "A short closed-mouth 'hm-hm' with a slight rise, a gentle verbal nudge for attention. No cough.",
+   "seconds": 0.8,
+   "round": 3,
+   "shared_voice": true
+  },
+  "r3-ahem-hum-b": {
+   "prompt": "A short closed-mouth 'hm-hm' with a slight rise, a gentle verbal nudge for attention. No cough.",
+   "seconds": 0.8,
+   "round": 3,
+   "shared_voice": true
+  },
+  "r3-nuh-uh-voice-a": {
+   "prompt": "Says 'uh-uh' meaning no: two short level notes with a tiny stop between them, second note lower. Calm, a bit cheeky.",
+   "seconds": 0.8,
+   "round": 3,
+   "shared_voice": true
+  },
+  "r3-nuh-uh-voice-b": {
+   "prompt": "Says 'uh-uh' meaning no: two short level notes with a tiny stop between them, second note lower. Calm, a bit cheeky.",
+   "seconds": 0.8,
+   "round": 3,
+   "shared_voice": true
+  },
+  "r3-nuh-uh-human-a": {
+   "prompt": "A person saying 'nuh-uh' (meaning no) softly and playfully, two syllables, second lower. Close, dry, no background.",
+   "seconds": 0.9,
+   "round": 3,
+   "shared_voice": false
+  },
+  "r3-nuh-uh-human-b": {
+   "prompt": "A person saying 'nuh-uh' (meaning no) softly and playfully, two syllables, second lower. Close, dry, no background.",
+   "seconds": 0.9,
+   "round": 3,
+   "shared_voice": false
+  },
+  "r3-nuh-uh-hum-a": {
+   "prompt": "Two closed-mouth hums 'mm-mm' in a falling pattern that clearly means 'no', unhurried, soft.",
+   "seconds": 0.9,
+   "round": 3,
+   "shared_voice": true
+  },
+  "r3-nuh-uh-hum-b": {
+   "prompt": "Two closed-mouth hums 'mm-mm' in a falling pattern that clearly means 'no', unhurried, soft.",
+   "seconds": 0.9,
+   "round": 3,
+   "shared_voice": true
+  },
+  "r3-snore-voice-a": {
+   "prompt": "One slow cute snore: a soft rumbly inhale, then a little whistling exhale. Sleepy and peaceful, quiet.",
+   "seconds": 2.2,
+   "round": 3,
+   "shared_voice": true
+  },
+  "r3-snore-voice-b": {
+   "prompt": "One slow cute snore: a soft rumbly inhale, then a little whistling exhale. Sleepy and peaceful, quiet.",
+   "seconds": 2.2,
+   "round": 3,
+   "shared_voice": true
+  },
+  "r3-snore-cartoon-a": {
+   "prompt": "One gentle cartoon snore cycle, soft 'honk' in, airy 'shoo' out, small creature asleep. Quiet, dry, no music.",
+   "seconds": 2.2,
+   "round": 3,
+   "shared_voice": false
+  },
+  "r3-snore-cartoon-b": {
+   "prompt": "One gentle cartoon snore cycle, soft 'honk' in, airy 'shoo' out, small creature asleep. Quiet, dry, no music.",
+   "seconds": 2.2,
+   "round": 3,
+   "shared_voice": false
+  },
+  "r4-nuh-uh-sassy-a": {
+   "prompt": "A woman's playful, sassy 'nuh-uh' said with a smirk, sing-song, as if warning 'don't you dare': two syllables, the second lower and drawn out. Close, dry, quiet recording; no music, no reverb, no background.",
+   "seconds": 1.0,
+   "round": 4,
+   "shared_voice": false
+  },
+  "r4-nuh-uh-sassy-b": {
+   "prompt": "A woman's playful, sassy 'nuh-uh' said with a smirk, sing-song, as if warning 'don't you dare': two syllables, the second lower and drawn out. Close, dry, quiet recording; no music, no reverb, no background.",
+   "seconds": 1.0,
+   "round": 4,
+   "shared_voice": false
+  },
+  "r4-nuh-uh-singsong-a": {
+   "prompt": "A teasing three-note sing-song 'ah-ah-ahh' finger-wagging warning from a smirking woman, no real words, amused and confident. Close, dry, quiet recording; no music, no reverb, no background.",
+   "seconds": 1.2,
+   "round": 4,
+   "shared_voice": false
+  },
+  "r4-nuh-uh-singsong-b": {
+   "prompt": "A teasing three-note sing-song 'ah-ah-ahh' finger-wagging warning from a smirking woman, no real words, amused and confident. Close, dry, quiet recording; no music, no reverb, no background.",
+   "seconds": 1.2,
+   "round": 4,
+   "shared_voice": false
+  },
+  "r4-nuh-uh-mmhm-a": {
+   "prompt": "A woman's closed-mouth sassy 'mm-mm' meaning 'no you don't', falling pitch, raised-eyebrow attitude, warm low voice. Close, dry, quiet recording; no music, no reverb, no background.",
+   "seconds": 1.0,
+   "round": 4,
+   "shared_voice": false
+  },
+  "r4-nuh-uh-mmhm-b": {
+   "prompt": "A woman's closed-mouth sassy 'mm-mm' meaning 'no you don't', falling pitch, raised-eyebrow attitude, warm low voice. Close, dry, quiet recording; no music, no reverb, no background.",
+   "seconds": 1.0,
+   "round": 4,
+   "shared_voice": false
+  },
+  "r4-nuh-uh-robot-a": {
+   "prompt": "A sassy sing-song 'nuh-uh' with a smirk, like 'don't you dare': two syllables, second lower and drawn out, playful attitude.",
+   "seconds": 1.0,
+   "round": 4,
+   "shared_voice": true
+  },
+  "r4-nuh-uh-robot-b": {
+   "prompt": "A sassy sing-song 'nuh-uh' with a smirk, like 'don't you dare': two syllables, second lower and drawn out, playful attitude.",
+   "seconds": 1.0,
+   "round": 4,
+   "shared_voice": true
+  },
+  "r4-snore-breath-a": {
+   "prompt": "Very soft sleeping breath of a small creature with the faintest hint of a snore: slow quiet inhale, tiny sigh out. Barely audible, cosy. Close, dry, quiet recording; no music, no reverb, no background.",
+   "seconds": 2.2,
+   "round": 4,
+   "shared_voice": false
+  },
+  "r4-snore-breath-b": {
+   "prompt": "Very soft sleeping breath of a small creature with the faintest hint of a snore: slow quiet inhale, tiny sigh out. Barely audible, cosy. Close, dry, quiet recording; no music, no reverb, no background.",
+   "seconds": 2.2,
+   "round": 4,
+   "shared_voice": false
+  },
+  "r4-snore-kitten-a": {
+   "prompt": "A tiny kitten-like sleepy purring snore, one gentle cycle, extremely mild and soft, no honk, no rumble. Close, dry, quiet recording; no music, no reverb, no background.",
+   "seconds": 2.2,
+   "round": 4,
+   "shared_voice": false
+  },
+  "r4-snore-kitten-b": {
+   "prompt": "A tiny kitten-like sleepy purring snore, one gentle cycle, extremely mild and soft, no honk, no rumble. Close, dry, quiet recording; no music, no reverb, no background.",
+   "seconds": 2.2,
+   "round": 4,
+   "shared_voice": false
+  },
+  "r4-snore-robot-a": {
+   "prompt": "One very mild sleepy snore: a soft airy inhale and a faint little whistle on the way out. Gentle, quiet, peaceful, not comic.",
+   "seconds": 2.2,
+   "round": 4,
+   "shared_voice": true
+  },
+  "r4-snore-robot-b": {
+   "prompt": "One very mild sleepy snore: a soft airy inhale and a faint little whistle on the way out. Gentle, quiet, peaceful, not comic.",
+   "seconds": 2.2,
+   "round": 4,
+   "shared_voice": true
+  }
+ }
+}

@@ -1,0 +1,430 @@
+{
+  "status": "completed numerical pilot and verified public release; physical robot validation not run",
+  "tests": {
+    "passed": 9,
+    "warnings": 6,
+    "seconds": 6.01,
+    "log": "/home/diwank/loopy-data/experiments/motion-tuning-prep-20261116/tests-postexport.log",
+    "ruff": "passed",
+    "shell_syntax": "passed",
+    "publication_token_and_privacy_checks": "passed"
+  },
+  "distributed_cpu_smoke": {
+    "world_size": 2,
+    "sft_steps": 2,
+    "grpo_steps": 2,
+    "synchronized": true
+  },
+  "actual_tokenizer_prompt_tokens": [
+    890,
+    899
+  ],
+  "prompt_budget": 1152,
+  "not_run": [
+    "physical robot test",
+    "velocity or in-flight interruption conditioning",
+    "broad or extreme starting-state coverage",
+    "unseen gesture families",
+    "multiple independent training seeds"
+  ],
+  "source_sha256": {
+    "motion_tuning/__init__.py": "96ac7b5e230cc7bedb52ef136042d6f9a9bad5b53ab284f3fa9073bf3289400e",
+    "motion_tuning/core.py": "9ef6fcf851405ca04577acc6faa8fc8d696a7694c2b64e807c7cad31d8a745ba",
+    "motion_tuning/data.py": "f94c95d54b77d879c1591db43bbc4112683bddb8e23d4f9f5703208ffd77936e",
+    "motion_tuning/evaluate.py": "efc92e525e88c03b72456f2dfce305fc7a9b7799b1a9ac69eb4da4a66063476f",
+    "motion_tuning/export.py": "e69440bf311e1f2e48808d93ddebde706498c3fdfd5cfd2c619efe71745f44d9",
+    "motion_tuning/model.py": "c816939571bae4655abcc10c3c422c9fc9c11fca993db5d871dc2e68b997a6fa",
+    "motion_tuning/preflight.py": "9de6e29942513c580734b16f8ffe524bade7353756ecbfa129d2b583cf4ba864",
+    "motion_tuning/prepare.py": "8fde9a233c01cd29b98cc01b040efbe50ac737ba3585b454c0c9d0dc85fd47aa",
+    "motion_tuning/reward.py": "eda6ab4d4ab4f15329bb83009871714c5419bdc87b2d06d65a803c4cd1aaa637",
+    "motion_tuning/train.py": "be152809406e290706d756211ef8d55c1bb0a51abac8d75183e16d3d6942b793",
+    "package.py": "575357db7b7c47e07ff3ff2f046dff3243a5e42c8d58a3450d1aad093d017d9d",
+    "publish.py": "54dfce48f3b23f75a7d761dc9c508ca7d5f541f226361f53966105038039dd77",
+    "tests/conftest.py": "66f5c8c3f9f17f0f8ee430e10f1d2b620732b766232d0d977640dc192129b69c",
+    "tests/ddp_smoke.py": "05a56af6abf9d22b755024fb78d12ea26d31924bec3fe2faf6a06d2909df1f10",
+    "tests/test_contract.py": "8dd20c1189862b7178660502a431fb9c26c95f29bc54a8ef87603986fde02fcd",
+    "tests/test_training.py": "8a398132e33d76f6275d4490bf2af249244070db241797a5f24aca60684fef71"
+  },
+  "notes": [
+    "One local distributed attempt was interrupted by memory pressure from a venv on tmpfs. It was moved to disk, unnecessary dataset forks were removed, and the final two-rank smoke passed.",
+    "The real-generator screening confirms limited initial target coverage; this is not evidence that all ten gesture families have safe SFT targets.",
+    "The standalone merged-model evaluator was added after the frozen adapter comparison; original code is preserved in the fourth archive.",
+    "Improved numerical safety did not establish useful state awareness and came with lower gesture success.",
+    "Public files were checked anonymously by content hash and all dataset configurations loaded successfully."
+  ],
+  "initial_real_generator_screening": {
+    "tasks": 10,
+    "candidates_per_task": 6,
+    "generator_draws_per_candidate": 2,
+    "accepted": {
+      "nod": 1,
+      "look_up": 1
+    },
+    "artifacts": "/mnt/mac/Users/diwank/loopy-model-trials/motion-selection-20261116/training-target-smoke"
+  },
+  "cloud": {
+    "gpus": 8,
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "driver": "580.105.08",
+    "torch": "2.15.0",
+    "cuda_runtime": "13.2",
+    "bf16_backward_all_ranks": true,
+    "nccl_all_reduce": true,
+    "contract_tests_passed": 7,
+    "full_model_smoke": {
+      "sft_steps": 2,
+      "grpo_steps": 2
+    },
+    "sft_targets": {
+      "accepted": 39,
+      "tasks": 320,
+      "families": {
+        "nod": 14,
+        "tilt_left": 14,
+        "look_up": 11
+      }
+    },
+    "sft": {
+      "global_step": 10,
+      "peak_allocated_bytes": 9618451456
+    },
+    "grpo": {
+      "global_step": 100,
+      "peak_allocated_bytes": 10088441344
+    },
+    "reward_audit": {
+      "completions": 3200,
+      "valid_completions": 3197,
+      "steps": 100,
+      "groups": 800,
+      "all_train_tasks": true,
+      "paired_step_seeds": true,
+      "all_finite_gradients": true,
+      "clipped_ratio_max": 0.0,
+      "zero_variance_groups": 1,
+      "min_reward": -10.0,
+      "max_reward": 3.982925030546972,
+      "median_step_seconds": 19.66,
+      "first_20_mean_reward": 0.2514105768242099,
+      "last_20_mean_reward": 1.559578248376363
+    }
+  },
+  "selected_policy": "grpo-final, selected on dev before test",
+  "held_out_test": {
+    "eval-test-base": {
+      "tasks": 80,
+      "valid": 1.0,
+      "reward": -1.640134450687761,
+      "useful_safe": 0.05,
+      "raw_safe": 0.05,
+      "emitted_safe": 1.0,
+      "semantic_played": 0.84375,
+      "lagged_clear": 0.0875
+    },
+    "eval-test-base-permuted": {
+      "tasks": 80,
+      "valid": 1.0,
+      "reward": -1.7312588306839811,
+      "useful_safe": 0.0125,
+      "raw_safe": 0.0125,
+      "emitted_safe": 1.0,
+      "semantic_played": 0.8625,
+      "lagged_clear": 0.0625
+    },
+    "eval-test-best-permuted": {
+      "tasks": 80,
+      "valid": 1.0,
+      "reward": 1.7718250093261063,
+      "useful_safe": 0.53125,
+      "raw_safe": 0.8375,
+      "emitted_safe": 1.0,
+      "semantic_played": 0.66875,
+      "lagged_clear": 0.825
+    },
+    "eval-test-grpo": {
+      "tasks": 80,
+      "valid": 1.0,
+      "reward": 1.753687831385711,
+      "useful_safe": 0.525,
+      "raw_safe": 0.83125,
+      "emitted_safe": 1.0,
+      "semantic_played": 0.66875,
+      "lagged_clear": 0.825
+    },
+    "eval-test-sft": {
+      "tasks": 80,
+      "valid": 1.0,
+      "reward": 1.1336709005025538,
+      "useful_safe": 0.35,
+      "raw_safe": 0.4625,
+      "emitted_safe": 1.0,
+      "semantic_played": 0.84375,
+      "lagged_clear": 0.6
+    },
+    "eval-test-merged": {
+      "tasks": 80,
+      "valid": 1.0,
+      "reward": 1.6553581044352383,
+      "useful_safe": 0.50625,
+      "raw_safe": 0.8,
+      "emitted_safe": 1.0,
+      "semantic_played": 0.68125,
+      "lagged_clear": 0.80625
+    }
+  },
+  "paired_analysis": {
+    "sft_minus_base": {
+      "useful_safe": {
+        "difference": 0.3,
+        "percentile_95_ci": [
+          0.2375,
+          0.3625
+        ]
+      },
+      "raw_safe": {
+        "difference": 0.4125,
+        "percentile_95_ci": [
+          0.34375,
+          0.475
+        ]
+      },
+      "semantic_played": {
+        "difference": 0.0,
+        "percentile_95_ci": [
+          -0.06875,
+          0.075
+        ]
+      },
+      "reward": {
+        "difference": 2.7738053511903145,
+        "percentile_95_ci": [
+          2.4251858220778697,
+          3.131359668393649
+        ]
+      }
+    },
+    "grpo_minus_sft": {
+      "useful_safe": {
+        "difference": 0.175,
+        "percentile_95_ci": [
+          0.11875,
+          0.23125
+        ]
+      },
+      "raw_safe": {
+        "difference": 0.36875,
+        "percentile_95_ci": [
+          0.30625,
+          0.43125
+        ]
+      },
+      "semantic_played": {
+        "difference": -0.175,
+        "percentile_95_ci": [
+          -0.225,
+          -0.125
+        ]
+      },
+      "reward": {
+        "difference": 0.6200169308831571,
+        "percentile_95_ci": [
+          0.35736191176176574,
+          0.8827342799923412
+        ]
+      }
+    },
+    "grpo_minus_base": {
+      "useful_safe": {
+        "difference": 0.475,
+        "percentile_95_ci": [
+          0.4125,
+          0.5375
+        ]
+      },
+      "raw_safe": {
+        "difference": 0.78125,
+        "percentile_95_ci": [
+          0.71875,
+          0.84375
+        ]
+      },
+      "semantic_played": {
+        "difference": -0.175,
+        "percentile_95_ci": [
+          -0.25625,
+          -0.09375
+        ]
+      },
+      "reward": {
+        "difference": 3.3938222820734723,
+        "percentile_95_ci": [
+          3.061726335680682,
+          3.7255649053556996
+        ]
+      }
+    },
+    "base_actual_minus_permuted": {
+      "useful_safe": {
+        "difference": 0.0375,
+        "percentile_95_ci": [
+          0.0125,
+          0.0625
+        ]
+      },
+      "raw_safe": {
+        "difference": 0.0375,
+        "percentile_95_ci": [
+          0.0125,
+          0.0625
+        ]
+      },
+      "semantic_played": {
+        "difference": -0.01875,
+        "percentile_95_ci": [
+          -0.1,
+          0.0625
+        ]
+      },
+      "reward": {
+        "difference": 0.09112437999622033,
+        "percentile_95_ci": [
+          -0.237821601932126,
+          0.42670067780520776
+        ]
+      }
+    },
+    "best_actual_minus_permuted": {
+      "useful_safe": {
+        "difference": -0.00625,
+        "percentile_95_ci": [
+          -0.05625,
+          0.0375
+        ]
+      },
+      "raw_safe": {
+        "difference": -0.00625,
+        "percentile_95_ci": [
+          -0.075,
+          0.0625
+        ]
+      },
+      "semantic_played": {
+        "difference": 0.0,
+        "percentile_95_ci": [
+          -0.05625,
+          0.0625
+        ]
+      },
+      "reward": {
+        "difference": -0.018137177940395398,
+        "percentile_95_ci": [
+          -0.2682396219443021,
+          0.22356204721228468
+        ]
+      }
+    },
+    "trained_minus_base_state_advantage": {
+      "difference": -0.04375,
+      "percentile_95_ci": [
+        -0.1,
+        0.00625
+      ]
+    },
+    "merged_minus_adapter": {
+      "useful_safe": {
+        "difference": -0.01875,
+        "percentile_95_ci": [
+          -0.0375,
+          0.0
+        ]
+      },
+      "raw_safe": {
+        "difference": -0.03125,
+        "percentile_95_ci": [
+          -0.06875,
+          0.0
+        ]
+      },
+      "semantic_played": {
+        "difference": 0.0125,
+        "percentile_95_ci": [
+          0.0,
+          0.03125
+        ]
+      },
+      "reward": {
+        "difference": -0.09832972695047262,
+        "percentile_95_ci": [
+          -0.20967698344219454,
+          -0.0006374341269906119
+        ]
+      }
+    }
+  },
+  "export_smoke": {
+    "task_id": "dev/nod/0000",
+    "architecture": "Qwen3_5ForCausalLM",
+    "dtype": "torch.bfloat16",
+    "valid_recipe": true,
+    "terminated_with_eos": true,
+    "generated_tokens": 56,
+    "eos_token_id": [
+      248046,
+      248044
+    ],
+    "same_recipe_as_adapter": false,
+    "completion": "{\"idea\": \"A measured gesture from the current pose.\", \"recipe\": \"go .5 e=15 E=0.0 | osc 2.4 p 5.0 1.2 | go .6 p=0 | hold .4\"}",
+    "note": "One exported-model reload/generation smoke; held-out tables evaluated the adapter."
+  },
+  "public_release": {
+    "authenticated": false,
+    "repositories": {
+      "model": {
+        "repo": "diwank/reachy-mini-motion-planner-4b-safety-grpo-20261116",
+        "revision": "a9288b97b2b436f39322afa4b47e9265a897f247",
+        "public": true,
+        "verified_files": 14
+      },
+      "adapters": {
+        "repo": "diwank/reachy-mini-motion-planner-4b-safety-lora-20261116",
+        "revision": "191c55996cad9159478002651fbcc94c17c0e10e",
+        "public": true,
+        "verified_files": 15
+      },
+      "dataset": {
+        "repo": "diwank/reachy-mini-motion-safety-20261116",
+        "revision": "a6c8126c020a79b5e445a8d4653182b241e4e156",
+        "public": true,
+        "verified_files": 14
+      }
+    },
+    "loaded_dataset_counts": {
+      "tasks": {
+        "train": 320,
+        "validation": 80,
+        "test": 80
+      },
+      "sft": {
+        "train": 39
+      },
+      "candidate_screening": {
+        "train": 3840
+      },
+      "grpo_rollouts": {
+        "train": 3200
+      },
+      "evaluations": {
+        "validation": 400,
+        "test": 480
+      }
+    },
+    "public_model_config": "qwen3_5_text",
+    "public_tokenizer_eos": 248046,
+    "note": "Model weights verified by Hub content hashes; full-model inference was checked locally before upload."
+  },
+  "training_and_original_evaluation_archive_sha256": "384f07fc2ab379d0488fb2aa6d40585a72ccdac59b219e336c9a7574430e641e",
+  "artifacts": {
+    "cloud": "/lambda/nfs/reach/motion-tuning-20261116",
+    "local": "/home/diwank/loopy-data/experiments/motion-tuning-prep-20261116/final-results"
+  }
+}

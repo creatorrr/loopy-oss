@@ -1,0 +1,274 @@
+[
+ {
+  "pass": 0,
+  "image": "walle-anatomy/andrew_stanton_2009_ccbysa.jpg",
+  "prompt_tokens": 260,
+  "want": {
+   "person": true,
+   "subject": "person"
+  },
+  "got": {
+   "person": true,
+   "subject": "person"
+  },
+  "ok": true,
+  "p_person": 0.9948,
+  "subject_probs": {
+   "person": 0.9968,
+   "robot": 0.0031,
+   "object": 0.0,
+   "chart": 0.0
+  },
+  "label_mass": [
+   0.9902,
+   0.9977
+  ],
+  "wall_ms": 1016,
+  "question_ms": [
+   953,
+   54
+  ],
+  "tokens_processed": [
+   260,
+   4
+  ]
+ },
+ {
+  "pass": 0,
+  "image": "hri-robot-personality/kismet_mit_museum_ears_eyebrows.jpg",
+  "prompt_tokens": 545,
+  "want": {
+   "person": false,
+   "subject": "robot"
+  },
+  "got": {
+   "person": false,
+   "subject": "robot"
+  },
+  "ok": true,
+  "p_person": 0.0044,
+  "subject_probs": {
+   "person": 0.0004,
+   "robot": 0.9992,
+   "object": 0.0002,
+   "chart": 0.0001
+  },
+  "label_mass": [
+   0.9932,
+   0.9927
+  ],
+  "wall_ms": 1458,
+  "question_ms": [
+   1392,
+   60
+  ],
+  "tokens_processed": [
+   545,
+   4
+  ]
+ },
+ {
+  "pass": 0,
+  "image": "walle-anatomy/binoculars_porro_prism_hinged_halina_ccbysa.jpg",
+  "prompt_tokens": 593,
+  "want": {
+   "person": false,
+   "subject": "object"
+  },
+  "got": {
+   "person": false,
+   "subject": "object"
+  },
+  "ok": true,
+  "p_person": 0.0953,
+  "subject_probs": {
+   "person": 0.0005,
+   "robot": 0.0012,
+   "object": 0.9982,
+   "chart": 0.0001
+  },
+  "label_mass": [
+   0.9967,
+   0.9748
+  ],
+  "wall_ms": 1623,
+  "question_ms": [
+   1550,
+   67
+  ],
+  "tokens_processed": [
+   593,
+   4
+  ]
+ },
+ {
+  "pass": 0,
+  "image": "hri-robot-personality/andrist2014_fig8_results.png",
+  "prompt_tokens": 641,
+  "want": {
+   "person": false,
+   "subject": "chart"
+  },
+  "got": {
+   "person": false,
+   "subject": "chart"
+  },
+  "ok": true,
+  "p_person": 0.0105,
+  "subject_probs": {
+   "person": 0.0007,
+   "robot": 0.0005,
+   "object": 0.0049,
+   "chart": 0.9939
+  },
+  "label_mass": [
+   0.9948,
+   0.9747
+  ],
+  "wall_ms": 1769,
+  "question_ms": [
+   1702,
+   62
+  ],
+  "tokens_processed": [
+   641,
+   4
+  ]
+ },
+ {
+  "pass": 1,
+  "image": "walle-anatomy/andrew_stanton_2009_ccbysa.jpg",
+  "prompt_tokens": 260,
+  "want": {
+   "person": true,
+   "subject": "person"
+  },
+  "got": {
+   "person": true,
+   "subject": "person"
+  },
+  "ok": true,
+  "p_person": 0.9941,
+  "subject_probs": {
+   "person": 0.9969,
+   "robot": 0.0031,
+   "object": 0.0,
+   "chart": 0.0
+  },
+  "label_mass": [
+   0.9911,
+   0.9967
+  ],
+  "wall_ms": 1153,
+  "question_ms": [
+   1098,
+   50
+  ],
+  "tokens_processed": [
+   260,
+   4
+  ]
+ },
+ {
+  "pass": 1,
+  "image": "hri-robot-personality/kismet_mit_museum_ears_eyebrows.jpg",
+  "prompt_tokens": 545,
+  "want": {
+   "person": false,
+   "subject": "robot"
+  },
+  "got": {
+   "person": false,
+   "subject": "robot"
+  },
+  "ok": true,
+  "p_person": 0.0048,
+  "subject_probs": {
+   "person": 0.0004,
+   "robot": 0.9991,
+   "object": 0.0003,
+   "chart": 0.0002
+  },
+  "label_mass": [
+   0.993,
+   0.9893
+  ],
+  "wall_ms": 1513,
+  "question_ms": [
+   1449,
+   57
+  ],
+  "tokens_processed": [
+   545,
+   4
+  ]
+ },
+ {
+  "pass": 1,
+  "image": "walle-anatomy/binoculars_porro_prism_hinged_halina_ccbysa.jpg",
+  "prompt_tokens": 593,
+  "want": {
+   "person": false,
+   "subject": "object"
+  },
+  "got": {
+   "person": false,
+   "subject": "object"
+  },
+  "ok": true,
+  "p_person": 0.096,
+  "subject_probs": {
+   "person": 0.0004,
+   "robot": 0.0012,
+   "object": 0.9983,
+   "chart": 0.0001
+  },
+  "label_mass": [
+   0.9965,
+   0.9788
+  ],
+  "wall_ms": 1522,
+  "question_ms": [
+   1448,
+   68
+  ],
+  "tokens_processed": [
+   593,
+   4
+  ]
+ },
+ {
+  "pass": 1,
+  "image": "hri-robot-personality/andrist2014_fig8_results.png",
+  "prompt_tokens": 641,
+  "want": {
+   "person": false,
+   "subject": "chart"
+  },
+  "got": {
+   "person": false,
+   "subject": "chart"
+  },
+  "ok": true,
+  "p_person": 0.0073,
+  "subject_probs": {
+   "person": 0.0007,
+   "robot": 0.0004,
+   "object": 0.0037,
+   "chart": 0.9952
+  },
+  "label_mass": [
+   0.9954,
+   0.975
+  ],
+  "wall_ms": 1667,
+  "question_ms": [
+   1603,
+   56
+  ],
+  "tokens_processed": [
+   641,
+   4
+  ]
+ }
+]

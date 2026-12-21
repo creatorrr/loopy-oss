@@ -1,0 +1,75 @@
+{
+  "manifest.json": {
+    "model": "binhpham/reachy-mini-motion-planner-4b",
+    "revision": "1b60d8f16b85473ceb20e3b62e464780c532b519",
+    "upstream": "18ff98574a8f0652b21db32f204a8029f8930d88",
+    "torch": "2.15.0",
+    "mps": true,
+    "config_sha256": "a2a81804843fb40c0707034a242bc316f7ff67e81abec8e6abcb6ee084d1f956",
+    "generation_sha256": "82199a2873a876d117d7aba583dd1c196da1b7e74746516c5a9f464f87129070",
+    "python": "3.12.14 (main, Aug 12 2026, 13:57:54) [Clang 21.1.8 ]",
+    "seeds": [
+      101,
+      202,
+      303,
+      404
+    ],
+    "temperature": 0.8,
+    "candidates": 8
+  },
+  "weights.json": {
+    "bundle/planner/model.safetensors": {
+      "bytes": 9078620536,
+      "sha256": "0ecddcfffb90f8386329cb7078872da6d9a693982a3c9f034484d86987c841a2"
+    },
+    "bundle/generator.pt": {
+      "bytes": 87290355,
+      "sha256": "703c8b23029bb61021ecbd355295fd4941a39af3297253d88dc647450ec7144b"
+    }
+  },
+  "source-snapshot/hashes.json": {
+    "generate.py": "82199a2873a876d117d7aba583dd1c196da1b7e74746516c5a9f464f87129070",
+    "evaluate.py": "856e11c48ffc4b5aac504a1f34e1ff9e0d39aeaf5dfffeb87e36ee955316358b",
+    "config.py": "a2a81804843fb40c0707034a242bc316f7ff67e81abec8e6abcb6ee084d1f956",
+    "test_evaluate.py": "2a40bfda0f5e6fac81b47e2554f952c1714dc28753d57ee37e446fb16849cee2",
+    "reachy_motion.py": "4154728bb3cd64f54df3918d93d078d124a3eb262f1edb629474350c0b32fef3",
+    "reachy_moves.py": "f226aa493e9dcd40955f514dbf9258031f30154c10bfeb9f5f4c76970ffe6cf0",
+    "reachy_expression.py": "9ff48e5c870e0068c91a5d52cba943e5f109e24835b6e8f087bd1496403d36be",
+    "reachy_reach.py": "6562a376ebcd46479f48ce87f822e1c403fbc31df5e45e8bbd90f0103a67d72c",
+    "reachy_servo.py": "c07555e98d25a29fe04a2b158db4c299ece2e1cfae85dcd7a59017a856c6adc5",
+    "research/motion-library/quality.py": "25a1468e0009646a0ca684ce70454f7c8870668e27664620d01ee60655628b64"
+  },
+  "repo_revision": "d9052651249478190f6cce7d20533352b3fc6a52",
+  "sdk_revision": "22dae6da569d888f15a73aef8fcbbe16ee95f66c",
+  "scoring_environment": {
+    "python": "3.12.14",
+    "platform": "Linux-7.2.12-orbstack-00394-gbecdd6130068-aarch64-with-glibc2.42",
+    "packages": {
+      "numpy": "2.2.6",
+      "scipy": "1.18.1",
+      "reachy-mini-rust-kinematics": "1.0.3"
+    }
+  },
+  "artifact_hashes": {
+    "recipes.jsonl": "f5c5a2b5233c50ff07b3648bfa423842c48941a622fd4bf4c92c848fb82a5bc7",
+    "scores.jsonl": "ca95aa31850e6fe8ba133f81c4352f45d49d89601395e694c9ab45fbbda8eabd",
+    "summary.json": "ffbe987974474abfe3e8332201334573c52c327329cef53778cfae664fe81bc0",
+    "installed.txt": "097efa447d5602aedf219d8a83fac8c006fbf95e574626ed65f70b56bb5290d9",
+    "motion-sha256.json": "cebab90f0495f0b7e32b1ea5ec9af77eae9ba8e3c7a45a3566d4aa323689a519"
+  },
+  "final_source_hashes": {
+    "config.py": "a2a81804843fb40c0707034a242bc316f7ff67e81abec8e6abcb6ee084d1f956",
+    "evaluate.py": "f7a31630ba0bc7260d04a4409a2663bfc345cba0274b3c3e86e962915c3fd8a2",
+    "generate.py": "99564aae1f3f47eaf0dc4bf492fdd4dca90f28e246a7a9fdf525895842f4e253",
+    "plot_results.py": "bc80ce75c1035e73e96c6f777cb726d894976f355bc92c7bb95d94c5abfa9b2d",
+    "summarize.py": "770f60a6d151fd48b49bddf093d0f6af228dff156b424490a175acdda3d4fb47",
+    "test_evaluate.py": "a1ccede22b63e5dd85b186441219c8e391bf21ab67da7ace4c52c93a97c30c8c"
+  },
+  "checks": {
+    "unique_valid_recipes": 240,
+    "motion_files": 960,
+    "unique_scored_replays": 7680,
+    "post_format_replay": "nod-0/candidate1/seed303: all fields identical at all eight origins"
+  },
+  "source_note": "source-snapshot hashes identify the executed generation/scoring scripts; final source received import and lint cleanup afterward. No scoring thresholds were changed."
+}

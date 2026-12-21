@@ -1,0 +1,30 @@
+{
+  "created_at": "2026-11-01T17:13:31.109044+00:00",
+  "command": ".venv/bin/python research/live-compaction-2026-11-01/smoke/continuity/probe.py --live --repeats 2 --ablations",
+  "completed_matrix_sessions": 15,
+  "additional_completed_pilot_sessions": 1,
+  "interrupted_pre_matrix_sessions": 1,
+  "files": {
+    "probe.py": "3abac5782950bb7690d8f290035a0f9cee3a5fa267fc21559880c20ac4d7248b",
+    "setup.json": "e61650a2b201e709235833f65b7fdfa9b32e463a1dc6644f26eb8aa3600d791f",
+    "results.json": "71c0b90376c7f631917cfa755de019da28cfd4970cbb9b4473a0c22ad800d95b",
+    "adjudication.json": "0d513c3cb701237b4d7b82799c4efe039ae7441d83e47cdd08f227fc61265b4f",
+    "fixtures/after.png": "6f6010bdd84a0f78457bdc17df317df94410ad6e46583d691c2ccbc7a9edfa2a",
+    "fixtures/before.png": "bb6ad05ac4e2990db34078c4249ee562b6cb0078b1f2751615a3b5ffdbf1a2b1",
+    "fixtures/current.png": "58a0649254a6c1b45eb81d3d90110ccb250bbda25decbe50a692a8d754404f1b",
+    "fixtures/manifest.json": "e8f597ebfcb8e66caa2d55c2ceae4acf4d6809a7be38b9416f6ff86a68108de6",
+    "fixtures/source-generation-0.json": "c85a602c69bbe8ea7dccf4a9bb38ff93c930901941685681bb42e28c49631478",
+    "fixtures/source-generation-1.json": "1d914392d5e94f08327bfae843022046e3b4a250e65d6d88760ccbc3b105667a",
+    "fixtures/source-generation-2.json": "1222ea156c6ef1204d0a76ab8cea69e1dc2ce71bb61aa224cb2ae28758e7f9bb",
+    "wire/follow-up.json": "87ef187162adb6bf3785cbdb375a68c3f476cf240d65ec6a5144f7970e873e7a",
+    "wire/generation-0-bounded_orientation.json": "5046c8963a23ae6788db6629e44d01f8a97b1e08f4d7df103b46011f24eace07",
+    "wire/generation-0-images.json": "c65c00abfd70526992079ba52b954e4383b7e88267db4c95dd64358f0f1790e7",
+    "wire/generation-0-text_only.json": "6fbf04536ae5a02d549126dfa855966414c4632ef25109462bf543cd20303a64",
+    "wire/generation-1-bounded_orientation.json": "044c76b43984eb77562ee2d2d6fb2694f2a80a1698789f3b02e941a1de30e6e0",
+    "wire/generation-1-images.json": "6c8a02cdb5d538a6af23b882eef0e4ea70aa413e84c7a0ff99f47f7232a3c46d",
+    "wire/generation-1-text_only.json": "b7313049795b7e7b68f1ee29023db21d53329e77ce8472ffa550966baa75cc87",
+    "wire/generation-2-bounded_orientation.json": "24c7d865eda1336423ab65c491b7c614bdeeee2bd0ea16f0a2da44402a1d1067",
+    "wire/generation-2-images.json": "ddfd4d0d093b36777e75103587bb3e007285f8f6d1021e458c736e0e94a4c8d4",
+    "wire/generation-2-text_only.json": "c9c8c200dbb8b7c8af7d11fc77e914a72127bdc0cfc2bb95fe8de3a07588bafa"
+  }
+}

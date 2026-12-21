@@ -1,0 +1,48 @@
+{
+  "repository": "creatorrr/reachy",
+  "commit": "9182908516300002c72c7a46a074bbb444e2fe1d",
+  "inspected_date": "2026-09-27",
+  "read_only": true,
+  "files": [
+    {
+      "path": "agents.local.md",
+      "blob_sha": "7bcb275d45a3652b3891254b94aaa8c67413179e",
+      "url": "https://github.com/creatorrr/reachy/blob/main/agents.local.md"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "421db71fb825fb99346800f2538ee749ff87eb27",
+      "url": "https://github.com/creatorrr/reachy/blob/9182908516300002c72c7a46a074bbb444e2fe1d/README.md"
+    },
+    {
+      "path": "research/multimodal-fusion-plan.md",
+      "blob_sha": "353e75d338ece77ddc63ef1f13a402edf80dd0dd",
+      "url": "https://github.com/creatorrr/reachy/blob/main/research/multimodal-fusion-plan.md"
+    },
+    {
+      "path": "research/structured-reads/README.md",
+      "blob_sha": "38e4fe10464f813c1d32190cb8f989b600ac1a39",
+      "url": "https://github.com/creatorrr/reachy/blob/main/research/structured-reads/README.md"
+    },
+    {
+      "path": "research/expressive-motion.md",
+      "blob_sha": "1b46b1a270f5475bf9924191d3b59211f4814a73",
+      "url": "https://github.com/creatorrr/reachy/blob/main/research/expressive-motion.md"
+    },
+    {
+      "path": "research/handoffs/er-shadow-2026-09-24.md",
+      "blob_sha": "8340b565404c04d1ff73205fc3904cd2105d86a2",
+      "url": "https://github.com/creatorrr/reachy/blob/9182908516300002c72c7a46a074bbb444e2fe1d/research/handoffs/er-shadow-2026-09-24.md"
+    },
+    {
+      "path": "research/measurements/er-ring1-2026-09-24.md",
+      "blob_sha": "cf57a70968894f4e8c25b7f2cea3a3964acebf6c",
+      "url": "https://github.com/creatorrr/reachy/blob/9182908516300002c72c7a46a074bbb444e2fe1d/research/measurements/er-ring1-2026-09-24.md"
+    },
+    {
+      "path": "scripts/simulate_robust_runtime.py",
+      "blob_sha": "1fbcb9693d30887d165ec3c3cbefd1694f713b3d",
+      "url": "https://github.com/creatorrr/reachy/blob/9182908516300002c72c7a46a074bbb444e2fe1d/scripts/simulate_robust_runtime.py"
+    }
+  ]
+}

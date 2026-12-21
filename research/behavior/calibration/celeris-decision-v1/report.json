@@ -1,0 +1,148 @@
+{
+  "evidence": "celeris_live_capture_gate_replay",
+  "profile_id": "celeris-decision-text-v1",
+  "schema_sha256": "29a13a11daed92b15518d995c5ddc3e68c73a98d73efaf11aed621c141b32fa8",
+  "production_promoted": false,
+  "hardware_acceptance": false,
+  "selected": "addressed_p0.85",
+  "grid": {
+    "legacy": {
+      "act_floor": 0.7,
+      "addressed_probability": null
+    },
+    "addressed_p0.80": {
+      "act_floor": 0.7,
+      "addressed_probability": 0.8
+    },
+    "addressed_p0.85": {
+      "act_floor": 0.7,
+      "addressed_probability": 0.85
+    },
+    "addressed_p0.90": {
+      "act_floor": 0.7,
+      "addressed_probability": 0.9
+    },
+    "addressed_p0.95": {
+      "act_floor": 0.7,
+      "addressed_probability": 0.95
+    }
+  },
+  "selection_results": {
+    "legacy": {
+      "n": 139,
+      "fired": 45,
+      "eligible": 85,
+      "appropriate_fired": 1.0,
+      "timely_coverage": 0.5294117647058824,
+      "abstained": 94,
+      "confident_wrong": 0,
+      "expired_execution": 0,
+      "p50_s": 0.30603617400629446,
+      "p95_s": 0.36363326499122195,
+      "gate_passed": false,
+      "appropriate_count": 45,
+      "inappropriate_count": 0,
+      "gate_admitted_wrong": 0,
+      "blocked_by": {
+        "addressed": 72,
+        "act": 49,
+        "not_addressed": 32
+      }
+    },
+    "addressed_p0.80": {
+      "n": 139,
+      "fired": 66,
+      "eligible": 85,
+      "appropriate_fired": 0.9848484848484849,
+      "timely_coverage": 0.7647058823529411,
+      "abstained": 73,
+      "confident_wrong": 0,
+      "expired_execution": 0,
+      "p50_s": 0.30603617400629446,
+      "p95_s": 0.36363326499122195,
+      "gate_passed": true,
+      "appropriate_count": 65,
+      "inappropriate_count": 1,
+      "gate_admitted_wrong": 1,
+      "blocked_by": {
+        "act.confidence": 49,
+        "not_addressed": 32,
+        "addressed.probability.yes": 33
+      }
+    },
+    "addressed_p0.85": {
+      "n": 139,
+      "fired": 65,
+      "eligible": 85,
+      "appropriate_fired": 1.0,
+      "timely_coverage": 0.7647058823529411,
+      "abstained": 74,
+      "confident_wrong": 0,
+      "expired_execution": 0,
+      "p50_s": 0.30603617400629446,
+      "p95_s": 0.36363326499122195,
+      "gate_passed": true,
+      "appropriate_count": 65,
+      "inappropriate_count": 0,
+      "gate_admitted_wrong": 0,
+      "blocked_by": {
+        "act.confidence": 49,
+        "not_addressed": 32,
+        "addressed.probability.yes": 35
+      }
+    },
+    "addressed_p0.90": {
+      "n": 139,
+      "fired": 65,
+      "eligible": 85,
+      "appropriate_fired": 1.0,
+      "timely_coverage": 0.7647058823529411,
+      "abstained": 74,
+      "confident_wrong": 0,
+      "expired_execution": 0,
+      "p50_s": 0.30603617400629446,
+      "p95_s": 0.36363326499122195,
+      "gate_passed": true,
+      "appropriate_count": 65,
+      "inappropriate_count": 0,
+      "gate_admitted_wrong": 0,
+      "blocked_by": {
+        "act.confidence": 49,
+        "not_addressed": 32,
+        "addressed.probability.yes": 35
+      }
+    },
+    "addressed_p0.95": {
+      "n": 139,
+      "fired": 45,
+      "eligible": 85,
+      "appropriate_fired": 1.0,
+      "timely_coverage": 0.5294117647058824,
+      "abstained": 94,
+      "confident_wrong": 0,
+      "expired_execution": 0,
+      "p50_s": 0.30603617400629446,
+      "p95_s": 0.36363326499122195,
+      "gate_passed": false,
+      "appropriate_count": 45,
+      "inappropriate_count": 0,
+      "gate_admitted_wrong": 0,
+      "blocked_by": {
+        "addressed.probability.yes": 75,
+        "act.confidence": 49,
+        "not_addressed": 32
+      }
+    }
+  },
+  "no_evidence_under_selected": {
+    "n": 30,
+    "fired": 0,
+    "gate_admitted_wrong": 0
+  },
+  "limits": [
+    "139 selection cases (24 dev + 115 heldout) were used to choose the gate; fresh labelled cases are required before validation claims.",
+    "Responses are one live capture per case; provider nondeterminism across repeats is unmeasured.",
+    "Text only; identity/image reads are not covered.",
+    "No attended shadow trial has run; promotion is a separate user decision."
+  ]
+}

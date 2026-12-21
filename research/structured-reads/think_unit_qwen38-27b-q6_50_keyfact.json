@@ -1,0 +1,343 @@
+{
+ "suite": "unit",
+ "budget": 50,
+ "seed": "Short on time. The key fact that decides each answer: ",
+ "rows": [
+  {
+   "suite": "unit",
+   "item": "3 kilometers vs 2 miles",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 1.0,
+   "confidence": 0.9995,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0323,
+   "label_mass": 0.9957,
+   "wall_ms": 5781.5,
+   "prefill_ms": 422.7,
+   "forward_ms": [
+    430.5
+   ],
+   "prompt_tokens": 182,
+   "prefix_reused_tokens": 180,
+   "think_tokens": 30,
+   "closed_itself": true,
+   "think_ms": 4350,
+   "thought": "Short on time. The key fact that decides each answer: 2 miles is approximately 3.2 kilometers. Therefore, 3 kilometers is less than 2 miles. The second quantity is larger.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "1 kilogram vs 1000 grams",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9948,
+   "confidence": 0.9671,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0883,
+   "label_mass": 0.9923,
+   "wall_ms": 2535.7,
+   "prefill_ms": 453.0,
+   "forward_ms": [
+    460.0
+   ],
+   "prompt_tokens": 167,
+   "prefix_reused_tokens": 165,
+   "think_tokens": 12,
+   "closed_itself": true,
+   "think_ms": 2070,
+   "thought": "Short on time. The key fact that decides each answer: 1 kilogram = 1000 grams.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "5 feet vs 1 meter",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.9844,
+   "confidence": 0.9262,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1097,
+   "label_mass": 0.9962,
+   "wall_ms": 5109.7,
+   "prefill_ms": 462.6,
+   "forward_ms": [
+    468.7
+   ],
+   "prompt_tokens": 187,
+   "prefix_reused_tokens": 185,
+   "think_tokens": 35,
+   "closed_itself": true,
+   "think_ms": 4636,
+   "thought": "Short on time. The key fact that decides each answer: 1 foot = 0.3048 m, so 5 ft = 1.524 m, which is larger than 1 m.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "90 minutes vs 1.5 hours",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 1.0,
+   "confidence": 1.0,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0049,
+   "label_mass": 0.9995,
+   "wall_ms": 5105.9,
+   "prefill_ms": 439.1,
+   "forward_ms": [
+    444.5
+   ],
+   "prompt_tokens": 191,
+   "prefix_reused_tokens": 189,
+   "think_tokens": 36,
+   "closed_itself": true,
+   "think_ms": 4655,
+   "thought": "Short on time. The key fact that decides each answer: 1 hour = 60 minutes, so 1.5 hours = 90 minutes. The two quantities are equal.\n\nQuestion larger: C (equal).\n"
+  },
+  {
+   "suite": "unit",
+   "item": "2 liters vs 1 US gallon",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.9999,
+   "confidence": 0.9991,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.025,
+   "label_mass": 0.997,
+   "wall_ms": 3961.8,
+   "prefill_ms": 465.3,
+   "forward_ms": [
+    472.1
+   ],
+   "prompt_tokens": 178,
+   "prefix_reused_tokens": 176,
+   "think_tokens": 25,
+   "closed_itself": true,
+   "think_ms": 3485,
+   "thought": "Short on time. The key fact that decides each answer: 2 L vs. 1 US gal ≈ 3.785 L, so the second is larger.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "100 centimeters vs 1 yard",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.997,
+   "confidence": 0.9812,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0328,
+   "label_mass": 0.9986,
+   "wall_ms": 4481.6,
+   "prefill_ms": 442.3,
+   "forward_ms": [
+    448.0
+   ],
+   "prompt_tokens": 185,
+   "prefix_reused_tokens": 183,
+   "think_tokens": 30,
+   "closed_itself": true,
+   "think_ms": 4027,
+   "thought": "Short on time. The key fact that decides each answer: 100 centimeters is 1 meter; 1 yard is 91.44 centimeters. So first is larger.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "1 pound vs 500 grams",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.9983,
+   "confidence": 0.9881,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0736,
+   "label_mass": 0.99,
+   "wall_ms": 6696.0,
+   "prefill_ms": 524.6,
+   "forward_ms": [
+    531.5
+   ],
+   "prompt_tokens": 227,
+   "prefix_reused_tokens": 202,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6159,
+   "thought": "Short on time. The key fact that decides each answer: 1 pound is roughly 453.592 grams, so it is less than 500 grams. The user asks which quantity is larger, with options A first, B second, C equal. Since 500 grams"
+  },
+  {
+   "suite": "unit",
+   "item": "60 seconds vs 1 minute",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9976,
+   "confidence": 0.9833,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0861,
+   "label_mass": 0.9893,
+   "wall_ms": 6735.2,
+   "prefill_ms": 528.1,
+   "forward_ms": [
+    537.0
+   ],
+   "prompt_tokens": 226,
+   "prefix_reused_tokens": 201,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6192,
+   "thought": "Short on time. The key fact that decides each answer: 1 minute = 60 seconds. The question asks which quantity is larger, and the choices are first, second, equal.\n\nfirst = \"60 seconds\"\nsecond = \"1 minute\"\n\nSince 1 minute is 60"
+  },
+  {
+   "suite": "unit",
+   "item": "10 inches vs 30 centimeters",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.9993,
+   "confidence": 0.9944,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0785,
+   "label_mass": 0.9884,
+   "wall_ms": 3816.8,
+   "prefill_ms": 432.3,
+   "forward_ms": [
+    437.5
+   ],
+   "prompt_tokens": 179,
+   "prefix_reused_tokens": 177,
+   "think_tokens": 24,
+   "closed_itself": true,
+   "think_ms": 3373,
+   "thought": "Short on time. The key fact that decides each answer: 30 cm equals about 11.8 inches, so the second value is larger than the first.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "1 metric ton vs 900 kilograms",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.998,
+   "confidence": 0.9867,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0309,
+   "label_mass": 0.998,
+   "wall_ms": 5055.7,
+   "prefill_ms": 475.3,
+   "forward_ms": [
+    482.6
+   ],
+   "prompt_tokens": 190,
+   "prefix_reused_tokens": 188,
+   "think_tokens": 35,
+   "closed_itself": true,
+   "think_ms": 4567,
+   "thought": "Short on time. The key fact that decides each answer: 1 metric ton equals 1000 kg, so the first quantity (1000 kg) is larger than the second (900 kg).\n"
+  },
+  {
+   "suite": "unit",
+   "item": "2 weeks vs 10 days",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.9993,
+   "confidence": 0.9947,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0479,
+   "label_mass": 0.9942,
+   "wall_ms": 6724.9,
+   "prefill_ms": 524.3,
+   "forward_ms": [
+    534.5
+   ],
+   "prompt_tokens": 226,
+   "prefix_reused_tokens": 201,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6184,
+   "thought": "Short on time. The key fact that decides each answer: 14 days and 10 days, so the first is larger.\n\nQuestion larger: Which quantity is larger?\n  A: first\n  B: second\n  C: equal\n\nReply with one line per question, in this order"
+  },
+  {
+   "suite": "unit",
+   "item": "32 degrees Fahrenheit vs 0 degrees Celsius",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 1.0,
+   "confidence": 0.9997,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0702,
+   "label_mass": 0.9888,
+   "wall_ms": 4894.6,
+   "prefill_ms": 430.4,
+   "forward_ms": [
+    436.5
+   ],
+   "prompt_tokens": 189,
+   "prefix_reused_tokens": 187,
+   "think_tokens": 34,
+   "closed_itself": true,
+   "think_ms": 4449,
+   "thought": "Short on time. The key fact that decides each answer: 0 degrees Celsius equals 32 degrees Fahrenheit, so the two temperatures are the same. Therefore, the quantity that is larger is neither; they are equal.\n"
+  }
+ ]
+}

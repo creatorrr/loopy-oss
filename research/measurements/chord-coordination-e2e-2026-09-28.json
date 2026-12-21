@@ -1,0 +1,45 @@
+{
+  "passed": [
+    "operator_wake",
+    "console_task_admission",
+    "durable_completion",
+    "live_idle_evidence_delivery",
+    "invalid_revision_preserves_live_context",
+    "live_tool_task_admission_receipt_at_idle",
+    "live_tool_revision_uses_acknowledged_revision",
+    "live_tool_rejection_visible_without_context_rollover",
+    "live_tasks_use_autonomous_budget",
+    "real_pi_agent_memory_tool_nested_search_and_synthesis",
+    "inflight_revision_aborts_obsolete_result",
+    "inflight_cancellation",
+    "memory_forget_lineage_and_real_live_epoch_refresh",
+    "python_control_cognition_route",
+    "research_survives_explicit_sleep_without_live",
+    "node_crash_recovery_keeps_durable_tasks_and_sleep",
+    "no_old_result_replay_on_wake",
+    "full_stop_and_owned_resource_cleanup"
+  ],
+  "scenario_count": 18,
+  "seconds": 10.783,
+  "mocked_responses_requests": 11,
+  "real_components": [
+    "LoopyHost",
+    "GeminiProvider",
+    "Python/Node private Unix framing",
+    "Node main",
+    "Chord services",
+    "SQLite worker",
+    "research worker",
+    "Pi Agent",
+    "OpenAI SDK"
+  ],
+  "fake_components": [
+    "audio device",
+    "motion device (writer never started)",
+    "Gemini transport",
+    "Responses fetch transport (JSON and SSE)"
+  ],
+  "internet_transport_blocked": true,
+  "robot_or_cloud_contact": false,
+  "physical_acceptance": false
+}

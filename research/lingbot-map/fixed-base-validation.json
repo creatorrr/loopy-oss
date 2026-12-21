@@ -1,0 +1,32 @@
+{
+  "date": "2026-11-01",
+  "scope": "Fixed-base capture setup: synthetic HTTP validation, mocked inference/viewer child processes, and Chrome page defaults. No new model inference or physical camera test.",
+  "offline": [
+    {
+      "profile": "walkthrough",
+      "script": "check_capture_limits.py",
+      "exit_code": 0,
+      "output": "test_bounds_and_invalid_metadata (__main__.CaptureLimits) ... ok\ntest_full_256_saved_with_duration_and_rate (__main__.CaptureLimits) ... ok\ntest_old_tab_without_settings (__main__.CaptureLimits) ... ok\n\n----------------------------------------------------------------------\nRan 3 tests in 0.562s\n\nOK\n"
+    },
+    {
+      "profile": "fixed_base",
+      "script": "check_capture_limits.py",
+      "exit_code": 0,
+      "output": "test_bounds_and_invalid_metadata (__main__.CaptureLimits) ... ok\ntest_full_256_saved_with_duration_and_rate (__main__.CaptureLimits) ... ok\ntest_old_tab_without_settings (__main__.CaptureLimits) ... ok\n\n----------------------------------------------------------------------\nRan 3 tests in 0.560s\n\nOK\n"
+    },
+    {
+      "profile": "fixed_base",
+      "script": "check_capture_profiles.py",
+      "exit_code": 0,
+      "output": "test_build_routes_profiles_and_reaches_ready (__main__.CaptureProfiles) ... ok\ntest_viewer_routes_profiles_and_checks_readiness (__main__.CaptureProfiles) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in 0.004s\n\nOK\n"
+    }
+  ],
+  "browser": {
+    "status": "pass",
+    "default_fps": 2,
+    "default_limit": 128,
+    "automatic_camera_requests": 0,
+    "page_errors": []
+  },
+  "geometry_acceptance": "pending user recording"
+}

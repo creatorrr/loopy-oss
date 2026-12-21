@@ -1,0 +1,22 @@
+{
+  "arm_b": {
+    "listen_threshold": 0.02,
+    "listen_onset_s": 0.12,
+    "listen_hangover_s": 0.7,
+    "barge_threshold": 0.05,
+    "barge_onset_s": 0.12,
+    "barge_hangover_s": 0.3,
+    "echo_tail_s": 0.5,
+    "interrupt_min_s": 0.3,
+    "bc_pause_s": 0.4,
+    "bc_min_speech_s": 1.0,
+    "bc_refractory_s": 2.0
+  },
+  "arm_c": {
+    "reader": "rules",
+    "deadline_ms": 350.0,
+    "prompt_hash": "ebd826bce93771146153905669df1c61dac1a1b38359e716d4ba72962c2b1eef"
+  },
+  "detect_window_s": 2.0,
+  "early_tolerance_s": 0.05
+}

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="850" viewBox="0 0 1240 850" role="img" aria-labelledby="title desc">
+<title id="title">Three concurrent responsibilities, one effect boundary</title>
+<desc id="desc">Sensorimotor, interaction and cognition share grounded state. Sensor evidence reaches each layer. Proposed effects are admitted once, then executed through the existing speech and motor owners, with feedback returned to state. This is a hypothesis to test, not a final implementation.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9" fill="#617489"/></marker></defs>
+<rect width="1240" height="850" rx="20" fill="#f4f6f8"/>
+<g font-family="Arial, sans-serif" fill="#132c40">
+<text x="50" y="58" font-size="15" letter-spacing="2" fill="#526c80">LOOPY / ARCHITECTURE HYPOTHESIS</text>
+<text x="50" y="104" font-size="32" font-weight="700">Concurrent layers. Grounded state. One body.</text>
+<text x="50" y="138" font-size="17" fill="#526c80">The experiments select components; this diagram defines responsibilities.</text>
+<rect x="50" y="187" width="1135" height="81" rx="12" fill="#e0ebeb" stroke="#adc9c7"/>
+<text x="72" y="217" font-size="19" font-weight="700">Shared grounded state</text>
+<text x="72" y="244" font-size="16">Entity + evidence IDs · timestamps · alignment · uncertainty · generation · execution ledger</text>
+<g stroke="#617489" stroke-width="2" fill="none" marker-end="url(#arrow)">
+<path d="M200 268 L200 302"/><path d="M590 268 L590 302"/><path d="M980 268 L980 302"/>
+</g>
+<rect x="50" y="305" width="355" height="205" rx="12" fill="#fff" stroke="#bdcddd"/>
+<rect x="440" y="305" width="355" height="205" rx="12" fill="#fff" stroke="#77b0aa" stroke-width="2"/>
+<rect x="830" y="305" width="355" height="205" rx="12" fill="#fff" stroke="#bdcddd"/>
+<text x="72" y="338" font-size="14" font-weight="700" fill="#54718a">1 / SENSORIMOTOR</text>
+<text x="72" y="371" font-size="22" font-weight="700">Keep action responsive</text>
+<text x="72" y="405" font-size="17">Capture, track, play, execute</text>
+<text x="72" y="435" font-size="17">Interrupt and handle faults locally</text>
+<text x="72" y="482" font-size="15" fill="#526c80">E00 · E06 · E07</text>
+<text x="462" y="338" font-size="14" font-weight="700" fill="#267770">2 / INTERACTION CORE</text>
+<text x="462" y="371" font-size="22" font-weight="700">Coordinate expression</text>
+<text x="462" y="405" font-size="17">Floor, attention, expressive skills</text>
+<text x="462" y="435" font-size="17">Voice/body timing and brief plans</text>
+<text x="462" y="482" font-size="15" fill="#526c80">E01 · E03 · E04 · E05 · E06</text>
+<text x="852" y="338" font-size="14" font-weight="700" fill="#54718a">3 / COGNITION + MEMORY</text>
+<text x="852" y="371" font-size="22" font-weight="700">Reason and remember</text>
+<text x="852" y="405" font-size="17">Orientation, semantics, goals</text>
+<text x="852" y="435" font-size="17">Optional slow refinements</text>
+<text x="852" y="482" font-size="15" fill="#526c80">E02 · E03 · E07</text>
+<g stroke="#617489" stroke-width="2" fill="none" marker-end="url(#arrow)">
+<path d="M228 510 L228 554 L485 554 L485 590"/><path d="M618 510 L618 590"/>
+<path d="M1008 510 L1008 554 L750 554 L750 590"/>
+</g>
+<rect x="310" y="593" width="615" height="90" rx="12" fill="#163a4c"/>
+<text x="336" y="626" font-size="21" font-weight="700" fill="#fff">One admission boundary</text>
+<text x="336" y="655" font-size="16" fill="#d3e9eb">Fresh evidence · valid generation · ownership · expiry · physical limits</text>
+<path d="M618 683 L618 715" stroke="#617489" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="310" y="718" width="615" height="64" rx="12" fill="#e0ebeb" stroke="#adc9c7"/>
+<text x="336" y="746" font-size="18" font-weight="700">Existing speaker consumer + sole motor writer</text>
+<text x="336" y="770" font-size="15">Physical feedback updates the execution ledger and shared state.</text>
+<text x="50" y="824" font-size="15" fill="#526c80">Sensors reach each layer at the fidelity it needs. A slow answer never gates an immediate reflex.</text>
+</g></svg>

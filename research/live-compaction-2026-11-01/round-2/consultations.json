@@ -1,0 +1,113 @@
+{
+  "purpose": "Independent imaginative brainstorming on phased trailing compression; proposals, not implementation or provider acceptance.",
+  "brief_sha256": "7a9e0ac91e1f485e90c18247ea2ce675425fbf943ceae0ec0139301f23aba20c",
+  "private_recordings_supplied": false,
+  "robot_operations_requested": false,
+  "generated_at": "2026-11-01T16:59:50.871338+00:00",
+  "runs": [
+    {
+      "name": "muse",
+      "requested_model": "muse-wonder-full-1.0",
+      "requested_effort": "xhigh",
+      "started_at": "2026-11-01T16:54:50.614847+00:00",
+      "finished_at": "2026-11-01T16:56:15.878349+00:00",
+      "elapsed_seconds": 85.264,
+      "exit_code": 0,
+      "invocation": "muse exec --yolo --model muse-wonder-full-1.0 --effort xhigh --preset empty --disable-shell --disable-write --disable-web-tools --disable-reminders --no-foreign-personal-context --max-model-steps 1 --json --prompt-file brief.md",
+      "response": "muse.md",
+      "status": "completed",
+      "reported_model": "muse-wonder-full-1.0",
+      "usage": {
+        "calls": 1,
+        "completed_calls": 1,
+        "failed_calls": 0,
+        "models": [
+          {
+            "cached_tokens": 8052,
+            "calls": 1,
+            "input_tokens": 23399,
+            "model": "muse-wonder-full-1.0",
+            "output_tokens": 4608,
+            "reasoning_tokens": 2136
+          }
+        ]
+      },
+      "response_sha256": "570cd3670dc3e84dba29793013e56cc8d7487ae96fc240a620a597db4bee6ac6"
+    },
+    {
+      "name": "gemini",
+      "requested_model": "gemini-4-argon",
+      "requested_effort": "high",
+      "started_at": "2026-11-01T16:54:50.615923+00:00",
+      "finished_at": "2026-11-01T16:59:35.864142+00:00",
+      "elapsed_seconds": 285.248,
+      "exit_code": 0,
+      "invocation": "agy --dangerously-skip-permissions --model gemini-4-argon --effort high --disable-slash-commands --output-format json --print '<brief>'",
+      "response": "gemini.md",
+      "status": "SUCCESS",
+      "usage": {
+        "input_tokens": 9513,
+        "output_tokens": 16548,
+        "thinking_tokens": 12869,
+        "cache_read_tokens": 0,
+        "total_tokens": 26061
+      },
+      "num_turns": 1,
+      "model_evidence": "Requested explicitly in CLI invocation; result JSON does not report model identity.",
+      "response_sha256": "098ca9bbfdf99d63b73ecf4be0faf60bbf220469686adfdb23780885b95dfaa7"
+    },
+    {
+      "name": "claude",
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "xhigh",
+      "started_at": "2026-11-01T16:54:50.618241+00:00",
+      "finished_at": "2026-11-01T16:57:16.124084+00:00",
+      "elapsed_seconds": 145.506,
+      "exit_code": 0,
+      "invocation": "claude --dangerously-skip-permissions --model claude-opus-5-5 --effort xhigh --tools '' --strict-mcp-config --disable-slash-commands --output-format json --print '<brief>'",
+      "response": "claude.md",
+      "status": "success",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 5141,
+        "cache_read_input_tokens": 649,
+        "output_tokens": 12752,
+        "output_tokens_details": {
+          "thinking_tokens": 7954
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 5141
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 12752,
+            "cache_read_input_tokens": 649,
+            "cache_creation_input_tokens": 5141,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 5141,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "num_turns": 1,
+      "reported_models": [
+        "claude-opus-5-5"
+      ],
+      "is_error": false,
+      "stop_reason": "end_turn",
+      "response_sha256": "6b6cf7cc7ac990371d54432ef6283e553ed116822662135759943b8ed40284a2"
+    }
+  ]
+}

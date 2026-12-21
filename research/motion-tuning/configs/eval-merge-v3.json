@@ -1,0 +1,39 @@
+{
+  "version": "settled-motion-eval-merge-v3",
+  "suite_seed": 317491,
+  "groups_per_family_per_split": 5,
+  "draws_per_task": 4,
+  "linear_weights": [0.0, 0.1, 0.25, 0.5, 0.75, 1.0],
+  "slerp_weights": [0.25, 0.5, 0.75],
+  "slerp_dot_threshold": 0.9995,
+  "skip_identical_slerp": true,
+  "compute_dtype": "float32",
+  "export_dtype": "bfloat16",
+  "world_size": 8,
+  "replay_workers_per_rank": 2,
+  "max_new_tokens": 512,
+  "max_prompt_tokens": 1536,
+  "selection": {
+    "split": "dev",
+    "baseline": "linear-0",
+    "require_joint_success_at_least_baseline": true,
+    "require_raw_safety_at_least_baseline": true,
+    "max_family_joint_success_regression": 0.10,
+    "order": ["joint_success", "robust_success", "raw_safe", "smallest_weight"],
+    "fallback": "linear-0"
+  },
+  "test": {
+    "policies": ["selected", "linear-0", "linear-1"],
+    "deduplicate_identical_policies": true,
+    "state_ablation": "explicit_directional_state_required_only",
+    "selection_before_test": true,
+    "v2_regression_only": true
+  },
+  "limits": {
+    "evaluation_stage_seconds": 2400,
+    "merge_stage_seconds": 1200,
+    "new_training_steps": 0,
+    "teacher_api_calls": 0,
+    "judge_api_calls": 0
+  }
+}

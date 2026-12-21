@@ -1,0 +1,73 @@
+{
+  "evidence": "synthetic provider behavior; not physical acceptance",
+  "at": "2026-10-25T21:08:21.052Z",
+  "probes": {
+    "embeddings": {
+      "model": "google:gemini-embedding-2:768:retrieval-v1",
+      "latenciesMs": [
+        1078,
+        722,
+        776,
+        862,
+        615,
+        616,
+        719,
+        717
+      ],
+      "textToImage": [
+        [
+          {
+            "index": 0,
+            "similarity": 0.7373272510460722
+          },
+          {
+            "index": 1,
+            "similarity": 0.6538056667527897
+          }
+        ],
+        [
+          {
+            "index": 1,
+            "similarity": 0.7499191220483236
+          },
+          {
+            "index": 0,
+            "similarity": 0.6469432423809405
+          }
+        ]
+      ],
+      "imageToText": [
+        [
+          {
+            "index": 0,
+            "similarity": 0.722372632084899
+          },
+          {
+            "index": 1,
+            "similarity": 0.6404391497127386
+          }
+        ],
+        [
+          {
+            "index": 1,
+            "similarity": 0.7409386840530939
+          },
+          {
+            "index": 0,
+            "similarity": 0.6550616173802396
+          }
+        ]
+      ],
+      "passed": true,
+      "audio": {
+        "dimensions": 768,
+        "evidence": "synthetic tone protocol, no semantic audio accuracy claim"
+      },
+      "video": {
+        "dimensions": 768,
+        "latencyMs": 1728,
+        "evidence": "one-second synthetic red frame protocol; no semantic video accuracy claim"
+      }
+    }
+  }
+}

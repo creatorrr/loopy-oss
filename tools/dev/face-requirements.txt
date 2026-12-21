@@ -1,0 +1,4 @@
+# Separate from the SDK environment: MediaPipe 0.10.18 requires NumPy <2.
+mediapipe==0.10.18
+numpy==1.26.4
+opencv-contrib-python==4.11.0.86

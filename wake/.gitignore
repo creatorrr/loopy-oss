@@ -1,0 +1,13 @@
+data/
+output/
+local/
+recordings/
+datasets/
+runs/
+*.onnx
+*.wav
+*.flac
+*.mp3
+*.manifest.json
+*-report.json
+room-eval.json

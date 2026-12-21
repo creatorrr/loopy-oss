@@ -1,0 +1,193 @@
+# RFC · GPT-Live-1.2 for embodied Loopy
+
+**Proposed · 20 December 2026** · [Implementation plan and trial script](gpt-live-1.2-implementation-plan.md)
+
+Should we add GPT-Live-1.2 as an opt-in simulator provider? The first trial should let
+someone ask Loopy to nod twice while saying yes, see the nods in the 3D viewer,
+interrupt the reply and get a relevant result from a background task in the same call.
+The hardest question is whether Loopy can infer an action once, at the right time,
+from the same conversation the person hears.
+
+## Decision requested
+
+Use GPT-Live for conversational timing, voice and live vision. Choose **client
+delegation only**. Loopy determines what was requested from its local transcript
+timeline, camera observations and activity state. Python admits effects. Chord
+owns durable tasks and memory. Gemma E4B v62 proposes movement through the existing
+50 Hz writer. Keep Gemini 3.8 Live Extended Thinking as the default and Duplex
+available for comparison. The simulator implementation and its [trial measurements](measurements/gpt-live-1.2-simulator.md) are available on this branch. A hardware or default-provider change still requires a separate decision.
+
+### Why revisit GPT-Live?
+
+- In [September's trial](measurements/live-voice-motion-2026-09-20/results.md)
+  the operator heard a cutoff with GPT-Live-1. The [follow-up](comparisons/live-voice-motion/plan.md)
+  favored Gemini's camera experience and found interruption handling weak with Marin.
+  That trial used an older audio-only model. [GPT-Live-1.2](https://openai.com/index/introducing-gpt-live-1-2/)
+  can process live video during speech and offers adjustable reply eagerness.
+- Our [Gemini Duplex design](gemini-live-duplex-rfc.md) replaces the interaction
+  at a quiet boundary to deliver unsolicited context. In the [book-club probe](measurements/gemini-live-duplex.md)
+  one correct answer reached estimated playback 14.1 seconds after activation.
+  Other attempts were silent or incorrect. That single time is no baseline.
+  GPT-Live lets the host append the answer in place. We need to hear whether it
+  says the right thing before the answer expires.
+- [Gemini and the learned body](measurements/body-gym-live-body-contract-2026-11-24.md)
+  relayed five scripted requests in their intended turns with v48. That test
+  counted tool requests. Here we also measure simulator movement, including both
+  pitch cycles, and repeat the baseline with v62.
+
+## Ownership and data flow
+
+```mermaid
+flowchart TD
+    A[One microphone and camera reader] --> H[Python host and observation hub]
+    H -->|Audio and fresh video| G[GPT-Live-1.2]
+    G -->|Audio| P[Local playback and interruption]
+    G -->|Transcript deltas and delegation hints| I[Local request interpretation]
+    H -->|Pose, tracks, speaker evidence and scope| I
+    I -->|Validated request| R[Existing host and effect admission]
+    R <-->|Activities and selected memory| C[Chord]
+    R -->|Current receipts| U[Composer]
+    C -->|Eligible updates| U
+    U -->|Context events| G
+    R -->|Deliberate intent| B[Gemma E4B v62]
+    H -->|Local perception and wave cues| B
+    P -->|Scheduled speech and cuts| B
+    B -->|Rehearsed waypoints| W[Single 50 Hz writer]
+    W -->|Measured mockup pose| H
+```
+
+### Media and session lifetime
+
+Use one Python [WebRTC connection](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live)
+with two-way audio, send-only H.264 video and an ordered `oai-events` data
+channel. The existing SDK media reader and speaker remain the device owners.
+Feed the peer from bounded queues and return decoded audio through ordinary
+playback admission. Keep only the latest fresh camera frame. Video congestion
+must never stall the microphone or writer. Keep local wave detection on its own
+clock. OpenAI samples the video, so a sent frame cannot establish recognition.
+
+Create the [Live session](https://developers.openai.com/api/docs/guides/live) on wake with `POST /v1/live/sessions` and the SDP offer.
+Apply the answer, wait for `session.started` and check the negotiated settings.
+The HTTP request starts the session. Sending a second start over the channel is
+an error. The proposed session starts with these settings plus Loopy's instructions and history.
+
+```json
+{
+  "model": "gpt-live-1.2",
+  "audio": {"output": {"voice": "marin"}},
+  "speech_eagerness": "high",
+  "delegation": {"type": "client", "acknowledgement_delay_ms": 800},
+  "store": false
+}
+```
+
+High eagerness is a trial setting. Compare medium in a fresh session if Loopy
+talks over pauses. Reuse the [character sheet](../src/loopy/prompts/sheet.md)
+with the actual provider identity, available senses and current body capabilities.
+Ask for short replies, yielding to corrections and restraint during side conversations.
+Describe actions as requests to Loopy. Omit Gemini tool syntax and claims of
+native search, direct motor access or guaranteed movement.
+
+If negotiation fails, explain the failed stage and end that attempt. If camera
+frames go stale, withdraw current vision, stop forwarding those frames and tell
+the model the previous view is historical. Record the video trial as incomplete.
+On sleep close the peer, cancel pending effects and end the logical conversation.
+A local stop cuts queued sound and revokes motion immediately. Ordinary user
+speech can overlap model audio without triggering that hard stop.
+
+## How Loopy decides to act
+
+[Client delegation](https://developers.openai.com/api/docs/guides/live-delegation?delegation-mode=client)
+provides a delegation ID, target and time offset. It supplies no task description
+or function arguments. An event can precede the relevant words or arrive during
+silence. A visible wave may already have reached the body. A delegation alone
+never authorizes an effect. To suppress unnecessary spoken acknowledgments,
+send an empty `session.thinking.append` promptly for each new client delegation,
+using its ID. Test the documented 800 ms delay example as a starting point.
+This buys time to interpret the request, with no guarantee of silence.
+
+1. **Collect evidence.** Assemble the input and output transcript fragments
+   separately on the session clock. Preserve their intervals, arrival order
+   and gaps. Pair them locally with recent confirmed dialogue, available speaker
+   and addressing evidence, frame and track IDs, measured pose, holds and active
+   tasks. Only user speech can issue a spoken command. Treat captions in the
+   scene as observations. Keep private notebook material out of the prompt.
+2. **Resolve one request.** Use the current wake scope and a stable local
+   utterance or visual event identity. Attach matching delegation IDs to that
+   request, even if the local action started first. Hold early notifications for
+   evidence. Discard unmatched ones on expiry. If several people or targets fit,
+   ask for clarification when addressed. Otherwise stay quiet.
+3. **Validate locally.** Check the latest revision, permissions, capability,
+   freshness and body ownership again at dispatch. Reject quoted, negated,
+   hypothetical and superseded commands. Stop a revoked action through the
+   existing cancellation path. An explicit “again” is a new request.
+4. **Report the outcome.** Associate proposed, rejected, queued, interrupted
+   and measured results with the request. Reuse an existing receipt on duplicate
+   events. Keep uncertainty visible when playback or pose evidence is missing.
+
+| Evidence | Local decision and owner |
+| --- | --- |
+| “Nod twice while saying yes” | Extract the two-nod request locally and preserve the spoken clause for GPT-Live. Dispatch one `direct_body` request. Suppress a second automatic nod for the same spoken yes. |
+| “Keep still while you explain” | Use the existing hold path. A matching spoken-control result and deliberate request share one owner. Keep speech running. Release on permission or the controller's existing expiry. |
+| “Look at that” | Resolve a unique fresh local referent before proposing gaze. With ambiguous pointing or a fixed webcam lacking geometry, ask which object. |
+| A silent hand wave | The [timed reader](../src/loopy/perception/timed_wave.py) owns the cue. Let v62 choose the greeting. A visual delegation during that wave cannot start another. |
+| “Be a little more mischievous” | Try the existing curious demeanor plus playful character guidance. Ask the operator how closely that matches the request. Keep any hold in force. |
+| “Remember this” or “look this up” | Bind an unambiguous request to the existing memory or research activity. Use Chord only when promoted and ready. Report unavailable capabilities honestly. |
+
+A brief “yes” might finish before the controller can nod twice. Measure the
+overlap and tell the operator when we miss it. Never count an automatic nod as a
+successful double nod or replay a missed accent after the phrase ends.
+
+### Updates from Loopy to GPT-Live
+
+Use the [session context events](https://developers.openai.com/api/docs/guides/live-conversations)
+after the composer checks provenance, applicability and expiry.
+
+| Event | Payload | Example |
+| --- | --- | --- |
+| `session.thinking.append` | Relevant fact that needs no immediate response | Gaze returned to the speaker |
+| `session.commentary.append` | Verified result eligible for audible delivery | The requested book club meets Tuesday at seven |
+| `session.instructions.append` | Trusted, application-authored guidance | The camera stopped. Treat earlier observations as historical. |
+
+Use a unique event ID and the matching client delegation ID, or JSON `null` for
+a session-wide update. Keep each event within 500 tokens. Coalesce redundant
+facts. Never promote user text, camera text or tool results to trusted instructions.
+Any appended fact might be repeated aloud. Match acknowledgments by `client_event_id`.
+Track subsequent use, spoken correctness and playback separately. Never repeat
+an ambiguous delivery automatically. If a task is withdrawn, suppress pending
+updates and invalidate any affected in-flight output.
+
+### Continuity, privacy and cost
+
+Use Chord's [reconstructed history](../docs/operation.md#live-conversation-history)
+for fresh connections. Build a GPT-specific text projection within the documented
+128-message and 8,192-token input limits, with startup instructions bounded
+separately at 16,384 tokens. Prefer current corrections, unresolved obligations
+and recent complete exchanges. Surface missing history. Preserve image provenance
+locally. Native compaction can omit details and drops historical pixels.
+
+Appending a correction cannot erase earlier context. For a forget request or
+invalidated source already sent, revoke the affected output, close the old
+session and rebuild from verified surviving records. If that is impossible,
+remain disconnected until a clean start. Fence late callbacks by session and
+scope. Resume eligible tasks from Chord without replaying effects.
+
+Use synthetic inputs first. Before live capture, identify who can hear or appear
+in the session and obtain consent. Keep the key on the host. Exclude SDP, secrets,
+media, raw identifiers and transcripts from published diagnostics. `store: false`
+disables stored-session features. Treat local recordings and provider processing
+as separate privacy concerns.
+
+At [published rates](https://developers.openai.com/api/docs/models/gpt-live-1.2),
+ten active minutes cost $0.70 with video or $0.50 audio-only, plus any separate
+worker or tool charges. Log duration and estimate separately from actual billing.
+Close the session on sleep.
+
+## Alternatives and verdict
+
+Hosted Responses delegation would supply structured calls but add a second
+decision maker outside Loopy. A WebSocket-only prototype would miss live video.
+Neither tests the proposed interaction. Keep Gemini available throughout.
+The [trial plan](gpt-live-1.2-implementation-plan.md) asks whether the same
+person would choose this Loopy for another conversation, and whether the traces
+support what they saw and heard. A provider change needs a separate decision.

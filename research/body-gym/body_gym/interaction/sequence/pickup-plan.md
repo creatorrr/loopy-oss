@@ -1,0 +1,7 @@
+# Respond to the completed opening before its effect fades
+
+In the first positive panel the median delay from the landmark to admission was 664 ms, followed by a further 340 ms to visible movement. The “parrot” laugh felt late. Many cases had no decision just as punctuation arrived. A previously requested gesture that belongs to a finished clause must expire. A simple test of scheduling at punctuation already showed mixed results.
+
+Test `pickup` from the combined candidate. At the first word of the new clause, after a short opening and before the first accepted gesture of this turn, make at most one extra **fresh** reading. The current audible words and preceding punctuation are both inputs. Keep ordinary speech checks. Within the usual 200 ms inter-gesture delay, allow a first positive gesture only if the standard motor head proposes it on this turn, no overlap or priority input is active and the positive observation is still current at handover. The style model still cannot select a gesture. Do not replay an old proposal. Do not relax the delay between accepted gestures, the one-word rule for an opening or checks for nods and shakes.
+
+Check the two positive panels, response-time and style regressions, the change-of-mind and quiet cases, and interruptions during any newly timed movements. Evaluate the timing change on the generated Gemini replays only if the earlier panels justify it. Keep this timing experiment separate from the frozen `expressive` candidate and the original Mac test.

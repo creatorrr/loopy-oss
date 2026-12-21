@@ -1,0 +1,247 @@
+{
+  "snapshot_date": "2026-11-01",
+  "python": "3.10.20",
+  "files": [
+    {
+      "name": "annotated_cloud.py",
+      "sha256": "fb20bf85ed96251ebf6a4541539da95ae3f7e0240d09314cd60e2dbece39f51d",
+      "bytes": 39321
+    },
+    {
+      "name": "annotated_viewer.py",
+      "sha256": "56a3ca2d061ff12c9d8431c2c4bcce618aca55759783e2b1842216ab9e36b5fe",
+      "bytes": 16411
+    },
+    {
+      "name": "annotation_fleet.py",
+      "sha256": "8ccff300cae1c4f09ed99a8dec7cbb5f1545ad1b7905b41545210cab255409c7",
+      "bytes": 11229
+    },
+    {
+      "name": "annotation_support.py",
+      "sha256": "9e54e057c80c066168c7afddf2644b644d0f5b19d52c3e2eaa9d72a4f61bf894",
+      "bytes": 7750
+    },
+    {
+      "name": "annotation_tool.py",
+      "sha256": "3ebf05f8c6175937bb3baf70532450f4307990001fbf1bbeedcf5629b722cdd5",
+      "bytes": 15300
+    },
+    {
+      "name": "annotation_workbench.html",
+      "sha256": "7071b69e68303b5ae5e7a7fbbf979acf63ea427f1ba4175252190844a499705f",
+      "bytes": 31685
+    },
+    {
+      "name": "annotation_workbench.py",
+      "sha256": "b991bac9a54d967f4e75e0bc4eda8cab174ba12e873547422f14242480f7e1b4",
+      "bytes": 16221
+    },
+    {
+      "name": "calibrate_trial.py",
+      "sha256": "753341650a3955112277b89efa86dc8ed0f1eb058329d23e2c152f803db39bde",
+      "bytes": 25364
+    },
+    {
+      "name": "calibration_geometry.py",
+      "sha256": "92e62728bad3768efe2b6c4a0beca6e968796c872cdd6d8e5a4dc713aa54293b",
+      "bytes": 5800
+    },
+    {
+      "name": "calibration_session.py",
+      "sha256": "2a47e1a26df105a42899472938ca316a7fb4f181f283d1f9714fe3ce1b0d717b",
+      "bytes": 12232
+    },
+    {
+      "name": "calibration_workbench.html",
+      "sha256": "b41f06f15dd04a133c114b6ed956eb0459b4caf0aff11ea35ac7d920fb26a317",
+      "bytes": 27491
+    },
+    {
+      "name": "calibration_workbench.py",
+      "sha256": "2e76336a1f8576e38cb6b7f5b4cd787fddd8802c920a7b40f2490a1bd0399cf7",
+      "bytes": 11526
+    },
+    {
+      "name": "camera_capture.html",
+      "sha256": "fedf445aa7227fab376794ab7cce619bb30b2c6468dba97f35e8480cca5c1306",
+      "bytes": 13021
+    },
+    {
+      "name": "camera_capture.py",
+      "sha256": "65d4e7c6bb605b916532c18f143ceca6bbfe3d74ae80a44f2a05f3fb68121a8c",
+      "bytes": 12264
+    },
+    {
+      "name": "camera_capture_next.html",
+      "sha256": "ac1c33d1f873dfc5169238b752219284af51098e40774c8299dff3c351810b6b",
+      "bytes": 11745
+    },
+    {
+      "name": "check_annotated_cloud.py",
+      "sha256": "ecaa9238be07bf7f99ce435c86175f694ee6959f1a9752ae543d6964c09d6eea",
+      "bytes": 21372
+    },
+    {
+      "name": "check_annotation_fleet.py",
+      "sha256": "24792680472a2475c6bd4f08bd8b19af9fb4d650b7e267ee50d91d78e9bd8498",
+      "bytes": 10237
+    },
+    {
+      "name": "check_annotation_support.py",
+      "sha256": "eccccb2a295dd2f4fa2918216870e8ace53e4e04db4d7f0e14d5c9fe699a7814",
+      "bytes": 4808
+    },
+    {
+      "name": "check_annotation_workbench.py",
+      "sha256": "1008d7a023a88654eebe269433c14b67cd0ed57d27180f58329539d05e667517",
+      "bytes": 13078
+    },
+    {
+      "name": "check_calibration.py",
+      "sha256": "e0e4b9db6063b7bf0bccf694246ab05a4176c1858a7ab69931c2ace4e96b921d",
+      "bytes": 4268
+    },
+    {
+      "name": "check_calibration_browser.py",
+      "sha256": "b231ef7502eedf75a1bfd084014802e845c4b917f5d02d78054beeef23d95275",
+      "bytes": 4970
+    },
+    {
+      "name": "check_calibration_session.py",
+      "sha256": "780f50149ab2f7e75309ed16834361884ecbc43928ab963dad36f73414cb2839",
+      "bytes": 4536
+    },
+    {
+      "name": "check_calibration_workbench.py",
+      "sha256": "fd2625d87ddb0e72d8c20c5ea1bdbcef78b8d0f5c3ba5e3dda1d14399c83927c",
+      "bytes": 5914
+    },
+    {
+      "name": "check_camera_flow.py",
+      "sha256": "46df85d7f94be0b8ae758f475628718fa4e6ee87ad0c6c37c05705aaddc2343d",
+      "bytes": 3378
+    },
+    {
+      "name": "check_capture_controls.py",
+      "sha256": "5cee5fe7c60a13d3b9b326f845cffde6020be7fb3a49112ec150d847452d988b",
+      "bytes": 3520
+    },
+    {
+      "name": "check_capture_limits.py",
+      "sha256": "b7636088b82b153b1864b0aa1d00f77c6bd9fdc2ebdf87171398ce5a16e2cc75",
+      "bytes": 3375
+    },
+    {
+      "name": "check_capture_profiles.py",
+      "sha256": "789e55fcc6ba80556a100e0d75656d37105b53faafd71169721046633a4868e8",
+      "bytes": 4179
+    },
+    {
+      "name": "check_object_boxes.py",
+      "sha256": "e4e9cde0ff5f9eef194123c2bc5e73d6ae5e51356e8146fd0bb6a1a433ae4bfc",
+      "bytes": 7741
+    },
+    {
+      "name": "check_structure_workbench.py",
+      "sha256": "765ebffa8d60e701b697e0847cc0cf8c4a50968f8ddd36f8804e5c57a43e1695",
+      "bytes": 6601
+    },
+    {
+      "name": "check_surface_cloud.py",
+      "sha256": "4284102d313dbdc1ec10682f96832046a14673a1949e70cae93131cd18e91677",
+      "bytes": 1763
+    },
+    {
+      "name": "check_surface_cloud_browser.py",
+      "sha256": "2f790a4686a67031d97bd8e77e619fe8e78303a69b04d52dc9f09de6e70b12de",
+      "bytes": 3324
+    },
+    {
+      "name": "deploy_capture_update.py",
+      "sha256": "5ab9573ec81c531f3cdf21090378576a9ac7925345c1385b0b37a8633acf10b8",
+      "bytes": 2895
+    },
+    {
+      "name": "diagnose_room.py",
+      "sha256": "2ac2ae5a7044750d26ffc803344647fa43391c9898be09e7047bb910729ba840",
+      "bytes": 7544
+    },
+    {
+      "name": "object_boxes.py",
+      "sha256": "15c0cacc2e76e521e240636b3f8ba45b858baa110dd7d793a213dfad96c2fa5f",
+      "bytes": 14778
+    },
+    {
+      "name": "preview_trial.py",
+      "sha256": "3d2cb98acaa2f01d9e8d603e227561a2f3464c7902cc5162f7747e89cb5b9d96",
+      "bytes": 2567
+    },
+    {
+      "name": "run_diagnostic.py",
+      "sha256": "8c8c6ecb361daf12183277c2b6c1c721a7e58be7f3da44df134958b9e4a393bb",
+      "bytes": 9007
+    },
+    {
+      "name": "run_trial.py",
+      "sha256": "4236cfdd6f7dcdd5fcc493c75b7de430aeae4266c958d56fccbd0f9784f32ae8",
+      "bytes": 6993
+    },
+    {
+      "name": "structure_geometry.py",
+      "sha256": "202ed0795bac9dcc6e10a9c35cd68679bc8574ced7e491e9f8cdee37889b5c56",
+      "bytes": 3515
+    },
+    {
+      "name": "structure_session.py",
+      "sha256": "a6a617166283076d3fc9187d026493128391112fb0427aa783d1389a4de9d4ff",
+      "bytes": 7412
+    },
+    {
+      "name": "structure_workbench.html",
+      "sha256": "e54d6a1212a04fb4ee0b190a1e62978630985c36824cc43acc0ce63827602505",
+      "bytes": 27075
+    },
+    {
+      "name": "structure_workbench.py",
+      "sha256": "3dca7be780177fefbb06eec5c05b7fc12f3015f1d8a9875acc7d7100cd25ee1a",
+      "bytes": 9755
+    },
+    {
+      "name": "surface_cloud_geometry.py",
+      "sha256": "59fdc613bb9a79859b38c0b988726270fc4664e64369076c1f7a98671cf19665",
+      "bytes": 5593
+    },
+    {
+      "name": "surface_cloud_trial.py",
+      "sha256": "f6d697e39575f8a0b93cb1b463dd327852f32b6fe46a5a32e8a8a55e19269e61",
+      "bytes": 16823
+    },
+    {
+      "name": "view_quality.py",
+      "sha256": "7310bb09c3db7e73018d8ac109f513eadf0211350b837571ebc9f4b129742a7a",
+      "bytes": 5523
+    },
+    {
+      "name": "view_trial.py",
+      "sha256": "486f8e474f5476d51955f3e0c74a7575677656dc2874a847e5666162c6c284d7",
+      "bytes": 1397
+    }
+  ],
+  "upstream": {
+    "repository": "https://github.com/Robbyant/lingbot-map",
+    "revision": "7ae07810ddac6f449f856ca0f6260ab3e1dcaa84",
+    "mac_adaptation_repository": "https://github.com/donalleniii/lingbot-desktop-mac",
+    "mac_adaptation_revision": "df5e5f02969b558cad7d7adfbc7dce55e7484713"
+  },
+  "patch_sha256": "7ed44987ebee984b559ca499bd23d047d717e84e556bfff485df0ae9c31b1382",
+  "requirements_sha256": "f38ba9f50a564dbdb2539bf4c11f2524abfc256a27ca5ca92e04cdd7a7bf707c",
+  "checkpoint": {
+    "repository": "robbyant/lingbot-map",
+    "revision": "204754b72bb24f561f8d7e7e1e4e4cd9e809adf9",
+    "filename": "lingbot-map-long.pt",
+    "sha256": "832bc82cbae0bc9bbe946ef5ee1f7226abd8c0e183ccf8beddbb3d133576f409"
+  },
+  "original_archive_commit": "c3823cd",
+  "source_revision_note": "Original exact runtime archive remains at c3823cd. Adds fixed-base capture and independent agent annotation/correction/object-layer tools."
+}

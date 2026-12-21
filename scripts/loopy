@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+entry="$(readlink -f -- "${BASH_SOURCE[0]}")"
+root="$(cd -- "$(dirname -- "$entry")/.." && pwd)"
+if [[ -d /opt/orbstack-guest && -z ${LOOPY_LOCAL:-} && -z ${LOOPY_CONFIG_HOME:-} ]]; then
+    cd "$root"
+    exec mac bash scripts/loopy "$@"
+fi
+export PYTHONPATH="$root/src:$root${PYTHONPATH:+:$PYTHONPATH}"
+export PY="$root/.venv/bin/python"
+if [[ $(uname -s) == Darwin ]]; then
+    base="$HOME/.local/share/loopy"
+    sim="$base/simulator-venv"
+    gst="$sim/lib/python3.12/site-packages/gstreamer_python/lib"
+    export PY="$sim/bin/python" REACHY_FACE_PYTHON="$base/simulator-face-venv/bin/python"
+    export LOOPY_GESTURE_PYTHON="$base/gesture-venv/bin/python"
+    export PYTHONPATH="$PYTHONPATH:$root/research/body-gym:$gst/python3.12/site-packages"
+    export GI_TYPELIB_PATH="$gst/girepository-1.0" HF_HUB_OFFLINE=1
+    export LOOPY_PYTHON="$PY"
+    if [[ ${1:-} == models ]]; then unset HF_HUB_OFFLINE; fi
+    if [[ "$root" == "$HOME"/OrbStack/dev/* ]]; then export LOOPY_WAKE_GUEST=dev; fi
+    umask 077
+fi
+exec "$PY" -m loopy.operator.cli "$@"

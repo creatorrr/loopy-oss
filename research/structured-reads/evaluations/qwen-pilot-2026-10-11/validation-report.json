@@ -1,0 +1,48 @@
+{
+  "remaining": {
+    "before": {
+      "n": 190,
+      "correct": 169,
+      "accuracy": 0.8894736842105263,
+      "nll": 0.34392303429303395,
+      "brier": 0.16515522272755806,
+      "ece_10": 0.05317879345388063,
+      "high_confidence_n": 135,
+      "high_confidence_errors": 8
+    },
+    "after": {
+      "n": 190,
+      "correct": 169,
+      "accuracy": 0.8894736842105263,
+      "nll": 0.41602516019367436,
+      "brier": 0.1754215953476741,
+      "ece_10": 0.0644777208627558,
+      "high_confidence_n": 170,
+      "high_confidence_errors": 10
+    }
+  },
+  "no_evidence": {
+    "before": {
+      "n": 60,
+      "correct": 45,
+      "accuracy": 0.75,
+      "nll": 0.619042307497602,
+      "brier": 0.3524740707328995,
+      "ece_10": 0.09027133970717051,
+      "high_confidence_n": 24,
+      "high_confidence_errors": 2
+    },
+    "after": {
+      "n": 60,
+      "correct": 45,
+      "accuracy": 0.75,
+      "nll": 0.7675059266952347,
+      "brier": 0.3783538947128113,
+      "ece_10": 0.13007766863728834,
+      "high_confidence_n": 36,
+      "high_confidence_errors": 6
+    }
+  },
+  "temperature": 0.6342905386941884,
+  "floored_top64_questions": 0
+}

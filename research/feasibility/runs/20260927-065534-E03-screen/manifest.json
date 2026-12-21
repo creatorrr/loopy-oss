@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "status": "COMPLETED",
+  "experiment_id": "E03",
+  "run_id": "20260927-065534-E03-screen",
+  "date_utc": "2026-09-27T06:55:35+00:00",
+  "repo_commit": "caf1bf3ac1a47df5e0f83b8fa1ca36195d31bf57",
+  "working_tree_patch_hash": "7ba485076e04e760048373536f060781ad4bbff744ed454a5b243d0ae0f785d3",
+  "host_hardware": {
+    "system": "Linux",
+    "release": "6.18.40.1-microsoft-standard-WSL2",
+    "machine": "x86_64",
+    "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+    "logical_cpus": 32,
+    "memory_gib": 62.4,
+    "gpu": [],
+    "wsl": true
+  },
+  "runtime_versions": {
+    "python": "3.12.3",
+    "sdk": "1.10.0",
+    "local_model_build": null,
+    "openai": "3.16.0",
+    "httpx": "0.28.1",
+    "numpy": "2.2.6"
+  },
+  "provider": "rules",
+  "requested_model": null,
+  "resolved_model": "rules-e7b33be41abd",
+  "checkpoint_sha256": null,
+  "reasoning_setting": null,
+  "prompt_hash": "3205ff3030848d7b346a5491f9f52d5d9542bf03ec6a51923dec994ed532d9ac",
+  "case_set_hash": "5893bf0e4501a66d6c1b1f8edab73cc18ccb0fc5d4058e5647e771851784279a",
+  "gold_hash": "131182dc454dd02797ea047b2ef0f20588f90fc3ebbff5b62516244ec8947bb4",
+  "split": "synthetic_dev",
+  "unique_episode_count": 24,
+  "repetitions_per_episode": null,
+  "modality": "T,F,F-acoustic,F-direction,F-visual",
+  "cache_condition": null,
+  "concurrency": 1,
+  "retry_policy": "no hidden retries",
+  "random_seed": 20260927,
+  "clock_calibration": {
+    "host_clock": "monotonic",
+    "external_offset_ms": null,
+    "uncertainty_ms": null
+  },
+  "frozen_gates": {
+    "hard_subset_gain_pp_min": 15,
+    "easy_subset_loss_pp_max": 5,
+    "fresh_confirmation_episodes": 24
+  },
+  "baseline_configuration": {
+    "audio_reserve_ms": 1600,
+    "audio_reserve_ms_verified_in": "loopy_app.py: playback_lead_ms=1600",
+    "sdk_queue_ms": 3000,
+    "sdk_queue_ms_verified_in": "reachy_media.py: PLAYBACK_QUEUE_NS = 3_000_000_000",
+    "admission_cap_ms": 2500,
+    "admission_cap_ms_verified_in": "reachy_media.py: MAX_SCHEDULED_AHEAD_MS = 2500",
+    "motion_envelope": "record actual accepted config (tracking speed flag, brake 60 deg/s^2)"
+  },
+  "input_data_scope": "episode timelines; media only by local reference",
+  "evidence_paths": [
+    "cases.jsonl",
+    "gold.jsonl",
+    "manifest.json",
+    "packets.jsonl",
+    "report.md",
+    "results.jsonl",
+    "score.json",
+    "summary.json"
+  ],
+  "setup_minutes": null,
+  "execution_minutes": null,
+  "notes": [
+    "Same model for every representation; T/F is the causal comparison."
+  ],
+  "kit_version_sha256": "a2804793047f4aaff1255f926d77ecb191eede609d8bc0536a977dbc14f4aace",
+  "working_tree": {
+    "repo_commit": "caf1bf3ac1a47df5e0f83b8fa1ca36195d31bf57",
+    "working_tree_patch_hash": "7ba485076e04e760048373536f060781ad4bbff744ed454a5b243d0ae0f785d3",
+    "working_tree_dirty": true,
+    "untracked_files": 0
+  },
+  "finished_utc": "2026-09-27T06:55:35+00:00"
+}

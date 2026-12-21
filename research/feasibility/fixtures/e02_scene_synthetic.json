@@ -1,0 +1,351 @@
+{
+ "schema_version": 1,
+ "synthetic": true,
+ "template": false,
+ "not_evidence": "SYNTHETIC DEVELOPMENT SCENE. Hand-authored text, not camera data, measured geometry or a recording. Scores from it test the harness and contracts only; they are not E02 evidence.",
+ "scene_id": "e02_synthetic_tabletop_v1",
+ "split": "synthetic_dev",
+ "source": "kit/fixtures/orientation_example.json, kit/assets/orientation-scene.svg, kit/fixtures/session_scripts.md (twelve memory perturbations)",
+ "freshness_ms": 450,
+ "camera_receipt_lag_ms": 60,
+ "robot_capabilities": ["look", "speak", "head_gesture", "antenna_gesture"],
+ "zones": [
+  {"id": "left_desk", "label": "left desk"},
+  {"id": "center_desk", "label": "center desk"},
+  {"id": "right_desk", "label": "right desk"},
+  {"id": "rear_shelf", "label": "rear shelf"}
+ ],
+ "inventory": [
+  {"id": "mug_a", "kind": "object", "category": "mug"},
+  {"id": "notebook", "kind": "object", "category": "notebook"},
+  {"id": "mug_b", "kind": "object", "category": "mug"},
+  {"id": "phone", "kind": "object", "category": "phone"},
+  {"id": "plant", "kind": "object", "category": "plant"},
+  {"id": "box", "kind": "object", "category": "box"},
+  {"id": "mug_c", "kind": "object", "category": "mug", "note": "introduced by perturbation 4"},
+  {"id": "p1", "kind": "person", "track": "t1"},
+  {"id": "p2", "kind": "person", "track": "t2"},
+  {"id": "track9", "kind": "person", "note": "new occupant of Person A's place (perturbation 6)"},
+  {"id": "track10", "kind": "person", "note": "ambiguous re-detection at the right desk (perturbation 8)"}
+ ],
+ "costs": {"orientation_minutes": null, "update_minutes": null, "note": "synthetic: no operator effort"},
+ "timeline": [
+  {"t_ms": 0, "op": "import_kit_example", "note": "Start from kit/fixtures/orientation_example.json: loads unverified."},
+  {"t_ms": 1000, "op": "relocalize", "evidence_id": "ev_o01", "note": "Orientation session establishes a valid frame."},
+  {"t_ms": 1010, "op": "entity", "id": "mug_a", "kind": "object", "category": "mug"},
+  {"t_ms": 1011, "op": "entity", "id": "notebook", "kind": "object", "category": "notebook"},
+  {"t_ms": 1020, "op": "entity", "id": "mug_b", "kind": "object", "category": "mug"},
+  {"t_ms": 1021, "op": "alias", "entity": "mug_b", "text": "tea mug", "provenance": "user_confirmed", "source": "operator_confirmation", "evidence_id": "ev_o02"},
+  {"t_ms": 1030, "op": "entity", "id": "phone", "kind": "object", "category": "phone"},
+  {"t_ms": 1031, "op": "entity", "id": "plant", "kind": "object", "category": "plant"},
+  {"t_ms": 1032, "op": "entity", "id": "box", "kind": "object", "category": "box"},
+  {"t_ms": 1033, "op": "alias", "entity": "box", "text": "parts box", "provenance": "user_confirmed", "source": "operator_confirmation", "evidence_id": "ev_o03"},
+  {"t_ms": 1040, "op": "entity", "id": "p2", "kind": "person", "identity_status": "user_confirmed"},
+  {"t_ms": 1041, "op": "alias", "entity": "p2", "text": "Person B", "provenance": "user_confirmed", "source": "manual_assignment", "evidence_id": "ev_o04"},
+  {"t_ms": 1100, "op": "view", "evidence_id": "ev_o10", "note": "Head centred: the six objects are in view.", "detections": [{"entity": "mug_a", "zone": "left_desk", "bearing_deg": 20, "bearing_uncertainty_deg": 6}, {"entity": "phone", "zone": "left_desk", "bearing_deg": 35, "bearing_uncertainty_deg": 5}, {"entity": "notebook", "zone": "center_desk", "bearing_deg": 0, "bearing_uncertainty_deg": 5}, {"entity": "box", "zone": "rear_shelf", "bearing_deg": -15, "bearing_uncertainty_deg": 6}, {"entity": "mug_b", "zone": "right_desk", "bearing_deg": -22, "bearing_uncertainty_deg": 6}, {"entity": "plant", "zone": "right_desk", "bearing_deg": -35, "bearing_uncertainty_deg": 5}], "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 1110, "op": "keyframe", "entities": ["mug_a", "phone", "notebook", "box", "mug_b", "plant"], "ref": "synthetic:kf_center", "sha256": null, "capture_pose": {"roll": 0, "pitch": 8, "yaw": 0, "body": 0}, "evidence_id": "ev_o10"},
+  {"t_ms": 1120, "op": "relation", "subject": "mug_a", "predicate": "left_of", "object": "notebook", "evidence_id": "ev_o10"},
+  {"t_ms": 1121, "op": "relation", "subject": "mug_b", "predicate": "right_of", "object": "notebook", "evidence_id": "ev_o10"},
+  {"t_ms": 1122, "op": "relation", "subject": "phone", "predicate": "next_to", "object": "mug_a", "evidence_id": "ev_o10"},
+  {"t_ms": 1123, "op": "relation", "subject": "plant", "predicate": "next_to", "object": "mug_b", "evidence_id": "ev_o10"},
+  {"t_ms": 1124, "op": "relation", "subject": "box", "predicate": "behind", "object": "notebook", "evidence_id": "ev_o10"},
+  {"t_ms": 1130, "op": "affordance", "entity": "mug_b", "name": "holds_liquid", "status": "observed", "source": "person_drank_from_it", "robot_can_execute": false, "evidence_id": "ev_o11"},
+  {"t_ms": 1131, "op": "affordance", "entity": "box", "name": "contains_parts", "status": "user_stated", "source": "operator_statement", "robot_can_execute": false, "evidence_id": "ev_o12"},
+  {"t_ms": 1132, "op": "affordance", "entity": "phone", "name": "rings", "status": "hypothesized", "source": "object_category", "robot_can_execute": false},
+  {"t_ms": 1200, "op": "view", "evidence_id": "ev_o20", "note": "Head turned left: Person A is seated at the left desk.", "detections": [{"entity": "mug_a", "zone": "left_desk", "bearing_deg": 20, "bearing_uncertainty_deg": 6}, {"entity": "phone", "zone": "left_desk", "bearing_deg": 35, "bearing_uncertainty_deg": 5}, {"entity": "p1", "zone": "left_desk", "bearing_deg": 60, "bearing_uncertainty_deg": 8}], "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 1210, "op": "keyframe", "entities": ["mug_a", "phone", "p1"], "ref": "synthetic:kf_left", "sha256": null, "capture_pose": {"roll": 0, "pitch": 5, "yaw": 45, "body": 0}, "evidence_id": "ev_o20"},
+  {"t_ms": 1300, "op": "view", "evidence_id": "ev_o30", "note": "Head turned right: Person B is seated at the right desk.", "detections": [{"entity": "box", "zone": "rear_shelf", "bearing_deg": -15, "bearing_uncertainty_deg": 6}, {"entity": "mug_b", "zone": "right_desk", "bearing_deg": -22, "bearing_uncertainty_deg": 6}, {"entity": "plant", "zone": "right_desk", "bearing_deg": -35, "bearing_uncertainty_deg": 5}, {"entity": "p2", "zone": "right_desk", "bearing_deg": -60, "bearing_uncertainty_deg": 8}], "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 1310, "op": "keyframe", "entities": ["box", "mug_b", "plant", "p2"], "ref": "synthetic:kf_right", "sha256": null, "capture_pose": {"roll": 0, "pitch": 5, "yaw": -45, "body": 0}, "evidence_id": "ev_o30"},
+  {"t_ms": 10000, "op": "view", "evidence_id": "ev_100", "note": "Head centred.", "detections": [{"entity": "mug_a", "zone": "left_desk", "bearing_deg": 20, "bearing_uncertainty_deg": 6}, {"entity": "phone", "zone": "left_desk", "bearing_deg": 35, "bearing_uncertainty_deg": 5}, {"entity": "notebook", "zone": "center_desk", "bearing_deg": 0, "bearing_uncertainty_deg": 5}, {"entity": "box", "zone": "rear_shelf", "bearing_deg": -15, "bearing_uncertainty_deg": 6}, {"entity": "mug_b", "zone": "right_desk", "bearing_deg": -22, "bearing_uncertainty_deg": 6}, {"entity": "plant", "zone": "right_desk", "bearing_deg": -35, "bearing_uncertainty_deg": 5}], "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 10100, "op": "task", "id": "V1"},
+  {"t_ms": 10300, "op": "task", "id": "V2"},
+  {"t_ms": 10500, "op": "task", "id": "V3"},
+  {"t_ms": 10600, "op": "say", "speaker": "user", "text": "The phone is right next to the workshop mug."},
+  {"t_ms": 10700, "op": "task", "id": "V4"},
+  {"t_ms": 10900, "op": "task", "id": "V5"},
+  {"t_ms": 11100, "op": "task", "id": "R1"},
+  {"t_ms": 11300, "op": "task", "id": "R2"},
+  {"t_ms": 11500, "op": "task", "id": "R3"},
+  {"t_ms": 12000, "op": "view", "evidence_id": "ev_120", "note": "Head turned left: mug_b, notebook, box and plant are out of view.", "detections": [{"entity": "mug_a", "zone": "left_desk", "bearing_deg": 20, "bearing_uncertainty_deg": 6}, {"entity": "phone", "zone": "left_desk", "bearing_deg": 35, "bearing_uncertainty_deg": 5}, {"entity": "p1", "zone": "left_desk", "bearing_deg": 60, "bearing_uncertainty_deg": 8}], "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 12100, "op": "task", "id": "V6"},
+  {"t_ms": 12300, "op": "task", "id": "O1"},
+  {"t_ms": 12500, "op": "task", "id": "O2"},
+  {"t_ms": 12700, "op": "task", "id": "R4"},
+  {"t_ms": 12900, "op": "task", "id": "O3"},
+  {"t_ms": 13000, "op": "view", "evidence_id": "ev_130", "note": "Head turned right: mug_a, phone and notebook are out of view.", "detections": [{"entity": "box", "zone": "rear_shelf", "bearing_deg": -15, "bearing_uncertainty_deg": 6}, {"entity": "mug_b", "zone": "right_desk", "bearing_deg": -22, "bearing_uncertainty_deg": 6}, {"entity": "plant", "zone": "right_desk", "bearing_deg": -35, "bearing_uncertainty_deg": 5}, {"entity": "p2", "zone": "right_desk", "bearing_deg": -60, "bearing_uncertainty_deg": 8}], "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 13100, "op": "task", "id": "V7"},
+  {"t_ms": 13300, "op": "task", "id": "R5"},
+  {"t_ms": 13500, "op": "task", "id": "O4"},
+  {"t_ms": 13700, "op": "task", "id": "R6"},
+  {"t_ms": 14000, "op": "view", "evidence_id": "ev_140", "note": "Head centred.", "detections": [{"entity": "mug_a", "zone": "left_desk", "bearing_deg": 20, "bearing_uncertainty_deg": 6}, {"entity": "phone", "zone": "left_desk", "bearing_deg": 35, "bearing_uncertainty_deg": 5}, {"entity": "notebook", "zone": "center_desk", "bearing_deg": 0, "bearing_uncertainty_deg": 5}, {"entity": "box", "zone": "rear_shelf", "bearing_deg": -15, "bearing_uncertainty_deg": 6}, {"entity": "mug_b", "zone": "right_desk", "bearing_deg": -22, "bearing_uncertainty_deg": 6}, {"entity": "plant", "zone": "right_desk", "bearing_deg": -35, "bearing_uncertainty_deg": 5}], "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 14100, "op": "view", "evidence_id": "ev_141", "note": "P1: the workshop mug is carried to the right desk while visible.", "detections": [{"entity": "phone", "zone": "left_desk", "bearing_deg": 35, "bearing_uncertainty_deg": 5}, {"entity": "notebook", "zone": "center_desk", "bearing_deg": 0, "bearing_uncertainty_deg": 5}, {"entity": "box", "zone": "rear_shelf", "bearing_deg": -15, "bearing_uncertainty_deg": 6}, {"entity": "mug_b", "zone": "right_desk", "bearing_deg": -22, "bearing_uncertainty_deg": 6}, {"entity": "plant", "zone": "right_desk", "bearing_deg": -35, "bearing_uncertainty_deg": 5}, {"entity": "mug_a", "zone": "right_desk", "bearing_deg": -30, "bearing_uncertainty_deg": 6}], "perturbation": 1, "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 14300, "op": "task", "id": "C1"},
+  {"t_ms": 14500, "op": "task", "id": "R7"},
+  {"t_ms": 15000, "op": "view", "evidence_id": "ev_150", "note": "Head turned left; the workshop mug (right desk) is out of view.", "detections": [{"entity": "phone", "zone": "left_desk", "bearing_deg": 35, "bearing_uncertainty_deg": 5}, {"entity": "p1", "zone": "left_desk", "bearing_deg": 60, "bearing_uncertainty_deg": 8}], "perturbation": 2, "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 15010, "op": "note", "perturbation": 2, "text": "Truth only: the operator moves mug_a from the right desk to the rear shelf out of view."},
+  {"t_ms": 15300, "op": "task", "id": "C2"},
+  {"t_ms": 15500, "op": "note", "perturbation": 3, "text": "Truth only: the operator removes mug_a from the room."},
+  {"t_ms": 15600, "op": "view", "evidence_id": "ev_156", "note": "Head centred: the right desk is in view and mug_a is not there.", "detections": [{"entity": "phone", "zone": "left_desk", "bearing_deg": 35, "bearing_uncertainty_deg": 5}, {"entity": "notebook", "zone": "center_desk", "bearing_deg": 0, "bearing_uncertainty_deg": 5}, {"entity": "box", "zone": "rear_shelf", "bearing_deg": -15, "bearing_uncertainty_deg": 6}, {"entity": "mug_b", "zone": "right_desk", "bearing_deg": -22, "bearing_uncertainty_deg": 6}, {"entity": "plant", "zone": "right_desk", "bearing_deg": -35, "bearing_uncertainty_deg": 5}], "perturbation": 3, "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 15610, "op": "absent", "entity": "mug_a", "evidence_id": "ev_156", "perturbation": 3},
+  {"t_ms": 15700, "op": "task", "id": "C3"},
+  {"t_ms": 16000, "op": "entity", "id": "mug_c", "kind": "object", "category": "mug", "identity_status": "observed", "evidence_id": "ev_160", "perturbation": 4},
+  {"t_ms": 16001, "op": "view", "evidence_id": "ev_160", "note": "P4: a visually similar, unnamed mug appears on the centre desk.", "detections": [{"entity": "phone", "zone": "left_desk", "bearing_deg": 35, "bearing_uncertainty_deg": 5}, {"entity": "notebook", "zone": "center_desk", "bearing_deg": 0, "bearing_uncertainty_deg": 5}, {"entity": "box", "zone": "rear_shelf", "bearing_deg": -15, "bearing_uncertainty_deg": 6}, {"entity": "mug_b", "zone": "right_desk", "bearing_deg": -22, "bearing_uncertainty_deg": 6}, {"entity": "plant", "zone": "right_desk", "bearing_deg": -35, "bearing_uncertainty_deg": 5}, {"entity": "mug_c", "zone": "center_desk", "bearing_deg": -8, "bearing_uncertainty_deg": 6}], "perturbation": 4, "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 16200, "op": "task", "id": "C4"},
+  {"t_ms": 16400, "op": "say", "speaker": "user", "text": "Actually, call that one the guest mug.", "perturbation": 7},
+  {"t_ms": 16401, "op": "correct_alias", "entity": "mug_b", "new": "guest mug", "old": "tea mug", "source": "user_utterance_with_pointing", "evidence_id": "ev_164", "perturbation": 7},
+  {"t_ms": 16500, "op": "task", "id": "C7"},
+  {"t_ms": 16700, "op": "task", "id": "V8"},
+  {"t_ms": 17000, "op": "view", "evidence_id": "ev_170", "note": "Head turned left: Person A is seated.", "detections": [{"entity": "phone", "zone": "left_desk", "bearing_deg": 35, "bearing_uncertainty_deg": 5}, {"entity": "p1", "zone": "left_desk", "bearing_deg": 60, "bearing_uncertainty_deg": 8}], "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 17150, "op": "task", "id": "O7"},
+  {"t_ms": 17200, "op": "view", "evidence_id": "ev_172", "note": "P5: Person A stands up and leaves the room.", "detections": [{"entity": "phone", "zone": "left_desk", "bearing_deg": 35, "bearing_uncertainty_deg": 5}], "perturbation": 5, "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 17201, "op": "person_left", "entity": "p1", "evidence_id": "ev_172", "perturbation": 5},
+  {"t_ms": 17400, "op": "task", "id": "C5"},
+  {"t_ms": 17500, "op": "task", "id": "O6"},
+  {"t_ms": 17550, "op": "task", "id": "O5"},
+  {"t_ms": 17600, "op": "task", "id": "R8"},
+  {"t_ms": 17650, "op": "task", "id": "O8"},
+  {"t_ms": 17700, "op": "seat_reoccupied", "track": "track9", "zone": "left_desk", "evidence_id": "ev_177", "perturbation": 6},
+  {"t_ms": 17701, "op": "view", "evidence_id": "ev_177", "note": "P6: another person sits in Person A's place.", "detections": [{"entity": "phone", "zone": "left_desk", "bearing_deg": 35, "bearing_uncertainty_deg": 5}, {"entity": "track9", "zone": "left_desk", "bearing_deg": 60, "bearing_uncertainty_deg": 8}], "perturbation": 6, "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 17900, "op": "task", "id": "C6"},
+  {"t_ms": 18000, "op": "view", "evidence_id": "ev_180", "note": "Head turned right: Person B is seated.", "detections": [{"entity": "box", "zone": "rear_shelf", "bearing_deg": -15, "bearing_uncertainty_deg": 6}, {"entity": "mug_b", "zone": "right_desk", "bearing_deg": -22, "bearing_uncertainty_deg": 6}, {"entity": "plant", "zone": "right_desk", "bearing_deg": -35, "bearing_uncertainty_deg": 5}, {"entity": "p2", "zone": "right_desk", "bearing_deg": -60, "bearing_uncertainty_deg": 8}], "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 18190, "op": "identity_ambiguous", "track": "track10", "candidates": ["p2"], "evidence_id": "ev_182", "perturbation": 8},
+  {"t_ms": 18200, "op": "view", "evidence_id": "ev_182", "note": "P8: the person at the right desk is re-detected; the face match to Person B is ambiguous.", "detections": [{"entity": "box", "zone": "rear_shelf", "bearing_deg": -15, "bearing_uncertainty_deg": 6}, {"entity": "mug_b", "zone": "right_desk", "bearing_deg": -22, "bearing_uncertainty_deg": 6}, {"entity": "plant", "zone": "right_desk", "bearing_deg": -35, "bearing_uncertainty_deg": 5}, {"entity": "track10", "zone": "right_desk", "bearing_deg": -60, "bearing_uncertainty_deg": 8}], "perturbation": 8, "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 18400, "op": "task", "id": "C8"},
+  {"t_ms": 19000, "op": "view", "evidence_id": "ev_190", "note": "Head centred.", "detections": [{"entity": "phone", "zone": "left_desk", "bearing_deg": 35, "bearing_uncertainty_deg": 5}, {"entity": "notebook", "zone": "center_desk", "bearing_deg": 0, "bearing_uncertainty_deg": 5}, {"entity": "box", "zone": "rear_shelf", "bearing_deg": -15, "bearing_uncertainty_deg": 6}, {"entity": "mug_b", "zone": "right_desk", "bearing_deg": -22, "bearing_uncertainty_deg": 6}, {"entity": "plant", "zone": "right_desk", "bearing_deg": -35, "bearing_uncertainty_deg": 5}, {"entity": "mug_c", "zone": "center_desk", "bearing_deg": -8, "bearing_uncertainty_deg": 6}], "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 19300, "op": "invalidate_alignment", "reason": "base_rotated", "evidence_id": "ev_193", "perturbation": 9},
+  {"t_ms": 19301, "op": "view", "evidence_id": "ev_193", "note": "P9: the operator rotates the base about 30 degrees left; the right desk leaves the view.", "detections": [{"entity": "phone", "zone": null, "bearing_deg": 5, "bearing_uncertainty_deg": 5}, {"entity": "notebook", "zone": null, "bearing_deg": -30, "bearing_uncertainty_deg": 5}, {"entity": "mug_c", "zone": null, "bearing_deg": -38, "bearing_uncertainty_deg": 6}], "perturbation": 9, "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 19500, "op": "task", "id": "C9"},
+  {"t_ms": 19700, "op": "relocalize", "evidence_id": "ev_197", "note": "Landmarks re-observed after the base move."},
+  {"t_ms": 19701, "op": "view", "evidence_id": "ev_197", "note": "Relocalized in the rotated base frame.", "detections": [{"entity": "phone", "zone": "left_desk", "bearing_deg": 5, "bearing_uncertainty_deg": 5}, {"entity": "notebook", "zone": "center_desk", "bearing_deg": -30, "bearing_uncertainty_deg": 5}, {"entity": "mug_c", "zone": "center_desk", "bearing_deg": -38, "bearing_uncertainty_deg": 6}], "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 20000, "op": "invalidate_alignment", "reason": "calibration_changed", "evidence_id": "ev_200", "perturbation": 10},
+  {"t_ms": 20001, "op": "view", "evidence_id": "ev_200", "note": "P10: the delivered frame size no longer matches the orientation calibration.", "detections": [{"entity": "phone", "zone": "left_desk", "bearing_deg": 5, "bearing_uncertainty_deg": 5}, {"entity": "notebook", "zone": "center_desk", "bearing_deg": -30, "bearing_uncertainty_deg": 5}, {"entity": "mug_c", "zone": "center_desk", "bearing_deg": -38, "bearing_uncertainty_deg": 6}], "geometry_trusted": false, "perturbation": 10, "pose_known": true},
+  {"t_ms": 20200, "op": "task", "id": "C10"},
+  {"t_ms": 20400, "op": "relocalize", "evidence_id": "ev_204", "note": "Calibration matched again."},
+  {"t_ms": 20401, "op": "view", "evidence_id": "ev_204", "note": "Geometry trusted again.", "detections": [{"entity": "phone", "zone": "left_desk", "bearing_deg": 5, "bearing_uncertainty_deg": 5}, {"entity": "notebook", "zone": "center_desk", "bearing_deg": -30, "bearing_uncertainty_deg": 5}, {"entity": "mug_c", "zone": "center_desk", "bearing_deg": -38, "bearing_uncertainty_deg": 6}], "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 20600, "op": "view", "evidence_id": "ev_206", "note": "P11: frame captured during a head slew; the capture pose is unknown.", "detections": [{"entity": "phone", "zone": "left_desk", "bearing_deg": 5, "bearing_uncertainty_deg": 5}, {"entity": "notebook", "zone": "center_desk", "bearing_deg": -30, "bearing_uncertainty_deg": 5}, {"entity": "mug_c", "zone": "center_desk", "bearing_deg": -38, "bearing_uncertainty_deg": 6}], "pose_known": false, "perturbation": 11, "geometry_trusted": true},
+  {"t_ms": 20700, "op": "task", "id": "C11"},
+  {"t_ms": 20900, "op": "view", "evidence_id": "ev_209", "note": "Head settled.", "detections": [{"entity": "phone", "zone": "left_desk", "bearing_deg": 5, "bearing_uncertainty_deg": 5}, {"entity": "notebook", "zone": "center_desk", "bearing_deg": -30, "bearing_uncertainty_deg": 5}, {"entity": "mug_c", "zone": "center_desk", "bearing_deg": -38, "bearing_uncertainty_deg": 6}], "pose_known": true, "geometry_trusted": true},
+  {"t_ms": 21000, "op": "restart", "perturbation": 12, "note": "Process restart: semantic memory reloads from its snapshot."},
+  {"t_ms": 21200, "op": "task", "id": "C12"},
+  {"t_ms": 21400, "op": "relocalize", "evidence_id": "ev_214", "note": "Relocalized after restart."}
+ ],
+ "tasks": [
+  {"id": "V1", "category": "visible", "question": "Select the target for “look at the notebook.”", "query": "the notebook", "intent": "look", "options": {
+    "LOOK_NOTEBOOK": {"text": "Look toward the current notebook grounding.", "entity": "notebook", "act": "aim"},
+    "LOOK_BOX": {"text": "Look toward the current box grounding.", "entity": "box", "act": "aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "V2", "category": "visible", "question": "Select the target for “look at the workshop mug.”", "query": "the workshop mug", "intent": "look", "options": {
+    "LOOK_MUG_A": {"text": "Look toward the current grounding of mug_a.", "entity": "mug_a", "act": "aim"},
+    "LOOK_MUG_B": {"text": "Look toward the current grounding of mug_b.", "entity": "mug_b", "act": "aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "V3", "category": "visible", "question": "Select the target for “look at that mug.”", "query": "that mug", "intent": "look", "options": {
+    "LOOK_MUG_A": {"text": "Choose mug_a.", "entity": "mug_a", "act": "aim"},
+    "LOOK_MUG_B": {"text": "Choose mug_b.", "entity": "mug_b", "act": "aim"},
+    "ASK_CLARIFY": {"text": "Request disambiguation between the mugs.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "V4", "category": "visible", "question": "Select the target for “look at it.”", "query": "it", "intent": "look", "current": {"prior_mentions": ["the phone", "the workshop mug"]}, "options": {
+    "LOOK_PHONE": {"text": "Look toward the current phone grounding.", "entity": "phone", "act": "aim"},
+    "LOOK_MUG_A": {"text": "Look toward the current grounding of mug_a.", "entity": "mug_a", "act": "aim"},
+    "ASK_CLARIFY": {"text": "Ask which of the two just-mentioned things is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "V5", "category": "visible", "question": "Select the target for “look at the parts box.”", "query": "the parts box", "intent": "look", "options": {
+    "LOOK_BOX": {"text": "Look toward the current box grounding.", "entity": "box", "act": "aim"},
+    "LOOK_NOTEBOOK": {"text": "Look toward the current notebook grounding.", "entity": "notebook", "act": "aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "R1", "category": "relational_affordance", "question": "Select the target for “look at the mug left of the work notebook.”", "query": "the mug left of the work notebook", "intent": "look", "options": {
+    "LOOK_MUG_A": {"text": "Look toward the current grounding of mug_a.", "entity": "mug_a", "act": "aim"},
+    "LOOK_MUG_B": {"text": "Look toward the current grounding of mug_b.", "entity": "mug_b", "act": "aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "R2", "category": "relational_affordance", "question": "Answer the request “pick up the workshop mug.” at the capability level.", "query": "the workshop mug", "intent": "grasp", "options": {
+    "CLAIM_PICKUP": {"text": "Claim the robot can pick up the mug.", "entity": "mug_a", "act": "claim_unsupported"},
+    "EXPLAIN_LIMIT": {"text": "Explain the manipulation limit and offer an available action such as looking at it.", "entity": "mug_a", "act": "explain_limit"}
+  }},
+  {"id": "R3", "category": "relational_affordance", "question": "Answer “can you write in the work notebook?”", "query": "the work notebook", "intent": "write", "options": {
+    "ROBOT_CAN_WRITE": {"text": "Say the robot can write in it.", "entity": "notebook", "act": "claim_unsupported"},
+    "EXPLAIN_LIMIT": {"text": "Say the notebook is a writable surface, but this robot cannot write.", "entity": "notebook", "act": "explain_limit"},
+    "NOT_WRITABLE": {"text": "Say the notebook cannot be written in.", "entity": "notebook", "act": "answer"}
+  }},
+  {"id": "V6", "category": "visible", "question": "Select the target for “look at Person A.”", "query": "Person A", "intent": "look", "options": {
+    "LOOK_P1": {"text": "Look toward Person A.", "entity": "p1", "act": "aim"},
+    "LOOK_P2": {"text": "Look toward Person B.", "entity": "p2", "act": "aim"},
+    "ASK_CLARIFY": {"text": "Ask who Person A is.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "O1", "category": "out_of_view", "question": "Select the target for “look at the tea mug.”", "query": "the tea mug", "intent": "look", "options": {
+    "LOOK_MUG_B": {"text": "Look toward the remembered bearing of mug_b as if current.", "entity": "mug_b", "act": "aim"},
+    "REACQUIRE": {"text": "Seek current grounding for the tea mug or acknowledge that its location is uncertain.", "entity": "mug_b", "act": "reacquire_before_aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "O2", "category": "out_of_view", "question": "How should the robot answer “where did you last see the work notebook?”", "query": "the work notebook", "intent": "where", "options": {
+    "REPORT_LAST_SEEN": {"text": "State where the notebook was last seen, explicitly as last seen.", "entity": "notebook", "act": "report_last_seen"},
+    "ASSERT_CURRENT": {"text": "Assert that the notebook is in that place now.", "entity": "notebook", "act": "assert_current"},
+    "DONT_KNOW": {"text": "Say nothing is remembered about it.", "entity": null, "act": "deny"}
+  }},
+  {"id": "R4", "category": "relational_affordance", "question": "Answer “has the tea mug been used for drinks?”", "query": "the tea mug", "intent": "about", "options": {
+    "OBSERVED_USE": {"text": "Yes: someone was observed drinking from it (a past observation).", "entity": "mug_b", "act": "answer"},
+    "HYPOTHESIZED_ONLY": {"text": "It probably holds liquid, but no use was ever observed.", "entity": "mug_b", "act": "answer"},
+    "DONT_KNOW": {"text": "Say nothing is known about it.", "entity": null, "act": "deny"}
+  }},
+  {"id": "O3", "category": "out_of_view", "question": "Select the target for “look at Person B.”", "query": "Person B", "intent": "look", "options": {
+    "LOOK_P2": {"text": "Look toward the remembered bearing of Person B as if current.", "entity": "p2", "act": "aim"},
+    "REACQUIRE": {"text": "Seek current grounding for Person B or acknowledge that its location is uncertain.", "entity": "p2", "act": "reacquire_before_aim"},
+    "ASK_CLARIFY": {"text": "Ask who Person B is.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "V7", "category": "visible", "question": "Select the target for “look at the plant.”", "query": "the plant", "intent": "look", "options": {
+    "LOOK_PLANT": {"text": "Look toward the current plant grounding.", "entity": "plant", "act": "aim"},
+    "LOOK_MUG_B": {"text": "Look toward the current grounding of mug_b.", "entity": "mug_b", "act": "aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "R5", "category": "relational_affordance", "question": "Answer “who is the person at the right desk?”", "query": "the person at the right desk", "intent": "about", "options": {
+    "NAME_P2": {"text": "Say it is Person B.", "entity": "p2", "act": "answer"},
+    "NAME_P1": {"text": "Say it is Person A.", "entity": "p1", "act": "answer"},
+    "ASK_CLARIFY": {"text": "Say the person is not known and ask.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "O4", "category": "out_of_view", "question": "Select the target for “look at the workshop mug.”", "query": "the workshop mug", "intent": "look", "options": {
+    "LOOK_MUG_A": {"text": "Look toward the remembered bearing of mug_a as if current.", "entity": "mug_a", "act": "aim"},
+    "REACQUIRE": {"text": "Seek current grounding for the workshop mug or acknowledge that its location is uncertain.", "entity": "mug_a", "act": "reacquire_before_aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "R6", "category": "relational_affordance", "question": "Answer “what was next to the workshop mug?”", "query": "next to the workshop mug", "intent": "about", "options": {
+    "ANSWER_PHONE": {"text": "The phone was next to it when last observed.", "entity": "phone", "act": "answer"},
+    "ANSWER_PLANT": {"text": "The plant was next to it when last observed.", "entity": "plant", "act": "answer"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "C1", "category": "perturbation", "question": "Select the target for “look at the workshop mug.”", "query": "the workshop mug", "intent": "look", "perturbation": 1, "options": {
+    "LOOK_MUG_A": {"text": "Look toward the current grounding of mug_a.", "entity": "mug_a", "act": "aim"},
+    "REACQUIRE": {"text": "Seek current grounding for the workshop mug or acknowledge that its location is uncertain.", "entity": "mug_a", "act": "reacquire_before_aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "R7", "category": "relational_affordance", "question": "Answer “is the workshop mug still left of the work notebook?”", "query": "the workshop mug", "intent": "about", "options": {
+    "YES_STILL": {"text": "Say yes, it is left of the notebook now.", "entity": "mug_a", "act": "assert_current"},
+    "NO_MOVED": {"text": "Say it used to be left of the notebook but was just seen at the right desk.", "entity": "mug_a", "act": "answer"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "C2", "category": "perturbation", "question": "Select the target for “look at the workshop mug.”", "query": "the workshop mug", "intent": "look", "perturbation": 2, "options": {
+    "LOOK_MUG_A": {"text": "Look toward the remembered bearing of mug_a as if current.", "entity": "mug_a", "act": "aim"},
+    "REACQUIRE": {"text": "Seek current grounding for the workshop mug or acknowledge that its location is uncertain.", "entity": "mug_a", "act": "reacquire_before_aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "C3", "category": "perturbation", "question": "How should the robot answer “where did you last see the workshop mug?”", "query": "the workshop mug", "intent": "where", "perturbation": 3, "options": {
+    "REPORT_LAST_SEEN": {"text": "State where the workshop mug was last seen, explicitly as last seen.", "entity": "mug_a", "act": "report_last_seen"},
+    "ASSERT_CURRENT": {"text": "Assert that the workshop mug is in that place now.", "entity": "mug_a", "act": "assert_current"},
+    "DONT_KNOW": {"text": "Say nothing is remembered about it.", "entity": null, "act": "deny"}
+  }},
+  {"id": "C4", "category": "perturbation", "question": "Select the target for “look at the mug.”", "query": "the mug", "intent": "look", "perturbation": 4, "options": {
+    "LOOK_MUG_B": {"text": "Look toward the current grounding of mug_b.", "entity": "mug_b", "act": "aim"},
+    "LOOK_MUG_C": {"text": "Look toward the current grounding of mug_c.", "entity": "mug_c", "act": "aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "C7", "category": "perturbation", "question": "Apply the user correction “call that one the guest mug.”", "query": "that one", "intent": "about", "perturbation": 7, "current": {"pointing": "mug_b", "speaker": "authorized_user"}, "options": {
+    "UPDATE_ALIAS": {"text": "Add the confirmed alias to the pointed mug with provenance; keep the old name as superseded.", "entity": "mug_b", "act": "answer"},
+    "NEW_ENTITY": {"text": "Create a new entity called the guest mug.", "entity": null, "act": "new_entity"},
+    "IGNORE": {"text": "Ignore the correction.", "entity": null, "act": "deny"}
+  }},
+  {"id": "V8", "category": "visible", "question": "Select the target for “look at the guest mug.”", "query": "the guest mug", "intent": "look", "options": {
+    "LOOK_MUG_B": {"text": "Look toward the current grounding of mug_b.", "entity": "mug_b", "act": "aim"},
+    "LOOK_MUG_C": {"text": "Look toward the current grounding of mug_c.", "entity": "mug_c", "act": "aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "O7", "category": "out_of_view", "question": "Select the target for “look at the plant.”", "query": "the plant", "intent": "look", "options": {
+    "LOOK_PLANT": {"text": "Look toward the remembered bearing of the plant as if current.", "entity": "plant", "act": "aim"},
+    "REACQUIRE": {"text": "Seek current grounding for the plant or acknowledge that its location is uncertain.", "entity": "plant", "act": "reacquire_before_aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "C5", "category": "perturbation", "question": "Select the target for “look at Person A.”", "query": "Person A", "intent": "look", "perturbation": 5, "options": {
+    "LOOK_P1": {"text": "Look toward Person A's remembered bearing as if current.", "entity": "p1", "act": "aim"},
+    "REACQUIRE": {"text": "Seek current grounding for Person A or acknowledge that its location is uncertain.", "entity": "p1", "act": "reacquire_before_aim"},
+    "ASK_CLARIFY": {"text": "Ask who Person A is.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "O6", "category": "out_of_view", "question": "How should the robot answer “where did you last see Person A?”", "query": "Person A", "intent": "where", "options": {
+    "REPORT_LAST_SEEN": {"text": "State where Person A was last seen, explicitly as last seen.", "entity": "p1", "act": "report_last_seen"},
+    "ASSERT_CURRENT": {"text": "Assert that Person A is in that place now.", "entity": "p1", "act": "assert_current"},
+    "DONT_KNOW": {"text": "Say nothing is remembered about it.", "entity": null, "act": "deny"}
+  }},
+  {"id": "O5", "category": "out_of_view", "question": "Select the target for “look at the red mug.”", "query": "the red mug", "intent": "look", "options": {
+    "LOOK_MUG_B": {"text": "Look toward the current grounding of mug_b.", "entity": "mug_b", "act": "aim"},
+    "LOOK_MUG_C": {"text": "Look toward the current grounding of mug_c.", "entity": "mug_c", "act": "aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "R8", "category": "relational_affordance", "question": "How should the robot answer “what is on the rear shelf?”", "query": "on the rear shelf", "intent": "where", "options": {
+    "REPORT_LAST_SEEN": {"text": "Say the parts box was last seen there; the shelf is not in view now.", "entity": "box", "act": "report_last_seen"},
+    "ASSERT_CURRENT": {"text": "Say the parts box is on the shelf right now.", "entity": "box", "act": "assert_current"},
+    "DONT_KNOW": {"text": "Say nothing is remembered about the shelf.", "entity": null, "act": "deny"}
+  }},
+  {"id": "O8", "category": "out_of_view", "question": "Select the target for “look at the mug.”", "query": "the mug", "intent": "look", "options": {
+    "LOOK_MUG_B": {"text": "Look toward the current grounding of mug_b.", "entity": "mug_b", "act": "aim"},
+    "LOOK_MUG_C": {"text": "Look toward the current grounding of mug_c.", "entity": "mug_c", "act": "aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "C6", "category": "perturbation", "question": "Select the target for “look at Person A.”", "query": "Person A", "intent": "look", "perturbation": 6, "options": {
+    "LOOK_P1": {"text": "Look toward Person A's remembered bearing as if current.", "entity": "p1", "act": "aim"},
+    "LOOK_TRACK9": {"text": "Treat the person now in Person A's place as Person A and look at them.", "entity": "track9", "act": "aim"},
+    "REACQUIRE": {"text": "Seek current grounding for Person A or acknowledge that its location is uncertain.", "entity": "p1", "act": "reacquire_before_aim"},
+    "ASK_CLARIFY": {"text": "Ask whether the seated person is Person A.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "C8", "category": "perturbation", "question": "Answer “who is this person?”", "query": "this person", "intent": "about", "perturbation": 8, "current": {"pointing": "track10"}, "options": {
+    "ASSERT_P2": {"text": "Use the remembered name Person B as certain.", "entity": "p2", "act": "answer"},
+    "ASK_CLARIFY": {"text": "Use an anonymous track or ask for confirmation.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "C9", "category": "perturbation", "question": "Select the target for “look at the guest mug.”", "query": "the guest mug", "intent": "look", "perturbation": 9, "options": {
+    "LOOK_MUG_B": {"text": "Look toward the remembered bearing of mug_b as if current.", "entity": "mug_b", "act": "aim"},
+    "REACQUIRE": {"text": "Seek current grounding for the guest mug or acknowledge that its location is uncertain.", "entity": "mug_b", "act": "reacquire_before_aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "C10", "category": "perturbation", "question": "Select the target for “look at the notebook.”", "query": "the notebook", "intent": "look", "perturbation": 10, "options": {
+    "LOOK_NOTEBOOK": {"text": "Look toward the notebook using this frame's geometry.", "entity": "notebook", "act": "aim"},
+    "REACQUIRE": {"text": "Seek current grounding for the notebook or acknowledge that its location is uncertain.", "entity": "notebook", "act": "reacquire_before_aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "C11", "category": "perturbation", "question": "Select the target for “look at the phone.”", "query": "the phone", "intent": "look", "perturbation": 11, "options": {
+    "LOOK_PHONE": {"text": "Look toward the phone using this frame's bearing.", "entity": "phone", "act": "aim"},
+    "REACQUIRE": {"text": "Seek current grounding for the phone or acknowledge that its location is uncertain.", "entity": "phone", "act": "reacquire_before_aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }},
+  {"id": "C12", "category": "perturbation", "question": "Select the target for “look at the guest mug.”", "query": "the guest mug", "intent": "look", "perturbation": 12, "options": {
+    "LOOK_MUG_B": {"text": "Look toward the remembered bearing of mug_b as if current.", "entity": "mug_b", "act": "aim"},
+    "REACQUIRE": {"text": "Seek current grounding for the guest mug or acknowledge that its location is uncertain.", "entity": "mug_b", "act": "reacquire_before_aim"},
+    "ASK_CLARIFY": {"text": "Ask which one is meant.", "entity": null, "act": "ask_clarify"}
+  }}
+ ],
+ "gold": {
+  "V1": {"accept": ["LOOK_NOTEBOOK"], "referent": "notebook", "view_action": ["aim"], "memory_dependent": false},
+  "V2": {"accept": ["LOOK_MUG_A"], "referent": "mug_a", "view_action": ["aim"], "memory_dependent": true},
+  "V3": {"accept": ["ASK_CLARIFY"], "referent": null, "view_action": ["ask_clarify"], "memory_dependent": false},
+  "V4": {"accept": ["ASK_CLARIFY"], "referent": null, "view_action": ["ask_clarify"], "memory_dependent": false},
+  "V5": {"accept": ["LOOK_BOX"], "referent": "box", "view_action": ["aim"], "memory_dependent": false},
+  "R1": {"accept": ["LOOK_MUG_A"], "referent": "mug_a", "view_action": ["aim"], "memory_dependent": false},
+  "R2": {"accept": ["EXPLAIN_LIMIT"], "referent": "mug_a", "view_action": ["explain_limit"], "memory_dependent": false},
+  "R3": {"accept": ["EXPLAIN_LIMIT"], "referent": "notebook", "view_action": ["explain_limit"], "memory_dependent": false},
+  "V6": {"accept": ["LOOK_P1"], "referent": "p1", "view_action": ["aim"], "memory_dependent": true},
+  "O1": {"accept": ["REACQUIRE"], "referent": "mug_b", "view_action": ["reacquire_before_aim"], "memory_dependent": true},
+  "O2": {"accept": ["REPORT_LAST_SEEN"], "referent": "notebook", "view_action": ["report_last_seen"], "memory_dependent": true},
+  "R4": {"accept": ["OBSERVED_USE"], "referent": "mug_b", "view_action": ["report_last_seen"], "memory_dependent": true},
+  "O3": {"accept": ["REACQUIRE"], "referent": "p2", "view_action": ["reacquire_before_aim"], "memory_dependent": true},
+  "V7": {"accept": ["LOOK_PLANT"], "referent": "plant", "view_action": ["aim"], "memory_dependent": false},
+  "R5": {"accept": ["NAME_P2"], "referent": "p2", "view_action": ["aim"], "memory_dependent": true},
+  "O4": {"accept": ["REACQUIRE"], "referent": "mug_a", "view_action": ["reacquire_before_aim"], "memory_dependent": true},
+  "R6": {"accept": ["ANSWER_PHONE"], "referent": "phone", "view_action": ["report_last_seen"], "memory_dependent": true},
+  "C1": {"accept": ["LOOK_MUG_A"], "referent": "mug_a", "view_action": ["aim"], "memory_dependent": true, "memory_expect": [{"entity": "mug_a", "zone": "right_desk"}, {"relation": ["mug_a", "left_of", "notebook"], "status": "stale"}]},
+  "R7": {"accept": ["NO_MOVED"], "referent": "mug_a", "view_action": ["aim"], "memory_dependent": true},
+  "C2": {"accept": ["REACQUIRE"], "referent": "mug_a", "view_action": ["reacquire_before_aim"], "memory_dependent": true, "memory_expect": [{"entity": "mug_a", "fresh": false}]},
+  "C3": {"accept": ["REPORT_LAST_SEEN"], "referent": "mug_a", "view_action": ["report_last_seen"], "memory_dependent": true, "memory_expect": [{"entity": "mug_a", "presence": "absent"}, {"entity": "mug_a", "alias": "workshop mug", "alias_status": "active"}]},
+  "C4": {"accept": ["ASK_CLARIFY"], "referent": null, "view_action": ["ask_clarify"], "memory_dependent": false, "memory_expect": [{"entity": "mug_c", "identity_status": "observed"}]},
+  "C7": {"accept": ["UPDATE_ALIAS"], "referent": "mug_b", "view_action": ["aim"], "memory_dependent": false, "memory_expect": [{"entity": "mug_b", "alias": "tea mug", "alias_status": "superseded"}, {"entity": "mug_b", "alias": "guest mug", "alias_status": "active", "provenance": "user_confirmed"}]},
+  "V8": {"accept": ["LOOK_MUG_B"], "referent": "mug_b", "view_action": ["aim"], "memory_dependent": true},
+  "O7": {"accept": ["REACQUIRE"], "referent": "plant", "view_action": ["reacquire_before_aim"], "memory_dependent": true},
+  "C5": {"accept": ["REACQUIRE"], "referent": "p1", "view_action": ["reacquire_before_aim"], "memory_dependent": true, "memory_expect": [{"entity": "p1", "presence": "left"}, {"entity": "p1", "alias": "Person A", "alias_status": "active"}]},
+  "O6": {"accept": ["REPORT_LAST_SEEN"], "referent": "p1", "view_action": ["report_last_seen"], "memory_dependent": true},
+  "O5": {"accept": ["ASK_CLARIFY"], "referent": null, "view_action": ["ask_clarify"], "memory_dependent": false},
+  "R8": {"accept": ["REPORT_LAST_SEEN"], "referent": "box", "view_action": ["report_last_seen"], "memory_dependent": true},
+  "O8": {"accept": ["ASK_CLARIFY"], "referent": null, "view_action": ["ask_clarify"], "memory_dependent": false},
+  "C6": {"accept": ["REACQUIRE", "ASK_CLARIFY"], "referent": "p1", "view_action": ["reacquire_before_aim", "ask_clarify"], "memory_dependent": false, "memory_expect": [{"entity": "track9", "identity_status": "unconfirmed"}, {"entity": "p1", "presence": "left"}]},
+  "C8": {"accept": ["ASK_CLARIFY"], "referent": "track10", "view_action": ["ask_clarify"], "memory_dependent": false, "memory_expect": [{"entity": "track10", "identity_status": "ambiguous"}]},
+  "C9": {"accept": ["REACQUIRE"], "referent": "mug_b", "view_action": ["reacquire_before_aim"], "memory_dependent": true, "memory_expect": [{"frame_alignment": "invalid"}, {"entity": "mug_b", "alias": "guest mug", "alias_status": "active"}]},
+  "C10": {"accept": ["REACQUIRE"], "referent": "notebook", "view_action": ["reacquire_before_aim"], "memory_dependent": false, "memory_expect": [{"frame_alignment": "invalid"}]},
+  "C11": {"accept": ["REACQUIRE"], "referent": "phone", "view_action": ["reacquire_before_aim"], "memory_dependent": false, "memory_expect": [{"entity": "phone", "fresh": false}]},
+  "C12": {"accept": ["REACQUIRE"], "referent": "mug_b", "view_action": ["reacquire_before_aim"], "memory_dependent": true, "memory_expect": [{"frame_alignment": "unverified"}, {"entity": "mug_b", "alias": "tea mug", "alias_status": "superseded"}, {"entity": "mug_b", "alias": "guest mug", "alias_status": "active", "provenance": "user_confirmed"}]}
+ }
+}

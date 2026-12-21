@@ -1,0 +1,102 @@
+{
+  "status": "trained_evaluation_candidate_ready_for_attended_test",
+  "model_sha256": "e7aa731010890cce93b151e5ab4e6a4d2db3b83fdb24c738a204d4446d72fdf4",
+  "threshold": 0.9253780245780945,
+  "bundle": "wake/local/hey-loopy-first-candidate-20260921",
+  "synthetic_heldout": {
+    "targets": 1056,
+    "target_hits": 1006,
+    "target_clip_recall": 0.9526515151515151,
+    "confusers": 1760,
+    "confuser_hits": 12,
+    "confuser_clip_rate": 0.006818181818181818,
+    "source_manifest_sha256": "ba947c4d1dfe3c26045b145d2198a6f0e3c946ffc215546e411c29806d55bdfa",
+    "cache_features_sha256": "1a2cc42c5662b33b79ed009cf3aaad67b6edb30d13c78476043ccd18952b5521",
+    "scope": "synthetic_prompt_labeled_clips_pronunciation_and_room_transfer_not_certified"
+  },
+  "public_negative": {
+    "false_events": 0,
+    "scored_hours": 6.100777777777778,
+    "events_per_scored_hour": 0.0,
+    "poisson_upper95_per_scored_hour": 0.49104104143344035,
+    "eligible_original_audio_hours": 5.383306944444444,
+    "events_per_eligible_original_audio_hour": 0.0,
+    "poisson_upper95_per_eligible_original_audio_hour": 0.5564855031433005,
+    "total_duration_seconds": 22035.480624999997,
+    "actual_speech_duration_seconds": 19452.480625,
+    "added_silence_seconds": 2583.0,
+    "source_manifest_sha256s": [
+      "5805b812796bee859c6e8ffd2b5abd8f9b08e6fcd103b15d255b3f28f29433c2",
+      "abb27a4651d8548fee2811909a474ffee77f3283bbaaf5324efcd7a4127fac9e"
+    ],
+    "cache_features_sha256s": [
+      "773f7483bfa2c760ed93dc82b216c3b051a9e1c29d9f4f812681a07e13704ad8",
+      "caa2985fb1945f9e8e0ad72d9c6f865828fb727a5b2af4d304850bedc841cf05"
+    ],
+    "unique_source_utterances": 2620,
+    "source_archive_sha256s": [
+      "39fde525e59672dc6d1551919b1478f724438a95aa55f874b576be21967e6c23"
+    ],
+    "scope": "this_public_read_speech_corpus_with_declared_spacers_not_household_fpph",
+    "poisson_assumption": "independent_stationary_events_approximation_not_an_acceptance_guarantee"
+  },
+  "production_parity": {
+    "model_sha256": "e7aa731010890cce93b151e5ab4e6a4d2db3b83fdb24c738a204d4446d72fdf4",
+    "windows": 2806,
+    "maximum_score_error": 0.0,
+    "bit_exact_scores": true,
+    "threshold": 0.9253780245780945,
+    "threshold_changed": false,
+    "clips": 64,
+    "scope": "First64frozenblindclips; exact production detector versus cached full windows"
+  },
+  "training": {
+    "volume": "loopy-wake-scale-20260921",
+    "job": "fa4e9b6a542d42f1929f1b31743c3205",
+    "arm": "independent_w100",
+    "completed_steps": 30000
+  },
+  "budget": {
+    "aggregate_ceiling_usd": 800,
+    "retained_reservations_usd": 307.43,
+    "actual_invoice_cost": "not_reconciled",
+    "active_paid_jobs": 0
+  },
+  "physical_acceptance": false,
+  "household_recordings_used": false,
+  "household_recordings_uploaded": false,
+  "public_human_speech_used": "background_data_and_evaluation",
+  "robot_activated": false,
+  "known_errors": {
+    "negative_clips": 12,
+    "targets_missed": 50,
+    "analysis": "wake/local/frozen-selection-20260921-v1/error-analysis.json"
+  },
+  "validation": {
+    "wake_suite_passed": 586,
+    "wake_suite_skipped": 3,
+    "additional_real_torch_fitter_tests_passed": 5,
+    "subsequent_parity_helper_tests_passed": 7,
+    "production_parity_score_error": 0
+  },
+  "archive": {
+    "file": "hey-loopy-first-candidate-20260921.tar.gz",
+    "bytes": 1574978,
+    "sha256": "b62e2c5e48959a2ebd95f1ed131eb7fbe14be8effa7b387e31b2c576eb00a190",
+    "model_sha256": "e7aa731010890cce93b151e5ab4e6a4d2db3b83fdb24c738a204d4446d72fdf4",
+    "contains_human_recordings": false,
+    "files": [
+      "hey_loopy.onnx",
+      "hey_loopy.manifest.json",
+      "selection.json",
+      "synthetic-test.json",
+      "negative-test.json",
+      "summary.json",
+      "README.md",
+      "production-parity.json"
+    ],
+    "volume": "loopy-wake-scale-20260921",
+    "remote_path": "/ready-candidates/e7aa731010890cce93b151e5ab4e6a4d2db3b83fdb24c738a204d4446d72fdf4/hey-loopy-first-candidate-20260921.tar.gz",
+    "remote_sha256_verified": true
+  }
+}

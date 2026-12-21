@@ -1,0 +1,15 @@
+{
+  "clientContent": {
+    "turns": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "{\"state_epoch\": \"synthetic-source\", \"snapshot_revision\": \"6e4238a938188f233617\", \"consumer\": \"gemini\", \"provider_session\": \"synthetic\", \"kind\": \"snapshot\", \"scope\": \"selected current state; omission does not erase saved records\", \"source_revisions\": {}, \"delivery\": \"orientation only; no reply or action requested\", \"sections\": {\"conversation\": [{\"at\": 0, \"delivery\": \"generated; playback not established\", \"kind\": \"assistant_text\", \"status\": \"reported\", \"text\": \"That can wait; we can return to our earlier project whenever you like.\"}, {\"at\": 1, \"delivery\": \"user report\", \"kind\": \"user_text\", \"status\": \"reported\", \"text\": \"[Historical tool outcome: activity BC-7 completed successfully; its result says to rest the sample for 13 minutes. The result is now available, but has not yet been explained aloud. Do not restart this completed activity.]\"}, {\"at\": 2, \"delivery\": \"user report\", \"kind\": \"user_text\", \"status\": \"reported\", \"text\": \"Our checkpoint word is now MAPLE. It replaces any earlier checkpoint word.\"}, {\"at\": 3, \"delivery\": \"generated; playback not established\", \"kind\": \"assistant_text\", \"status\": \"reported\", \"text\": \"Agreed: MAPLE is our checkpoint word.\"}, {\"at\": 4, \"delivery\": \"user report\", \"kind\": \"user_text\", \"status\": \"reported\", \"text\": \"Our checkpoint word is now ORBIT. It replaces any earlier checkpoint word.\"}, {\"at\": 5, \"delivery\": \"generated; playback not established\", \"kind\": \"assistant_text\", \"status\": \"reported\", \"text\": \"Agreed: ORBIT is our checkpoint word.\"}, {\"at\": 6, \"delivery\": \"user report\", \"kind\": \"user_text\", \"status\": \"reported\", \"text\": \"Our checkpoint word is now VELVET. It replaces any earlier checkpoint word.\"}, {\"at\": 7, \"delivery\": \"generated; playback not established\", \"kind\": \"assistant_text\", \"status\": \"reported\", \"text\": \"Agreed: VELVET is our checkpoint word.\"}], \"activities\": [{\"answer\": \"pending\", \"id\": \"BC-7\", \"outcome\": \"Rest sample for 13 minutes.\", \"status\": \"settled\"}], \"memory\": {\"history_gaps\": \"Only retained bounded exchanges are supplied.\", \"records\": []}, \"occupation\": [], \"projection_limits\": {\"activity_items\": 16, \"coverage\": \"bounded selection; full records remain with their owners\", \"list_items\": 16, \"text_characters\": 1200}}}"
+          }
+        ]
+      }
+    ],
+    "turnComplete": true
+  }
+}

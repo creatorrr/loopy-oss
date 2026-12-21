@@ -1,0 +1,1835 @@
+{
+ "settings": {
+  "n_probs": 64,
+  "gap": 0.4,
+  "prime": true,
+  "model": "models/Qwen3.8-35B-A3B-Distill-GGUF/Qwen3.8-35B-A3B-Q6_K.gguf",
+  "cases": "dev"
+ },
+ "reads": [
+  {
+   "id": "d000",
+   "want_act": "address",
+   "want_addressed": true,
+   "wall_client_ms": 706.9,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.9143,
+      "probabilities": {
+       "yes": 0.9143,
+       "no": 0.0857
+      },
+      "confidence": 0.5781,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.3316,
+      "label_mass": 0.994,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "address",
+      "probabilities": {
+       "none": 0.1745,
+       "address": 0.8037,
+       "question": 0.0058,
+       "reflect": 0.001,
+       "joke": 0.0005,
+       "distress": 0.0002,
+       "agreement": 0.0119,
+       "disagreement": 0.0002,
+       "play": 0.0002,
+       "correction": 0.0021
+      },
+      "confidence": 0.7432,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.8961,
+      "label_mass": 0.9041,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 332,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 638.408,
+     "forward_ms": [
+      659.8260380051215,
+      40.0796310059377
+     ],
+     "server_ms": [
+      638.408,
+      35.64
+     ],
+     "tokens_processed": [
+      335,
+      4
+     ],
+     "tokens_cached": [
+      0,
+      335
+     ],
+     "prefix_reused_tokens": 0,
+     "warm_ms": 0.0,
+     "wall_ms": 706.6898650009534,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d001",
+   "want_act": "question",
+   "want_addressed": true,
+   "wall_client_ms": 501.3,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.9606,
+      "probabilities": {
+       "yes": 0.9606,
+       "no": 0.0394
+      },
+      "confidence": 0.7603,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.236,
+      "label_mass": 0.9889,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "question",
+      "probabilities": {
+       "none": 0.0004,
+       "address": 0.0005,
+       "question": 0.9981,
+       "reflect": 0.0003,
+       "joke": 0.0001,
+       "distress": 0.0,
+       "agreement": 0.0003,
+       "disagreement": 0.0,
+       "play": 0.0001,
+       "correction": 0.0001
+      },
+      "confidence": 0.9925,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.1073,
+      "label_mass": 0.9839,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 334,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 375.64599999999996,
+     "forward_ms": [
+      451.5725180026493,
+      40.30683499877341
+     ],
+     "server_ms": [
+      375.64599999999996,
+      35.466
+     ],
+     "tokens_processed": [
+      145,
+      4
+     ],
+     "tokens_cached": [
+      192,
+      337
+     ],
+     "prefix_reused_tokens": 192,
+     "warm_ms": 0.0,
+     "wall_ms": 501.0846360019059,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d002",
+   "want_act": "distress",
+   "want_addressed": true,
+   "wall_client_ms": 887.3,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.9693,
+      "probabilities": {
+       "yes": 0.9693,
+       "no": 0.0307
+      },
+      "confidence": 0.8021,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.211,
+      "label_mass": 0.9879,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "distress",
+      "probabilities": {
+       "none": 0.0116,
+       "address": 0.0095,
+       "question": 0.0027,
+       "reflect": 0.0055,
+       "joke": 0.0017,
+       "distress": 0.9262,
+       "agreement": 0.0357,
+       "disagreement": 0.0023,
+       "play": 0.0016,
+       "correction": 0.0034
+      },
+      "confidence": 0.8331,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.4232,
+      "label_mass": 0.9929,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 336,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 578.385,
+     "forward_ms": [
+      836.8275690008886,
+      39.92214299796615
+     ],
+     "server_ms": [
+      578.385,
+      35.8
+     ],
+     "tokens_processed": [
+      243,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      339
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 887.0825839985628,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d003",
+   "want_act": "joke",
+   "want_addressed": true,
+   "wall_client_ms": 827.6,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.7171,
+      "probabilities": {
+       "yes": 0.7171,
+       "no": 0.2829
+      },
+      "confidence": 0.1406,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.6428,
+      "label_mass": 0.9924,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "address",
+      "probabilities": {
+       "none": 0.2186,
+       "address": 0.2713,
+       "question": 0.1464,
+       "reflect": 0.034,
+       "joke": 0.2337,
+       "distress": 0.0099,
+       "agreement": 0.0194,
+       "disagreement": 0.0035,
+       "play": 0.0045,
+       "correction": 0.0589
+      },
+      "confidence": 0.2379,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 1.9472,
+      "label_mass": 0.9042,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 340,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 585.343,
+     "forward_ms": [
+      777.004722993297,
+      42.33388499415014
+     ],
+     "server_ms": [
+      585.343,
+      37.135999999999996
+     ],
+     "tokens_processed": [
+      247,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      343
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 827.4089679980534,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d004",
+   "want_act": "correction",
+   "want_addressed": true,
+   "wall_client_ms": 828.7,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.8834,
+      "probabilities": {
+       "yes": 0.8834,
+       "no": 0.1166
+      },
+      "confidence": 0.4805,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.4143,
+      "label_mass": 0.9908,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "correction",
+      "probabilities": {
+       "none": 0.006,
+       "address": 0.0028,
+       "question": 0.0088,
+       "reflect": 0.0025,
+       "joke": 0.0021,
+       "distress": 0.0006,
+       "agreement": 0.0017,
+       "disagreement": 0.0052,
+       "play": 0.0423,
+       "correction": 0.9279
+      },
+      "confidence": 0.8425,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.5819,
+      "label_mass": 0.9434,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 336,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 584.684,
+     "forward_ms": [
+      781.1611550059752,
+      39.184849003504496
+     ],
+     "server_ms": [
+      584.684,
+      34.995999999999995
+     ],
+     "tokens_processed": [
+      243,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      339
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 828.5313339947606,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d005",
+   "want_act": "reflect",
+   "want_addressed": true,
+   "wall_client_ms": 938.8,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.8099,
+      "probabilities": {
+       "yes": 0.8099,
+       "no": 0.1901
+      },
+      "confidence": 0.2983,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.533,
+      "label_mass": 0.9924,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "reflect",
+      "probabilities": {
+       "none": 0.0172,
+       "address": 0.0072,
+       "question": 0.0157,
+       "reflect": 0.9534,
+       "joke": 0.0019,
+       "distress": 0.0004,
+       "agreement": 0.0013,
+       "disagreement": 0.0005,
+       "play": 0.0007,
+       "correction": 0.0018
+      },
+      "confidence": 0.8872,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.4613,
+      "label_mass": 0.9576,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 336,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 587.496,
+     "forward_ms": [
+      891.3760439972975,
+      40.22912499931408
+     ],
+     "server_ms": [
+      587.496,
+      35.309999999999995
+     ],
+     "tokens_processed": [
+      243,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      339
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 938.5549030048423,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d006",
+   "want_act": "none",
+   "want_addressed": false,
+   "wall_client_ms": 1214.4,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.0774,
+      "probabilities": {
+       "yes": 0.0774,
+       "no": 0.9226
+      },
+      "confidence": 0.6072,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.2933,
+      "label_mass": 0.9972,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "none",
+      "probabilities": {
+       "none": 0.9055,
+       "address": 0.0559,
+       "question": 0.0052,
+       "reflect": 0.0009,
+       "joke": 0.0007,
+       "distress": 0.0004,
+       "agreement": 0.0015,
+       "disagreement": 0.0003,
+       "play": 0.0004,
+       "correction": 0.0293
+      },
+      "confidence": 0.8214,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.9269,
+      "label_mass": 0.659,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 337,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 897.3149999999999,
+     "forward_ms": [
+      1166.5151249981136,
+      40.64266199566191
+     ],
+     "server_ms": [
+      897.3149999999999,
+      35.769
+     ],
+     "tokens_processed": [
+      244,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      340
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 1214.2036169971107,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d007",
+   "want_act": "none",
+   "want_addressed": false,
+   "wall_client_ms": 1427.4,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.1887,
+      "probabilities": {
+       "yes": 0.1887,
+       "no": 0.8113
+      },
+      "confidence": 0.3013,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.5259,
+      "label_mass": 0.9938,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "none",
+      "probabilities": {
+       "none": 0.6321,
+       "address": 0.2427,
+       "question": 0.0448,
+       "reflect": 0.0072,
+       "joke": 0.004,
+       "distress": 0.0015,
+       "agreement": 0.0078,
+       "disagreement": 0.0013,
+       "play": 0.0066,
+       "correction": 0.052
+      },
+      "confidence": 0.534,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 1.4009,
+      "label_mass": 0.7883,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 333,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 895.37,
+     "forward_ms": [
+      1380.5760530012776,
+      40.3298140008701
+     ],
+     "server_ms": [
+      895.37,
+      35.452999999999996
+     ],
+     "tokens_processed": [
+      240,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      336
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 1427.216881995264,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d008",
+   "want_act": "address",
+   "want_addressed": true,
+   "wall_client_ms": 1179.1,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.9239,
+      "probabilities": {
+       "yes": 0.9239,
+       "no": 0.0761
+      },
+      "confidence": 0.6115,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.3292,
+      "label_mass": 0.9904,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "none",
+      "probabilities": {
+       "none": 0.3728,
+       "address": 0.3617,
+       "question": 0.0112,
+       "reflect": 0.0037,
+       "joke": 0.0022,
+       "distress": 0.0008,
+       "agreement": 0.2362,
+       "disagreement": 0.0017,
+       "play": 0.0012,
+       "correction": 0.0084
+      },
+      "confidence": 0.4675,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 1.5246,
+      "label_mass": 0.77,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 334,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 783.237,
+     "forward_ms": [
+      1133.6014440021245,
+      39.74092399585061
+     ],
+     "server_ms": [
+      783.237,
+      35.55
+     ],
+     "tokens_processed": [
+      241,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      337
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 1178.8724310026737,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d009",
+   "want_act": "address",
+   "want_addressed": true,
+   "wall_client_ms": 1181.4,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.9877,
+      "probabilities": {
+       "yes": 0.9877,
+       "no": 0.0123
+      },
+      "confidence": 0.9044,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.108,
+      "label_mass": 0.994,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "address",
+      "probabilities": {
+       "none": 0.0016,
+       "address": 0.9976,
+       "question": 0.0004,
+       "reflect": 0.0002,
+       "joke": 0.0001,
+       "distress": 0.0,
+       "agreement": 0.0,
+       "disagreement": 0.0,
+       "play": 0.0,
+       "correction": 0.0
+      },
+      "confidence": 0.9915,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.0347,
+      "label_mass": 0.998,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 337,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 884.206,
+     "forward_ms": [
+      1136.4186120044906,
+      39.0420699986862
+     ],
+     "server_ms": [
+      884.206,
+      34.442
+     ],
+     "tokens_processed": [
+      244,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      340
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 1181.1395030017593,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d010",
+   "want_act": "address",
+   "want_addressed": true,
+   "wall_client_ms": 914.1,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.9617,
+      "probabilities": {
+       "yes": 0.9617,
+       "no": 0.0383
+      },
+      "confidence": 0.7654,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.2227,
+      "label_mass": 0.9904,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "address",
+      "probabilities": {
+       "none": 0.0222,
+       "address": 0.9743,
+       "question": 0.002,
+       "reflect": 0.0007,
+       "joke": 0.0001,
+       "distress": 0.0001,
+       "agreement": 0.0001,
+       "disagreement": 0.0001,
+       "play": 0.0001,
+       "correction": 0.0003
+      },
+      "confidence": 0.9415,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.1895,
+      "label_mass": 0.9916,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 333,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 769.672,
+     "forward_ms": [
+      868.5761090018786,
+      39.14560499833897
+     ],
+     "server_ms": [
+      769.672,
+      35.357
+     ],
+     "tokens_processed": [
+      240,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      336
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 913.8032019982347,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d011",
+   "want_act": "question",
+   "want_addressed": true,
+   "wall_client_ms": 934.0,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.9735,
+      "probabilities": {
+       "yes": 0.9735,
+       "no": 0.0265
+      },
+      "confidence": 0.8234,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.1756,
+      "label_mass": 0.9918,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "question",
+      "probabilities": {
+       "none": 0.0003,
+       "address": 0.0006,
+       "question": 0.9982,
+       "reflect": 0.0003,
+       "joke": 0.0001,
+       "distress": 0.0,
+       "agreement": 0.0003,
+       "disagreement": 0.0,
+       "play": 0.0001,
+       "correction": 0.0001
+      },
+      "confidence": 0.9927,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.1006,
+      "label_mass": 0.9854,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 334,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 781.41,
+     "forward_ms": [
+      887.8084010066232,
+      39.78759199526394
+     ],
+     "server_ms": [
+      781.41,
+      35.251999999999995
+     ],
+     "tokens_processed": [
+      241,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      337
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 933.7960240009124,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d012",
+   "want_act": "question",
+   "want_addressed": true,
+   "wall_client_ms": 834.1,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.9579,
+      "probabilities": {
+       "yes": 0.9579,
+       "no": 0.0421
+      },
+      "confidence": 0.748,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.2442,
+      "label_mass": 0.989,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "question",
+      "probabilities": {
+       "none": 0.0005,
+       "address": 0.0008,
+       "question": 0.9974,
+       "reflect": 0.0005,
+       "joke": 0.0001,
+       "distress": 0.0,
+       "agreement": 0.0002,
+       "disagreement": 0.0,
+       "play": 0.0001,
+       "correction": 0.0002
+      },
+      "confidence": 0.99,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.119,
+      "label_mass": 0.983,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 336,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 589.2379999999999,
+     "forward_ms": [
+      786.0171939973952,
+      39.87557099753758
+     ],
+     "server_ms": [
+      589.2379999999999,
+      35.195
+     ],
+     "tokens_processed": [
+      243,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      339
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 833.8579859992024,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d013",
+   "want_act": "question",
+   "want_addressed": true,
+   "wall_client_ms": 811.1,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.9675,
+      "probabilities": {
+       "yes": 0.9675,
+       "no": 0.0325
+      },
+      "confidence": 0.7931,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.2191,
+      "label_mass": 0.9879,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "question",
+      "probabilities": {
+       "none": 0.0004,
+       "address": 0.0006,
+       "question": 0.9981,
+       "reflect": 0.0003,
+       "joke": 0.0001,
+       "distress": 0.0,
+       "agreement": 0.0003,
+       "disagreement": 0.0,
+       "play": 0.0001,
+       "correction": 0.0001
+      },
+      "confidence": 0.9924,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.1102,
+      "label_mass": 0.9833,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 334,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 581.525,
+     "forward_ms": [
+      765.533334997599,
+      38.316869002301246
+     ],
+     "server_ms": [
+      581.525,
+      34.077
+     ],
+     "tokens_processed": [
+      241,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      337
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 810.8931300012046,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d014",
+   "want_act": "distress",
+   "want_addressed": true,
+   "wall_client_ms": 871.2,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.9647,
+      "probabilities": {
+       "yes": 0.9647,
+       "no": 0.0353
+      },
+      "confidence": 0.7795,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.2095,
+      "label_mass": 0.991,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "distress",
+      "probabilities": {
+       "none": 0.0133,
+       "address": 0.0056,
+       "question": 0.0091,
+       "reflect": 0.0075,
+       "joke": 0.0014,
+       "distress": 0.9486,
+       "agreement": 0.0101,
+       "disagreement": 0.0013,
+       "play": 0.0006,
+       "correction": 0.0026
+      },
+      "confidence": 0.8697,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.3353,
+      "label_mass": 0.9939,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 336,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 585.127,
+     "forward_ms": [
+      825.282290999894,
+      38.71657600393519
+     ],
+     "server_ms": [
+      585.127,
+      34.166999999999994
+     ],
+     "tokens_processed": [
+      243,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      339
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 871.0095200003707,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d015",
+   "want_act": "distress",
+   "want_addressed": true,
+   "wall_client_ms": 1040.7,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.9168,
+      "probabilities": {
+       "yes": 0.9168,
+       "no": 0.0832
+      },
+      "confidence": 0.5866,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.3408,
+      "label_mass": 0.9917,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "distress",
+      "probabilities": {
+       "none": 0.0358,
+       "address": 0.0134,
+       "question": 0.0032,
+       "reflect": 0.0103,
+       "joke": 0.002,
+       "distress": 0.9148,
+       "agreement": 0.0138,
+       "disagreement": 0.0022,
+       "play": 0.001,
+       "correction": 0.0035
+      },
+      "confidence": 0.8109,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.5785,
+      "label_mass": 0.9671,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 335,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 907.5129999999999,
+     "forward_ms": [
+      992.930192995118,
+      41.345682002429385
+     ],
+     "server_ms": [
+      907.5129999999999,
+      36.766
+     ],
+     "tokens_processed": [
+      242,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      338
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 1040.4445060048602,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d016",
+   "want_act": "distress",
+   "want_addressed": true,
+   "wall_client_ms": 886.7,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.9628,
+      "probabilities": {
+       "yes": 0.9628,
+       "no": 0.0372
+      },
+      "confidence": 0.7709,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.2142,
+      "label_mass": 0.9911,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "distress",
+      "probabilities": {
+       "none": 0.0089,
+       "address": 0.0053,
+       "question": 0.0015,
+       "reflect": 0.0027,
+       "joke": 0.0014,
+       "distress": 0.9663,
+       "agreement": 0.0108,
+       "disagreement": 0.0012,
+       "play": 0.0006,
+       "correction": 0.0012
+      },
+      "confidence": 0.9098,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.2517,
+      "label_mass": 0.9919,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 334,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 584.675,
+     "forward_ms": [
+      836.730572002125,
+      39.67152900440851
+     ],
+     "server_ms": [
+      584.675,
+      34.897
+     ],
+     "tokens_processed": [
+      241,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      337
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 886.4416889991844,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d017",
+   "want_act": "correction",
+   "want_addressed": true,
+   "wall_client_ms": 839.8,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.8014,
+      "probabilities": {
+       "yes": 0.8014,
+       "no": 0.1986
+      },
+      "confidence": 0.2809,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.5417,
+      "label_mass": 0.9929,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "correction",
+      "probabilities": {
+       "none": 0.0219,
+       "address": 0.0068,
+       "question": 0.0123,
+       "reflect": 0.0052,
+       "joke": 0.0024,
+       "distress": 0.0009,
+       "agreement": 0.0021,
+       "disagreement": 0.002,
+       "play": 0.0324,
+       "correction": 0.9137
+      },
+      "confidence": 0.809,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.5747,
+      "label_mass": 0.9722,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 334,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 584.502,
+     "forward_ms": [
+      791.7723599966848,
+      39.97945599985542
+     ],
+     "server_ms": [
+      584.502,
+      35.303
+     ],
+     "tokens_processed": [
+      241,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      337
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 839.5503930005361,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d018",
+   "want_act": "correction",
+   "want_addressed": true,
+   "wall_client_ms": 826.0,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.9195,
+      "probabilities": {
+       "yes": 0.9195,
+       "no": 0.0805
+      },
+      "confidence": 0.5959,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.3258,
+      "label_mass": 0.9929,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "correction",
+      "probabilities": {
+       "none": 0.0063,
+       "address": 0.0047,
+       "question": 0.0128,
+       "reflect": 0.0048,
+       "joke": 0.0021,
+       "distress": 0.0007,
+       "agreement": 0.0019,
+       "disagreement": 0.0025,
+       "play": 0.0558,
+       "correction": 0.9085
+      },
+      "confidence": 0.8127,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.6432,
+      "label_mass": 0.9424,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 333,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 560.856,
+     "forward_ms": [
+      775.3639500006102,
+      42.284626004402526
+     ],
+     "server_ms": [
+      560.856,
+      36.119
+     ],
+     "tokens_processed": [
+      240,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      336
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 825.7231989991851,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d019",
+   "want_act": "correction",
+   "want_addressed": true,
+   "wall_client_ms": 818.2,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.8652,
+      "probabilities": {
+       "yes": 0.8652,
+       "no": 0.1348
+      },
+      "confidence": 0.4296,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.4385,
+      "label_mass": 0.9932,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "correction",
+      "probabilities": {
+       "none": 0.053,
+       "address": 0.0206,
+       "question": 0.016,
+       "reflect": 0.0076,
+       "joke": 0.0025,
+       "distress": 0.0016,
+       "agreement": 0.004,
+       "disagreement": 0.0041,
+       "play": 0.0394,
+       "correction": 0.8513
+      },
+      "confidence": 0.7077,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.8387,
+      "label_mass": 0.9622,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 333,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 552.415,
+     "forward_ms": [
+      765.8867300051497,
+      42.839364999963436
+     ],
+     "server_ms": [
+      552.415,
+      36.864999999999995
+     ],
+     "tokens_processed": [
+      240,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      336
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 817.9321939969668,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d020",
+   "want_act": "reflect",
+   "want_addressed": true,
+   "wall_client_ms": 835.2,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.9118,
+      "probabilities": {
+       "yes": 0.9118,
+       "no": 0.0882
+      },
+      "confidence": 0.5694,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.3463,
+      "label_mass": 0.9926,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "reflect",
+      "probabilities": {
+       "none": 0.0134,
+       "address": 0.0045,
+       "question": 0.012,
+       "reflect": 0.9275,
+       "joke": 0.0068,
+       "distress": 0.0014,
+       "agreement": 0.0045,
+       "disagreement": 0.0036,
+       "play": 0.0052,
+       "correction": 0.0211
+      },
+      "confidence": 0.8257,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.5593,
+      "label_mass": 0.9668,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 337,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 572.8149999999999,
+     "forward_ms": [
+      783.4104850044241,
+      42.05578500113916
+     ],
+     "server_ms": [
+      572.8149999999999,
+      36.288
+     ],
+     "tokens_processed": [
+      244,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      340
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 834.9261659968761,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d021",
+   "want_act": "reflect",
+   "want_addressed": true,
+   "wall_client_ms": 809.9,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.8702,
+      "probabilities": {
+       "yes": 0.8702,
+       "no": 0.1298
+      },
+      "confidence": 0.4432,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.4295,
+      "label_mass": 0.9932,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "reflect",
+      "probabilities": {
+       "none": 0.0992,
+       "address": 0.0764,
+       "question": 0.2154,
+       "reflect": 0.564,
+       "joke": 0.004,
+       "distress": 0.0018,
+       "agreement": 0.0102,
+       "disagreement": 0.0027,
+       "play": 0.0017,
+       "correction": 0.0247
+      },
+      "confidence": 0.4451,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 1.5692,
+      "label_mass": 0.8783,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 336,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 564.4789999999999,
+     "forward_ms": [
+      750.1724840039969,
+      46.4346509979805
+     ],
+     "server_ms": [
+      564.4789999999999,
+      40.431999999999995
+     ],
+     "tokens_processed": [
+      243,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      339
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 809.5868509990396,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d022",
+   "want_act": "none",
+   "want_addressed": false,
+   "wall_client_ms": 823.8,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.1572,
+      "probabilities": {
+       "yes": 0.1572,
+       "no": 0.8428
+      },
+      "confidence": 0.3723,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.4728,
+      "label_mass": 0.9946,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "none",
+      "probabilities": {
+       "none": 0.8646,
+       "address": 0.0931,
+       "question": 0.0109,
+       "reflect": 0.0017,
+       "joke": 0.0012,
+       "distress": 0.0006,
+       "agreement": 0.0034,
+       "disagreement": 0.0005,
+       "play": 0.0006,
+       "correction": 0.0235
+      },
+      "confidence": 0.7677,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 1.0073,
+      "label_mass": 0.6872,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 335,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 562.838,
+     "forward_ms": [
+      767.4730449944036,
+      44.17632100376068
+     ],
+     "server_ms": [
+      562.838,
+      38.425999999999995
+     ],
+     "tokens_processed": [
+      242,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      338
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 823.485423999955,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  },
+  {
+   "id": "d023",
+   "want_act": "none",
+   "want_addressed": false,
+   "wall_client_ms": 813.5,
+   "response": {
+    "answers": {
+     "addressed": {
+      "noul": 0.0323,
+      "probabilities": {
+       "yes": 0.0323,
+       "no": 0.9677
+      },
+      "confidence": 0.7941,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.164,
+      "label_mass": 0.9974,
+      "floored": 0,
+      "argmax_is_label": true
+     },
+     "act": {
+      "choice": "none",
+      "probabilities": {
+       "none": 0.9702,
+       "address": 0.016,
+       "question": 0.0032,
+       "reflect": 0.0006,
+       "joke": 0.0005,
+       "distress": 0.0002,
+       "agreement": 0.0009,
+       "disagreement": 0.0001,
+       "play": 0.0003,
+       "correction": 0.0079
+      },
+      "confidence": 0.9252,
+      "stderr": 0.0,
+      "agreement": 1.0,
+      "reads": 1,
+      "h1": 0.6637,
+      "label_mass": 0.7902,
+      "floored": 0,
+      "argmax_is_label": true
+     }
+    },
+    "log": {
+     "prompt_tokens": 335,
+     "canvas_length": 0,
+     "reads": 1,
+     "peak_gib": 0.0,
+     "prefill_ms": 555.882,
+     "forward_ms": [
+      763.1377649959177,
+      40.856938998331316
+     ],
+     "server_ms": [
+      555.882,
+      35.235
+     ],
+     "tokens_processed": [
+      242,
+      4
+     ],
+     "tokens_cached": [
+      96,
+      338
+     ],
+     "prefix_reused_tokens": 96,
+     "warm_ms": 0.0,
+     "wall_ms": 813.2634370049345,
+     "slot_was_primed": false
+    },
+    "seed": null
+   }
+  }
+ ]
+}

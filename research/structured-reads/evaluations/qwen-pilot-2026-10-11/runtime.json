@@ -1,0 +1,30 @@
+{
+  "model": "/home/diwank/.cache/huggingface/hub/models--empero-ai--Qwen3.8-35B-A3B-Distill-GGUF/snapshots/b1f9d1dcc3de8aa867669b0ab919384aeeb9b8d5/Qwen3.8-35B-A3B-Q6_K.gguf",
+  "model_sha256": "0bb743311ee5d58eeeeff67d42d0e62a52347539e825ceb320d1a2178003f47b",
+  "command": [
+    "/home/diwank/dgemma-reads/llamacpp/rocm/llama-server",
+    "-m",
+    "/home/diwank/.cache/huggingface/hub/models--empero-ai--Qwen3.8-35B-A3B-Distill-GGUF/snapshots/b1f9d1dcc3de8aa867669b0ab919384aeeb9b8d5/Qwen3.8-35B-A3B-Q6_K.gguf",
+    "-ngl",
+    "99",
+    "-c",
+    "16384",
+    "-np",
+    "4",
+    "-fa",
+    "on",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8095",
+    "--no-webui",
+    "--jinja",
+    "-ctxcp",
+    "0"
+  ],
+  "started": 1791704173.6211655,
+  "complete": true,
+  "pid": 1112294,
+  "server_exit": 0,
+  "finished": 1791704346.1957307
+}

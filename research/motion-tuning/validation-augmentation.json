@@ -1,0 +1,81 @@
+{
+  "version": "paired-motion-augmentation-v1",
+  "status": "offline_and_live_smoke_passed",
+  "tests": {
+    "passed": 25,
+    "warnings": 6,
+    "warnings_kind": "existing transformers gradient-checkpointing deprecations",
+    "log_sha256": "45683f08ea44369acbcbc486b02f9cac94e57905ae18ace2961c1e0966a9b9f8"
+  },
+  "feasibility": {
+    "groups": 60,
+    "tasks": 240,
+    "families": 10,
+    "all_witnesses_safe": true
+  },
+  "lint": "passed",
+  "live": {
+    "successful_response_calls": 4,
+    "models": [
+      "gpt-6-luna",
+      "gpt-6.1-terra"
+    ],
+    "initial_teacher_accepted": 0,
+    "corrected_teacher_accepted": 3,
+    "corrected_teacher_candidates": 4,
+    "teacher_live_repairs_needed": 0,
+    "judge_order_consistent": true,
+    "judge_confidence": 0.62,
+    "judge_verdict": "unscorable",
+    "input_tokens": 14942,
+    "output_tokens": 2312,
+    "earlier_authentication_failure_resolved": true,
+    "gpu_host_model_access_verified": true
+  },
+  "real_sft_preview_examples": 4,
+  "training_started": false,
+  "scheduled": false,
+  "source_sha256": {
+    "reachy_assist.py": "ea8ae8db6ba2f1f49eaeb2a0c5c50020aead18eb5df8a4d396a6a0be3725bdfe",
+    "reachy_attention.py": "09f0deec69ed32e892650e5a9832d928090e9eaf7ff97eb8c83a8607a26e0cac",
+    "reachy_audio.py": "81a895b57f2f72c294e29a5309740c2146c1be103a092309f955af2921aab641",
+    "reachy_body.py": "daadb2d87540c320e62b7eaf6849459731035198d4b1c6a02f58766e3b87caad",
+    "reachy_expression.py": "9ff48e5c870e0068c91a5d52cba943e5f109e24835b6e8f087bd1496403d36be",
+    "reachy_face_worker.py": "7143e1c0745f43a39ed46a587d96cc00acbb1c53aee665000326cff85d51ce8a",
+    "reachy_health.py": "bc0884b61cc3a0a20a754442df4a12fb6e55614c1e6c27bd774fca6be06c3ee1",
+    "reachy_media.py": "d181e6e50b6af471eedbeda184b29734ba819819c6ef595364d046af92f5ad95",
+    "reachy_motion.py": "4154728bb3cd64f54df3918d93d078d124a3eb262f1edb629474350c0b32fef3",
+    "reachy_moves.py": "f226aa493e9dcd40955f514dbf9258031f30154c10bfeb9f5f4c76970ffe6cf0",
+    "reachy_outputs.py": "ee51e0c642454a0ed9fa273717ed37c2a5833a190a0087d685b367f637f28aab",
+    "reachy_reach.py": "6562a376ebcd46479f48ce87f822e1c403fbc31df5e45e8bbd90f0103a67d72c",
+    "reachy_runtime.py": "fdc9455481358dbedc7fb14ff6211c786b1e04dd60f9491bdd1e53bf74d88de2",
+    "reachy_servo.py": "c07555e98d25a29fe04a2b158db4c299ece2e1cfae85dcd7a59017a856c6adc5",
+    "reachy_view.py": "a4813145a127ea6c2cb393d27b71f7a9c1afd80a42caf7ed7a58aaa474daa695",
+    "research/motion-candidate-selection/evaluate.py": "ece4f8299ea6264ca50717bee124235fb817e351428e0f2a35c3c8b48e34da43",
+    "research/motion-library/motion_library.py": "11941fc163885ea268cf31c894db148fbcdae37b8e2b1d15b35898b7ac703935",
+    "research/motion-library/quality.py": "25a1468e0009646a0ca684ce70454f7c8870668e27664620d01ee60655628b64",
+    "research/motion-tuning/motion_tuning/__init__.py": "96ac7b5e230cc7bedb52ef136042d6f9a9bad5b53ab284f3fa9073bf3289400e",
+    "research/motion-tuning/motion_tuning/augmentation.py": "45142659cfd14952ac472d71a4f6a3ec3b0d59ea7cc209b35bfae40c5171937d",
+    "research/motion-tuning/motion_tuning/augmentation_api.py": "dc3cb1e6e9d99966591833c76432ad201e469a8912c9198b3ad2bf128d4dce0c",
+    "research/motion-tuning/motion_tuning/core.py": "9ef6fcf851405ca04577acc6faa8fc8d696a7694c2b64e807c7cad31d8a745ba",
+    "research/motion-tuning/motion_tuning/curate.py": "94bc7948eeba7aa46e061e8ba45bc13186887e9768831996d72a8d2d64b16f8c",
+    "research/motion-tuning/motion_tuning/data.py": "f94c95d54b77d879c1591db43bbc4112683bddb8e23d4f9f5703208ffd77936e",
+    "research/motion-tuning/motion_tuning/evaluate.py": "b73d51f840747469bb0ff855446ffb24f5f7014c519e1127dc476b40cf8856da",
+    "research/motion-tuning/motion_tuning/export.py": "e69440bf311e1f2e48808d93ddebde706498c3fdfd5cfd2c619efe71745f44d9",
+    "research/motion-tuning/motion_tuning/gesture.py": "b06c460dc0c5e9ca82d516e3ae6154da807b022630413582a6951ee28ee8929f",
+    "research/motion-tuning/motion_tuning/model.py": "c816939571bae4655abcc10c3c422c9fc9c11fca993db5d871dc2e68b997a6fa",
+    "research/motion-tuning/motion_tuning/motion_render.py": "33b8d818c0cdce6ce5b360a4a7601d41211e9a094ab2930b03cb4f7109f856ef",
+    "research/motion-tuning/motion_tuning/preflight.py": "9de6e29942513c580734b16f8ffe524bade7353756ecbfa129d2b583cf4ba864",
+    "research/motion-tuning/motion_tuning/prepare.py": "8fde9a233c01cd29b98cc01b040efbe50ac737ba3585b454c0c9d0dc85fd47aa",
+    "research/motion-tuning/motion_tuning/qualitative.py": "21b51d1205baba30d43bed589975fe4b2863fa6b2827f27783de035591dfb1f3",
+    "research/motion-tuning/motion_tuning/reward.py": "bcf3ea02399314477bffd35d608337227f9189660f26dcbe6c83c1e213cf50b6",
+    "research/motion-tuning/motion_tuning/train.py": "6c1ef6ac8e0aeb50b951386ba1da9d1a13694cc129a918ad467f4321c621d7d5"
+  },
+  "evidence_directory": "/home/diwank/loopy-data/experiments/motion-augmentation-review-20261116",
+  "evidence_sha256": {
+    "teacher-result.json": "d742cedd12297a63d50aca485e3028a33e2437babd8acf9bcd8e4713268c7c11",
+    "teacher-repair-result.json": "7d39bbd7592191d55dd267b1c5148e573f9f7a7118cb3990806dcf76f54f9d74",
+    "judge-result.json": "6ed5738bcb55f847d75f85b1b5318c5fc9f7e742cd445c692f6ca64185d694bd",
+    "scaffolds-final.json": "ab017a8e93c624b4e7692755df89e2bf509d786bbbc301a68c968d8a4bfddecb"
+  }
+}

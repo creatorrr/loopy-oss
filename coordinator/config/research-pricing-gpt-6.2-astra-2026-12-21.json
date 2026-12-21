@@ -1,0 +1,11 @@
+{
+  "model": "gpt-6.2-astra",
+  "source": "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
+  "verifiedAt": "2026-12-21T00:00:00Z",
+  "validUntil": "2027-03-01T08:00:00Z",
+  "inputMicrosPerMillion": 10000000,
+  "outputMicrosPerMillion": 40000000,
+  "searchCallMicros": 10000,
+  "ratesAreCeilings": true,
+  "speedMultipliers": { "default": 1, "fast": 2, "ultrafast": 3 }
+}

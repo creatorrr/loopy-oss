@@ -1,0 +1,7 @@
+# Finishing a nod after a clause boundary
+
+In the new story the last affirmative answer changes clause during the nod. Across both timelines and four clock settings, the semantic decision was right eight times, but the existing motion detector saw a completed nod within 2.5 seconds only once. The first clause had lost ownership and its remaining trajectory. The body could stay bowed for several seconds.
+
+Compare the original combined arm with a separate `settle` arm on synthetic data. Only on the first new clause of the same active turn after a nod or shake, allow a return to the posture preceding the gesture. Require at least 400 ms of the earlier performance, a cancellation before its scheduled end, a free arbiter and no new action or other speaker. Do not replay the expression or tag the new clause. Keep explicit requests, overlapping room audio, cuts, stale decisions and holds higher priority. Use only the previously owned axes. Keep the existing velocity limits and both path checks.
+
+Evaluate the entire story at all four clocks. Compare gesture tags, visible completed gestures, delay back to within 1.3 degrees of the starting pitch, jerk, rejection, and the number of admissions. Also compare the newly authored prefix contrasts and the 36 clause scenes, including controls. Do not count a deliberately interrupted shake as a completed gesture. Inspect the revised ending with sound. These tests are exploratory.

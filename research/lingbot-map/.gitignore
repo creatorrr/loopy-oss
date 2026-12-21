@@ -1,0 +1,22 @@
+# Source snapshots only. Run installed tools in an external trial directory.
+app/
+captures/
+checkpoints/
+results/
+checks/
+logs/
+sessions/
+tool-backups/
+*-test-output*/
+*.npz
+*.npy
+*.ply
+*.glb
+*.pt
+*.safetensors
+*.png
+*.jpg
+*.jpeg
+*.y4m
+*.mp4
+*.webm

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Source photo annotations</title>
+<style>
+:root{color-scheme:dark;--bg:#11191c;--panel:#192429;--line:#34464f;--muted:#adbec5;--text:#eef5f7;--accent:#67e8ce;--warning:#ffcb76;font-family:system-ui,-apple-system,sans-serif;font-size:14px;color:var(--text);background:var(--bg)}
+*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column}button,input,select,textarea{font:inherit;color:inherit}button,select,input,textarea{border:1px solid var(--line);border-radius:5px;background:#101b20;padding:7px 9px}button{cursor:pointer}button:hover:not(:disabled){background:#284047;border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}button.primary{background:#1f6457;border-color:#408f7e}button.danger{color:#ffbcb5}button[aria-pressed=true]{background:#1c554b;border-color:var(--accent)}:focus-visible{outline:3px solid var(--warning);outline-offset:2px}a{color:var(--accent)}h1{font-size:19px;margin:0}h2{font-size:15px;margin:0 0 12px}p{line-height:1.5}label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}input:not([type=checkbox]),select,textarea{width:100%}textarea{resize:vertical;line-height:1.4}input[type=checkbox]{accent-color:var(--accent)}header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px;border-bottom:1px solid var(--line)}.subtitle,.muted{color:var(--muted);font-size:12px}.subtitle{margin-top:5px;overflow-wrap:anywhere}.actions,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.actions{flex-shrink:0}#status{padding:10px 18px;border-bottom:1px solid var(--line);min-height:40px;font-size:13px;color:var(--accent)}#status.error{color:#ffbcb5}#status.warning{color:var(--warning)}.workspace{display:grid;grid-template-columns:250px minmax(350px,1fr) 300px;flex:1;min-height:0}.sidebar,.inspector{background:var(--panel);padding:15px;overflow:auto}.sidebar{border-right:1px solid var(--line);display:flex;flex-direction:column;gap:12px}.inspector{border-left:1px solid var(--line)}#regionList{list-style:none;margin:0;padding:0;overflow:auto;flex:1;min-height:80px}#regionList li+li{margin-top:7px}.region-button{width:100%;text-align:left;border-left:4px solid var(--region-color);padding:9px}.region-button[aria-current=true]{background:#28434a;border-color:var(--accent)}.region-title{font-weight:600;display:block;overflow-wrap:anywhere}.region-meta{display:block;font-size:11px;margin-top:5px;color:var(--muted)}.empty{font-size:13px;color:var(--muted);line-height:1.6}.photo-panel{min-width:0;min-height:0;display:flex;flex-direction:column}.photo-toolbar{padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:end;flex-wrap:wrap}.photo-toolbar .field{min-width:105px}.photo-toolbar .frame-field{flex:1;min-width:150px}.photo-toolbar select{min-width:100px}.photo-toolbar button{height:34px}#viewport{flex:1;overflow:auto;min-height:160px;padding:18px;background:repeating-conic-gradient(#0b1215 0% 25%,#111b20 0% 50%) 50% / 20px 20px}#photoCanvas{display:block;touch-action:manipulation;background:#0b1215;max-width:none}#photoCanvas.editing{cursor:crosshair}.photo-footer{padding:9px 12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted)}#coordinates{font-variant-numeric:tabular-nums;min-width:150px}.edit-toolbar{padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;align-items:center;gap:8px;flex-wrap:wrap}.edit-toolbar select{width:auto;min-width:150px}fieldset{margin:0;padding:0;border:0;min-width:0}.form-field{margin-bottom:12px}.form-pair{display:grid;grid-template-columns:1fr 1fr;gap:9px}.checks{display:flex;gap:18px;margin:14px 0}.checks label{display:flex;align-items:center;gap:6px;color:var(--text);margin:0}.hint{font-size:12px;color:var(--muted);line-height:1.5;margin:10px 0}#selectionSummary{white-space:pre-line;font-size:12px;line-height:1.6;color:var(--muted);margin:12px 0}details{border-top:1px solid var(--line);padding-top:14px;margin-top:18px}summary{font-weight:600;cursor:pointer}#jsonEditor{font-family:ui-monospace,SFMono-Regular,monospace;font-size:11px;height:250px;min-height:150px;white-space:pre;margin:10px 0}.overlay-shape{vector-effect:non-scaling-stroke}.overlay-text{font:600 12px system-ui;paint-order:stroke;stroke:#071015;stroke-width:3px;stroke-linejoin:round;pointer-events:none}.overlay-marker{vector-effect:non-scaling-stroke}.legend{font-size:11px;line-height:1.6;color:var(--muted)}#revision{font-family:ui-monospace,monospace}.badge{padding:2px 5px;border-radius:3px;background:#284047;font-size:11px}#editHint{flex-basis:100%;font-size:12px;color:var(--muted)}.hidden{display:none!important}@media(max-width:1150px){.workspace{grid-template-columns:210px minmax(320px,1fr) 255px}.sidebar,.inspector{padding:12px}.actions{gap:5px}header{padding:10px}}@media(max-width:850px){body{height:auto;min-height:100vh}.workspace{grid-template-columns:190px minmax(0,1fr);flex:auto}.inspector{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);max-height:none}.photo-panel{height:70vh;min-height:420px}.sidebar{max-height:70vh}.photo-toolbar{gap:7px}.actions{flex-wrap:wrap}header{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>Source photo annotations</h1><div id="sourceInfo" class="subtitle">Loading workspace…</div></div>
+ <div class="actions"><button id="undoButton" disabled>Undo</button><button id="redoButton" disabled>Redo</button><button id="reloadButton">Reload</button><button id="saveButton" class="primary" disabled>Save revision</button><a id="comparisonLink" href="http://localhost:8775" target="_blank" rel="noopener noreferrer">3D comparison ↗</a></div>
+</header>
+<div id="status" role="status" aria-live="polite">Loading the saved annotation document…</div>
+<main class="workspace">
+ <aside class="sidebar" aria-label="Region list">
+  <div><h2>Regions <span id="regionCount" class="badge">0</span></h2><div id="regionTotals" class="muted"></div></div>
+  <label for="regionSelect">Select a region</label><select id="regionSelect" aria-label="Select a region" disabled></select>
+  <ul id="regionList"></ul>
+  <div class="row"><button id="addRegionButton" disabled>Add region</button><button id="deleteRegionButton" class="danger" disabled>Delete</button></div>
+  <div class="legend">v0, v1… polygon vertices<br>p0, p1… plane fit samples<br>Dashed outline: disabled region<br>Orange A–B: scale reference</div>
+  <div class="muted">Saved revision <span id="revision">—</span><br><span id="dirtyState"></span></div>
+ </aside>
+ <section class="photo-panel" aria-label="Source photo and annotation overlay">
+  <div class="photo-toolbar">
+   <button id="previousFrame" aria-label="Previous frame" disabled>←</button>
+   <div class="field frame-field"><label for="frameSelect">Source frame (zero-based)</label><select id="frameSelect" disabled></select></div>
+   <button id="nextFrame" aria-label="Next frame" disabled>→</button>
+   <div class="field"><label for="overlaySelect">Show annotations</label><select id="overlaySelect"><option value="selected">Selected region</option><option value="all">All in this frame</option><option value="none">Photo only</option></select></div>
+   <div class="field"><label for="zoomSelect">Zoom</label><select id="zoomSelect"><option value="fit">Fit</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option><option value="4">400%</option></select></div>
+  </div>
+  <div class="edit-toolbar">
+   <label for="editMode">Photo click mode</label><select id="editMode" disabled><option value="inspect">Inspect only</option><option value="polygon">Add polygon vertex</option><option value="fit">Add fit point</option><option value="move">Move nearest point</option></select>
+   <button id="clearPolygonButton" disabled>Clear polygon</button><button id="clearFitButton" disabled>Clear fit points</button>
+   <div id="editHint">Select a region to inspect its source photo. Clicks do not edit in Inspect mode.</div>
+  </div>
+  <div id="viewport"><svg id="photoCanvas" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-label="Source photo with region outlines and numbered fit points"><image id="sourceImage" x="0" y="0" width="960" height="540"/><g id="annotationOverlay"></g></svg></div>
+  <div class="photo-footer"><span id="coordinates">Pixel: —</span><span id="photoInfo">Original photo coordinates; top-left origin. Scroll to pan.</span></div>
+ </section>
+ <aside class="inspector" aria-label="Edit selected annotation">
+  <h2>Selected region</h2><div id="noSelection" class="empty">Choose a region, or add one to mark a surface in the source photo.</div>
+  <fieldset id="regionForm" disabled>
+   <div class="form-field"><label for="regionId">Stable ID</label><input id="regionId" autocomplete="off" spellcheck="false" pattern="[a-z0-9][a-z0-9_-]{0,79}" maxlength="80"></div>
+   <div class="form-field"><label for="regionLabel">Label</label><input id="regionLabel" autocomplete="off"></div>
+   <div class="form-pair"><div class="form-field"><label for="regionKind">Kind</label><select id="regionKind"><option value="plane">Plane</option><option value="reference_surface">Reference surface</option></select></div><div class="form-field"><label for="regionConstraint">Constraint</label><select id="regionConstraint"><option value="free">Free</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option></select></div></div>
+   <div class="checks"><label><input id="regionEnabled" type="checkbox"> Enabled</label><label><input id="regionFill" type="checkbox"> Fill</label></div>
+   <div class="form-field"><label for="regionNotes">Notes</label><textarea id="regionNotes" rows="3"></textarea></div>
+   <div class="row"><button id="applyEditsButton" class="primary" disabled>Apply edits</button><button id="resetFormButton" disabled>Reset form</button></div>
+  </fieldset>
+  <div id="selectionSummary"></div><p class="hint">Apply edits updates the local draft. Save revision writes the complete draft to disk and backs up the previous file.</p>
+  <details id="scaleDetails"><summary>Scale reference</summary><p id="scaleSummary" class="hint">None.</p><button id="editScaleButton">Edit in JSON</button></details>
+  <details id="jsonDetails"><summary>Full annotation JSON</summary><p class="hint">Exact coordinates and extension fields are preserved. Edit scale endpoints or any region here, then apply the JSON to the local draft.</p><label for="jsonEditor">Annotation document</label><textarea id="jsonEditor" spellcheck="false" aria-label="Annotation document JSON"></textarea><div class="row"><button id="applyJsonButton" class="primary" disabled>Apply JSON</button><button id="resetJsonButton" disabled>Reset JSON</button></div></details>
+ </aside>
+</main>
+<script nonce="__TOKEN__">
+'use strict';
+const TOKEN='__TOKEN__';
+const $=id=>document.getElementById(id), clone=value=>JSON.parse(JSON.stringify(value));
+const colors=['#67e8ce','#8bbaff','#e5a1ff','#ffce76','#ffa08c','#b8e783'];
+let bundle=null,draft=null,saved='',revision='',selectedId=null,frame=0,history=[],future=[],formDirty=false,jsonDirty=false,busy=false,movePoint=null;
+function say(message,kind=''){ $('status').textContent=message;$('status').className=kind; }
+function current(){return draft?.regions.find(r=>r.id===selectedId)||null;}
+function dirty(){return draft&&JSON.stringify(draft)!==saved;}
+function pending(){return dirty()||formDirty||jsonDirty;}
+function canChange(){if(busy)return false;if(formDirty||jsonDirty){say('Apply or reset your pending form / JSON edits first.','warning');return false;}return true;}
+function validate(doc){
+ const fail=message=>{throw Error(message);};
+ if(!doc||Array.isArray(doc)||doc.version!==1)fail('Annotation version must be 1.');
+ if(JSON.stringify(doc.source)!==JSON.stringify(bundle.source)){
+  if(!doc.source||Object.keys(doc.source).length!==Object.keys(bundle.source).length||Object.keys(bundle.source).some(k=>doc.source[k]!==bundle.source[k]))fail('Source must match the workspace bundle.');
+ }
+ if(JSON.stringify(doc.image_size)!==JSON.stringify(bundle.image_size))fail('image_size must match the source photos.');
+ const [w,h]=bundle.image_size,frames=new Set(bundle.frames.map(f=>f.frame_index)),ids=new Set();
+ const point=(p,name)=>{if(!Array.isArray(p)||p.length!==2||p.some(n=>typeof n!=='number'||!Number.isFinite(n))||p[0]<0||p[0]>=w||p[1]<0||p[1]>=h)fail(name+': point must be finite and inside the original photo.');};
+ if(!Array.isArray(doc.regions)||doc.regions.length>200)fail('Expected at most 200 regions.');
+ doc.regions.forEach((r,i)=>{
+  const name='Region '+i;
+  if(!r||typeof r!=='object'||typeof r.id!=='string'||!(/^[a-z0-9][a-z0-9_-]{0,79}$/).test(r.id)||ids.has(r.id))fail(name+': IDs must be unique lowercase names (80 characters max).');ids.add(r.id);
+  if(typeof r.label!=='string'||!r.label.trim())fail(r.id+': label is required.');
+  if(!['plane','reference_surface'].includes(r.kind))fail(r.id+': invalid kind.');
+  if(!Number.isInteger(r.frame_index)||!frames.has(r.frame_index))fail(r.id+': unknown source frame.');
+  if(!['free','horizontal','vertical'].includes(r.constraint))fail(r.id+': invalid constraint.');
+  if(typeof r.enabled!=='boolean'||typeof r.fill!=='boolean')fail(r.id+': enabled and fill must be booleans.');
+  if(r.kind==='reference_surface'&&r.fill)fail(r.id+': reference surfaces cannot be filled.');
+  if(!Array.isArray(r.polygon)||r.polygon.length<3||r.polygon.length>100)fail(r.id+': polygon needs 3–100 vertices.');
+  r.polygon.forEach(p=>point(p,r.id));
+  if(Math.abs(r.polygon.reduce((s,a,j)=>{const b=r.polygon[(j+1)%r.polygon.length];return s+a[0]*b[1]-b[0]*a[1];},0))/2<4)fail(r.id+': polygon area is too small.');
+  if(r.fit_points!==undefined){if(!Array.isArray(r.fit_points)||(r.fit_points.length>0&&r.fit_points.length<3))fail(r.id+': fit_points needs at least 3 points or none.');r.fit_points.forEach(p=>point(p,r.id));}
+  if(typeof r.notes!=='string')fail(r.id+': notes must be text.');
+ });
+ if(doc.scale_reference!==undefined&&doc.scale_reference!==null){const s=doc.scale_reference;if(!s||typeof s!=='object'||!Number.isInteger(s.frame_index)||!frames.has(s.frame_index))fail('Scale reference: unknown frame.');point(s.a,'Scale A');point(s.b,'Scale B');if(Math.hypot(s.a[0]-s.b[0],s.a[1]-s.b[1])<5)fail('Scale endpoints must be at least five pixels apart.');if(typeof s.length_m!=='number'||!Number.isFinite(s.length_m)||s.length_m<=0||s.length_m>=100)fail('Scale length must be between 0 and 100 metres.');if(typeof s.description!=='string')fail('Scale description must be text.');}
+ if(!Array.isArray(doc.notes)||doc.notes.some(n=>typeof n!=='string'))fail('Document notes must be a list of strings.');
+ return doc;
+}
+function commit(next,message){const before=JSON.stringify(draft),after=JSON.stringify(next);if(before!==after){history.push(before);if(history.length>100)history.shift();future=[];draft=next;}movePoint=null;render();say(message+(dirty()?' Save revision to write this draft.':''));}
+function fillForm(){const r=current();$('noSelection').classList.toggle('hidden',!!r);$('regionForm').classList.toggle('hidden',!r);if(!r)return;for(const [id,key] of [['regionId','id'],['regionLabel','label'],['regionKind','kind'],['regionConstraint','constraint'],['regionNotes','notes']])$(id).value=r[key]??'';$('regionEnabled').checked=r.enabled;$('regionFill').checked=r.fill;}
+function render(){
+ document.body.dataset.busy=String(busy);document.body.dataset.dirty=String(!!dirty());
+ document.body.dataset.pending=String(!!pending());
+ if(!bundle||!draft)return;
+ if(!current())selectedId=draft.regions[0]?.id??null;
+ const r=current();
+ $('regionCount').textContent=draft.regions.length;
+ $('regionTotals').textContent=draft.regions.filter(r=>r.enabled).length+' enabled · '+draft.regions.filter(r=>r.frame_index===frame).length+' in this frame';
+ const list=$('regionList'),select=$('regionSelect');list.replaceChildren();select.replaceChildren();
+ if(!draft.regions.length){const li=document.createElement('li');li.className='empty';li.textContent='No annotations yet. Add a region, or use the JSON editor to load an annotation document.';list.append(li);const option=new Option('No regions','');select.add(option);}
+ draft.regions.forEach((region,i)=>{
+  const option=new Option(region.id,region.id);select.add(option);
+  const li=document.createElement('li'),button=document.createElement('button'),title=document.createElement('span'),meta=document.createElement('span');
+  button.className='region-button';button.dataset.regionId=region.id;button.style.setProperty('--region-color',colors[i%colors.length]);button.setAttribute('aria-current',String(region.id===selectedId));button.disabled=busy;
+  title.className='region-title';title.textContent=region.label+' · '+region.id;
+  meta.className='region-meta';meta.textContent=(region.kind==='plane'?'Plane':'Reference')+' · frame '+region.frame_index+' · '+(region.enabled?'enabled':'disabled')+(region.fill?' · fill':'');
+  button.append(title,meta);button.onclick=()=>selectRegion(region.id);li.append(button);list.append(li);
+ });select.value=selectedId??'';
+ $('frameSelect').value=String(frame);const index=bundle.frames.findIndex(f=>f.frame_index===frame);
+ $('previousFrame').disabled=busy||index<=0;$('nextFrame').disabled=busy||index===bundle.frames.length-1;
+ $('frameSelect').disabled=busy;$('regionSelect').disabled=busy||!r;$('addRegionButton').disabled=busy;$('deleteRegionButton').disabled=busy||!r;
+ $('regionForm').disabled=busy||!r;$('editMode').disabled=busy||!r||r.frame_index!==frame;
+ $('clearPolygonButton').disabled=busy||!r||!r.polygon.length;$('clearFitButton').disabled=busy||!r||!r.fit_points?.length;
+ $('applyEditsButton').disabled=busy||!formDirty;$('resetFormButton').disabled=busy||!formDirty;
+ $('applyJsonButton').disabled=busy||!jsonDirty;$('resetJsonButton').disabled=busy||!jsonDirty;$('jsonEditor').disabled=busy;
+ $('undoButton').disabled=busy||!history.length||formDirty||jsonDirty;$('redoButton').disabled=busy||!future.length||formDirty||jsonDirty;
+ $('reloadButton').disabled=busy;$('saveButton').disabled=busy||!dirty()||formDirty||jsonDirty;
+ $('revision').textContent=revision.slice(0,12);$('revision').title=revision;$('dirtyState').textContent=formDirty||jsonDirty?'Unapplied editor changes':dirty()?'Unsaved local draft':'Matches saved revision';
+ if(!formDirty)fillForm();if(!jsonDirty)$('jsonEditor').value=JSON.stringify(draft,null,2);
+ $('selectionSummary').textContent=r?'Frame '+r.frame_index+' · '+r.polygon.length+' polygon vertices · '+(r.fit_points?.length||0)+' fit points\n'+(r.kind==='reference_surface'?'Reference surface: no inferred fill.':r.constraint+' plane constraint.'):'';
+ const scale=draft.scale_reference;$('scaleSummary').textContent=scale?'Frame '+scale.frame_index+' · '+scale.length_m+' m\n'+(scale.description||'No description.'):'No scale reference. Add one in the full JSON document.';
+ const mode=$('editMode').value;
+ $('editHint').textContent=!r?'Select or add a region.':r.frame_index!==frame?'This region belongs to frame '+r.frame_index+'. Select the region again to open its source photo.':mode==='inspect'?'Inspect only. Photo clicks do not change annotations.':mode==='polygon'?'Click to append a polygon vertex. Clear polygon to redraw; Undo reverses each point.':mode==='fit'?'Click to append a plane fit sample. Use at least three spread-out samples.':movePoint?'Point selected. Click its new position, or Escape to cancel.':'Click near a polygon vertex or fit sample, then click its new position. Escape cancels.';
+ $('photoCanvas').classList.toggle('editing',mode!=='inspect'&&!!r&&r.frame_index===frame);
+ draw();resizePhoto();
+}
+function selectRegion(id){if(!canChange())return;selectedId=id;frame=current().frame_index;$('editMode').value='inspect';movePoint=null;render();say('Selected '+id+' on source frame '+frame+'.');}
+function changeFrame(next){if(!canChange()){$('frameSelect').value=String(frame);return;}frame=Number(next);movePoint=null;$('editMode').value='inspect';render();say('Source frame '+frame+'.');}
+function svgNode(tag,attrs={}){const node=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v]of Object.entries(attrs))node.setAttribute(k,String(v));return node;}
+function draw(){
+ const [w,h]=bundle.image_size,canvas=$('photoCanvas'),overlay=$('annotationOverlay');canvas.setAttribute('viewBox',`0 0 ${w} ${h}`);$('sourceImage').setAttribute('width',w);$('sourceImage').setAttribute('height',h);const href='/image/'+frame;if($('sourceImage').getAttribute('href')!==href)$('sourceImage').setAttribute('href',href);overlay.replaceChildren();
+ const show=$('overlaySelect').value,drawText=(point,text,color)=>{const node=svgNode('text',{x:point[0]+7,y:point[1]-7,fill:color,class:'overlay-text'});node.textContent=text;overlay.append(node);};
+ if(show!=='none')draft.regions.forEach((r,i)=>{
+  if(r.frame_index!==frame||(show==='selected'&&r.id!==selectedId))return;
+  const color=colors[i%colors.length],active=r.id===selectedId;
+  if(r.polygon.length){overlay.append(svgNode('polygon',{points:r.polygon.map(p=>p.join(',')).join(' '),fill:color,'fill-opacity':active?.10:.04,stroke:color,'stroke-width':active?2.5:1.5,'stroke-dasharray':r.enabled?'':'7 5',class:'overlay-shape'}));drawText(r.polygon[0],r.id,color);}
+  r.polygon.forEach((p,j)=>{overlay.append(svgNode('circle',{cx:p[0],cy:p[1],r:3.7,fill:color,stroke:'#071015','stroke-width':1.2,class:'overlay-marker'}));if(active)drawText([p[0],p[1]+19],'v'+j,color);});
+  (r.fit_points||[]).forEach((p,j)=>{overlay.append(svgNode('path',{d:`M${p[0]-5},${p[1]}h10 M${p[0]},${p[1]-5}v10`,stroke:'white','stroke-width':2,class:'overlay-marker'}));drawText(p,'p'+j,'white');});
+ });
+ const scale=draft.scale_reference;if(scale&&scale.frame_index===frame&&show!=='none'){overlay.append(svgNode('line',{x1:scale.a[0],y1:scale.a[1],x2:scale.b[0],y2:scale.b[1],stroke:'#ffb35b','stroke-width':3,class:'overlay-shape'}));for(const key of ['a','b']){overlay.append(svgNode('circle',{cx:scale[key][0],cy:scale[key][1],r:4,fill:'#ffb35b'}));drawText(scale[key],key.toUpperCase()+(key==='b'?' · '+scale.length_m+' m':''),'#ffb35b');}}
+ if(movePoint&&current()){const p=current()[movePoint.key][movePoint.index];overlay.append(svgNode('circle',{cx:p[0],cy:p[1],r:10,fill:'none',stroke:'#ffcb76','stroke-width':2,class:'overlay-marker'}));}
+ $('photoInfo').textContent=w+' × '+h+' original pixels · frame '+frame+' · scroll to pan';
+}
+function resizePhoto(){if(!bundle)return;const [w,h]=bundle.image_size,viewport=$('viewport'),fit=Math.max(.1,Math.min((viewport.clientWidth-36)/w,(viewport.clientHeight-36)/h));const zoom=$('zoomSelect').value==='fit'?fit:Number($('zoomSelect').value);$('photoCanvas').style.width=(w*zoom)+'px';$('photoCanvas').style.height=(h*zoom)+'px';}
+function photoPoint(event){const p=$('photoCanvas').createSVGPoint();p.x=event.clientX;p.y=event.clientY;return p.matrixTransform($('photoCanvas').getScreenCTM().inverse());}
+$('photoCanvas').addEventListener('pointermove',event=>{if(!bundle)return;const p=photoPoint(event),[w,h]=bundle.image_size;$('coordinates').textContent=p.x>=0&&p.y>=0&&p.x<w&&p.y<h?'Pixel: '+p.x.toFixed(2)+', '+p.y.toFixed(2):'Pixel: outside photo';});
+$('photoCanvas').addEventListener('pointerleave',()=>$('coordinates').textContent='Pixel: —');
+$('photoCanvas').addEventListener('click',event=>{
+ const mode=$('editMode').value,r=current();if(mode==='inspect'||!r||r.frame_index!==frame||!canChange())return;
+ const p=photoPoint(event),[w,h]=bundle.image_size;if(p.x<0||p.y<0||p.x>=w||p.y>=h)return;
+ const next=clone(draft),region=next.regions.find(v=>v.id===selectedId),point=[p.x,p.y];
+ if(mode==='polygon'){if(region.polygon.length>=100){say('A polygon can have at most 100 vertices.','warning');return;}region.polygon.push(point);commit(next,'Polygon vertex added.');}
+ else if(mode==='fit'){region.fit_points??=[];region.fit_points.push(point);commit(next,'Fit point added.');}
+ else if(!movePoint){let nearest=null,distance=Infinity;for(const key of ['polygon','fit_points'])for(const [index,q]of (r[key]||[]).entries()){const d=Math.hypot(p.x-q[0],p.y-q[1]);if(d<distance){nearest={key,index};distance=d;}}const rect=$('photoCanvas').getBoundingClientRect();if(!nearest||distance*rect.width/w>20){say('Click within 20 screen pixels of the point you want to move.','warning');return;}movePoint=nearest;render();say('Point selected. Click the destination; Escape cancels.');}
+ else{region[movePoint.key][movePoint.index]=point;commit(next,'Point moved.');}
+});
+$('editMode').onchange=()=>{movePoint=null;if($('editMode').value!=='inspect')$('overlaySelect').value='selected';render();};$('overlaySelect').onchange=draw;$('zoomSelect').onchange=resizePhoto;
+$('frameSelect').onchange=event=>changeFrame(event.target.value);$('regionSelect').onchange=event=>{const id=event.target.value;selectRegion(id);$('regionSelect').value=selectedId??'';};
+$('previousFrame').onclick=()=>{const i=bundle.frames.findIndex(f=>f.frame_index===frame);if(i>0)changeFrame(bundle.frames[i-1].frame_index);};$('nextFrame').onclick=()=>{const i=bundle.frames.findIndex(f=>f.frame_index===frame);if(i<bundle.frames.length-1)changeFrame(bundle.frames[i+1].frame_index);};
+$('addRegionButton').onclick=()=>{if(!canChange())return;let n=1;while(draft.regions.some(r=>r.id==='region-'+n))n++;const next=clone(draft);selectedId='region-'+n;next.regions.push({id:selectedId,label:'Surface '+n,kind:'plane',frame_index:frame,polygon:[],constraint:'free',enabled:true,fill:false,notes:''});$('editMode').value='polygon';commit(next,'Region added. Click at least three polygon vertices.');};
+$('deleteRegionButton').onclick=()=>{if(!canChange()||!current())return;const id=selectedId,next=clone(draft);next.regions=next.regions.filter(r=>r.id!==id);selectedId=null;commit(next,'Deleted '+id+'. Undo can restore it.');};
+for(const [id,key]of [['clearPolygonButton','polygon'],['clearFitButton','fit_points']])$(id).onclick=()=>{if(!canChange()||!current())return;const next=clone(draft);next.regions.find(r=>r.id===selectedId)[key]=[];commit(next,key==='polygon'?'Polygon cleared. Add at least three new vertices.':'Fit points cleared.');};
+$('regionForm').addEventListener('input',()=>{formDirty=true;render();say('Region form has unapplied edits. Apply edits or Reset form to continue.','warning');});
+$('regionForm').addEventListener('change',()=>{formDirty=true;render();});
+$('applyEditsButton').onclick=()=>{
+ if(busy||jsonDirty)return;
+ const id=$('regionId').value,label=$('regionLabel').value;
+ if(!(/^[a-z0-9][a-z0-9_-]{0,79}$/).test(id)||draft.regions.some(r=>r.id===id&&r.id!==selectedId)){say('Use a unique lowercase ID, with letters, digits, underscores or hyphens (80 characters max).','error');return;}
+ if(!label.trim()){say('A region label is required.','error');return;}
+ if($('regionKind').value==='reference_surface'&&$('regionFill').checked){say('Reference surfaces cannot be filled. Clear Fill before applying.','error');return;}
+ const next=clone(draft),r=next.regions.find(r=>r.id===selectedId);Object.assign(r,{id,label,kind:$('regionKind').value,constraint:$('regionConstraint').value,enabled:$('regionEnabled').checked,fill:$('regionFill').checked,notes:$('regionNotes').value});selectedId=id;formDirty=false;commit(next,'Region edits applied.');
+};
+$('resetFormButton').onclick=()=>{formDirty=false;render();say('Form reset to the current local draft.');};
+$('jsonEditor').addEventListener('input',()=>{jsonDirty=true;render();say('JSON has unapplied edits. Apply JSON validates and updates the local draft.','warning');});
+$('applyJsonButton').onclick=()=>{if(busy)return;if(formDirty){say('Apply or reset the region form before applying JSON.','warning');return;}try{const next=validate(JSON.parse($('jsonEditor').value));jsonDirty=false;commit(next,'JSON applied to the local draft.');}catch(error){say(error.message,'error');}};
+$('resetJsonButton').onclick=()=>{jsonDirty=false;render();say('JSON reset to the current local draft.');};
+$('editScaleButton').onclick=()=>{$('jsonDetails').open=true;$('jsonEditor').focus();};
+function undo(redo=false){if(!canChange())return;const from=redo?future:history,to=redo?history:future;if(!from.length)return;to.push(JSON.stringify(draft));draft=JSON.parse(from.pop());movePoint=null;render();say((redo?'Redone.':'Undone.')+(dirty()?' Local draft has unsaved changes.':' Draft matches saved revision.'));}
+$('undoButton').onclick=()=>undo();$('redoButton').onclick=()=>undo(true);
+async function load(){busy=true;render();try{const response=await fetch('/api/state',{cache:'no-store'}),data=await response.json();if(!response.ok)throw Error(data.error||'Could not load annotations.');bundle=data.bundle;validate(data.annotations);draft=clone(data.annotations);saved=JSON.stringify(draft);revision=data.revision;history=[];future=[];formDirty=false;jsonDirty=false;movePoint=null;selectedId=draft.regions.find(r=>r.id===selectedId)?.id??draft.regions[0]?.id??null;frame=current()?.frame_index??bundle.frames[0].frame_index;$('sourceInfo').textContent=bundle.source.scan+' · '+bundle.frames.length+' source photos';$('sourceInfo').title='Predictions SHA-256: '+bundle.source.predictions_sha256;$('frameSelect').replaceChildren(...bundle.frames.map(f=>new Option('Frame '+f.frame_index,f.frame_index)));$('editMode').value='inspect';say('Loaded saved revision '+revision.slice(0,12)+'.');}catch(error){say(error.message,'error');}finally{busy=false;render();}}
+$('reloadButton').onclick=()=>{if(busy)return;if(pending()&&!window.confirm('Discard all unsaved local draft, form and JSON changes, and reload from disk?'))return;load();};
+$('saveButton').onclick=async()=>{if(!canChange())return;try{validate(draft);}catch(error){say(error.message,'error');return;}busy=true;render();say('Saving revision…');try{const response=await fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json','X-Annotation-Token':TOKEN},body:JSON.stringify({revision,annotations:draft})}),data=await response.json();if(!response.ok)throw Error(data.error||'Save failed.');draft=data.annotations;saved=JSON.stringify(draft);revision=data.revision;say('Saved revision '+revision.slice(0,12)+(data.backup?' · previous file backed up.':'.'));}catch(error){say(error.message,'error');}finally{busy=false;render();}};
+window.addEventListener('keydown',event=>{if(event.key==='Escape'){movePoint=null;$('editMode').value='inspect';render();say('Inspect mode. Photo clicks do not edit.');}if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();undo(event.shiftKey);}});
+window.addEventListener('beforeunload',event=>{if(pending()){event.preventDefault();event.returnValue='';}});
+$('sourceImage').addEventListener('error',()=>say('Could not load source frame '+frame+'. Check its bundle image path.','error'));
+new ResizeObserver(resizePhoto).observe($('viewport'));
+// Stable automation surface; returns copies so callers cannot mutate editor state.
+window.annotationWorkbench={getState:()=>({bundle:clone(bundle),annotations:clone(draft),revision,selectedId,frame,dirty:!!dirty(),formDirty,jsonDirty,busy}),validate:doc=>validate(doc)};
+load();
+</script>
+</body>
+</html>

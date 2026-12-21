@@ -1,0 +1,359 @@
+{
+ "tada-a": {
+  "slot": "tada",
+  "label": "glock rise",
+  "what": "three glockenspiel notes G5-C6-G6, last one rings",
+  "source": "VCSL CC0, replayed",
+  "seconds": 1.35
+ },
+ "tada-b": {
+  "slot": "tada",
+  "label": "kalimba rise",
+  "what": "three kalimba notes F#4-B4-F#5",
+  "source": "VCSL CC0, replayed",
+  "seconds": 1.47
+ },
+ "tada-c": {
+  "slot": "tada",
+  "label": "material celebration",
+  "what": "Google Material 'simple celebration 01'",
+  "source": "Material CC-BY 4.0",
+  "seconds": 1.2
+ },
+ "tada-d": {
+  "slot": "tada",
+  "label": "material complete",
+  "what": "Google Material 'selection complete celebration'",
+  "source": "Material CC-BY 4.0",
+  "seconds": 1.13
+ },
+ "tada-e": {
+  "slot": "tada",
+  "label": "ta-da voice/horn",
+  "what": "Freesound 'TaDa' by jimhancock",
+  "source": "Freesound, see manifest",
+  "seconds": 2.0
+ },
+ "tada-f": {
+  "slot": "tada",
+  "label": "cute complete",
+  "what": "OpenGameArt 'cute mission complete'",
+  "source": "OGA CC0",
+  "seconds": 0.95
+ },
+ "clap-a": {
+  "slot": "clap",
+  "label": "six solo claps",
+  "what": "one pair of hands, six claps, last one softer",
+  "source": "VCSL CC0, sequenced",
+  "seconds": 1.13
+ },
+ "clap-b": {
+  "slot": "clap",
+  "label": "four solo claps",
+  "what": "one pair of hands, four unhurried claps",
+  "source": "VCSL CC0, sequenced",
+  "seconds": 1.08
+ },
+ "clap-c": {
+  "slot": "clap",
+  "label": "small room applause",
+  "what": "real applause, first 2.2 s, faded",
+  "source": "Commons, see manifest",
+  "seconds": 2.2
+ },
+ "clap-d": {
+  "slot": "clap",
+  "label": "one hand clapping",
+  "what": "Commons 'OneHandClapping', first gesture",
+  "source": "Commons, see manifest",
+  "seconds": 1.6
+ },
+ "rimshot-a": {
+  "slot": "rimshot",
+  "label": "bah-dum",
+  "what": "Kevin MacLeod rimshot 'Bah-dum'",
+  "source": "Commons CC-BY 3.0",
+  "seconds": 1.19
+ },
+ "rimshot-b": {
+  "slot": "rimshot",
+  "label": "bu-doo",
+  "what": "Kevin MacLeod 'Bu-doo'",
+  "source": "Commons CC-BY 3.0",
+  "seconds": 1.27
+ },
+ "rimshot-c": {
+  "slot": "rimshot",
+  "label": "d-dum-ping",
+  "what": "Kevin MacLeod 'D-dum-ping'",
+  "source": "Commons CC-BY 3.0",
+  "seconds": 1.71
+ },
+ "rimshot-d": {
+  "slot": "rimshot",
+  "label": "ba-da-dum",
+  "what": "Freesound 'Ba da dum' by Simon Lacelle",
+  "source": "Freesound, see manifest",
+  "seconds": 2.0
+ },
+ "rimshot-e": {
+  "slot": "rimshot",
+  "label": "tiny: wood, wood, ting",
+  "what": "two woodblock clicks and a finger cymbal",
+  "source": "VCSL CC0, sequenced",
+  "seconds": 1.32
+ },
+ "got-it-a": {
+  "slot": "got-it",
+  "label": "material confirm up",
+  "what": "Google Material 'state change confirm up'",
+  "source": "Material CC-BY 4.0",
+  "seconds": 0.73
+ },
+ "got-it-b": {
+  "slot": "got-it",
+  "label": "material forward",
+  "what": "Google Material 'navigation forward selection'",
+  "source": "Material CC-BY 4.0",
+  "seconds": 1.1
+ },
+ "got-it-c": {
+  "slot": "got-it",
+  "label": "kenney confirmation 2",
+  "what": "Kenney interface 'confirmation_002'",
+  "source": "Kenney CC0",
+  "seconds": 0.54
+ },
+ "got-it-d": {
+  "slot": "got-it",
+  "label": "kenney confirmation 4",
+  "what": "Kenney interface 'confirmation_004'",
+  "source": "Kenney CC0",
+  "seconds": 0.49
+ },
+ "got-it-e": {
+  "slot": "got-it",
+  "label": "glock fifth",
+  "what": "two soft glockenspiel notes C6 then G6",
+  "source": "VCSL CC0, replayed",
+  "seconds": 0.99
+ },
+ "got-it-f": {
+  "slot": "got-it",
+  "label": "kalimba pair",
+  "what": "two kalimba notes B4 then F#5",
+  "source": "VCSL CC0, replayed",
+  "seconds": 1.0
+ },
+ "sparkle-a": {
+  "slot": "sparkle",
+  "label": "bell tree stroke",
+  "what": "real bell tree glissando, first 1.4 s",
+  "source": "VCSL CC0",
+  "seconds": 1.4
+ },
+ "sparkle-b": {
+  "slot": "sparkle",
+  "label": "wind chimes up",
+  "what": "real wind chimes, fast ascending, 1.3 s",
+  "source": "VCSL CC0",
+  "seconds": 1.3
+ },
+ "sparkle-c": {
+  "slot": "sparkle",
+  "label": "glock arpeggio",
+  "what": "C6-E6-G6-C7 quick and light",
+  "source": "VCSL CC0, replayed",
+  "seconds": 0.72
+ },
+ "sparkle-d": {
+  "slot": "sparkle",
+  "label": "kalimba arpeggio",
+  "what": "B4-D#5-F#5-B5",
+  "source": "VCSL CC0, replayed",
+  "seconds": 0.84
+ },
+ "womp-womp-a": {
+  "slot": "womp-womp",
+  "label": "sad trombone",
+  "what": "the real thing (Commons 'Sad Trombone'), up to 3.5 s",
+  "source": "Commons, see manifest",
+  "seconds": 3.5
+ },
+ "womp-womp-b": {
+  "slot": "womp-womp",
+  "label": "sad trombone (Joe Lamb)",
+  "what": "another real one",
+  "source": "Commons, see manifest",
+  "seconds": 3.5
+ },
+ "womp-womp-c": {
+  "slot": "womp-womp",
+  "label": "wah-wah",
+  "what": "Freesound 'wah wah sad trombone' by kirbydx",
+  "source": "Freesound, see manifest",
+  "seconds": 3.5
+ },
+ "womp-womp-d": {
+  "slot": "womp-womp",
+  "label": "toy train whistle fall",
+  "what": "a toy whistle note that droops",
+  "source": "VCSL CC0",
+  "seconds": 1.8
+ },
+ "womp-womp-e": {
+  "slot": "womp-womp",
+  "label": "slide whistle down",
+  "what": "Freesound slide whistle down by FreqMan",
+  "source": "Freesound, see manifest",
+  "seconds": 1.6
+ },
+ "womp-womp-f": {
+  "slot": "womp-womp",
+  "label": "kalimba womp-womp",
+  "what": "draft 1's two small falls, on kalimba",
+  "source": "VCSL CC0, replayed",
+  "seconds": 1.68
+ },
+ "there-there-a": {
+  "slot": "there-there",
+  "label": "kalimba, two soft",
+  "what": "B3 twice, second ends a step up",
+  "source": "VCSL CC0, replayed",
+  "seconds": 1.62
+ },
+ "there-there-b": {
+  "slot": "there-there",
+  "label": "glock, two soft low",
+  "what": "G4 twice, gentle",
+  "source": "VCSL CC0, replayed",
+  "seconds": 1.45
+ },
+ "there-there-c": {
+  "slot": "there-there",
+  "label": "marimba, two soft",
+  "what": "two soft low marimba notes",
+  "source": "VCSL CC0, replayed",
+  "seconds": 1.45
+ },
+ "drumroll-a": {
+  "slot": "drumroll",
+  "label": "snare roll intro",
+  "what": "Commons 'Drum Roll Intro', first 1.5 s",
+  "source": "Commons, see manifest",
+  "seconds": 1.5
+ },
+ "drumroll-b": {
+  "slot": "drumroll",
+  "label": "quiet roll",
+  "what": "Kevin MacLeod 'Quiet-roll', first 1.5 s",
+  "source": "Commons CC-BY 3.0",
+  "seconds": 1.5
+ },
+ "drumroll-c": {
+  "slot": "drumroll",
+  "label": "fingers on table",
+  "what": "Freesound fingers drumming on a table, 1.4 s",
+  "source": "Freesound, see manifest",
+  "seconds": 1.4
+ },
+ "drumroll-d": {
+  "slot": "drumroll",
+  "label": "woodblock roll",
+  "what": "26 tiny woodblock taps swelling",
+  "source": "VCSL CC0, sequenced",
+  "seconds": 0.97
+ },
+ "steam-a": {
+  "slot": "steam",
+  "label": "toy train toot",
+  "what": "short toy train whistle",
+  "source": "VCSL CC0",
+  "seconds": 1.3
+ },
+ "steam-b": {
+  "slot": "steam",
+  "label": "siren whistle up",
+  "what": "comic siren whistle rising, 1.5 s",
+  "source": "VCSL CC0",
+  "seconds": 1.5
+ },
+ "steam-c": {
+  "slot": "steam",
+  "label": "ball whistle",
+  "what": "short ball whistle blast",
+  "source": "VCSL CC0",
+  "seconds": 1.0
+ },
+ "steam-d": {
+  "slot": "steam",
+  "label": "slide whistle up",
+  "what": "Freesound slide whistle up by FreqMan",
+  "source": "Freesound, see manifest",
+  "seconds": 1.09
+ },
+ "shiver-a": {
+  "slot": "shiver",
+  "label": "vibraslap",
+  "what": "a vibraslap rattle (the cartoon teeth-chatter)",
+  "source": "VCSL CC0",
+  "seconds": 1.3
+ },
+ "shiver-b": {
+  "slot": "shiver",
+  "label": "ratchet slow",
+  "what": "slow ratchet clicks",
+  "source": "VCSL CC0",
+  "seconds": 1.2
+ },
+ "shiver-c": {
+  "slot": "shiver",
+  "label": "flexatone quiver",
+  "what": "fast flexatone wobble",
+  "source": "VCSL CC0",
+  "seconds": 1.2
+ },
+ "boing-a": {
+  "slot": "boing",
+  "label": "flexatone",
+  "what": "the real cartoon boing instrument",
+  "source": "VCSL CC0",
+  "seconds": 1.3
+ },
+ "boing-b": {
+  "slot": "boing",
+  "label": "jaw harp",
+  "what": "Freesound jaw harp by James Keeble",
+  "source": "Freesound, see manifest",
+  "seconds": 1.3
+ },
+ "boing-c": {
+  "slot": "boing",
+  "label": "boing",
+  "what": "Freesound 'Boing 2' by magnuswaker",
+  "source": "Freesound, see manifest",
+  "seconds": 1.13
+ },
+ "gulp-a": {
+  "slot": "gulp",
+  "label": "pop",
+  "what": "OpenGameArt pop 5",
+  "source": "OGA CC0",
+  "seconds": 0.42
+ },
+ "gulp-b": {
+  "slot": "gulp",
+  "label": "drop",
+  "what": "Kenney interface 'drop_004'",
+  "source": "Kenney CC0",
+  "seconds": 0.28
+ },
+ "gulp-c": {
+  "slot": "gulp",
+  "label": "marimba plunk",
+  "what": "falling kalimba blip into a low marimba note",
+  "source": "VCSL CC0, replayed",
+  "seconds": 0.6
+ }
+}

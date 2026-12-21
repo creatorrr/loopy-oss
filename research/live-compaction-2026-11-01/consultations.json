@@ -1,0 +1,117 @@
+{
+  "started_at": "2026-11-01T16:27:25.920464+00:00",
+  "purpose": "Independent imaginative brainstorming; proposals are not validated implementations.",
+  "private_recordings_supplied": false,
+  "runs": [
+    {
+      "name": "muse",
+      "requested_model": "muse-wonder-full-1.0",
+      "requested_effort": "xhigh",
+      "exit_code": 0,
+      "finished_at": "2026-11-01T16:29:16.074354+00:00",
+      "response": "muse.md",
+      "reported_model": "muse-wonder-full-1.0",
+      "usage": {
+        "allowance": {
+          "as_of_ms": 1793550554179,
+          "source": "stream",
+          "tier": null,
+          "weekly": {
+            "resets_at_ms": 1793577600000,
+            "used_percent": 0
+          },
+          "window": {
+            "resets_at_ms": 1793568447000,
+            "used_percent": 0
+          }
+        },
+        "calls": 1,
+        "cancelled_calls": 0,
+        "children_included": false,
+        "command_id": "01a197ef-eec8-7173-958a-bd4e243f370e",
+        "completed_calls": 1,
+        "failed_calls": 0,
+        "kind": "run_usage",
+        "models": [
+          {
+            "cached_tokens": 0,
+            "calls": 1,
+            "input_tokens": 23246,
+            "model": "muse-wonder-full-1.0",
+            "output_tokens": 5530,
+            "reasoning_tokens": 2011
+          }
+        ],
+        "run_stream": {
+          "id": "01a197ef-eec8-7173-958a-bd4e243f370e",
+          "kind": "run"
+        }
+      },
+      "invocation": "muse exec --yolo --model muse-wonder-full-1.0 --effort xhigh --preset empty --disable-shell --disable-write --disable-web-tools --disable-reminders --no-foreign-personal-context --max-model-steps 1 --json --prompt-file brief.md"
+    },
+    {
+      "name": "gemini",
+      "requested_model": "gemini-4-argon",
+      "requested_effort": "high",
+      "exit_code": 0,
+      "finished_at": "2026-11-01T16:31:26.255043+00:00",
+      "response": "gemini.md",
+      "status": "SUCCESS",
+      "usage": {
+        "input_tokens": 9399,
+        "output_tokens": 12968,
+        "thinking_tokens": 8958,
+        "cache_read_tokens": 0,
+        "total_tokens": 22367
+      },
+      "invocation": "agy --dangerously-skip-permissions --model gemini-4-argon --effort high --disable-slash-commands --output-format json --print <brief>"
+    },
+    {
+      "name": "claude",
+      "requested_model": "claude-fable-5-1",
+      "requested_effort": "xhigh",
+      "exit_code": 0,
+      "finished_at": "2026-11-01T16:31:16.227943+00:00",
+      "response": "claude.md",
+      "status": "success",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 6770,
+        "cache_read_input_tokens": 649,
+        "output_tokens": 15485,
+        "output_tokens_details": {
+          "thinking_tokens": 11293
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 6770
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 15485,
+            "cache_read_input_tokens": 649,
+            "cache_creation_input_tokens": 6770,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 6770,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "reported_models": [
+        "claude-fable-5-1"
+      ],
+      "invocation": "claude --dangerously-skip-permissions --model claude-fable-5-1 --effort xhigh --tools \"\" --strict-mcp-config --disable-slash-commands --output-format json --print <brief>"
+    }
+  ]
+}

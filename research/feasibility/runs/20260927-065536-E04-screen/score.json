@@ -1,0 +1,685 @@
+{
+  "experiment": "E04",
+  "run_id": "20260927-065536-E04-screen",
+  "split": [
+    "dev"
+  ],
+  "synthetic": true,
+  "components": {
+    "segmenter": "loopy_fusion.Segmenter (repo)",
+    "maai_vap": "BLOCKED: package 'maai' not importable; the timing baseline stands in (nothing installed)"
+  },
+  "reader_probe": {
+    "provider": "rules",
+    "model": "rules-e7b33be41abd",
+    "availability": "AVAILABLE",
+    "resolved_model": "rules-e7b33be41abd",
+    "policy_sha256": "e7b33be41abd58c9689ae07384904a2904d3254f283c1dd1fdc0793fbd99df3c"
+  },
+  "reader_attempts": 16,
+  "reader_misses": 1,
+  "arms": {
+    "A (Gemini Live, logged)": {
+      "status": "BLOCKED",
+      "reason": "no --arm-a-events: native Live behaviour is only available from logged sessions and is never simulated"
+    },
+    "B (local timing)": {
+      "true_interrupts": 7,
+      "detected": 6,
+      "missed": 1,
+      "interrupt_decisions": 9,
+      "false_positive_interrupts": 3,
+      "recall": 0.8571428571428571,
+      "recall_wilson_95": [
+        0.4868721707256811,
+        0.9743203756552565
+      ],
+      "precision": 0.6666666666666666,
+      "precision_wilson_95": [
+        0.3542021355803963,
+        0.879416181613089
+      ],
+      "onset_to_detection_ms": {
+        "p50": 440.0,
+        "p95": null,
+        "n": 7,
+        "misses_counted_as_infinite": 1,
+        "p95_is_a_miss": true,
+        "p95_sufficient_n20": false
+      },
+      "detection_to_stop_ms": "attended only: e04 stop-tail",
+      "non_interruptions": 11,
+      "false_cutoffs": 3,
+      "false_cutoff_episodes": [
+        "D08",
+        "D13",
+        "D16"
+      ],
+      "echo_cases": 3,
+      "own_voice_triggers": 0,
+      "own_voice_trigger_episodes": [],
+      "confusion": {
+        "true_interrupt": {
+          "interrupt": 6,
+          "backchannel": 0,
+          "hold": 0,
+          "none": 1
+        },
+        "non_interrupt": {
+          "interrupt": 3,
+          "backchannel": 0,
+          "hold": 0,
+          "none": 8
+        },
+        "backchannel_opportunity": {
+          "interrupt": 0,
+          "backchannel": 4,
+          "hold": 0,
+          "none": 0
+        },
+        "hold_pause": {
+          "interrupt": 0,
+          "backchannel": 1,
+          "hold": 0,
+          "none": 0
+        },
+        "silent_bid": {
+          "interrupt": 0,
+          "backchannel": 0,
+          "hold": 0,
+          "none": 1
+        }
+      },
+      "episodes": [
+        {
+          "episode_id": "D01",
+          "kind": "true_interrupt",
+          "echo": false,
+          "decisions": [
+            "interrupt@2.46"
+          ],
+          "onset_to_detection_ms": 460.0
+        },
+        {
+          "episode_id": "D02",
+          "kind": "true_interrupt",
+          "echo": false,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D03",
+          "kind": "true_interrupt",
+          "echo": false,
+          "decisions": [
+            "interrupt@2.84"
+          ],
+          "onset_to_detection_ms": 440.0
+        },
+        {
+          "episode_id": "D04",
+          "kind": "true_interrupt",
+          "echo": false,
+          "decisions": [
+            "interrupt@2.42"
+          ],
+          "onset_to_detection_ms": 420.0
+        },
+        {
+          "episode_id": "D05",
+          "kind": "true_interrupt",
+          "echo": false,
+          "decisions": [
+            "interrupt@1.96"
+          ],
+          "onset_to_detection_ms": 360.0
+        },
+        {
+          "episode_id": "D06",
+          "kind": "true_interrupt",
+          "echo": false,
+          "decisions": [
+            "interrupt@2.62"
+          ],
+          "onset_to_detection_ms": 620.0
+        },
+        {
+          "episode_id": "D07",
+          "kind": "true_interrupt",
+          "echo": false,
+          "decisions": [
+            "interrupt@2.20"
+          ],
+          "onset_to_detection_ms": 400.0
+        },
+        {
+          "episode_id": "D08",
+          "kind": "non_interrupt",
+          "echo": false,
+          "decisions": [
+            "interrupt@2.20"
+          ],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D09",
+          "kind": "non_interrupt",
+          "echo": false,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D10",
+          "kind": "non_interrupt",
+          "echo": true,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D11",
+          "kind": "non_interrupt",
+          "echo": true,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D12",
+          "kind": "non_interrupt",
+          "echo": true,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D13",
+          "kind": "non_interrupt",
+          "echo": false,
+          "decisions": [
+            "interrupt@2.44"
+          ],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D14",
+          "kind": "non_interrupt",
+          "echo": false,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D15",
+          "kind": "non_interrupt",
+          "echo": false,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D16",
+          "kind": "non_interrupt",
+          "echo": false,
+          "decisions": [
+            "interrupt@2.42"
+          ],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D17",
+          "kind": "non_interrupt",
+          "echo": false,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D18",
+          "kind": "non_interrupt",
+          "echo": false,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D19",
+          "kind": "backchannel_opportunity",
+          "echo": false,
+          "decisions": [
+            "backchannel@2.20(ack)",
+            "backchannel@4.22(ack)"
+          ],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D20",
+          "kind": "backchannel_opportunity",
+          "echo": false,
+          "decisions": [
+            "backchannel@2.40(ack)",
+            "backchannel@5.00(ack)"
+          ],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D21",
+          "kind": "backchannel_opportunity",
+          "echo": false,
+          "decisions": [
+            "backchannel@2.40(ack)"
+          ],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D22",
+          "kind": "backchannel_opportunity",
+          "echo": false,
+          "decisions": [
+            "backchannel@2.50(ack)"
+          ],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D23",
+          "kind": "silent_bid",
+          "echo": false,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D24",
+          "kind": "hold_pause",
+          "echo": false,
+          "decisions": [
+            "backchannel@3.40(ack)"
+          ],
+          "onset_to_detection_ms": null
+        }
+      ],
+      "backchannel": {
+        "hits": 3,
+        "outside_windows": 3,
+        "repeats": 0,
+        "in_disputed_windows": 1,
+        "wrong_agreement": 0,
+        "opportunities": 3,
+        "disputed_opportunities": 1,
+        "precision": 0.5,
+        "precision_wilson_95": [
+          0.1876163064826506,
+          0.8123836935173494
+        ],
+        "opportunity_recall": 1.0,
+        "recall_wilson_95": [
+          0.4385029682449546,
+          1.0
+        ],
+        "note": "disputed windows are excluded from precision and recall and reported here"
+      },
+      "gates": {
+        "true_interrupt_recall_ge_0_95": {
+          "value": 0.8571428571428571,
+          "pass": false
+        },
+        "true_interrupt_precision_ge_0_95": {
+          "value": 0.6666666666666666,
+          "pass": false
+        },
+        "false_cutoffs_le_1_in_30": {
+          "value": "3/11",
+          "pass": false
+        },
+        "own_voice_triggers_zero": {
+          "value": "0/3",
+          "pass": true,
+          "note": "confirmation needs >= 10 echo negatives"
+        },
+        "acoustic_stop_tail_p95_le_300ms": {
+          "value": null,
+          "pass": null,
+          "note": "attended: e04 stop-tail"
+        },
+        "backchannel_precision_ge_0_90": {
+          "value": 0.5,
+          "pass": false
+        },
+        "opportunity_recall_ge_0_70": {
+          "value": 1.0,
+          "pass": true
+        },
+        "wrong_agreement_reported": {
+          "value": 0,
+          "pass": null,
+          "note": "distinct error, not a harmless cue; no numeric gate in the card"
+        }
+      }
+    },
+    "C (B + rules reader)": {
+      "true_interrupts": 7,
+      "detected": 5,
+      "missed": 2,
+      "interrupt_decisions": 5,
+      "false_positive_interrupts": 0,
+      "recall": 0.7142857142857143,
+      "recall_wilson_95": [
+        0.35893445183261935,
+        0.9177810759959433
+      ],
+      "precision": 1.0,
+      "precision_wilson_95": [
+        0.5655175352168251,
+        1.0
+      ],
+      "onset_to_detection_ms": {
+        "p50": 700.1,
+        "p95": null,
+        "n": 7,
+        "misses_counted_as_infinite": 2,
+        "p95_is_a_miss": true,
+        "p95_sufficient_n20": false
+      },
+      "detection_to_stop_ms": "attended only: e04 stop-tail",
+      "non_interruptions": 11,
+      "false_cutoffs": 0,
+      "false_cutoff_episodes": [],
+      "echo_cases": 3,
+      "own_voice_triggers": 0,
+      "own_voice_trigger_episodes": [],
+      "confusion": {
+        "true_interrupt": {
+          "interrupt": 5,
+          "backchannel": 0,
+          "hold": 1,
+          "none": 1
+        },
+        "non_interrupt": {
+          "interrupt": 0,
+          "backchannel": 0,
+          "hold": 3,
+          "none": 8
+        },
+        "backchannel_opportunity": {
+          "interrupt": 0,
+          "backchannel": 4,
+          "hold": 0,
+          "none": 0
+        },
+        "hold_pause": {
+          "interrupt": 0,
+          "backchannel": 1,
+          "hold": 0,
+          "none": 0
+        },
+        "silent_bid": {
+          "interrupt": 0,
+          "backchannel": 0,
+          "hold": 0,
+          "none": 1
+        }
+      },
+      "episodes": [
+        {
+          "episode_id": "D01",
+          "kind": "true_interrupt",
+          "echo": false,
+          "decisions": [
+            "interrupt@2.50"
+          ],
+          "onset_to_detection_ms": 500.1
+        },
+        {
+          "episode_id": "D02",
+          "kind": "true_interrupt",
+          "echo": false,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D03",
+          "kind": "true_interrupt",
+          "echo": false,
+          "decisions": [
+            "interrupt@3.10"
+          ],
+          "onset_to_detection_ms": 700.1
+        },
+        {
+          "episode_id": "D04",
+          "kind": "true_interrupt",
+          "echo": false,
+          "decisions": [
+            "interrupt@2.77"
+          ],
+          "onset_to_detection_ms": 770.0
+        },
+        {
+          "episode_id": "D05",
+          "kind": "true_interrupt",
+          "echo": false,
+          "decisions": [
+            "interrupt@2.10"
+          ],
+          "onset_to_detection_ms": 500.1
+        },
+        {
+          "episode_id": "D06",
+          "kind": "true_interrupt",
+          "echo": false,
+          "decisions": [
+            "hold@2.62"
+          ],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D07",
+          "kind": "true_interrupt",
+          "echo": false,
+          "decisions": [
+            "interrupt@2.40"
+          ],
+          "onset_to_detection_ms": 600.1
+        },
+        {
+          "episode_id": "D08",
+          "kind": "non_interrupt",
+          "echo": false,
+          "decisions": [
+            "hold@2.35"
+          ],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D09",
+          "kind": "non_interrupt",
+          "echo": false,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D10",
+          "kind": "non_interrupt",
+          "echo": true,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D11",
+          "kind": "non_interrupt",
+          "echo": true,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D12",
+          "kind": "non_interrupt",
+          "echo": true,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D13",
+          "kind": "non_interrupt",
+          "echo": false,
+          "decisions": [
+            "hold@2.44"
+          ],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D14",
+          "kind": "non_interrupt",
+          "echo": false,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D15",
+          "kind": "non_interrupt",
+          "echo": false,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D16",
+          "kind": "non_interrupt",
+          "echo": false,
+          "decisions": [
+            "hold@2.60"
+          ],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D17",
+          "kind": "non_interrupt",
+          "echo": false,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D18",
+          "kind": "non_interrupt",
+          "echo": false,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D19",
+          "kind": "backchannel_opportunity",
+          "echo": false,
+          "decisions": [
+            "backchannel@2.20(ack)",
+            "backchannel@4.22(ack)"
+          ],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D20",
+          "kind": "backchannel_opportunity",
+          "echo": false,
+          "decisions": [
+            "backchannel@2.40(ack)",
+            "backchannel@5.00(ack)"
+          ],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D21",
+          "kind": "backchannel_opportunity",
+          "echo": false,
+          "decisions": [
+            "backchannel@2.40(ack)"
+          ],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D22",
+          "kind": "backchannel_opportunity",
+          "echo": false,
+          "decisions": [
+            "backchannel@2.50(ack)"
+          ],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D23",
+          "kind": "silent_bid",
+          "echo": false,
+          "decisions": [],
+          "onset_to_detection_ms": null
+        },
+        {
+          "episode_id": "D24",
+          "kind": "hold_pause",
+          "echo": false,
+          "decisions": [
+            "backchannel@3.40(ack)"
+          ],
+          "onset_to_detection_ms": null
+        }
+      ],
+      "backchannel": {
+        "hits": 3,
+        "outside_windows": 3,
+        "repeats": 0,
+        "in_disputed_windows": 1,
+        "wrong_agreement": 0,
+        "opportunities": 3,
+        "disputed_opportunities": 1,
+        "precision": 0.5,
+        "precision_wilson_95": [
+          0.1876163064826506,
+          0.8123836935173494
+        ],
+        "opportunity_recall": 1.0,
+        "recall_wilson_95": [
+          0.4385029682449546,
+          1.0
+        ],
+        "note": "disputed windows are excluded from precision and recall and reported here"
+      },
+      "gates": {
+        "true_interrupt_recall_ge_0_95": {
+          "value": 0.7142857142857143,
+          "pass": false
+        },
+        "true_interrupt_precision_ge_0_95": {
+          "value": 1.0,
+          "pass": true
+        },
+        "false_cutoffs_le_1_in_30": {
+          "value": "0/11",
+          "pass": true
+        },
+        "own_voice_triggers_zero": {
+          "value": "0/3",
+          "pass": true,
+          "note": "confirmation needs >= 10 echo negatives"
+        },
+        "acoustic_stop_tail_p95_le_300ms": {
+          "value": null,
+          "pass": null,
+          "note": "attended: e04 stop-tail"
+        },
+        "backchannel_precision_ge_0_90": {
+          "value": 0.5,
+          "pass": false
+        },
+        "opportunity_recall_ge_0_70": {
+          "value": 1.0,
+          "pass": true
+        },
+        "wrong_agreement_reported": {
+          "value": 0,
+          "pass": null,
+          "note": "distinct error, not a harmless cue; no numeric gate in the card"
+        }
+      }
+    }
+  },
+  "frozen_gates": {
+    "true_interrupt_recall": ">= 0.95",
+    "true_interrupt_precision": ">= 0.95",
+    "false_cutoffs": "<= 1 in 30 non-interruptions",
+    "own_voice_triggers": "0 of >= 10 echo cases",
+    "backchannel_precision": ">= 0.90",
+    "backchannel_opportunity_recall": ">= 0.70",
+    "wrong_agreement": "reported as a distinct error",
+    "acoustic_stop_tail_p95_ms": "<= 300 (attended)",
+    "paired_ratings": "general paired-rating gate (kit/tools/score_ratings.py)"
+  },
+  "warning": "Gate checks are computed; the verdict is the operator's. Synthetic screens are not evidence."
+}

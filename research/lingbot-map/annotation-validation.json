@@ -1,0 +1,96 @@
+{
+  "date": "2026-11-01",
+  "scope": "Annotation tooling, synthetic geometry invariants and isolated Chrome flows. Independent technical review and subsequent user visual acceptance are recorded separately; these checks do not establish metric or physical accuracy.",
+  "checks": [
+    {
+      "script": "check_annotation_fleet.py",
+      "status": "passed",
+      "tests": 11,
+      "environment": "Linux, standard library",
+      "coverage": "Separate worker launch contexts, requested model/effort, venv path, unchanged mechanical merge, concurrent edits, resumed turns, invalid or conflicting proposals. Model launches in this suite are mocked."
+    },
+    {
+      "script": "check_annotation_support.py",
+      "status": "passed",
+      "tests": 4,
+      "environment": "native Mac Python",
+      "coverage": "Exact photo-to-prediction mapping, explicit-anchor confidence gate, invalid depth, source identity and immutable diagnostic exports."
+    },
+    {
+      "script": "check_annotated_cloud.py",
+      "status": "passed",
+      "tests": 11,
+      "environment": "native Mac Python",
+      "executed_by": "geometry tool author",
+      "coverage": "Bounded normal-only changes, unchanged nonmembers, overlapping-region abstention, curved-surface preservation, supported fills, invalid calibration and strict floating-point arithmetic."
+    },
+    {
+      "script": "check_object_boxes.py",
+      "status": "passed",
+      "tests": 6,
+      "environment": "native Mac Python",
+      "coverage": "Exact source-pixel support, overlap abstention, transformed right-handed boxes, outliers, preserved degenerate extent, separate versioned output and source immutability."
+    },
+    {
+      "script": "check_annotation_workbench.py --browser",
+      "status": "passed",
+      "environment": "native Mac Chrome, isolated synthetic workspace",
+      "coverage": "Actual browser editing, zoom, frame selection, point movement, undo/redo, JSON validation, save, backup, revision conflict, explicit reload and same-origin/API protections."
+    },
+    {
+      "script": "check_annotated_cloud.py --browser",
+      "status": "passed",
+      "environment": "native Mac Chrome, isolated synthetic workspace",
+      "coverage": "Three comparison modes, moved-point highlighting, per-region undo and room overview, without browser errors."
+    },
+    {
+      "script": "check_object_boxes.py --browser",
+      "status": "passed",
+      "environment": "native Mac Chrome, isolated synthetic workspace",
+      "executed_by": "geometry tool author",
+      "coverage": "Comparison viewer with object labels, global and per-object box toggles."
+    }
+  ],
+  "numerical_investigation": {
+    "finding": "Apple Accelerate DGEMM set spurious exception flags even for an exact all-ones times identity result in this environment; NumPy 2.2.6 surfaced those as matmul warnings.",
+    "remedy": "Explicit optimize=False einsum contractions with finite checks, without suppressing warnings.",
+    "validation": "Geometry tool author checked four products over all 1903675 existing trial points against independent scalar sums, maximum error 2.22e-16. All 22 original trial artifact hashes remained unchanged. No real correction was rerun by the tool author."
+  },
+  "live_fleet": {
+    "model": "gpt-6.1-terra",
+    "reasoning_effort": "xhigh",
+    "roles": [
+      "room",
+      "furniture",
+      "shelf"
+    ],
+    "verification": "Model and effort inspected in actual worker turn_context records; private evidence saved with fleet artifacts.",
+    "root_role": "Tools, prompts and orchestration only. No annotation or geometry acceptance decisions.",
+    "review_location": "External trial root: annotations/terra-fixed-base-20261101/review.json",
+    "operator_location": "External trial root: annotations/terra-fixed-base-20261101/operator-report.json",
+    "verified_annotation_turns": 11
+  },
+  "excluded_from_git": "Private source images, model predictions, annotations, overlays, worker transcripts and generated geometry.",
+  "independent_geometry_review": {
+    "verdict": "partial",
+    "trial": "annotated-20261101T081223Z-7227e9cd",
+    "object_export": "objects-20261101T081229Z-0df1edd8",
+    "source_files_unchanged": 76,
+    "skipped_wall_regions": 5,
+    "disabled_regressive_region_count": 1,
+    "limits": "No clear overall room repair, complete object shape or metric accuracy established. Confirmed contamination removed from two audited bookshelf background patches; unobserved extent remains unknown."
+  },
+  "user_visual_acceptance": {
+    "status": "accepted",
+    "date": "2026-11-01",
+    "statement": "this is now really good. please save everything to the repo",
+    "artifact_manifest": "accepted-fixed-base-run.json",
+    "scope": "Delivered fixed-base result visually accepted; metric accuracy and Loopy registration remain unverified."
+  },
+  "archive_verification": {
+    "runtime_tool_files_matching_repo": 45,
+    "private_files_hashed": 125,
+    "surface_and_object_snapshots_match_exports": true,
+    "correction_and_object_artifact_manifests_verified": true
+  }
+}

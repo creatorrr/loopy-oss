@@ -1,0 +1,674 @@
+{
+  "checkpoint": {
+    "container_step": 97000,
+    "validated_step": 95000,
+    "phase": 1,
+    "model": "/tmp/reachy-wake-fanout/early-checkpoint-01/hey_loopy_step95000.onnx",
+    "manifest": "/tmp/reachy-wake-fanout/early-checkpoint-01/hey_loopy_step95000.manifest.json",
+    "model_sha256": "9adef1e65588aaf05a31b40de564d37775be72121038c0ddb7bcfeb6bc1c2b34",
+    "validation_metrics": {
+      "fpph": 0.23183925811437403,
+      "recall": 0.5790666666666666,
+      "accuracy": 0.7894689335394127,
+      "threshold": 0.5
+    },
+    "onnx_torch_max_abs_error": 6.984919309616089e-08,
+    "physical_acceptance": false,
+    "activated": false
+  },
+  "synthetic_replay_summary": {
+    "raw_cold_start": {
+      "fixed_0_5": {
+        "threshold": 0.5,
+        "positive_test": {
+          "clips": 20,
+          "clips_with_any_hit": 0,
+          "clips_with_no_scored_window": 20,
+          "maximum_scores": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "negative_test": {
+          "clips": 20,
+          "clips_with_any_hit": 0,
+          "clips_with_no_scored_window": 20,
+          "maximum_scores": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      },
+      "candidate": {
+        "threshold": 0.5,
+        "positive_test": {
+          "clips": 20,
+          "clips_with_any_hit": 0,
+          "clips_with_no_scored_window": 20,
+          "maximum_scores": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "negative_test": {
+          "clips": 20,
+          "clips_with_any_hit": 0,
+          "clips_with_no_scored_window": 20,
+          "maximum_scores": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      }
+    },
+    "synthetic_silence_lead_tail": {
+      "fixed_0_5": {
+        "threshold": 0.5,
+        "positive_test": {
+          "clips": 20,
+          "clips_with_any_hit": 20,
+          "clips_with_no_scored_window": 0,
+          "maximum_scores": [
+            0.6301457285881042,
+            0.6446248292922974,
+            0.6459393501281738,
+            0.8052127957344055,
+            0.8544289469718933,
+            0.9114055633544922,
+            0.6485576629638672,
+            0.6868400573730469,
+            0.9089487791061401,
+            0.755145251750946,
+            0.7733345031738281,
+            0.7780759334564209,
+            0.6832025051116943,
+            0.7060340642929077,
+            0.9073481559753418,
+            0.8220517635345459,
+            0.69728684425354,
+            0.8793892860412598,
+            0.8452023267745972,
+            0.7351969480514526
+          ]
+        },
+        "negative_test": {
+          "clips": 20,
+          "clips_with_any_hit": 5,
+          "clips_with_no_scored_window": 0,
+          "maximum_scores": [
+            0.023318767547607422,
+            0.0784098207950592,
+            0.18838268518447876,
+            0.0995904803276062,
+            0.49891528487205505,
+            0.577782392501831,
+            0.7588787078857422,
+            0.5891739726066589,
+            0.8403753638267517,
+            0.8291258811950684,
+            0.42561012506484985,
+            0.10325521230697632,
+            0.3797592222690582,
+            0.01359221339225769,
+            0.02054426074028015,
+            0.03778836131095886,
+            0.11070019006729126,
+            0.12964200973510742,
+            0.08785989880561829,
+            0.26986175775527954
+          ]
+        }
+      },
+      "candidate": {
+        "threshold": 0.5,
+        "positive_test": {
+          "clips": 20,
+          "clips_with_any_hit": 20,
+          "clips_with_no_scored_window": 0,
+          "maximum_scores": [
+            0.6301457285881042,
+            0.6446248292922974,
+            0.6459393501281738,
+            0.8052127957344055,
+            0.8544289469718933,
+            0.9114055633544922,
+            0.6485576629638672,
+            0.6868400573730469,
+            0.9089487791061401,
+            0.755145251750946,
+            0.7733345031738281,
+            0.7780759334564209,
+            0.6832025051116943,
+            0.7060340642929077,
+            0.9073481559753418,
+            0.8220517635345459,
+            0.69728684425354,
+            0.8793892860412598,
+            0.8452023267745972,
+            0.7351969480514526
+          ]
+        },
+        "negative_test": {
+          "clips": 20,
+          "clips_with_any_hit": 5,
+          "clips_with_no_scored_window": 0,
+          "maximum_scores": [
+            0.023318767547607422,
+            0.0784098207950592,
+            0.18838268518447876,
+            0.0995904803276062,
+            0.49891528487205505,
+            0.577782392501831,
+            0.7588787078857422,
+            0.5891739726066589,
+            0.8403753638267517,
+            0.8291258811950684,
+            0.42561012506484985,
+            0.10325521230697632,
+            0.3797592222690582,
+            0.01359221339225769,
+            0.02054426074028015,
+            0.03778836131095886,
+            0.11070019006729126,
+            0.12964200973510742,
+            0.08785989880561829,
+            0.26986175775527954
+          ]
+        }
+      }
+    }
+  },
+  "mic_first_attempt": {
+    "interpretation": "inconclusive: user missed instructed test window",
+    "hits": 1
+  },
+  "mic_repeat": {
+    "hits": [
+      {
+        "event": "wake_detected",
+        "seconds": 1.042,
+        "score": 0.5522987842559814,
+        "rms": 0.20839029550552368,
+        "peak": 0.644287109375
+      },
+      {
+        "event": "wake_detected",
+        "seconds": 4.967,
+        "score": 0.6388652920722961,
+        "rms": 0.24782948195934296,
+        "peak": 0.548553466796875
+      },
+      {
+        "event": "wake_detected",
+        "seconds": 9.615,
+        "score": 0.713969349861145,
+        "rms": 0.27642038464546204,
+        "peak": 0.719482421875
+      },
+      {
+        "event": "wake_detected",
+        "seconds": 18.322,
+        "score": 0.6889712810516357,
+        "rms": 0.17786018550395966,
+        "peak": 0.60516357421875
+      },
+      {
+        "event": "wake_detected",
+        "seconds": 22.237,
+        "score": 0.7523791790008545,
+        "rms": 0.12987111508846283,
+        "peak": 0.56634521484375
+      },
+      {
+        "event": "wake_detected",
+        "seconds": 26.476,
+        "score": 0.7226072549819946,
+        "rms": 0.07751880586147308,
+        "peak": 0.22833251953125
+      }
+    ],
+    "expected_sequence": [
+      "Hey Loopy",
+      "Hey Loopy",
+      "Hey Loopy",
+      "Loopy",
+      "Hey Lucy",
+      "Hey Ruby",
+      "Hey Loopy"
+    ],
+    "user_report": "done",
+    "interpretation_basis": "order and approximate timing of instructed sequence; no transcription or retained audio",
+    "inferred_target_hits": 4,
+    "inferred_false_triggers": [
+      "Hey Lucy",
+      "Hey Ruby"
+    ],
+    "inferred_rejected": [
+      "Loopy"
+    ],
+    "audio_saved": false,
+    "stopped_on_user_done": true
+  },
+  "final_model_collected": true,
+  "final_model_evaluation": {
+    "physical_acceptance": false,
+    "synthetic_metrics": {
+      "accuracy": 0.809002266872746,
+      "aut": 0.007408759803079741,
+      "fpph": 0.23183925811437403,
+      "n_negative": 46584,
+      "n_positive": 15000,
+      "optimal_fpph": 64.60587326120557,
+      "optimal_recall": 0.9614,
+      "optimal_threshold": 0.02,
+      "recall": 0.6181333333333333,
+      "threshold": 0.5,
+      "validation_hours": 25.88
+    },
+    "synthetic_validation_only": true
+  },
+  "activated": false,
+  "physical_acceptance": false,
+  "final_streaming_diagnostic": {
+    "model_sha256": "9213a9d469e6bb67d65e47e38e2630ffce321a7e0258405465751db789b31be6",
+    "summary": {
+      "raw_cold_start": {
+        "fixed_0_5": {
+          "threshold": 0.5,
+          "positive_test": {
+            "clips": 20,
+            "clips_with_any_hit": 0,
+            "clips_with_no_scored_window": 20,
+            "maximum_scores": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "negative_test": {
+            "clips": 20,
+            "clips_with_any_hit": 0,
+            "clips_with_no_scored_window": 20,
+            "maximum_scores": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        "candidate": {
+          "threshold": 0.5,
+          "positive_test": {
+            "clips": 20,
+            "clips_with_any_hit": 0,
+            "clips_with_no_scored_window": 20,
+            "maximum_scores": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "negative_test": {
+            "clips": 20,
+            "clips_with_any_hit": 0,
+            "clips_with_no_scored_window": 20,
+            "maximum_scores": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        }
+      },
+      "synthetic_silence_lead_tail": {
+        "fixed_0_5": {
+          "threshold": 0.5,
+          "positive_test": {
+            "clips": 20,
+            "clips_with_any_hit": 20,
+            "clips_with_no_scored_window": 0,
+            "maximum_scores": [
+              0.6728230714797974,
+              0.6823712587356567,
+              0.6936111450195312,
+              0.8331224918365479,
+              0.8754146099090576,
+              0.9229482412338257,
+              0.6977167129516602,
+              0.7220319509506226,
+              0.9148035049438477,
+              0.7782106399536133,
+              0.8229111433029175,
+              0.7992773652076721,
+              0.7349516749382019,
+              0.7577235698699951,
+              0.9171152710914612,
+              0.8513146638870239,
+              0.7484920024871826,
+              0.8958693742752075,
+              0.8635350465774536,
+              0.7841718196868896
+            ]
+          },
+          "negative_test": {
+            "clips": 20,
+            "clips_with_any_hit": 6,
+            "clips_with_no_scored_window": 0,
+            "maximum_scores": [
+              0.027401059865951538,
+              0.08446714282035828,
+              0.24967947602272034,
+              0.12444707751274109,
+              0.5306132435798645,
+              0.6211363673210144,
+              0.7975978255271912,
+              0.6463630795478821,
+              0.8586715459823608,
+              0.8464596271514893,
+              0.4849265217781067,
+              0.11307421326637268,
+              0.40520143508911133,
+              0.013710767030715942,
+              0.0241604745388031,
+              0.043832749128341675,
+              0.11783134937286377,
+              0.16079846024513245,
+              0.1217714250087738,
+              0.3137679100036621
+            ]
+          }
+        },
+        "candidate": {
+          "threshold": 0.5,
+          "positive_test": {
+            "clips": 20,
+            "clips_with_any_hit": 20,
+            "clips_with_no_scored_window": 0,
+            "maximum_scores": [
+              0.6728230714797974,
+              0.6823712587356567,
+              0.6936111450195312,
+              0.8331224918365479,
+              0.8754146099090576,
+              0.9229482412338257,
+              0.6977167129516602,
+              0.7220319509506226,
+              0.9148035049438477,
+              0.7782106399536133,
+              0.8229111433029175,
+              0.7992773652076721,
+              0.7349516749382019,
+              0.7577235698699951,
+              0.9171152710914612,
+              0.8513146638870239,
+              0.7484920024871826,
+              0.8958693742752075,
+              0.8635350465774536,
+              0.7841718196868896
+            ]
+          },
+          "negative_test": {
+            "clips": 20,
+            "clips_with_any_hit": 6,
+            "clips_with_no_scored_window": 0,
+            "maximum_scores": [
+              0.027401059865951538,
+              0.08446714282035828,
+              0.24967947602272034,
+              0.12444707751274109,
+              0.5306132435798645,
+              0.6211363673210144,
+              0.7975978255271912,
+              0.6463630795478821,
+              0.8586715459823608,
+              0.8464596271514893,
+              0.4849265217781067,
+              0.11307421326637268,
+              0.40520143508911133,
+              0.013710767030715942,
+              0.0241604745388031,
+              0.043832749128341675,
+              0.11783134937286377,
+              0.16079846024513245,
+              0.1217714250087738,
+              0.3137679100036621
+            ]
+          }
+        }
+      }
+    },
+    "production_parity": {
+      "compared_hops": 36,
+      "maximum_score_difference": 0.0,
+      "passed": true,
+      "step_p95_ms": 10.815727000590414,
+      "step_mean_ms": 6.13472040956859,
+      "physical_acceptance": false,
+      "source_split": "positive_test",
+      "source_id": 25000,
+      "fixture_path": "fixtures/positive_test-025000-silence-fixture.wav",
+      "input_is_explicit_synthetic_silence_fixture": true,
+      "scope": "Aligned production math on synthetic speech/silence; not room or cold-start acceptance."
+    },
+    "threshold_exploration": {
+      "scope": "20 positive and 20 adversarial synthetic validation clips; generated silence padding; threshold exploration only, not held-out calibration or FPPH",
+      "rows": [
+        {
+          "threshold": 0.5,
+          "early": {
+            "positive_test": 20,
+            "negative_test": 5
+          },
+          "final": {
+            "positive_test": 20,
+            "negative_test": 6
+          }
+        },
+        {
+          "threshold": 0.6,
+          "early": {
+            "positive_test": 20,
+            "negative_test": 3
+          },
+          "final": {
+            "positive_test": 20,
+            "negative_test": 5
+          }
+        },
+        {
+          "threshold": 0.7,
+          "early": {
+            "positive_test": 13,
+            "negative_test": 3
+          },
+          "final": {
+            "positive_test": 16,
+            "negative_test": 3
+          }
+        },
+        {
+          "threshold": 0.8,
+          "early": {
+            "positive_test": 8,
+            "negative_test": 2
+          },
+          "final": {
+            "positive_test": 9,
+            "negative_test": 2
+          }
+        },
+        {
+          "threshold": 0.85,
+          "early": {
+            "positive_test": 5,
+            "negative_test": 0
+          },
+          "final": {
+            "positive_test": 7,
+            "negative_test": 1
+          }
+        },
+        {
+          "threshold": 0.9,
+          "early": {
+            "positive_test": 3,
+            "negative_test": 0
+          },
+          "final": {
+            "positive_test": 3,
+            "negative_test": 0
+          }
+        }
+      ]
+    },
+    "real_room_tested": false,
+    "activated": false
+  },
+  "local_archive": "wake/local/checkpoints/2026-09-21-first-full-run",
+  "future_capture": {
+    "script": "scripts/loopy_wake_mic_trial.py",
+    "audio_retention": "local ignored WAV plus score report, including early stops",
+    "requested_by_user": "2026-09-21",
+    "human_audio_recovered_from_past_trials": false
+  }
+}

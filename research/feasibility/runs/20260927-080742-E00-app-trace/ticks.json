@@ -1,0 +1,20 @@
+{
+  "ticks": 49997,
+  "interval_ms": {
+    "p50": 20.708,
+    "p95": 21.541,
+    "p99": 22.102,
+    "max": 185.141
+  },
+  "set_target_call_ms": {
+    "p50": 0.211,
+    "p95": 0.925,
+    "max": 38.788
+  },
+  "late_ticks": 21,
+  "stalls_over_ms": 1,
+  "late_threshold_ms": 30.0,
+  "stall_threshold_ms": 100.0,
+  "nominal_interval_ms": 20.0,
+  "log_failures": 0
+}

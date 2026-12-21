@@ -1,0 +1,10 @@
+{
+  "model": "gpt-6-luna",
+  "source": "https://developers.openai.com/api/docs/models/gpt-6-luna",
+  "verifiedAt": "2026-10-18T00:00:00Z",
+  "validUntil": "2026-10-25T00:00:00Z",
+  "inputMicrosPerMillion": 250000,
+  "outputMicrosPerMillion": 750000,
+  "searchCallMicros": 10000,
+  "ratesAreCeilings": true
+}

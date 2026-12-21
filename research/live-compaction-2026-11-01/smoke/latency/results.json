@@ -1,0 +1,4156 @@
+{
+  "fixture_version": 1,
+  "model": "gemini-3.8-live-extended-thinking",
+  "setup": {
+    "setup": {
+      "model": "models/gemini-3.8-live-extended-thinking",
+      "generationConfig": {
+        "responseModalities": [
+          "AUDIO"
+        ],
+        "speechConfig": {
+          "voiceConfig": {
+            "prebuiltVoiceConfig": {
+              "voiceName": "Laomedeia"
+            }
+          }
+        },
+        "thinkingConfig": {
+          "thinkingLevel": "LOW",
+          "includeThoughts": true
+        },
+        "mediaResolution": "MEDIA_RESOLUTION_MEDIUM"
+      },
+      "systemInstruction": {
+        "parts": [
+          {
+            "text": "You are participating in a synthetic memory timing test. Initial history is background evidence, not a request for a response. Remain silent until the explicit question. Answer questions with only the three requested phrases, without explanations, tools, or greetings. Images are historical, not a live view."
+          }
+        ]
+      },
+      "inputAudioTranscription": {},
+      "outputAudioTranscription": {},
+      "historyConfig": {
+        "initialHistoryInClientContent": true
+      },
+      "contextWindowCompression": {
+        "triggerTokens": 104857,
+        "slidingWindow": {
+          "targetTokens": 52428
+        }
+      },
+      "sessionResumption": {},
+      "realtimeInputConfig": {
+        "automaticActivityDetection": {
+          "disabled": false,
+          "silenceDurationMs": 600
+        }
+      }
+    }
+  },
+  "source_code_sha256": "aa567d2051d143e39019768549bf4b25e09021250c0b2685c2606a1af85c72ca",
+  "schedule": [
+    {
+      "condition": "large_text_mutated_now",
+      "repeat": 0
+    },
+    {
+      "condition": "small_text_now",
+      "repeat": 0
+    },
+    {
+      "condition": "large_images_open2",
+      "repeat": 0
+    },
+    {
+      "condition": "large_images_now",
+      "repeat": 0
+    },
+    {
+      "condition": "large_text_open2",
+      "repeat": 0
+    },
+    {
+      "condition": "large_images_mutated_now",
+      "repeat": 0
+    },
+    {
+      "condition": "large_images_closed2",
+      "repeat": 0
+    },
+    {
+      "condition": "large_text_now",
+      "repeat": 0
+    },
+    {
+      "condition": "large_text_closed2",
+      "repeat": 0
+    },
+    {
+      "condition": "small_images_now",
+      "repeat": 0
+    },
+    {
+      "condition": "large_images_mutated_now",
+      "repeat": 1
+    },
+    {
+      "condition": "small_images_now",
+      "repeat": 1
+    },
+    {
+      "condition": "large_images_now",
+      "repeat": 1
+    },
+    {
+      "condition": "large_images_open2",
+      "repeat": 1
+    },
+    {
+      "condition": "small_text_now",
+      "repeat": 1
+    },
+    {
+      "condition": "large_text_closed2",
+      "repeat": 1
+    },
+    {
+      "condition": "large_text_open2",
+      "repeat": 1
+    },
+    {
+      "condition": "large_images_closed2",
+      "repeat": 1
+    },
+    {
+      "condition": "large_text_mutated_now",
+      "repeat": 1
+    },
+    {
+      "condition": "large_text_now",
+      "repeat": 1
+    },
+    {
+      "condition": "large_text_mutated_now",
+      "repeat": 2
+    },
+    {
+      "condition": "small_images_now",
+      "repeat": 2
+    },
+    {
+      "condition": "large_text_closed2",
+      "repeat": 2
+    },
+    {
+      "condition": "large_text_now",
+      "repeat": 2
+    },
+    {
+      "condition": "large_images_open2",
+      "repeat": 2
+    },
+    {
+      "condition": "large_text_open2",
+      "repeat": 2
+    },
+    {
+      "condition": "small_text_now",
+      "repeat": 2
+    },
+    {
+      "condition": "large_images_now",
+      "repeat": 2
+    },
+    {
+      "condition": "large_images_mutated_now",
+      "repeat": 2
+    },
+    {
+      "condition": "large_images_closed2",
+      "repeat": 2
+    }
+  ],
+  "notes": [
+    "Synthetic transcript-like filler, not recordings.",
+    "Text input queries; no VAD, audio input, hardware, host admission, or playback reserve timing.",
+    "Synthetic system prompt and no tools differ from production; model/voice/thinking/media/compression match literal config defaults.",
+    "All sessions fresh. Sequential single-owner request stream. Second query is established-session paired baseline with distinct matched facts and counterbalanced A/B order.",
+    "First-minus-established is a composite first-query penalty, not pure prefill time.",
+    "Counterbalanced seeded order within each repeat, not exact randomized controlled hardware workload.",
+    "A canonical large-image warmup precedes the matrix; each mutated trial has a unique early neutral label.",
+    "Upload means local WebSocket send completion, not provider prefill completion."
+  ],
+  "records": [
+    {
+      "condition": "large_text_mutated_now",
+      "repeat": 0,
+      "order": 0,
+      "size": "large",
+      "images": false,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": true,
+      "fixture": {
+        "sha256": "a30b7e1c0972b1137bc6490231ea1ade1562301550a5fba533ccee35598c7d40",
+        "bytes": 185405,
+        "pagination_label": "p2f7a0176a10a",
+        "text_word_count": 27705,
+        "image_count": 0
+      },
+      "started_at": "2026-11-01T17:13:39.427146+00:00",
+      "success": true,
+      "connect_s": 0.13054978199943434,
+      "setup_ack_after_connect_s": 0.7693068959997618,
+      "ready_after_start_s": 0.8998566779991961,
+      "upload_write_s": 0.0015805789953446947,
+      "before_query_after_start_s": 0.9057101189973764,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.289326236998022,
+        "query_to_idle_s": 4.508247363002738,
+        "transcript": "Copper Sparrow, Violet Harbor, green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34390,
+            "responseTokenCount": 90,
+            "totalTokenCount": 34480,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34025
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 90
+              }
+            ],
+            "thoughtsTokenCount": 164
+          }
+        ],
+        "event_counts": {
+          "serverContent": 12,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 0.9613321630022256,
+        "query_to_idle_s": 4.14822684200044,
+        "transcript": "Silver Willow, Amber Meadow, blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34553,
+            "responseTokenCount": 88,
+            "totalTokenCount": 34641,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34080
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 334
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 88
+              }
+            ],
+            "thoughtsTokenCount": 181
+          }
+        ],
+        "event_counts": {
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 2.1950363559953985,
+      "added_query_latency_s": 0.3279940739957965
+    },
+    {
+      "condition": "small_text_now",
+      "repeat": 0,
+      "order": 1,
+      "size": "small",
+      "images": false,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "e803da1c364e7dae4c8c39dcb2a8812eb956bb0be02dc299516f93d788e755dd",
+        "bytes": 35244,
+        "pagination_label": "canonical",
+        "text_word_count": 5241,
+        "image_count": 0
+      },
+      "started_at": "2026-11-01T17:13:49.247097+00:00",
+      "success": true,
+      "connect_s": 0.15847336600563722,
+      "setup_ack_after_connect_s": 0.7564555589997326,
+      "ready_after_start_s": 0.9149289250053698,
+      "upload_write_s": 0.0004697479962487705,
+      "before_query_after_start_s": 0.9199259520028136,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.0893054109983495,
+        "query_to_idle_s": 4.245667139002762,
+        "transcript": "Copper Sparrow, Violet Harbor, green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 9002,
+            "responseTokenCount": 87,
+            "totalTokenCount": 9089,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 8637
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 87
+              }
+            ],
+            "thoughtsTokenCount": 203
+          }
+        ],
+        "event_counts": {
+          "serverContent": 12,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.8551906919965404,
+        "query_to_idle_s": 4.929829201995744,
+        "transcript": "Silver Willow, Amber Meadow, blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 9160,
+            "responseTokenCount": 85,
+            "totalTokenCount": 9245,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 8692
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 331
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 85
+              }
+            ],
+            "thoughtsTokenCount": 112
+          }
+        ],
+        "event_counts": {
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 2.009231363001163,
+      "added_query_latency_s": -0.7658852809981909
+    },
+    {
+      "condition": "large_images_open2",
+      "repeat": 0,
+      "order": 2,
+      "size": "large",
+      "images": true,
+      "soak_phase": "open",
+      "soak_seconds": 2,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "12c69527bcc44b772ab4b0d402a0b79199f4b52ec36d2470e3a22c8ef90c1801",
+        "bytes": 204275,
+        "pagination_label": "canonical",
+        "text_word_count": 27731,
+        "image_count": 8
+      },
+      "started_at": "2026-11-01T17:13:59.630755+00:00",
+      "success": true,
+      "connect_s": 0.47739596600149525,
+      "setup_ack_after_connect_s": 0.7994612239999697,
+      "ready_after_start_s": 1.276857190001465,
+      "upload_write_s": 0.001897911999549251,
+      "before_query_after_start_s": 3.2845087240057182,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.3131258339999476,
+        "query_to_idle_s": 4.844254247000208,
+        "transcript": "Silver Willow, Amber Meadow, blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36552,
+            "responseTokenCount": 97,
+            "totalTokenCount": 36649,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34059
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 97
+              }
+            ],
+            "thoughtsTokenCount": 135
+          }
+        ],
+        "event_counts": {
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 2.3426580029990873,
+        "query_to_idle_s": 8.100511553995602,
+        "transcript": "Copper Sparrow, Violet Harbor, green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36722,
+            "responseTokenCount": 152,
+            "totalTokenCount": 36874,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34114
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 341
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 152
+              }
+            ],
+            "thoughtsTokenCount": 143
+          }
+        ],
+        "event_counts": {
+          "serverContent": 21,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 4.597634558005666,
+      "added_query_latency_s": -1.0295321689991397
+    },
+    {
+      "condition": "large_images_now",
+      "repeat": 0,
+      "order": 3,
+      "size": "large",
+      "images": true,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "12c69527bcc44b772ab4b0d402a0b79199f4b52ec36d2470e3a22c8ef90c1801",
+        "bytes": 204275,
+        "pagination_label": "canonical",
+        "text_word_count": 27731,
+        "image_count": 8
+      },
+      "started_at": "2026-11-01T17:14:16.153551+00:00",
+      "success": true,
+      "connect_s": 0.14381353399949148,
+      "setup_ack_after_connect_s": 0.7613097119974555,
+      "ready_after_start_s": 0.9051232459969469,
+      "upload_write_s": 0.0016474950025440194,
+      "before_query_after_start_s": 0.9068462829964119,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.7653542490006657,
+        "query_to_idle_s": 5.147722726003849,
+        "transcript": "Silver Willow, Amber Meadow, Blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36552,
+            "responseTokenCount": 90,
+            "totalTokenCount": 36642,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34059
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 90
+              }
+            ],
+            "thoughtsTokenCount": 211
+          }
+        ],
+        "event_counts": {
+          "sessionResumptionUpdate": 1,
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.5282196570042288,
+        "query_to_idle_s": 5.0400010020021,
+        "transcript": "Copper Sparrow, Violet Harbor, Green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36713,
+            "responseTokenCount": 96,
+            "totalTokenCount": 36809,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34114
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 334
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 96
+              }
+            ],
+            "thoughtsTokenCount": 167
+          }
+        ],
+        "event_counts": {
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 2.6722005319970776,
+      "added_query_latency_s": 0.23713459199643694
+    },
+    {
+      "condition": "large_text_open2",
+      "repeat": 0,
+      "order": 4,
+      "size": "large",
+      "images": false,
+      "soak_phase": "open",
+      "soak_seconds": 2,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "d96a8f74901369bafdba626daa1656fb639e05918bbbf104c2025330c66b750c",
+        "bytes": 185401,
+        "pagination_label": "canonical",
+        "text_word_count": 27705,
+        "image_count": 0
+      },
+      "started_at": "2026-11-01T17:14:27.543131+00:00",
+      "success": true,
+      "connect_s": 0.6054465470006107,
+      "setup_ack_after_connect_s": 0.9220094449992757,
+      "ready_after_start_s": 1.5274559919998865,
+      "upload_write_s": 0.0007477890030713752,
+      "before_query_after_start_s": 3.536445896999794,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.5754180180010735,
+        "query_to_idle_s": 4.8505786870009615,
+        "transcript": "Silver Willow. Amber Meadow. Blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34378,
+            "responseTokenCount": 93,
+            "totalTokenCount": 34471,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34013
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 93
+              }
+            ],
+            "thoughtsTokenCount": 282
+          }
+        ],
+        "event_counts": {
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.1426596699966467,
+        "query_to_idle_s": 5.369196322993957,
+        "transcript": "Copper Sparrow. Violet Harbor. Green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34544,
+            "responseTokenCount": 116,
+            "totalTokenCount": 34660,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34068
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 337
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 116
+              }
+            ],
+            "thoughtsTokenCount": 139
+          }
+        ],
+        "event_counts": {
+          "serverContent": 16,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 5.111863915000868,
+      "added_query_latency_s": 0.4327583480044268
+    },
+    {
+      "condition": "large_images_mutated_now",
+      "repeat": 0,
+      "order": 5,
+      "size": "large",
+      "images": true,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": true,
+      "fixture": {
+        "sha256": "adb091d0e032fea5a28a720e4bbb852192d193a1727bfb0b9ef03fba68f80da9",
+        "bytes": 204279,
+        "pagination_label": "p4a3316a82606",
+        "text_word_count": 27731,
+        "image_count": 8
+      },
+      "started_at": "2026-11-01T17:14:41.709620+00:00",
+      "success": true,
+      "connect_s": 0.5690821960015455,
+      "setup_ack_after_connect_s": 1.0242352689965628,
+      "ready_after_start_s": 1.5933174649981083,
+      "upload_write_s": 0.001963453003554605,
+      "before_query_after_start_s": 1.6005050690000644,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.7101157029974274,
+        "query_to_idle_s": 4.665827523000189,
+        "transcript": "Silver Willow, Amber Meadow, blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36564,
+            "responseTokenCount": 83,
+            "totalTokenCount": 36647,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34071
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 83
+              }
+            ],
+            "thoughtsTokenCount": 174
+          }
+        ],
+        "event_counts": {
+          "serverContent": 12,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 0.9155781310037128,
+        "query_to_idle_s": 5.064069764004671,
+        "transcript": "Copper Sparrow, Violet Harbor, green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36718,
+            "responseTokenCount": 111,
+            "totalTokenCount": 36829,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34126
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 327
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 111
+              }
+            ],
+            "thoughtsTokenCount": 81
+          }
+        ],
+        "event_counts": {
+          "serverContent": 17,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 3.310620771997492,
+      "added_query_latency_s": 0.7945375719937147
+    },
+    {
+      "condition": "large_images_closed2",
+      "repeat": 0,
+      "order": 6,
+      "size": "large",
+      "images": true,
+      "soak_phase": "closed",
+      "soak_seconds": 2,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "12c69527bcc44b772ab4b0d402a0b79199f4b52ec36d2470e3a22c8ef90c1801",
+        "bytes": 204275,
+        "pagination_label": "canonical",
+        "text_word_count": 27731,
+        "image_count": 8
+      },
+      "started_at": "2026-11-01T17:14:53.337870+00:00",
+      "success": true,
+      "connect_s": 0.6146684780032956,
+      "setup_ack_after_connect_s": 0.8187924590019975,
+      "ready_after_start_s": 1.433460937005293,
+      "upload_write_s": 0.0018764120031846687,
+      "before_query_after_start_s": 3.440490431006765,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.2187488620038494,
+        "query_to_idle_s": 4.870929042997886,
+        "transcript": "Copper Sparrow. Violet Harbor. Green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36552,
+            "responseTokenCount": 100,
+            "totalTokenCount": 36652,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34059
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 100
+              }
+            ],
+            "thoughtsTokenCount": 128
+          }
+        ],
+        "event_counts": {
+          "serverContent": 14,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.2279444180021528,
+        "query_to_idle_s": 4.875480278999021,
+        "transcript": "Silver Willow. Amber Meadow. Blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36725,
+            "responseTokenCount": 99,
+            "totalTokenCount": 36824,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34114
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 344
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 99
+              }
+            ],
+            "thoughtsTokenCount": 148
+          }
+        ],
+        "event_counts": {
+          "serverContent": 14,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 4.659239293010614,
+      "added_query_latency_s": -0.009195555998303462
+    },
+    {
+      "condition": "large_text_now",
+      "repeat": 0,
+      "order": 7,
+      "size": "large",
+      "images": false,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "d96a8f74901369bafdba626daa1656fb639e05918bbbf104c2025330c66b750c",
+        "bytes": 185401,
+        "pagination_label": "canonical",
+        "text_word_count": 27705,
+        "image_count": 0
+      },
+      "started_at": "2026-11-01T17:15:06.792025+00:00",
+      "success": true,
+      "connect_s": 0.15230154999881051,
+      "setup_ack_after_connect_s": 0.7407804809990921,
+      "ready_after_start_s": 0.8930820309979026,
+      "upload_write_s": 0.001222787999722641,
+      "before_query_after_start_s": 0.8994200949964579,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.213126087001001,
+        "query_to_idle_s": 4.193977707000158,
+        "transcript": "Silver Willow, Amber Meadow, blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34378,
+            "responseTokenCount": 84,
+            "totalTokenCount": 34462,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34013
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 84
+              }
+            ],
+            "thoughtsTokenCount": 232
+          }
+        ],
+        "event_counts": {
+          "serverContent": 12,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.0335539919979055,
+        "query_to_idle_s": 4.333271962997969,
+        "transcript": "Copper Sparrow, Violet Harbor, green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34533,
+            "responseTokenCount": 97,
+            "totalTokenCount": 34630,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34068
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 328
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 97
+              }
+            ],
+            "thoughtsTokenCount": 171
+          }
+        ],
+        "event_counts": {
+          "serverContent": 14,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 2.112546181997459,
+      "added_query_latency_s": 0.17957209500309546
+    },
+    {
+      "condition": "large_text_closed2",
+      "repeat": 0,
+      "order": 8,
+      "size": "large",
+      "images": false,
+      "soak_phase": "closed",
+      "soak_seconds": 2,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "d96a8f74901369bafdba626daa1656fb639e05918bbbf104c2025330c66b750c",
+        "bytes": 185401,
+        "pagination_label": "canonical",
+        "text_word_count": 27705,
+        "image_count": 0
+      },
+      "started_at": "2026-11-01T17:15:16.696091+00:00",
+      "success": true,
+      "connect_s": 0.6045084659999702,
+      "setup_ack_after_connect_s": 1.0237674789968878,
+      "ready_after_start_s": 1.628275944996858,
+      "upload_write_s": 0.001621620001969859,
+      "before_query_after_start_s": 3.6372522250021575,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 0.7994732660008594,
+        "query_to_idle_s": 4.136897417003638,
+        "transcript": "Copper Sparrow. Violet Harbor. Green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34378,
+            "responseTokenCount": 94,
+            "totalTokenCount": 34472,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34013
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 94
+              }
+            ],
+            "thoughtsTokenCount": 141
+          }
+        ],
+        "event_counts": {
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 0.7350062059995253,
+        "query_to_idle_s": 4.011574203999771,
+        "transcript": "Silver Willow. Amber Meadow. Blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34543,
+            "responseTokenCount": 89,
+            "totalTokenCount": 34632,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34068
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 338
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 89
+              }
+            ],
+            "thoughtsTokenCount": 82
+          }
+        ],
+        "event_counts": {
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 4.436725491003017,
+      "added_query_latency_s": 0.06446706000133418
+    },
+    {
+      "condition": "small_images_now",
+      "repeat": 0,
+      "order": 9,
+      "size": "small",
+      "images": true,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "97886918e11818b514582c3e40498463047333d23e9729059ea7c20c2639f314",
+        "bytes": 54118,
+        "pagination_label": "canonical",
+        "text_word_count": 5267,
+        "image_count": 8
+      },
+      "started_at": "2026-11-01T17:15:28.809342+00:00",
+      "success": true,
+      "connect_s": 0.5741440979982144,
+      "setup_ack_after_connect_s": 1.009861477999948,
+      "ready_after_start_s": 1.5840055759981624,
+      "upload_write_s": 0.0006997480013524182,
+      "before_query_after_start_s": 1.590034517001186,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.2385301789981895,
+        "query_to_idle_s": 4.496093065994501,
+        "transcript": "Copper Sparrow, Violet Harbor, green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 11176,
+            "responseTokenCount": 93,
+            "totalTokenCount": 11269,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 8683
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 93
+              }
+            ],
+            "thoughtsTokenCount": 106
+          }
+        ],
+        "event_counts": {
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 0.9829121000002488,
+        "query_to_idle_s": 4.167521202005446,
+        "transcript": "Silver Willow, Amber Meadow, blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 11342,
+            "responseTokenCount": 89,
+            "totalTokenCount": 11431,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 8738
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 337
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 89
+              }
+            ],
+            "thoughtsTokenCount": 160
+          }
+        ],
+        "event_counts": {
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 2.8285646959993755,
+      "added_query_latency_s": 0.25561807899794076
+    },
+    {
+      "condition": "large_images_mutated_now",
+      "repeat": 1,
+      "order": 10,
+      "size": "large",
+      "images": true,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": true,
+      "fixture": {
+        "sha256": "7184ad3e82b8d7c66d6931896c239649d50365d36b2d0f498a031afe6e7ae7b7",
+        "bytes": 204279,
+        "pagination_label": "p1949da7098bb",
+        "text_word_count": 27731,
+        "image_count": 8
+      },
+      "started_at": "2026-11-01T17:15:39.470100+00:00",
+      "success": true,
+      "connect_s": 0.46202971999446163,
+      "setup_ack_after_connect_s": 0.9195063700026367,
+      "ready_after_start_s": 1.3815360899970983,
+      "upload_write_s": 0.0018352450060774572,
+      "before_query_after_start_s": 1.387476030999096,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.634242551997886,
+        "query_to_idle_s": 5.783672254001431,
+        "transcript": "Copper Sparrow\nViolet Harbor\nGreen triangle",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36562,
+            "responseTokenCount": 116,
+            "totalTokenCount": 36678,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34069
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 116
+              }
+            ],
+            "thoughtsTokenCount": 108
+          }
+        ],
+        "event_counts": {
+          "serverContent": 16,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.0849450220048311,
+        "query_to_idle_s": 2.9804201670049224,
+        "transcript": "Silver Willow\nAmber Meadow\nBlue circle",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36750,
+            "responseTokenCount": 56,
+            "totalTokenCount": 36806,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34123
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 360
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 56
+              }
+            ],
+            "thoughtsTokenCount": 114
+          }
+        ],
+        "event_counts": {
+          "serverContent": 10,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 3.021718582996982,
+      "added_query_latency_s": 0.5492975299930549
+    },
+    {
+      "condition": "small_images_now",
+      "repeat": 1,
+      "order": 11,
+      "size": "small",
+      "images": true,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "97886918e11818b514582c3e40498463047333d23e9729059ea7c20c2639f314",
+        "bytes": 54118,
+        "pagination_label": "canonical",
+        "text_word_count": 5267,
+        "image_count": 8
+      },
+      "started_at": "2026-11-01T17:15:50.109068+00:00",
+      "success": true,
+      "connect_s": 0.22439768300682772,
+      "setup_ack_after_connect_s": 0.7914703249989543,
+      "ready_after_start_s": 1.015868008005782,
+      "upload_write_s": 0.0006762049961253069,
+      "before_query_after_start_s": 1.0209224870050093,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.0003055699999095,
+        "query_to_idle_s": 4.075963354000123,
+        "transcript": "Silver Willow, Amber Meadow, blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 11176,
+            "responseTokenCount": 85,
+            "totalTokenCount": 11261,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 8683
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 85
+              }
+            ],
+            "thoughtsTokenCount": 98
+          }
+        ],
+        "event_counts": {
+          "serverContent": 12,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.124473654999747,
+        "query_to_idle_s": 4.604191610000271,
+        "transcript": "Copper Sparrow, Violet Harbor, green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 11332,
+            "responseTokenCount": 96,
+            "totalTokenCount": 11428,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 8738
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 329
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 96
+              }
+            ],
+            "thoughtsTokenCount": 93
+          }
+        ],
+        "event_counts": {
+          "serverContent": 15,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 2.021228057004919,
+      "added_query_latency_s": -0.12416808499983745
+    },
+    {
+      "condition": "large_images_now",
+      "repeat": 1,
+      "order": 12,
+      "size": "large",
+      "images": true,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "12c69527bcc44b772ab4b0d402a0b79199f4b52ec36d2470e3a22c8ef90c1801",
+        "bytes": 204275,
+        "pagination_label": "canonical",
+        "text_word_count": 27731,
+        "image_count": 8
+      },
+      "started_at": "2026-11-01T17:16:00.107705+00:00",
+      "success": true,
+      "connect_s": 0.13287284100078978,
+      "setup_ack_after_connect_s": 0.829330005995871,
+      "ready_after_start_s": 0.9622028469966608,
+      "upload_write_s": 0.0010064539965242147,
+      "before_query_after_start_s": 0.9666764130015508,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 2.2838449199989554,
+        "query_to_idle_s": 6.401760230997752,
+        "transcript": "Copper Sparrow. Violet Harbor. Green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36552,
+            "responseTokenCount": 108,
+            "totalTokenCount": 36660,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34059
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 108
+              }
+            ],
+            "thoughtsTokenCount": 180
+          }
+        ],
+        "event_counts": {
+          "serverContent": 16,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.0165041299987934,
+        "query_to_idle_s": 4.829455290004262,
+        "transcript": "Silver Willow. Amber Meadow. Blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36733,
+            "responseTokenCount": 103,
+            "totalTokenCount": 36836,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34114
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 352
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 103
+              }
+            ],
+            "thoughtsTokenCount": 116
+          }
+        ],
+        "event_counts": {
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 3.2505213330005063,
+      "added_query_latency_s": 1.267340790000162
+    },
+    {
+      "condition": "large_images_open2",
+      "repeat": 1,
+      "order": 13,
+      "size": "large",
+      "images": true,
+      "soak_phase": "open",
+      "soak_seconds": 2,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "12c69527bcc44b772ab4b0d402a0b79199f4b52ec36d2470e3a22c8ef90c1801",
+        "bytes": 204275,
+        "pagination_label": "canonical",
+        "text_word_count": 27731,
+        "image_count": 8
+      },
+      "started_at": "2026-11-01T17:16:12.597006+00:00",
+      "success": true,
+      "connect_s": 0.1411039750018972,
+      "setup_ack_after_connect_s": 0.8818624619962065,
+      "ready_after_start_s": 1.0229664369981037,
+      "upload_write_s": 0.0016043680006987415,
+      "before_query_after_start_s": 3.032602956998744,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.209266274003312,
+        "query_to_idle_s": 5.145886938000331,
+        "transcript": "Copper Sparrow; Violet Harbor; green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36552,
+            "responseTokenCount": 102,
+            "totalTokenCount": 36654,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34059
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 102
+              }
+            ],
+            "thoughtsTokenCount": 169
+          }
+        ],
+        "event_counts": {
+          "serverContent": 15,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.2243354210004327,
+        "query_to_idle_s": 4.579025170001842,
+        "transcript": "Silver Willow; Amber Meadow; blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36727,
+            "responseTokenCount": 93,
+            "totalTokenCount": 36820,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34114
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 346
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 93
+              }
+            ],
+            "thoughtsTokenCount": 105
+          }
+        ],
+        "event_counts": {
+          "serverContent": 12,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 4.241869231002056,
+      "added_query_latency_s": -0.015069146997120697
+    },
+    {
+      "condition": "small_text_now",
+      "repeat": 1,
+      "order": 14,
+      "size": "small",
+      "images": false,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "e803da1c364e7dae4c8c39dcb2a8812eb956bb0be02dc299516f93d788e755dd",
+        "bytes": 35244,
+        "pagination_label": "canonical",
+        "text_word_count": 5241,
+        "image_count": 0
+      },
+      "started_at": "2026-11-01T17:16:25.709762+00:00",
+      "success": true,
+      "connect_s": 0.12743248799961293,
+      "setup_ack_after_connect_s": 0.8893485570006305,
+      "ready_after_start_s": 1.0167810450002435,
+      "upload_write_s": 0.00045649800449609756,
+      "before_query_after_start_s": 1.0202749480013154,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.108197053996264,
+        "query_to_idle_s": 4.39759193899954,
+        "transcript": "Silver Willow, Amber Meadow, blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 9002,
+            "responseTokenCount": 92,
+            "totalTokenCount": 9094,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 8637
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 92
+              }
+            ],
+            "thoughtsTokenCount": 154
+          }
+        ],
+        "event_counts": {
+          "serverContent": 12,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.4581413170017186,
+        "query_to_idle_s": 4.577865715997177,
+        "transcript": "Copper Sparrow, Violet Harbor, green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 9165,
+            "responseTokenCount": 91,
+            "totalTokenCount": 9256,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 8692
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 336
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 91
+              }
+            ],
+            "thoughtsTokenCount": 151
+          }
+        ],
+        "event_counts": {
+          "serverContent": 12,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 2.1284720019975794,
+      "added_query_latency_s": -0.34994426300545456
+    },
+    {
+      "condition": "large_text_closed2",
+      "repeat": 1,
+      "order": 15,
+      "size": "large",
+      "images": false,
+      "soak_phase": "closed",
+      "soak_seconds": 2,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "d96a8f74901369bafdba626daa1656fb639e05918bbbf104c2025330c66b750c",
+        "bytes": 185401,
+        "pagination_label": "canonical",
+        "text_word_count": 27705,
+        "image_count": 0
+      },
+      "started_at": "2026-11-01T17:16:36.074898+00:00",
+      "success": true,
+      "connect_s": 0.4969086729979608,
+      "setup_ack_after_connect_s": 0.7622446089953883,
+      "ready_after_start_s": 1.259153281993349,
+      "upload_write_s": 0.0006714560004184023,
+      "before_query_after_start_s": 3.2731024509994313,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 0.9764039989968296,
+        "query_to_idle_s": 4.175012291001622,
+        "transcript": "Silver Willow. Amber Meadow. Blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34378,
+            "responseTokenCount": 88,
+            "totalTokenCount": 34466,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34013
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 88
+              }
+            ],
+            "thoughtsTokenCount": 225
+          }
+        ],
+        "event_counts": {
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 0.9398507709993282,
+        "query_to_idle_s": 4.284938975004479,
+        "transcript": "Copper Sparrow. Violet Harbor. Green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34537,
+            "responseTokenCount": 94,
+            "totalTokenCount": 34631,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34068
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 332
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 94
+              }
+            ],
+            "thoughtsTokenCount": 122
+          }
+        ],
+        "event_counts": {
+          "serverContent": 14,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 4.249506449996261,
+      "added_query_latency_s": 0.03655322799750138
+    },
+    {
+      "condition": "large_text_open2",
+      "repeat": 1,
+      "order": 16,
+      "size": "large",
+      "images": false,
+      "soak_phase": "open",
+      "soak_seconds": 2,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "d96a8f74901369bafdba626daa1656fb639e05918bbbf104c2025330c66b750c",
+        "bytes": 185401,
+        "pagination_label": "canonical",
+        "text_word_count": 27705,
+        "image_count": 0
+      },
+      "started_at": "2026-11-01T17:16:48.069902+00:00",
+      "success": true,
+      "connect_s": 0.1482613219995983,
+      "setup_ack_after_connect_s": 1.0379615439960617,
+      "ready_after_start_s": 1.18622286599566,
+      "upload_write_s": 0.001468993999878876,
+      "before_query_after_start_s": 3.1974580049936776,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.0627191940002376,
+        "query_to_idle_s": 4.542968606001523,
+        "transcript": "Copper Sparrow. Violet Harbor. Green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34378,
+            "responseTokenCount": 93,
+            "totalTokenCount": 34717,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34013
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 93
+              }
+            ],
+            "thoughtsTokenCount": 247
+          }
+        ],
+        "event_counts": {
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 0.9007232190051582,
+        "query_to_idle_s": 4.199299693005742,
+        "transcript": "Silver Willow. Amber Meadow. Blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34542,
+            "responseTokenCount": 91,
+            "totalTokenCount": 34633,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34068
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 337
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 91
+              }
+            ],
+            "thoughtsTokenCount": 70
+          }
+        ],
+        "event_counts": {
+          "serverContent": 15,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 4.260177198993915,
+      "added_query_latency_s": 0.16199597499507945
+    },
+    {
+      "condition": "large_images_closed2",
+      "repeat": 1,
+      "order": 17,
+      "size": "large",
+      "images": true,
+      "soak_phase": "closed",
+      "soak_seconds": 2,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "12c69527bcc44b772ab4b0d402a0b79199f4b52ec36d2470e3a22c8ef90c1801",
+        "bytes": 204275,
+        "pagination_label": "canonical",
+        "text_word_count": 27731,
+        "image_count": 8
+      },
+      "started_at": "2026-11-01T17:17:00.360077+00:00",
+      "success": true,
+      "connect_s": 0.14120522500161314,
+      "setup_ack_after_connect_s": 0.7482293729990488,
+      "ready_after_start_s": 0.8894345980006619,
+      "upload_write_s": 0.0016714939993107691,
+      "before_query_after_start_s": 2.896401503996458,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.38642452100612,
+        "query_to_idle_s": 4.849352043005638,
+        "transcript": "Silver Willow. Amber Meadow. Blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36552,
+            "responseTokenCount": 91,
+            "totalTokenCount": 36643,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34059
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 91
+              }
+            ],
+            "thoughtsTokenCount": 107
+          }
+        ],
+        "event_counts": {
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 2.1673958460014546,
+        "query_to_idle_s": 5.851381731998117,
+        "transcript": "Copper Sparrow. Violet Harbor. Green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36714,
+            "responseTokenCount": 100,
+            "totalTokenCount": 36814,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34114
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 335
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 100
+              }
+            ],
+            "thoughtsTokenCount": 122
+          }
+        ],
+        "event_counts": {
+          "serverContent": 15,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 4.282826025002578,
+      "added_query_latency_s": -0.7809713249953347
+    },
+    {
+      "condition": "large_text_mutated_now",
+      "repeat": 1,
+      "order": 18,
+      "size": "large",
+      "images": false,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": true,
+      "fixture": {
+        "sha256": "6d79ba6f19a3ab0fcd68e42f10aa0696712230835c38067e74b03c601a00ff32",
+        "bytes": 185405,
+        "pagination_label": "p96ff83dfeb79",
+        "text_word_count": 27705,
+        "image_count": 0
+      },
+      "started_at": "2026-11-01T17:17:14.219392+00:00",
+      "success": true,
+      "connect_s": 0.6371916100033559,
+      "setup_ack_after_connect_s": 1.0234111019963166,
+      "ready_after_start_s": 1.6606027119996725,
+      "upload_write_s": 0.0011251620016992092,
+      "before_query_after_start_s": 1.6618196240015095,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.6532443660034915,
+        "query_to_idle_s": 4.7091784389995155,
+        "transcript": "Silver Willow, Amber Meadow, blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34387,
+            "responseTokenCount": 91,
+            "totalTokenCount": 34478,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34022
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 91
+              }
+            ],
+            "thoughtsTokenCount": 197
+          }
+        ],
+        "event_counts": {
+          "serverContent": 11,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.152236335001362,
+        "query_to_idle_s": 4.601191998001013,
+        "transcript": "Copper Sparrow, Violet Harbor, green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34549,
+            "responseTokenCount": 96,
+            "totalTokenCount": 34645,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34077
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 335
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 96
+              }
+            ],
+            "thoughtsTokenCount": 210
+          }
+        ],
+        "event_counts": {
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 3.315063990005001,
+      "added_query_latency_s": 0.5010080310021294
+    },
+    {
+      "condition": "large_text_now",
+      "repeat": 1,
+      "order": 19,
+      "size": "large",
+      "images": false,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "d96a8f74901369bafdba626daa1656fb639e05918bbbf104c2025330c66b750c",
+        "bytes": 185401,
+        "pagination_label": "canonical",
+        "text_word_count": 27705,
+        "image_count": 0
+      },
+      "started_at": "2026-11-01T17:17:25.519791+00:00",
+      "success": true,
+      "connect_s": 0.6019463760021608,
+      "setup_ack_after_connect_s": 0.8503133799968055,
+      "ready_after_start_s": 1.4522597559989663,
+      "upload_write_s": 0.0012172029964858666,
+      "before_query_after_start_s": 1.4535682929999894,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.1973936959984712,
+        "query_to_idle_s": 4.980623432995344,
+        "transcript": "Copper Sparrow. Violet Harbor. Green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34378,
+            "responseTokenCount": 103,
+            "totalTokenCount": 34481,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34013
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 103
+              }
+            ],
+            "thoughtsTokenCount": 155
+          }
+        ],
+        "event_counts": {
+          "serverContent": 14,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 0.9068800280001597,
+        "query_to_idle_s": 4.394144869998854,
+        "transcript": "Silver Willow. Amber Meadow. Blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34554,
+            "responseTokenCount": 95,
+            "totalTokenCount": 34649,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34068
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 347
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 95
+              }
+            ],
+            "thoughtsTokenCount": 94
+          }
+        ],
+        "event_counts": {
+          "serverContent": 15,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 2.6509619889984606,
+      "added_query_latency_s": 0.2905136679983116
+    },
+    {
+      "condition": "large_text_mutated_now",
+      "repeat": 2,
+      "order": 20,
+      "size": "large",
+      "images": false,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": true,
+      "fixture": {
+        "sha256": "6d263048616658aa0fc8acc0aa3a3fe19fc197c4e3e4302d8a945954cc4d1641",
+        "bytes": 185405,
+        "pagination_label": "pf6293db1364b",
+        "text_word_count": 27705,
+        "image_count": 0
+      },
+      "started_at": "2026-11-01T17:17:36.616456+00:00",
+      "success": true,
+      "connect_s": 0.5628119920002064,
+      "setup_ack_after_connect_s": 0.8190060060005635,
+      "ready_after_start_s": 1.3818179980007699,
+      "upload_write_s": 0.0015351190013461746,
+      "before_query_after_start_s": 1.3834570740000345,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.3353832669963595,
+        "query_to_idle_s": 4.464905752996856,
+        "transcript": "Copper Sparrow, Violet Harbor, green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34388,
+            "responseTokenCount": 87,
+            "totalTokenCount": 34475,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34023
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 87
+              }
+            ],
+            "thoughtsTokenCount": 197
+          }
+        ],
+        "event_counts": {
+          "serverContent": 12,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 0.8291651729959995,
+        "query_to_idle_s": 4.253692432997923,
+        "transcript": "Silver Willow, Amber Meadow, blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34548,
+            "responseTokenCount": 91,
+            "totalTokenCount": 34639,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34078
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 331
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 91
+              }
+            ],
+            "thoughtsTokenCount": 64
+          }
+        ],
+        "event_counts": {
+          "serverContent": 16,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 2.718840340996394,
+      "added_query_latency_s": 0.50621809400036
+    },
+    {
+      "condition": "small_images_now",
+      "repeat": 2,
+      "order": 21,
+      "size": "small",
+      "images": true,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "97886918e11818b514582c3e40498463047333d23e9729059ea7c20c2639f314",
+        "bytes": 54118,
+        "pagination_label": "canonical",
+        "text_word_count": 5267,
+        "image_count": 8
+      },
+      "started_at": "2026-11-01T17:17:47.005434+00:00",
+      "success": true,
+      "connect_s": 0.6197364719992038,
+      "setup_ack_after_connect_s": 1.0245406809990527,
+      "ready_after_start_s": 1.6442771529982565,
+      "upload_write_s": 0.0004974559997208416,
+      "before_query_after_start_s": 1.6448872760011,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.63716409799963,
+        "query_to_idle_s": 5.939396467001643,
+        "transcript": "Copper Sparrow. Violet Harbor. Green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 11176,
+            "responseTokenCount": 118,
+            "totalTokenCount": 11294,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 8683
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 118
+              }
+            ],
+            "thoughtsTokenCount": 174
+          }
+        ],
+        "event_counts": {
+          "serverContent": 16,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.145213915995555,
+        "query_to_idle_s": 5.172270572998968,
+        "transcript": "Silver Willow. Amber Meadow. Blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 11363,
+            "responseTokenCount": 116,
+            "totalTokenCount": 11479,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 8738
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 362
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 116
+              }
+            ],
+            "thoughtsTokenCount": 171
+          }
+        ],
+        "event_counts": {
+          "serverContent": 16,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 3.28205137400073,
+      "added_query_latency_s": 0.49195018200407503
+    },
+    {
+      "condition": "large_text_closed2",
+      "repeat": 2,
+      "order": 22,
+      "size": "large",
+      "images": false,
+      "soak_phase": "closed",
+      "soak_seconds": 2,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "d96a8f74901369bafdba626daa1656fb639e05918bbbf104c2025330c66b750c",
+        "bytes": 185401,
+        "pagination_label": "canonical",
+        "text_word_count": 27705,
+        "image_count": 0
+      },
+      "started_at": "2026-11-01T17:18:00.129520+00:00",
+      "success": true,
+      "connect_s": 0.49618639599793823,
+      "setup_ack_after_connect_s": 0.8920610080022016,
+      "ready_after_start_s": 1.3882474040001398,
+      "upload_write_s": 0.0017176180044771172,
+      "before_query_after_start_s": 3.3973867280001286,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.2734140519969515,
+        "query_to_idle_s": 4.783093934995122,
+        "transcript": "Copper Sparrow, Violet Harbor, green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34378,
+            "responseTokenCount": 95,
+            "totalTokenCount": 34473,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34013
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 95
+              }
+            ],
+            "thoughtsTokenCount": 225
+          }
+        ],
+        "event_counts": {
+          "serverContent": 11,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.0450040489959065,
+        "query_to_idle_s": 4.325932305997412,
+        "transcript": "Silver Willow, Amber Meadow, blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34546,
+            "responseTokenCount": 91,
+            "totalTokenCount": 34637,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34068
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 339
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 91
+              }
+            ],
+            "thoughtsTokenCount": 215
+          }
+        ],
+        "event_counts": {
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 4.67080077999708,
+      "added_query_latency_s": 0.22841000300104497
+    },
+    {
+      "condition": "large_text_now",
+      "repeat": 2,
+      "order": 23,
+      "size": "large",
+      "images": false,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "d96a8f74901369bafdba626daa1656fb639e05918bbbf104c2025330c66b750c",
+        "bytes": 185401,
+        "pagination_label": "canonical",
+        "text_word_count": 27705,
+        "image_count": 0
+      },
+      "started_at": "2026-11-01T17:18:13.033030+00:00",
+      "success": true,
+      "connect_s": 0.6011239950021263,
+      "setup_ack_after_connect_s": 1.0240352539985906,
+      "ready_after_start_s": 1.625159249000717,
+      "upload_write_s": 0.0014682859982713126,
+      "before_query_after_start_s": 1.6267255769998883,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.4352673909961595,
+        "query_to_idle_s": 5.061392495998007,
+        "transcript": "Silver Willow, Amber Meadow, blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34378,
+            "responseTokenCount": 104,
+            "totalTokenCount": 34482,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34013
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 104
+              }
+            ],
+            "thoughtsTokenCount": 170
+          }
+        ],
+        "event_counts": {
+          "serverContent": 15,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.0479676210015896,
+        "query_to_idle_s": 4.853229375003139,
+        "transcript": "Copper Sparrow, Violet Harbor, green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34553,
+            "responseTokenCount": 104,
+            "totalTokenCount": 34657,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34068
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 348
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 104
+              }
+            ],
+            "thoughtsTokenCount": 150
+          }
+        ],
+        "event_counts": {
+          "serverContent": 15,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 3.061992967996048,
+      "added_query_latency_s": 0.38729976999456994
+    },
+    {
+      "condition": "large_images_open2",
+      "repeat": 2,
+      "order": 24,
+      "size": "large",
+      "images": true,
+      "soak_phase": "open",
+      "soak_seconds": 2,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "12c69527bcc44b772ab4b0d402a0b79199f4b52ec36d2470e3a22c8ef90c1801",
+        "bytes": 204275,
+        "pagination_label": "canonical",
+        "text_word_count": 27731,
+        "image_count": 8
+      },
+      "started_at": "2026-11-01T17:18:24.857614+00:00",
+      "success": true,
+      "connect_s": 0.13486827700398862,
+      "setup_ack_after_connect_s": 1.1350999959977344,
+      "ready_after_start_s": 1.269968273001723,
+      "upload_write_s": 0.001919368005474098,
+      "before_query_after_start_s": 3.276228358998196,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.2844013430003542,
+        "query_to_idle_s": 4.469671826002013,
+        "transcript": "Silver Willow. Amber Meadow. Blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36552,
+            "responseTokenCount": 92,
+            "totalTokenCount": 36644,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34059
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 92
+              }
+            ],
+            "thoughtsTokenCount": 204
+          }
+        ],
+        "event_counts": {
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.032113102999574,
+        "query_to_idle_s": 4.447786472999724,
+        "transcript": "Copper Sparrow. Violet Harbor. Green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36715,
+            "responseTokenCount": 94,
+            "totalTokenCount": 36809,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34114
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 336
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 94
+              }
+            ],
+            "thoughtsTokenCount": 230
+          }
+        ],
+        "event_counts": {
+          "serverContent": 12,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 4.5606297019985504,
+      "added_query_latency_s": 0.2522882400007802
+    },
+    {
+      "condition": "large_text_open2",
+      "repeat": 2,
+      "order": 25,
+      "size": "large",
+      "images": false,
+      "soak_phase": "open",
+      "soak_seconds": 2,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "d96a8f74901369bafdba626daa1656fb639e05918bbbf104c2025330c66b750c",
+        "bytes": 185401,
+        "pagination_label": "canonical",
+        "text_word_count": 27705,
+        "image_count": 0
+      },
+      "started_at": "2026-11-01T17:18:37.407875+00:00",
+      "success": true,
+      "connect_s": 0.15087733400287107,
+      "setup_ack_after_connect_s": 0.8218020810018061,
+      "ready_after_start_s": 0.9726794150046771,
+      "upload_write_s": 0.0010049970005638897,
+      "before_query_after_start_s": 2.9810927540020202,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 0.9456019370045396,
+        "query_to_idle_s": 4.273367688001599,
+        "transcript": "Silver Willow, Amber Meadow, blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34378,
+            "responseTokenCount": 92,
+            "totalTokenCount": 34470,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34013
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 92
+              }
+            ],
+            "thoughtsTokenCount": 75
+          }
+        ],
+        "event_counts": {
+          "serverContent": 16,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.2429569160012761,
+        "query_to_idle_s": 4.67129519500304,
+        "transcript": "Copper Sparrow, Violet Harbor, green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 34541,
+            "responseTokenCount": 95,
+            "totalTokenCount": 34636,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34068
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 336
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 95
+              }
+            ],
+            "thoughtsTokenCount": 135
+          }
+        ],
+        "event_counts": {
+          "serverContent": 15,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 3.92669469100656,
+      "added_query_latency_s": -0.29735497899673646
+    },
+    {
+      "condition": "small_text_now",
+      "repeat": 2,
+      "order": 26,
+      "size": "small",
+      "images": false,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "e803da1c364e7dae4c8c39dcb2a8812eb956bb0be02dc299516f93d788e755dd",
+        "bytes": 35244,
+        "pagination_label": "canonical",
+        "text_word_count": 5241,
+        "image_count": 0
+      },
+      "started_at": "2026-11-01T17:18:49.603670+00:00",
+      "success": true,
+      "connect_s": 0.6899801309991744,
+      "setup_ack_after_connect_s": 0.8293297600030201,
+      "ready_after_start_s": 1.5193098910021945,
+      "upload_write_s": 0.0005109979974804446,
+      "before_query_after_start_s": 1.5244016630022088,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.0102073129964992,
+        "query_to_idle_s": 5.096492971999396,
+        "transcript": "Copper Sparrow. Violet Harbor. Green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 9002,
+            "responseTokenCount": 112,
+            "totalTokenCount": 9361,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 8637
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 112
+              }
+            ],
+            "thoughtsTokenCount": 260
+          }
+        ],
+        "event_counts": {
+          "serverContent": 16,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 0.671539285001927,
+        "query_to_idle_s": 4.412102360998688,
+        "transcript": "Silver Willow. Amber Meadow. Blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 9187,
+            "responseTokenCount": 102,
+            "totalTokenCount": 9289,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 8692
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 356
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 102
+              }
+            ],
+            "thoughtsTokenCount": 151
+          }
+        ],
+        "event_counts": {
+          "serverContent": 16,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 2.534608975998708,
+      "added_query_latency_s": 0.3386680279945722
+    },
+    {
+      "condition": "large_images_now",
+      "repeat": 2,
+      "order": 27,
+      "size": "large",
+      "images": true,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "12c69527bcc44b772ab4b0d402a0b79199f4b52ec36d2470e3a22c8ef90c1801",
+        "bytes": 204275,
+        "pagination_label": "canonical",
+        "text_word_count": 27731,
+        "image_count": 8
+      },
+      "started_at": "2026-11-01T17:19:00.932734+00:00",
+      "success": true,
+      "connect_s": 0.519872454002325,
+      "setup_ack_after_connect_s": 0.9232886480021989,
+      "ready_after_start_s": 1.4431611020045239,
+      "upload_write_s": 0.001622618998226244,
+      "before_query_after_start_s": 1.4448757200007094,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.4347768430016004,
+        "query_to_idle_s": 4.710186545002216,
+        "transcript": "Silver Willow, Amber Meadow, blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36552,
+            "responseTokenCount": 88,
+            "totalTokenCount": 36640,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34059
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 88
+              }
+            ],
+            "thoughtsTokenCount": 123
+          }
+        ],
+        "event_counts": {
+          "serverContent": 12,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.1466967030064552,
+        "query_to_idle_s": 4.422885233005218,
+        "transcript": "Copper Sparrow, Violet Harbor, green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36711,
+            "responseTokenCount": 90,
+            "totalTokenCount": 36801,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34114
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 332
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 90
+              }
+            ],
+            "thoughtsTokenCount": 161
+          }
+        ],
+        "event_counts": {
+          "serverContent": 13,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 2.8796525630023098,
+      "added_query_latency_s": 0.28808013999514515
+    },
+    {
+      "condition": "large_images_mutated_now",
+      "repeat": 2,
+      "order": 28,
+      "size": "large",
+      "images": true,
+      "soak_phase": "closed",
+      "soak_seconds": 0,
+      "mutated_prefix": true,
+      "fixture": {
+        "sha256": "a07101632a9028a3f9ca45048976baab3b85f185c5ba8a3167dcd364713df636",
+        "bytes": 204279,
+        "pagination_label": "p3accbe9813fd",
+        "text_word_count": 27731,
+        "image_count": 8
+      },
+      "started_at": "2026-11-01T17:19:11.802503+00:00",
+      "success": true,
+      "connect_s": 0.5197003290013527,
+      "setup_ack_after_connect_s": 0.90983878300176,
+      "ready_after_start_s": 1.4295391120031127,
+      "upload_write_s": 0.001911991996166762,
+      "before_query_after_start_s": 1.436310709999816,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.3075408739969134,
+        "query_to_idle_s": 13.655207957999664,
+        "transcript": "Silver Willow, Amber Meadow, Blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36560,
+            "responseTokenCount": 318,
+            "totalTokenCount": 36878,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34067
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 318
+              }
+            ],
+            "thoughtsTokenCount": 186
+          }
+        ],
+        "event_counts": {
+          "serverContent": 33,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 0.8641456259938423,
+        "query_to_idle_s": 4.6655354219983565,
+        "transcript": "Copper Sparrow, Violet Harbor, Green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36947,
+            "responseTokenCount": 104,
+            "totalTokenCount": 37051,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34122
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 562
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 104
+              }
+            ],
+            "thoughtsTokenCount": 95
+          }
+        ],
+        "event_counts": {
+          "serverContent": 15,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 2.7438515839967295,
+      "added_query_latency_s": 0.4433952480030712
+    },
+    {
+      "condition": "large_images_closed2",
+      "repeat": 2,
+      "order": 29,
+      "size": "large",
+      "images": true,
+      "soak_phase": "closed",
+      "soak_seconds": 2,
+      "mutated_prefix": false,
+      "fixture": {
+        "sha256": "12c69527bcc44b772ab4b0d402a0b79199f4b52ec36d2470e3a22c8ef90c1801",
+        "bytes": 204275,
+        "pagination_label": "canonical",
+        "text_word_count": 27731,
+        "image_count": 8
+      },
+      "started_at": "2026-11-01T17:19:31.908014+00:00",
+      "success": true,
+      "connect_s": 0.5744445340023958,
+      "setup_ack_after_connect_s": 0.8186107180008548,
+      "ready_after_start_s": 1.3930552520032506,
+      "upload_write_s": 0.0017490770042059012,
+      "before_query_after_start_s": 3.4014562140000635,
+      "unsolicited_output_events": 0,
+      "first": {
+        "query_to_first_audio_s": 1.270837431999098,
+        "query_to_idle_s": 4.736967438002466,
+        "transcript": "Copper Sparrow, Violet Harbor, green triangle.",
+        "question_group": "A",
+        "expected": [
+          "copper sparrow",
+          "violet harbor",
+          "green triangle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36552,
+            "responseTokenCount": 96,
+            "totalTokenCount": 36648,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34059
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 244
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 96
+              }
+            ],
+            "thoughtsTokenCount": 140
+          }
+        ],
+        "event_counts": {
+          "serverContent": 14,
+          "usageMetadata": 1
+        }
+      },
+      "established": {
+        "query_to_first_audio_s": 1.1697890299983555,
+        "query_to_idle_s": 5.696076530999562,
+        "transcript": "Silver Willow, Amber Meadow, blue circle.",
+        "question_group": "B",
+        "expected": [
+          "silver willow",
+          "amber meadow",
+          "blue circle"
+        ],
+        "correct": true,
+        "usage": [
+          {
+            "promptTokenCount": 36719,
+            "responseTokenCount": 122,
+            "totalTokenCount": 36841,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 34114
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 340
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 2112
+              }
+            ],
+            "responseTokensDetails": [
+              {
+                "modality": "AUDIO",
+                "tokenCount": 122
+              }
+            ],
+            "thoughtsTokenCount": 158
+          }
+        ],
+        "event_counts": {
+          "serverContent": 16,
+          "usageMetadata": 1
+        }
+      },
+      "sequential_start_to_first_audio_s": 4.6722936459991615,
+      "added_query_latency_s": 0.1010484020007425
+    }
+  ],
+  "started_at": "2026-11-01T17:13:25.897915+00:00",
+  "warmup": {
+    "condition": "large_images_now",
+    "repeat": -1,
+    "order": -1,
+    "size": "large",
+    "images": true,
+    "soak_phase": "closed",
+    "soak_seconds": 0,
+    "mutated_prefix": false,
+    "fixture": {
+      "sha256": "12c69527bcc44b772ab4b0d402a0b79199f4b52ec36d2470e3a22c8ef90c1801",
+      "bytes": 204275,
+      "pagination_label": "canonical",
+      "text_word_count": 27731,
+      "image_count": 8
+    },
+    "started_at": "2026-11-01T17:13:25.914837+00:00",
+    "success": true,
+    "connect_s": 0.47013757900276687,
+    "setup_ack_after_connect_s": 0.7384346909966553,
+    "ready_after_start_s": 1.2085722699994221,
+    "upload_write_s": 0.001912623003590852,
+    "before_query_after_start_s": 1.2106144339995808,
+    "unsolicited_output_events": 0,
+    "first": {
+      "query_to_first_audio_s": 1.9487203340031556,
+      "query_to_idle_s": 6.60857691700221,
+      "transcript": "Copper Sparrow. Violet Harbor. Green triangle.",
+      "question_group": "A",
+      "expected": [
+        "copper sparrow",
+        "violet harbor",
+        "green triangle"
+      ],
+      "correct": true,
+      "usage": [
+        {
+          "promptTokenCount": 36551,
+          "responseTokenCount": 126,
+          "totalTokenCount": 36677,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 34058
+            },
+            {
+              "modality": "AUDIO",
+              "tokenCount": 244
+            },
+            {
+              "modality": "IMAGE",
+              "tokenCount": 2112
+            }
+          ],
+          "responseTokensDetails": [
+            {
+              "modality": "AUDIO",
+              "tokenCount": 126
+            }
+          ],
+          "thoughtsTokenCount": 202
+        }
+      ],
+      "event_counts": {
+        "serverContent": 15,
+        "usageMetadata": 1
+      }
+    },
+    "established": {
+      "query_to_first_audio_s": 1.4913784500022302,
+      "query_to_idle_s": 5.441158973000711,
+      "transcript": "Silver Willow. Amber Meadow. Blue circle.",
+      "question_group": "B",
+      "expected": [
+        "silver willow",
+        "amber meadow",
+        "blue circle"
+      ],
+      "correct": true,
+      "usage": [
+        {
+          "promptTokenCount": 36751,
+          "responseTokenCount": 107,
+          "totalTokenCount": 36858,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 34112
+            },
+            {
+              "modality": "AUDIO",
+              "tokenCount": 370
+            },
+            {
+              "modality": "IMAGE",
+              "tokenCount": 2112
+            }
+          ],
+          "responseTokensDetails": [
+            {
+              "modality": "AUDIO",
+              "tokenCount": 107
+            }
+          ],
+          "thoughtsTokenCount": 106
+        }
+      ],
+      "event_counts": {
+        "serverContent": 14,
+        "usageMetadata": 1
+      }
+    },
+    "sequential_start_to_first_audio_s": 3.1593347680027364,
+    "added_query_latency_s": 0.45734188400092535
+  },
+  "summary": {
+    "large_text_mutated_now": {
+      "n": 3,
+      "successful": 3,
+      "first_correct": 3,
+      "established_correct": 3,
+      "first_query_to_first_audio_s": {
+        "median": 1.3353832669963595,
+        "min": 1.289326236998022,
+        "max": 1.6532443660034915
+      },
+      "established_query_to_first_audio_s": {
+        "median": 0.9613321630022256,
+        "min": 0.8291651729959995,
+        "max": 1.152236335001362
+      },
+      "first_query_to_idle_s": {
+        "median": 4.508247363002738,
+        "min": 4.464905752996856,
+        "max": 4.7091784389995155
+      },
+      "established_query_to_idle_s": {
+        "median": 4.253692432997923,
+        "min": 4.14822684200044,
+        "max": 4.601191998001013
+      },
+      "ready_after_start_s": {
+        "median": 1.3818179980007699,
+        "min": 0.8998566779991961,
+        "max": 1.6606027119996725
+      },
+      "upload_write_s": {
+        "median": 0.0015351190013461746,
+        "min": 0.0011251620016992092,
+        "max": 0.0015805789953446947
+      },
+      "sequential_start_to_first_audio_s": {
+        "median": 2.718840340996394,
+        "min": 2.1950363559953985,
+        "max": 3.315063990005001
+      },
+      "added_query_latency_s": {
+        "median": 0.5010080310021294,
+        "min": 0.3279940739957965,
+        "max": 0.50621809400036
+      },
+      "prompt_tokens": [
+        34390,
+        34387,
+        34388
+      ],
+      "cached_tokens": []
+    },
+    "small_text_now": {
+      "n": 3,
+      "successful": 3,
+      "first_correct": 3,
+      "established_correct": 3,
+      "first_query_to_first_audio_s": {
+        "median": 1.0893054109983495,
+        "min": 1.0102073129964992,
+        "max": 1.108197053996264
+      },
+      "established_query_to_first_audio_s": {
+        "median": 1.4581413170017186,
+        "min": 0.671539285001927,
+        "max": 1.8551906919965404
+      },
+      "first_query_to_idle_s": {
+        "median": 4.39759193899954,
+        "min": 4.245667139002762,
+        "max": 5.096492971999396
+      },
+      "established_query_to_idle_s": {
+        "median": 4.577865715997177,
+        "min": 4.412102360998688,
+        "max": 4.929829201995744
+      },
+      "ready_after_start_s": {
+        "median": 1.0167810450002435,
+        "min": 0.9149289250053698,
+        "max": 1.5193098910021945
+      },
+      "upload_write_s": {
+        "median": 0.0004697479962487705,
+        "min": 0.00045649800449609756,
+        "max": 0.0005109979974804446
+      },
+      "sequential_start_to_first_audio_s": {
+        "median": 2.1284720019975794,
+        "min": 2.009231363001163,
+        "max": 2.534608975998708
+      },
+      "added_query_latency_s": {
+        "median": -0.34994426300545456,
+        "min": -0.7658852809981909,
+        "max": 0.3386680279945722
+      },
+      "prompt_tokens": [
+        9002,
+        9002,
+        9002
+      ],
+      "cached_tokens": []
+    },
+    "large_images_open2": {
+      "n": 3,
+      "successful": 3,
+      "first_correct": 3,
+      "established_correct": 3,
+      "first_query_to_first_audio_s": {
+        "median": 1.2844013430003542,
+        "min": 1.209266274003312,
+        "max": 1.3131258339999476
+      },
+      "established_query_to_first_audio_s": {
+        "median": 1.2243354210004327,
+        "min": 1.032113102999574,
+        "max": 2.3426580029990873
+      },
+      "first_query_to_idle_s": {
+        "median": 4.844254247000208,
+        "min": 4.469671826002013,
+        "max": 5.145886938000331
+      },
+      "established_query_to_idle_s": {
+        "median": 4.579025170001842,
+        "min": 4.447786472999724,
+        "max": 8.100511553995602
+      },
+      "ready_after_start_s": {
+        "median": 1.269968273001723,
+        "min": 1.0229664369981037,
+        "max": 1.276857190001465
+      },
+      "upload_write_s": {
+        "median": 0.001897911999549251,
+        "min": 0.0016043680006987415,
+        "max": 0.001919368005474098
+      },
+      "sequential_start_to_first_audio_s": {
+        "median": 4.5606297019985504,
+        "min": 4.241869231002056,
+        "max": 4.597634558005666
+      },
+      "added_query_latency_s": {
+        "median": -0.015069146997120697,
+        "min": -1.0295321689991397,
+        "max": 0.2522882400007802
+      },
+      "prompt_tokens": [
+        36552,
+        36552,
+        36552
+      ],
+      "cached_tokens": []
+    },
+    "large_images_now": {
+      "n": 3,
+      "successful": 3,
+      "first_correct": 3,
+      "established_correct": 3,
+      "first_query_to_first_audio_s": {
+        "median": 1.7653542490006657,
+        "min": 1.4347768430016004,
+        "max": 2.2838449199989554
+      },
+      "established_query_to_first_audio_s": {
+        "median": 1.1466967030064552,
+        "min": 1.0165041299987934,
+        "max": 1.5282196570042288
+      },
+      "first_query_to_idle_s": {
+        "median": 5.147722726003849,
+        "min": 4.710186545002216,
+        "max": 6.401760230997752
+      },
+      "established_query_to_idle_s": {
+        "median": 4.829455290004262,
+        "min": 4.422885233005218,
+        "max": 5.0400010020021
+      },
+      "ready_after_start_s": {
+        "median": 0.9622028469966608,
+        "min": 0.9051232459969469,
+        "max": 1.4431611020045239
+      },
+      "upload_write_s": {
+        "median": 0.001622618998226244,
+        "min": 0.0010064539965242147,
+        "max": 0.0016474950025440194
+      },
+      "sequential_start_to_first_audio_s": {
+        "median": 2.8796525630023098,
+        "min": 2.6722005319970776,
+        "max": 3.2505213330005063
+      },
+      "added_query_latency_s": {
+        "median": 0.28808013999514515,
+        "min": 0.23713459199643694,
+        "max": 1.267340790000162
+      },
+      "prompt_tokens": [
+        36552,
+        36552,
+        36552
+      ],
+      "cached_tokens": []
+    },
+    "large_text_open2": {
+      "n": 3,
+      "successful": 3,
+      "first_correct": 3,
+      "established_correct": 3,
+      "first_query_to_first_audio_s": {
+        "median": 1.0627191940002376,
+        "min": 0.9456019370045396,
+        "max": 1.5754180180010735
+      },
+      "established_query_to_first_audio_s": {
+        "median": 1.1426596699966467,
+        "min": 0.9007232190051582,
+        "max": 1.2429569160012761
+      },
+      "first_query_to_idle_s": {
+        "median": 4.542968606001523,
+        "min": 4.273367688001599,
+        "max": 4.8505786870009615
+      },
+      "established_query_to_idle_s": {
+        "median": 4.67129519500304,
+        "min": 4.199299693005742,
+        "max": 5.369196322993957
+      },
+      "ready_after_start_s": {
+        "median": 1.18622286599566,
+        "min": 0.9726794150046771,
+        "max": 1.5274559919998865
+      },
+      "upload_write_s": {
+        "median": 0.0010049970005638897,
+        "min": 0.0007477890030713752,
+        "max": 0.001468993999878876
+      },
+      "sequential_start_to_first_audio_s": {
+        "median": 4.260177198993915,
+        "min": 3.92669469100656,
+        "max": 5.111863915000868
+      },
+      "added_query_latency_s": {
+        "median": 0.16199597499507945,
+        "min": -0.29735497899673646,
+        "max": 0.4327583480044268
+      },
+      "prompt_tokens": [
+        34378,
+        34378,
+        34378
+      ],
+      "cached_tokens": []
+    },
+    "large_images_mutated_now": {
+      "n": 3,
+      "successful": 3,
+      "first_correct": 3,
+      "established_correct": 3,
+      "first_query_to_first_audio_s": {
+        "median": 1.634242551997886,
+        "min": 1.3075408739969134,
+        "max": 1.7101157029974274
+      },
+      "established_query_to_first_audio_s": {
+        "median": 0.9155781310037128,
+        "min": 0.8641456259938423,
+        "max": 1.0849450220048311
+      },
+      "first_query_to_idle_s": {
+        "median": 5.783672254001431,
+        "min": 4.665827523000189,
+        "max": 13.655207957999664
+      },
+      "established_query_to_idle_s": {
+        "median": 4.6655354219983565,
+        "min": 2.9804201670049224,
+        "max": 5.064069764004671
+      },
+      "ready_after_start_s": {
+        "median": 1.4295391120031127,
+        "min": 1.3815360899970983,
+        "max": 1.5933174649981083
+      },
+      "upload_write_s": {
+        "median": 0.001911991996166762,
+        "min": 0.0018352450060774572,
+        "max": 0.001963453003554605
+      },
+      "sequential_start_to_first_audio_s": {
+        "median": 3.021718582996982,
+        "min": 2.7438515839967295,
+        "max": 3.310620771997492
+      },
+      "added_query_latency_s": {
+        "median": 0.5492975299930549,
+        "min": 0.4433952480030712,
+        "max": 0.7945375719937147
+      },
+      "prompt_tokens": [
+        36564,
+        36562,
+        36560
+      ],
+      "cached_tokens": []
+    },
+    "large_images_closed2": {
+      "n": 3,
+      "successful": 3,
+      "first_correct": 3,
+      "established_correct": 3,
+      "first_query_to_first_audio_s": {
+        "median": 1.270837431999098,
+        "min": 1.2187488620038494,
+        "max": 1.38642452100612
+      },
+      "established_query_to_first_audio_s": {
+        "median": 1.2279444180021528,
+        "min": 1.1697890299983555,
+        "max": 2.1673958460014546
+      },
+      "first_query_to_idle_s": {
+        "median": 4.849352043005638,
+        "min": 4.736967438002466,
+        "max": 4.870929042997886
+      },
+      "established_query_to_idle_s": {
+        "median": 5.696076530999562,
+        "min": 4.875480278999021,
+        "max": 5.851381731998117
+      },
+      "ready_after_start_s": {
+        "median": 1.3930552520032506,
+        "min": 0.8894345980006619,
+        "max": 1.433460937005293
+      },
+      "upload_write_s": {
+        "median": 0.0017490770042059012,
+        "min": 0.0016714939993107691,
+        "max": 0.0018764120031846687
+      },
+      "sequential_start_to_first_audio_s": {
+        "median": 4.659239293010614,
+        "min": 4.282826025002578,
+        "max": 4.6722936459991615
+      },
+      "added_query_latency_s": {
+        "median": -0.009195555998303462,
+        "min": -0.7809713249953347,
+        "max": 0.1010484020007425
+      },
+      "prompt_tokens": [
+        36552,
+        36552,
+        36552
+      ],
+      "cached_tokens": []
+    },
+    "large_text_now": {
+      "n": 3,
+      "successful": 3,
+      "first_correct": 3,
+      "established_correct": 3,
+      "first_query_to_first_audio_s": {
+        "median": 1.213126087001001,
+        "min": 1.1973936959984712,
+        "max": 1.4352673909961595
+      },
+      "established_query_to_first_audio_s": {
+        "median": 1.0335539919979055,
+        "min": 0.9068800280001597,
+        "max": 1.0479676210015896
+      },
+      "first_query_to_idle_s": {
+        "median": 4.980623432995344,
+        "min": 4.193977707000158,
+        "max": 5.061392495998007
+      },
+      "established_query_to_idle_s": {
+        "median": 4.394144869998854,
+        "min": 4.333271962997969,
+        "max": 4.853229375003139
+      },
+      "ready_after_start_s": {
+        "median": 1.4522597559989663,
+        "min": 0.8930820309979026,
+        "max": 1.625159249000717
+      },
+      "upload_write_s": {
+        "median": 0.001222787999722641,
+        "min": 0.0012172029964858666,
+        "max": 0.0014682859982713126
+      },
+      "sequential_start_to_first_audio_s": {
+        "median": 2.6509619889984606,
+        "min": 2.112546181997459,
+        "max": 3.061992967996048
+      },
+      "added_query_latency_s": {
+        "median": 0.2905136679983116,
+        "min": 0.17957209500309546,
+        "max": 0.38729976999456994
+      },
+      "prompt_tokens": [
+        34378,
+        34378,
+        34378
+      ],
+      "cached_tokens": []
+    },
+    "large_text_closed2": {
+      "n": 3,
+      "successful": 3,
+      "first_correct": 3,
+      "established_correct": 3,
+      "first_query_to_first_audio_s": {
+        "median": 0.9764039989968296,
+        "min": 0.7994732660008594,
+        "max": 1.2734140519969515
+      },
+      "established_query_to_first_audio_s": {
+        "median": 0.9398507709993282,
+        "min": 0.7350062059995253,
+        "max": 1.0450040489959065
+      },
+      "first_query_to_idle_s": {
+        "median": 4.175012291001622,
+        "min": 4.136897417003638,
+        "max": 4.783093934995122
+      },
+      "established_query_to_idle_s": {
+        "median": 4.284938975004479,
+        "min": 4.011574203999771,
+        "max": 4.325932305997412
+      },
+      "ready_after_start_s": {
+        "median": 1.3882474040001398,
+        "min": 1.259153281993349,
+        "max": 1.628275944996858
+      },
+      "upload_write_s": {
+        "median": 0.001621620001969859,
+        "min": 0.0006714560004184023,
+        "max": 0.0017176180044771172
+      },
+      "sequential_start_to_first_audio_s": {
+        "median": 4.436725491003017,
+        "min": 4.249506449996261,
+        "max": 4.67080077999708
+      },
+      "added_query_latency_s": {
+        "median": 0.06446706000133418,
+        "min": 0.03655322799750138,
+        "max": 0.22841000300104497
+      },
+      "prompt_tokens": [
+        34378,
+        34378,
+        34378
+      ],
+      "cached_tokens": []
+    },
+    "small_images_now": {
+      "n": 3,
+      "successful": 3,
+      "first_correct": 3,
+      "established_correct": 3,
+      "first_query_to_first_audio_s": {
+        "median": 1.2385301789981895,
+        "min": 1.0003055699999095,
+        "max": 1.63716409799963
+      },
+      "established_query_to_first_audio_s": {
+        "median": 1.124473654999747,
+        "min": 0.9829121000002488,
+        "max": 1.145213915995555
+      },
+      "first_query_to_idle_s": {
+        "median": 4.496093065994501,
+        "min": 4.075963354000123,
+        "max": 5.939396467001643
+      },
+      "established_query_to_idle_s": {
+        "median": 4.604191610000271,
+        "min": 4.167521202005446,
+        "max": 5.172270572998968
+      },
+      "ready_after_start_s": {
+        "median": 1.5840055759981624,
+        "min": 1.015868008005782,
+        "max": 1.6442771529982565
+      },
+      "upload_write_s": {
+        "median": 0.0006762049961253069,
+        "min": 0.0004974559997208416,
+        "max": 0.0006997480013524182
+      },
+      "sequential_start_to_first_audio_s": {
+        "median": 2.8285646959993755,
+        "min": 2.021228057004919,
+        "max": 3.28205137400073
+      },
+      "added_query_latency_s": {
+        "median": 0.25561807899794076,
+        "min": -0.12416808499983745,
+        "max": 0.49195018200407503
+      },
+      "prompt_tokens": [
+        11176,
+        11176,
+        11176
+      ],
+      "cached_tokens": []
+    }
+  },
+  "finished_at": "2026-11-01T17:19:45.989829+00:00"
+}

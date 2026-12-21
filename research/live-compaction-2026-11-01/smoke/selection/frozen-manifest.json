@@ -1,0 +1,10 @@
+{
+  "created_at": "2026-11-01T17:07:42.128342+00:00",
+  "corpus_sha256": "92f48dc9417c74fc7d3bba052426b36a09c28c432a46a5197d298391139a7e9e",
+  "context_sha256": "5a45c7c75b198b33dad22895e3a3fd24a1e846a2ebe25feb0ed1bc63af93d06c",
+  "questions_sha256": "36204d4735181643e52d99f10457609a6c3bde3ae0b9570b320a6cb274b7fc00",
+  "fixture_count": 60,
+  "case_count": 10,
+  "budget_per_case": 2,
+  "source": "deterministic programmatic synthetic scenes; no private media"
+}

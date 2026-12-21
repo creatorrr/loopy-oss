@@ -1,0 +1,182 @@
+{
+  "checks": [
+    "status has no cloud side effects; explicit sleep policy",
+    "wake, body readiness and single microphone fanout",
+    "provisional transcript waits; confirmed local read reaches sole SDK writer",
+    "vision delivery and accepted gesture cancellation",
+    "interrupt preserves work; correction rejects old results",
+    "camera loss preserves voice; rollover closes prior owner first",
+    "explicit sleep closes cloud and jobs; exactly one motor writer"
+  ],
+  "sessions": 2,
+  "motor_writers": [
+    "motor-writer"
+  ],
+  "simulated_targets": 277,
+  "synthetic_playback_samples": 2447,
+  "cloud_closed": true,
+  "behavior_exercised": true,
+  "behavior_events": [
+    {
+      "kind": "observation",
+      "id": "behavior:e:1",
+      "role": "user",
+      "utterance": "2694650825351550:0:u:1",
+      "at": 36926.468230694,
+      "provisional": true,
+      "holding": false,
+      "version": 0,
+      "frame_sequence": null
+    },
+    {
+      "kind": "interpretation",
+      "id": "behavior:e:1",
+      "at": 36926.508809914,
+      "act": "question",
+      "confidence": 0.95,
+      "provisional": true,
+      "latency": 0.04057975400064606
+    },
+    {
+      "kind": "observation",
+      "id": "behavior:e:2",
+      "role": "user",
+      "utterance": "2694650825351550:0:u:1",
+      "at": 36926.568459889,
+      "provisional": true,
+      "holding": false,
+      "version": 0,
+      "frame_sequence": null
+    },
+    {
+      "kind": "observation",
+      "id": "behavior:e:3",
+      "role": "user",
+      "utterance": "2694650825351550:0:u:1",
+      "at": 36926.568502571,
+      "provisional": false,
+      "holding": false,
+      "version": 0,
+      "frame_sequence": null
+    },
+    {
+      "kind": "opportunity",
+      "opportunity_kind": "listening",
+      "id": "behavior:o:4",
+      "scope": {
+        "epoch": 2694650825351550,
+        "revision": 0
+      },
+      "utterance": "2694650825351550:0:u:1",
+      "opens_at": 36926.568508879,
+      "expires_at": 36928.568508879
+    },
+    {
+      "kind": "interpretation",
+      "id": "behavior:e:3",
+      "at": 36926.609149949,
+      "act": "question",
+      "confidence": 0.95,
+      "provisional": false,
+      "latency": 0.040647680005349685
+    },
+    {
+      "kind": "performance",
+      "id": "behavior:performance:5",
+      "evidence": "behavior:e:3",
+      "opportunity": "behavior:o:4",
+      "name": "curious",
+      "at": 36926.613527111,
+      "state": "proposed",
+      "shadow": false
+    },
+    {
+      "kind": "performance",
+      "id": "behavior:performance:5",
+      "at": 36926.613527111,
+      "state": "accepted",
+      "reason": "Queued deadpan."
+    },
+    {
+      "kind": "performance",
+      "id": "behavior:performance:5",
+      "at": 36926.65194043,
+      "state": "started",
+      "evidence_level": "authored_path"
+    },
+    {
+      "kind": "performance",
+      "id": "behavior:performance:5",
+      "at": 36926.65194043,
+      "state": "emitted",
+      "evidence_level": "sdk_call_returned_not_measured"
+    },
+    {
+      "kind": "performance",
+      "id": "behavior:performance:5",
+      "at": 36928.361916324,
+      "state": "release_started"
+    },
+    {
+      "kind": "performance",
+      "id": "nod-once",
+      "at": 36928.468115329,
+      "state": "emitted",
+      "evidence_level": "sdk_call_returned_not_measured"
+    },
+    {
+      "kind": "estimated_audibility",
+      "utterance": "2694650825351550:0:a:0",
+      "at": 36928.486192714,
+      "duration": 0.030625
+    },
+    {
+      "kind": "opportunity",
+      "opportunity_kind": "onset",
+      "id": "behavior:o:6",
+      "scope": {
+        "epoch": 2694650825351550,
+        "revision": 0
+      },
+      "utterance": "2694650825351550:0:a:0",
+      "opens_at": 36928.486192714,
+      "expires_at": 36929.686192714
+    },
+    {
+      "kind": "pcm_admitted",
+      "utterance": "2694650825351550:0:a:0",
+      "at": 36928.486688537
+    },
+    {
+      "kind": "observation",
+      "id": "behavior:e:7",
+      "role": "assistant",
+      "utterance": "2694650825351550:1:a:0",
+      "at": 36928.519790043,
+      "provisional": false,
+      "holding": false,
+      "version": 0,
+      "frame_sequence": null
+    },
+    {
+      "kind": "turn_end",
+      "utterance": "2694650825351550:1:a:0",
+      "at": 36928.519813612
+    },
+    {
+      "kind": "opportunity",
+      "opportunity_kind": "end",
+      "id": "behavior:o:8",
+      "scope": {
+        "epoch": 2694650825351550,
+        "revision": 1
+      },
+      "utterance": "2694650825351550:1:a:0",
+      "opens_at": 36928.522454116,
+      "expires_at": 36929.722454115996
+    }
+  ],
+  "hardware_tested": false,
+  "acoustics_tested": false,
+  "wake_model_tested": false
+}

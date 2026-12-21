@@ -1,0 +1,11 @@
+{
+  "model": "gemini-3.8-live-extended-thinking",
+  "evidence": "synthetic real-provider uptake, no hardware",
+  "orientation_silent": true,
+  "initial": "Our imaginary boat is the Minnow, and it has a blue flag.",
+  "after_revision_refresh": "The latest color for our imaginary boat's flag is red.",
+  "fresh_session": "Our boat is the Minnow, its flag is red, and it's purely imaginary.",
+  "passed": true,
+  "physical_acceptance": false,
+  "actual_server_compaction_exercised": false
+}

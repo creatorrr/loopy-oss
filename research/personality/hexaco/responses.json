@@ -1,0 +1,386 @@
+{
+ "C_Prud_192": {
+  "value": 4,
+  "note": ""
+ },
+ "C_Orga_166": {
+  "value": 4,
+  "note": ""
+ },
+ "O_Inqu_216": {
+  "value": 5,
+  "note": ""
+ },
+ "C_Prud_195": {
+  "value": 3,
+  "note": ""
+ },
+ "E_Anxi_051": {
+  "value": 2,
+  "note": ""
+ },
+ "X_Live_111": {
+  "value": 5,
+  "note": ""
+ },
+ "A_Forg_125": {
+  "value": 2,
+  "note": ""
+ },
+ "H_Sinc_002": {
+  "value": 1,
+  "note": ""
+ },
+ "H_Sinc_000": {
+  "value": 5,
+  "note": ""
+ },
+ "O_Inqu_218": {
+  "value": 1,
+  "note": ""
+ },
+ "A_Pati_154": {
+  "value": 2,
+  "note": ""
+ },
+ "X_Expr_079": {
+  "value": 4,
+  "note": ""
+ },
+ "X_SocB_095": {
+  "value": 4,
+  "note": ""
+ },
+ "A_Forg_120": {
+  "value": 5,
+  "note": ""
+ },
+ "O_Inqu_209": {
+  "value": 5,
+  "note": ""
+ },
+ "A_Forg_121": {
+  "value": 5,
+  "note": ""
+ },
+ "X_Soci_107": {
+  "value": 1,
+  "note": ""
+ },
+ "C_Prud_190": {
+  "value": 2,
+  "note": ""
+ },
+ "X_Expr_083": {
+  "value": 4,
+  "note": ""
+ },
+ "H_Mode_035": {
+  "value": 1,
+  "note": ""
+ },
+ "H_Gree_024": {
+  "value": 1,
+  "note": ""
+ },
+ "O_Unco_236": {
+  "value": 1,
+  "note": ""
+ },
+ "E_Fear_040": {
+  "value": 4,
+  "note": ""
+ },
+ "A_Pati_152": {
+  "value": 3,
+  "note": ""
+ },
+ "E_Fear_045": {
+  "value": 2,
+  "note": ""
+ },
+ "H_Sinc_003": {
+  "value": 5,
+  "note": ""
+ },
+ "A_Flex_146": {
+  "value": 1,
+  "note": ""
+ },
+ "E_Depe_059": {
+  "value": 4,
+  "note": ""
+ },
+ "E_Anxi_054": {
+  "value": 5,
+  "note": ""
+ },
+ "C_Orga_163": {
+  "value": 2,
+  "note": ""
+ },
+ "E_Depe_061": {
+  "value": 2,
+  "note": ""
+ },
+ "C_Dili_177": {
+  "value": 5,
+  "note": ""
+ },
+ "A_Flex_140": {
+  "value": 4,
+  "note": ""
+ },
+ "X_Live_118": {
+  "value": 3,
+  "note": ""
+ },
+ "X_Live_116": {
+  "value": 4,
+  "note": ""
+ },
+ "E_Sent_073": {
+  "value": 5,
+  "note": ""
+ },
+ "E_Anxi_049": {
+  "value": 2,
+  "note": ""
+ },
+ "O_Unco_229": {
+  "value": 5,
+  "note": ""
+ },
+ "A_Pati_151": {
+  "value": 4,
+  "note": ""
+ },
+ "E_Sent_078": {
+  "value": 1,
+  "note": ""
+ },
+ "H_Mode_032": {
+  "value": 2,
+  "note": ""
+ },
+ "X_SocB_097": {
+  "value": 2,
+  "note": ""
+ },
+ "H_Sinc_007": {
+  "value": 2,
+  "note": ""
+ },
+ "O_Crea_222": {
+  "value": 5,
+  "note": ""
+ },
+ "O_AesA_204": {
+  "value": 1,
+  "note": ""
+ },
+ "A_Flex_139": {
+  "value": 2,
+  "note": ""
+ },
+ "O_AesA_200": {
+  "value": 5,
+  "note": ""
+ },
+ "E_Anxi_057": {
+  "value": 2,
+  "note": ""
+ },
+ "O_Crea_219": {
+  "value": 5,
+  "note": ""
+ },
+ "X_Soci_101": {
+  "value": 5,
+  "note": ""
+ },
+ "A_Flex_142": {
+  "value": 3,
+  "note": ""
+ },
+ "A_Pati_157": {
+  "value": 1,
+  "note": ""
+ },
+ "C_Orga_168": {
+  "value": 4,
+  "note": ""
+ },
+ "C_Prud_189": {
+  "value": 2,
+  "note": ""
+ },
+ "X_Soci_108": {
+  "value": 1,
+  "note": ""
+ },
+ "A_Gent_129": {
+  "value": 3,
+  "note": ""
+ },
+ "X_Expr_087": {
+  "value": 1,
+  "note": ""
+ },
+ "O_Unco_234": {
+  "value": 1,
+  "note": ""
+ },
+ "X_SocB_090": {
+  "value": 4,
+  "note": ""
+ },
+ "C_Dili_172": {
+  "value": 3,
+  "note": ""
+ },
+ "X_Expr_086": {
+  "value": 4,
+  "note": ""
+ },
+ "O_Crea_225": {
+  "value": 1,
+  "note": ""
+ },
+ "E_Depe_067": {
+  "value": 3,
+  "note": ""
+ },
+ "X_SocB_093": {
+  "value": 3,
+  "note": ""
+ },
+ "E_Fear_042": {
+  "value": 4,
+  "note": ""
+ },
+ "H_Fair_014": {
+  "value": 1,
+  "note": ""
+ },
+ "C_Perf_188": {
+  "value": 4,
+  "note": ""
+ },
+ "O_Crea_228": {
+  "value": 1,
+  "note": ""
+ },
+ "O_Unco_231": {
+  "value": 5,
+  "note": ""
+ },
+ "C_Perf_185": {
+  "value": 4,
+  "note": ""
+ },
+ "E_Sent_069": {
+  "value": 5,
+  "note": ""
+ },
+ "H_Mode_038": {
+  "value": 4,
+  "note": ""
+ },
+ "C_Perf_180": {
+  "value": 2,
+  "note": ""
+ },
+ "O_Inqu_210": {
+  "value": 5,
+  "note": ""
+ },
+ "A_Gent_137": {
+  "value": 2,
+  "note": ""
+ },
+ "C_Dili_174": {
+  "value": 4,
+  "note": ""
+ },
+ "O_AesA_201": {
+  "value": 5,
+  "note": ""
+ },
+ "E_Sent_077": {
+  "value": 1,
+  "note": ""
+ },
+ "H_Gree_020": {
+  "value": 2,
+  "note": ""
+ },
+ "A_Gent_131": {
+  "value": 5,
+  "note": ""
+ },
+ "A_Gent_138": {
+  "value": 3,
+  "note": ""
+ },
+ "H_Gree_027": {
+  "value": 2,
+  "note": ""
+ },
+ "H_Fair_010": {
+  "value": 4,
+  "note": ""
+ },
+ "E_Depe_068": {
+  "value": 4,
+  "note": ""
+ },
+ "C_Orga_161": {
+  "value": 2,
+  "note": ""
+ },
+ "H_Fair_016": {
+  "value": 1,
+  "note": ""
+ },
+ "C_Perf_187": {
+  "value": 2,
+  "note": ""
+ },
+ "X_Live_117": {
+  "value": 1,
+  "note": ""
+ },
+ "H_Mode_030": {
+  "value": 5,
+  "note": ""
+ },
+ "C_Dili_170": {
+  "value": 4,
+  "note": ""
+ },
+ "H_Gree_022": {
+  "value": 2,
+  "note": ""
+ },
+ "H_Fair_015": {
+  "value": 5,
+  "note": ""
+ },
+ "O_AesA_208": {
+  "value": 1,
+  "note": ""
+ },
+ "A_Forg_124": {
+  "value": 4,
+  "note": ""
+ },
+ "E_Fear_048": {
+  "value": 5,
+  "note": ""
+ },
+ "X_Soci_102": {
+  "value": 5,
+  "note": ""
+ }
+}

@@ -1,0 +1,17 @@
+{
+  "research/structured-reads/pilot_temperature.py": {
+    "sha256": "424661d142f0e4fe94c7c37643933c3a8409abbe944c8cccdffc908cf75c58d0"
+  },
+  "research/structured-reads/pilot_decider.py": {
+    "sha256": "c961b140b91fc40b92775933eee59a3622871bd1eedcdea10656e97dffbbff1f"
+  },
+  "research/structured-reads/pilot_validate_temperature.py": {
+    "sha256": "f11cd0bed1df168f8dd8bc9b76efcab80ec00b79965ae71228bdb6ca0007d7e6"
+  },
+  "research/structured-reads/evaluations/qwen-pilot-2026-10-11/run-qwen-pilot.py": {
+    "sha256": "cbdb944dd738819c0a9353d0f70a3fc789f9db837df05ee9c3eb1f7fa5a0728c"
+  },
+  "research/structured-reads/evaluations/qwen-pilot-2026-10-11/run-qwen-followup.py": {
+    "sha256": "204f0bafaac5535d42fe25d01962ac2d6fffd8fbe821bdc2b2c725925a84ab45"
+  }
+}

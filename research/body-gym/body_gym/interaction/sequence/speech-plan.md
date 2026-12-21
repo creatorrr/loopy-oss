@@ -1,0 +1,7 @@
+# Recover direct speech using the existing training archive
+
+The v13-only readout missed direct and short phrases in the first authored panel. Use previously labeled v5 training prefixes for direct and incomplete statements alongside v13. Never call an external teacher. Keep the same Gemma speech adapter, feature representation and prefix availability. Collapse pending, reported and plain v5 labels to wait. Normalize trailing spaces consistently at feature extraction and inference, keeping the original marks and word indices.
+
+Group v5 examples by the initial three words, reserve approximately one in six groups, and exclude exact duplicates of v13 prefixes, the prospective v14 turns and the authored scripts. Select the regularization strength and wait offset on v13 validation and the reserved v5 groups. Compare against the previous readout and v62 in complete playback. Include an additional 48-line panel across two different voices. Its groups have two positive lines and two controls each. Score the first interpretation, early starts, misses and actual motion separately. This is a designed evaluation, with no user preference ratings.
+
+A natural clause boundary can stop an accepted speech performance early. Count partial starts in the baseline as well. Only allow a fresh proposal to develop if the new clause supports it. Cancellation, ownership, disagreement, overlap and explicit holds continue to take precedence. Test a common set of active movements with both in-flight and mid-movement interruptions.

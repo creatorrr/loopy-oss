@@ -1,0 +1,618 @@
+{
+ "schema_version": 1,
+ "kind": "loopy_orientation_memory",
+ "synthetic": true,
+ "map_id": "tabletop_demo",
+ "frame": {
+  "id": "world4",
+  "version": 10,
+  "alignment": "valid",
+  "metric_calibration": "not_available",
+  "geometry_kind": "qualitative_zones_and_example_bearings",
+  "reason": "relocalized"
+ },
+ "session": 2,
+ "version": 265,
+ "robot_capabilities": [
+  "look",
+  "speak",
+  "head_gesture",
+  "antenna_gesture"
+ ],
+ "zones": [
+  {
+   "id": "left_desk",
+   "label": "left desk"
+  },
+  {
+   "id": "center_desk",
+   "label": "center desk"
+  },
+  {
+   "id": "right_desk",
+   "label": "right desk"
+  },
+  {
+   "id": "rear_shelf",
+   "label": "rear shelf"
+  }
+ ],
+ "entities": [
+  {
+   "id": "mug_a",
+   "kind": "object",
+   "category": "mug",
+   "aliases": [
+    {
+     "text": "workshop mug",
+     "provenance": "user_confirmed",
+     "source": "synthetic_user_confirmation",
+     "evidence_id": null,
+     "status": "active",
+     "version": 0
+    }
+   ],
+   "affordances": [
+    {
+     "name": "holds_liquid",
+     "status": "hypothesized",
+     "source": "object_category",
+     "robot_can_execute": false,
+     "evidence_id": null
+    }
+   ],
+   "keyframes": [
+    {
+     "ref": "schematic_not_camera_data",
+     "sha256": null,
+     "capture_pose": null,
+     "frame_version": 4,
+     "evidence_id": "ev31"
+    },
+    {
+     "ref": "synthetic:kf_center",
+     "sha256": null,
+     "capture_pose": {
+      "roll": 0,
+      "pitch": 8,
+      "yaw": 0,
+      "body": 0
+     },
+     "frame_version": 5,
+     "evidence_id": "ev_o10"
+    },
+    {
+     "ref": "synthetic:kf_left",
+     "sha256": null,
+     "capture_pose": {
+      "roll": 0,
+      "pitch": 5,
+      "yaw": 45,
+      "body": 0
+     },
+     "frame_version": 5,
+     "evidence_id": "ev_o20"
+    }
+   ],
+   "last_observation": {
+    "evidence_id": "ev_141@14440",
+    "seen_ms": 14440.0,
+    "frame_version": 5,
+    "session": 1,
+    "zone": "right_desk",
+    "bearing_deg": -30,
+    "bearing_uncertainty_deg": 6,
+    "depth_m": null,
+    "geometry_trusted": true,
+    "track_id": null
+   },
+   "presence": "absent",
+   "identity_status": "observed",
+   "candidates": []
+  },
+  {
+   "id": "notebook",
+   "kind": "object",
+   "category": "notebook",
+   "aliases": [
+    {
+     "text": "work notebook",
+     "provenance": "user_confirmed",
+     "source": "synthetic_user_confirmation",
+     "evidence_id": null,
+     "status": "active",
+     "version": 0
+    }
+   ],
+   "affordances": [
+    {
+     "name": "writable",
+     "status": "observed",
+     "source": "synthetic_person_writing_event",
+     "robot_can_execute": false,
+     "evidence_id": null
+    }
+   ],
+   "keyframes": [
+    {
+     "ref": "synthetic:kf_center",
+     "sha256": null,
+     "capture_pose": {
+      "roll": 0,
+      "pitch": 8,
+      "yaw": 0,
+      "body": 0
+     },
+     "frame_version": 5,
+     "evidence_id": "ev_o10"
+    }
+   ],
+   "last_observation": {
+    "evidence_id": "ev_209@21140",
+    "seen_ms": 21140.0,
+    "frame_version": 9,
+    "session": 2,
+    "zone": "center_desk",
+    "bearing_deg": -30,
+    "bearing_uncertainty_deg": 5,
+    "depth_m": null,
+    "geometry_trusted": true,
+    "track_id": null
+   },
+   "presence": "present",
+   "identity_status": "observed",
+   "candidates": []
+  },
+  {
+   "id": "p1",
+   "kind": "person",
+   "category": null,
+   "aliases": [
+    {
+     "text": "Person A",
+     "provenance": "user_confirmed",
+     "source": "synthetic_user_confirmation",
+     "evidence_id": null,
+     "status": "active",
+     "version": 0
+    }
+   ],
+   "affordances": [],
+   "keyframes": [
+    {
+     "ref": "synthetic:kf_left",
+     "sha256": null,
+     "capture_pose": {
+      "roll": 0,
+      "pitch": 5,
+      "yaw": 45,
+      "body": 0
+     },
+     "frame_version": 5,
+     "evidence_id": "ev_o20"
+    }
+   ],
+   "last_observation": {
+    "evidence_id": "ev_170@17090",
+    "seen_ms": 17090.0,
+    "frame_version": 5,
+    "session": 1,
+    "zone": "left_desk",
+    "bearing_deg": 60,
+    "bearing_uncertainty_deg": 8,
+    "depth_m": null,
+    "geometry_trusted": true,
+    "track_id": "t1"
+   },
+   "presence": "left",
+   "identity_status": "user_confirmed",
+   "candidates": []
+  },
+  {
+   "id": "mug_b",
+   "kind": "object",
+   "category": "mug",
+   "aliases": [
+    {
+     "text": "tea mug",
+     "provenance": "user_confirmed",
+     "source": "operator_confirmation",
+     "evidence_id": "ev_o02",
+     "status": "superseded",
+     "version": 181
+    },
+    {
+     "text": "guest mug",
+     "provenance": "user_confirmed",
+     "source": "user_utterance_with_pointing",
+     "evidence_id": "ev_164",
+     "status": "active",
+     "version": 181
+    }
+   ],
+   "affordances": [
+    {
+     "name": "holds_liquid",
+     "status": "observed",
+     "source": "person_drank_from_it",
+     "robot_can_execute": false,
+     "evidence_id": "ev_o11"
+    }
+   ],
+   "keyframes": [
+    {
+     "ref": "synthetic:kf_center",
+     "sha256": null,
+     "capture_pose": {
+      "roll": 0,
+      "pitch": 8,
+      "yaw": 0,
+      "body": 0
+     },
+     "frame_version": 5,
+     "evidence_id": "ev_o10"
+    },
+    {
+     "ref": "synthetic:kf_right",
+     "sha256": null,
+     "capture_pose": {
+      "roll": 0,
+      "pitch": 5,
+      "yaw": -45,
+      "body": 0
+     },
+     "frame_version": 5,
+     "evidence_id": "ev_o30"
+    }
+   ],
+   "last_observation": {
+    "evidence_id": "ev_190@19000",
+    "seen_ms": 19000.0,
+    "frame_version": 5,
+    "session": 1,
+    "zone": "right_desk",
+    "bearing_deg": -22,
+    "bearing_uncertainty_deg": 6,
+    "depth_m": null,
+    "geometry_trusted": true,
+    "track_id": null
+   },
+   "presence": "present",
+   "identity_status": "observed",
+   "candidates": []
+  },
+  {
+   "id": "phone",
+   "kind": "object",
+   "category": "phone",
+   "aliases": [],
+   "affordances": [
+    {
+     "name": "rings",
+     "status": "hypothesized",
+     "source": "object_category",
+     "robot_can_execute": false,
+     "evidence_id": null
+    }
+   ],
+   "keyframes": [
+    {
+     "ref": "synthetic:kf_center",
+     "sha256": null,
+     "capture_pose": {
+      "roll": 0,
+      "pitch": 8,
+      "yaw": 0,
+      "body": 0
+     },
+     "frame_version": 5,
+     "evidence_id": "ev_o10"
+    },
+    {
+     "ref": "synthetic:kf_left",
+     "sha256": null,
+     "capture_pose": {
+      "roll": 0,
+      "pitch": 5,
+      "yaw": 45,
+      "body": 0
+     },
+     "frame_version": 5,
+     "evidence_id": "ev_o20"
+    }
+   ],
+   "last_observation": {
+    "evidence_id": "ev_209@21140",
+    "seen_ms": 21140.0,
+    "frame_version": 9,
+    "session": 2,
+    "zone": "left_desk",
+    "bearing_deg": 5,
+    "bearing_uncertainty_deg": 5,
+    "depth_m": null,
+    "geometry_trusted": true,
+    "track_id": null
+   },
+   "presence": "present",
+   "identity_status": "observed",
+   "candidates": []
+  },
+  {
+   "id": "plant",
+   "kind": "object",
+   "category": "plant",
+   "aliases": [],
+   "affordances": [],
+   "keyframes": [
+    {
+     "ref": "synthetic:kf_center",
+     "sha256": null,
+     "capture_pose": {
+      "roll": 0,
+      "pitch": 8,
+      "yaw": 0,
+      "body": 0
+     },
+     "frame_version": 5,
+     "evidence_id": "ev_o10"
+    },
+    {
+     "ref": "synthetic:kf_right",
+     "sha256": null,
+     "capture_pose": {
+      "roll": 0,
+      "pitch": 5,
+      "yaw": -45,
+      "body": 0
+     },
+     "frame_version": 5,
+     "evidence_id": "ev_o30"
+    }
+   ],
+   "last_observation": {
+    "evidence_id": "ev_190@19000",
+    "seen_ms": 19000.0,
+    "frame_version": 5,
+    "session": 1,
+    "zone": "right_desk",
+    "bearing_deg": -35,
+    "bearing_uncertainty_deg": 5,
+    "depth_m": null,
+    "geometry_trusted": true,
+    "track_id": null
+   },
+   "presence": "present",
+   "identity_status": "observed",
+   "candidates": []
+  },
+  {
+   "id": "box",
+   "kind": "object",
+   "category": "box",
+   "aliases": [
+    {
+     "text": "parts box",
+     "provenance": "user_confirmed",
+     "source": "operator_confirmation",
+     "evidence_id": "ev_o03",
+     "status": "active",
+     "version": 10
+    }
+   ],
+   "affordances": [
+    {
+     "name": "contains_parts",
+     "status": "user_stated",
+     "source": "operator_statement",
+     "robot_can_execute": false,
+     "evidence_id": "ev_o12"
+    }
+   ],
+   "keyframes": [
+    {
+     "ref": "synthetic:kf_center",
+     "sha256": null,
+     "capture_pose": {
+      "roll": 0,
+      "pitch": 8,
+      "yaw": 0,
+      "body": 0
+     },
+     "frame_version": 5,
+     "evidence_id": "ev_o10"
+    },
+    {
+     "ref": "synthetic:kf_right",
+     "sha256": null,
+     "capture_pose": {
+      "roll": 0,
+      "pitch": 5,
+      "yaw": -45,
+      "body": 0
+     },
+     "frame_version": 5,
+     "evidence_id": "ev_o30"
+    }
+   ],
+   "last_observation": {
+    "evidence_id": "ev_190@19000",
+    "seen_ms": 19000.0,
+    "frame_version": 5,
+    "session": 1,
+    "zone": "rear_shelf",
+    "bearing_deg": -15,
+    "bearing_uncertainty_deg": 6,
+    "depth_m": null,
+    "geometry_trusted": true,
+    "track_id": null
+   },
+   "presence": "present",
+   "identity_status": "observed",
+   "candidates": []
+  },
+  {
+   "id": "p2",
+   "kind": "person",
+   "category": null,
+   "aliases": [
+    {
+     "text": "Person B",
+     "provenance": "user_confirmed",
+     "source": "manual_assignment",
+     "evidence_id": "ev_o04",
+     "status": "active",
+     "version": 12
+    }
+   ],
+   "affordances": [],
+   "keyframes": [
+    {
+     "ref": "synthetic:kf_right",
+     "sha256": null,
+     "capture_pose": {
+      "roll": 0,
+      "pitch": 5,
+      "yaw": -45,
+      "body": 0
+     },
+     "frame_version": 5,
+     "evidence_id": "ev_o30"
+    }
+   ],
+   "last_observation": {
+    "evidence_id": "ev_180@18000",
+    "seen_ms": 18000.0,
+    "frame_version": 5,
+    "session": 1,
+    "zone": "right_desk",
+    "bearing_deg": -60,
+    "bearing_uncertainty_deg": 8,
+    "depth_m": null,
+    "geometry_trusted": true,
+    "track_id": "t2"
+   },
+   "presence": "present",
+   "identity_status": "user_confirmed",
+   "candidates": []
+  },
+  {
+   "id": "mug_c",
+   "kind": "object",
+   "category": "mug",
+   "aliases": [],
+   "affordances": [],
+   "keyframes": [],
+   "last_observation": {
+    "evidence_id": "ev_209@21140",
+    "seen_ms": 21140.0,
+    "frame_version": 9,
+    "session": 2,
+    "zone": "center_desk",
+    "bearing_deg": -38,
+    "bearing_uncertainty_deg": 6,
+    "depth_m": null,
+    "geometry_trusted": true,
+    "track_id": null
+   },
+   "presence": "present",
+   "identity_status": "observed",
+   "candidates": []
+  },
+  {
+   "id": "track9",
+   "kind": "person",
+   "category": null,
+   "aliases": [],
+   "affordances": [],
+   "keyframes": [],
+   "last_observation": {
+    "evidence_id": "ev_177@17840",
+    "seen_ms": 17840.0,
+    "frame_version": 5,
+    "session": 1,
+    "zone": "left_desk",
+    "bearing_deg": 60,
+    "bearing_uncertainty_deg": 8,
+    "depth_m": null,
+    "geometry_trusted": true,
+    "track_id": null
+   },
+   "presence": "present",
+   "identity_status": "unconfirmed",
+   "candidates": []
+  },
+  {
+   "id": "track10",
+   "kind": "person",
+   "category": null,
+   "aliases": [],
+   "affordances": [],
+   "keyframes": [],
+   "last_observation": {
+    "evidence_id": "ev_182@18340",
+    "seen_ms": 18340.0,
+    "frame_version": 5,
+    "session": 1,
+    "zone": "right_desk",
+    "bearing_deg": -60,
+    "bearing_uncertainty_deg": 8,
+    "depth_m": null,
+    "geometry_trusted": true,
+    "track_id": null
+   },
+   "presence": "present",
+   "identity_status": "ambiguous",
+   "candidates": [
+    "p2"
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "subject": "mug_a",
+   "predicate": "left_of",
+   "object": "notebook",
+   "evidence_id": "ev_o10",
+   "frame_version": 5,
+   "status": "stale"
+  },
+  {
+   "subject": "mug_b",
+   "predicate": "right_of",
+   "object": "notebook",
+   "evidence_id": "ev_o10",
+   "frame_version": 5,
+   "status": "observed"
+  },
+  {
+   "subject": "phone",
+   "predicate": "next_to",
+   "object": "mug_a",
+   "evidence_id": "ev_o10",
+   "frame_version": 5,
+   "status": "stale"
+  },
+  {
+   "subject": "plant",
+   "predicate": "next_to",
+   "object": "mug_b",
+   "evidence_id": "ev_o10",
+   "frame_version": 5,
+   "status": "observed"
+  },
+  {
+   "subject": "box",
+   "predicate": "behind",
+   "object": "notebook",
+   "evidence_id": "ev_o10",
+   "frame_version": 5,
+   "status": "observed"
+  }
+ ],
+ "invalidation_rules": [
+  "Base/camera relocation or a calibration change invalidates spatial alignment, not aliases.",
+  "An absent or occluded object keeps identity; last seen is not a fresh occupancy claim.",
+  "A restart loads semantic memory with alignment unverified until relocalized.",
+  "Affordance status does not imply actuator capability."
+ ]
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "status": "NOT RUN",
+  "experiment_id": "E__",
+  "run_id": "FILL_ME",
+  "date_utc": null,
+  "repo_commit": "9182908516300002c72c7a46a074bbb444e2fe1d",
+  "working_tree_patch_hash": null,
+  "host_hardware": null,
+  "runtime_versions": {
+    "python": null,
+    "sdk": null,
+    "local_model_build": null
+  },
+  "provider": null,
+  "requested_model": null,
+  "resolved_model": null,
+  "checkpoint_sha256": null,
+  "reasoning_setting": null,
+  "prompt_hash": null,
+  "case_set_hash": null,
+  "gold_hash": null,
+  "split": null,
+  "unique_episode_count": null,
+  "repetitions_per_episode": null,
+  "modality": null,
+  "cache_condition": null,
+  "concurrency": 1,
+  "retry_policy": "no hidden retries",
+  "random_seed": 20260927,
+  "clock_calibration": {
+    "host_clock": "monotonic",
+    "external_offset_ms": null,
+    "uncertainty_ms": null
+  },
+  "frozen_gates": {},
+  "baseline_configuration": {
+    "audio_reserve_ms": 1600,
+    "sdk_queue_ms": 3000,
+    "admission_cap_ms": 2500,
+    "motion_envelope": "record actual accepted config"
+  },
+  "input_data_scope": null,
+  "evidence_paths": [],
+  "setup_minutes": null,
+  "execution_minutes": null,
+  "notes": []
+}

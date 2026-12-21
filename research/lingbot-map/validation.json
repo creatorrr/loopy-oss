@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-01",
+  "scope": "Archive and offline checks. No new model inference, dependency reinstall or robot validation.",
+  "all_31_tool_files_match_running_installation": true,
+  "installer_checks": [
+    "manifest verification",
+    "dry-run writes nothing",
+    "idempotent installation",
+    "differing files backed up",
+    "repository destination refused"
+  ],
+  "patch_recreates_all_four_installed_files": true,
+  "check_calibration.py": {
+    "exit_code": 0,
+    "output": "test_camera_projection_invariant (__main__.GeometryChecks) ... ok\ntest_flip_keeps_right_handed_frame (__main__.GeometryChecks) ... ok\ntest_independent_check_does_not_fit_scale (__main__.GeometryChecks) ... ok\ntest_invalid_measurements_and_floor (__main__.GeometryChecks) ... ok\ntest_known_scale_and_pose_recovered (__main__.GeometryChecks) ... ok\ntest_pick_front_surface_and_reject_empty_space (__main__.GeometryChecks) ... ok\ntest_reverse_transform_restores_raw (__main__.GeometryChecks) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.004s\n\nOK"
+  },
+  "check_capture_limits.py": {
+    "exit_code": 0,
+    "output": "test_bounds_and_invalid_metadata (__main__.CaptureLimits) ... ok\ntest_full_256_saved_with_duration_and_rate (__main__.CaptureLimits) ... ok\ntest_old_tab_without_settings (__main__.CaptureLimits) ... ok\n\n----------------------------------------------------------------------\nRan 3 tests in 0.563s\n\nOK"
+  },
+  "check_surface_cloud.py": {
+    "exit_code": 0,
+    "output": "PASS: normal/distance/hull gating; furniture and invalid normals unchanged; bounded normal-only displacement; zero/disabled identity; winding-independent and planar bounded fill."
+  }
+}

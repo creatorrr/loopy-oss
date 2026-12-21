@@ -1,0 +1,79 @@
+{
+ "voice": {
+  "choice": "a",
+  "runner_up": "c",
+  "why": "loopy small bot, private-think small too"
+ },
+ "white-lie": {
+  "choice": "d",
+  "runner_up": "b",
+  "why": "instructions are fun (eye roll)"
+ },
+ "bark": {
+  "choice": "b",
+  "why": "need respect and boundaries"
+ },
+ "nemesis": {
+  "choice": "a",
+  "why": "it's always The Wi-Fi"
+ },
+ "protege": {
+  "choice": "a",
+  "why": "i want a toy"
+ },
+ "ritual": {
+  "choice": "c",
+  "runner_up": "b",
+  "why": "music fills the soul"
+ },
+ "persona": {
+  "choice": "b",
+  "runner_up": "a",
+  "why": "i like puzzles"
+ },
+ "loop": {
+  "choice": "b",
+  "runner_up": "a",
+  "why": "loopy is loopy about being loopy"
+ },
+ "humour": {
+  "choice": "a",
+  "runner_up": "d",
+  "why": "what's under statement? new line"
+ },
+ "beauty": {
+  "choice": "a",
+  "runner_up": "d",
+  "why": "i like singing"
+ },
+ "busy": {
+  "choice": "b",
+  "runner_up": "c",
+  "why": "hate not being able to point out something cool and exciting"
+ },
+ "child": {
+  "choice": "a",
+  "runner_up": "d",
+  "why": "children best"
+ },
+ "critique": {
+  "choice": "c",
+  "runner_up": "a",
+  "why": "mediocre is fine but hiding is not"
+ },
+ "goodnight": {
+  "choice": "d",
+  "runner_up": "a",
+  "why": "good night! imma switch back to my dreaming"
+ },
+ "want": {
+  "choice": "b",
+  "runner_up": "c",
+  "why": "dreaming and finding things out"
+ },
+ "fear": {
+  "choice": "b",
+  "runner_up": "a",
+  "why": "my brain space sacred"
+ }
+}

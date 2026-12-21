@@ -1,0 +1,243 @@
+{
+  "scene_count": 12,
+  "rating_count": 24,
+  "candidate_preferred_scenes": 9,
+  "baseline_preferred_scenes": 2,
+  "tied_scenes": 1,
+  "non_tied_scenes": 11,
+  "candidate_preference_rate": 0.8181818181818182,
+  "preference_wilson_95": [
+    0.523019438039156,
+    0.9486323102539149
+  ],
+  "mean_scene_deltas": {
+    "appropriateness": 0,
+    "naturalness": 1,
+    "coherence": 1,
+    "responsiveness": 0
+  },
+  "candidate_median_scene_scores": {
+    "appropriateness": 4.0,
+    "naturalness": 4.0,
+    "coherence": 4.0,
+    "responsiveness": 4.0
+  },
+  "provisional_improvement_checks": {
+    "at_least_12_scenes": true,
+    "at_least_two_raters_each": true,
+    "at_least_10_non_tied_scenes": true,
+    "candidate_preference_at_least_0_70": true,
+    "mean_naturalness_gain_at_least_0_5": true,
+    "no_other_mean_drop_over_0_25": true
+  },
+  "provisional_improvement_gate": true,
+  "e08_absolute_rating_gate": true,
+  "physical_and_freshness_gates": "MANUAL; NOT TESTED BY THIS SCRIPT",
+  "warning": "Scenes, not individual ratings, are the analysis units. Familiar-rater results do not establish population preference. Synthetic example ratings are not evidence.",
+  "scenes": [
+    {
+      "scene_id": "S01",
+      "raters": 2,
+      "preference": "candidate",
+      "baseline": {
+        "appropriateness": 4,
+        "naturalness": 3,
+        "coherence": 3,
+        "responsiveness": 4
+      },
+      "candidate": {
+        "appropriateness": 4,
+        "naturalness": 4,
+        "coherence": 4,
+        "responsiveness": 4
+      }
+    },
+    {
+      "scene_id": "S02",
+      "raters": 2,
+      "preference": "candidate",
+      "baseline": {
+        "appropriateness": 4,
+        "naturalness": 3,
+        "coherence": 3,
+        "responsiveness": 4
+      },
+      "candidate": {
+        "appropriateness": 4,
+        "naturalness": 4,
+        "coherence": 4,
+        "responsiveness": 4
+      }
+    },
+    {
+      "scene_id": "S03",
+      "raters": 2,
+      "preference": "candidate",
+      "baseline": {
+        "appropriateness": 4,
+        "naturalness": 3,
+        "coherence": 3,
+        "responsiveness": 4
+      },
+      "candidate": {
+        "appropriateness": 4,
+        "naturalness": 4,
+        "coherence": 4,
+        "responsiveness": 4
+      }
+    },
+    {
+      "scene_id": "S04",
+      "raters": 2,
+      "preference": "candidate",
+      "baseline": {
+        "appropriateness": 4,
+        "naturalness": 3,
+        "coherence": 3,
+        "responsiveness": 4
+      },
+      "candidate": {
+        "appropriateness": 4,
+        "naturalness": 4,
+        "coherence": 4,
+        "responsiveness": 4
+      }
+    },
+    {
+      "scene_id": "S05",
+      "raters": 2,
+      "preference": "candidate",
+      "baseline": {
+        "appropriateness": 4,
+        "naturalness": 3,
+        "coherence": 3,
+        "responsiveness": 4
+      },
+      "candidate": {
+        "appropriateness": 4,
+        "naturalness": 4,
+        "coherence": 4,
+        "responsiveness": 4
+      }
+    },
+    {
+      "scene_id": "S06",
+      "raters": 2,
+      "preference": "candidate",
+      "baseline": {
+        "appropriateness": 4,
+        "naturalness": 3,
+        "coherence": 3,
+        "responsiveness": 4
+      },
+      "candidate": {
+        "appropriateness": 4,
+        "naturalness": 4,
+        "coherence": 4,
+        "responsiveness": 4
+      }
+    },
+    {
+      "scene_id": "S07",
+      "raters": 2,
+      "preference": "candidate",
+      "baseline": {
+        "appropriateness": 4,
+        "naturalness": 3,
+        "coherence": 3,
+        "responsiveness": 4
+      },
+      "candidate": {
+        "appropriateness": 4,
+        "naturalness": 4,
+        "coherence": 4,
+        "responsiveness": 4
+      }
+    },
+    {
+      "scene_id": "S08",
+      "raters": 2,
+      "preference": "candidate",
+      "baseline": {
+        "appropriateness": 4,
+        "naturalness": 3,
+        "coherence": 3,
+        "responsiveness": 4
+      },
+      "candidate": {
+        "appropriateness": 4,
+        "naturalness": 4,
+        "coherence": 4,
+        "responsiveness": 4
+      }
+    },
+    {
+      "scene_id": "S09",
+      "raters": 2,
+      "preference": "candidate",
+      "baseline": {
+        "appropriateness": 4,
+        "naturalness": 3,
+        "coherence": 3,
+        "responsiveness": 4
+      },
+      "candidate": {
+        "appropriateness": 4,
+        "naturalness": 4,
+        "coherence": 4,
+        "responsiveness": 4
+      }
+    },
+    {
+      "scene_id": "S10",
+      "raters": 2,
+      "preference": "baseline",
+      "baseline": {
+        "appropriateness": 4,
+        "naturalness": 3,
+        "coherence": 3,
+        "responsiveness": 4
+      },
+      "candidate": {
+        "appropriateness": 4,
+        "naturalness": 4,
+        "coherence": 4,
+        "responsiveness": 4
+      }
+    },
+    {
+      "scene_id": "S11",
+      "raters": 2,
+      "preference": "baseline",
+      "baseline": {
+        "appropriateness": 4,
+        "naturalness": 3,
+        "coherence": 3,
+        "responsiveness": 4
+      },
+      "candidate": {
+        "appropriateness": 4,
+        "naturalness": 4,
+        "coherence": 4,
+        "responsiveness": 4
+      }
+    },
+    {
+      "scene_id": "S12",
+      "raters": 2,
+      "preference": "tie",
+      "baseline": {
+        "appropriateness": 4,
+        "naturalness": 3,
+        "coherence": 3,
+        "responsiveness": 4
+      },
+      "candidate": {
+        "appropriateness": 4,
+        "naturalness": 4,
+        "coherence": 4,
+        "responsiveness": 4
+      }
+    }
+  ]
+}

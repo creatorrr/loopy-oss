@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="700" viewBox="0 0 1100 700" role="img" aria-labelledby="title desc">
+<title id="title">Synthetic tabletop orientation scene</title>
+<desc id="desc">A schematic tabletop with four zones, six objects, two people and a robot. The drawing is an original conceptual fixture, not a calibrated camera image or metric map.</desc>
+<rect width="1100" height="700" rx="18" fill="#f4f6f8"/>
+<g font-family="Arial, sans-serif" fill="#173b4e">
+<text x="45" y="49" font-size="14" letter-spacing="2" fill="#557386">E02 / ORIGINAL SYNTHETIC FIXTURE</text>
+<text x="45" y="88" font-size="29" font-weight="700">Remember identity. Recheck location.</text>
+<text x="45" y="119" font-size="16">Qualitative zones only — not a camera frame, calibration target or measured room.</text>
+<rect x="150" y="190" width="800" height="320" rx="18" fill="#fff" stroke="#b7c7d3" stroke-width="2"/>
+<path d="M415 190 V510 M680 190 V510" stroke="#c8d3dc" stroke-dasharray="7 6"/>
+<rect x="150" y="152" width="800" height="38" rx="5" fill="#dce7ed"/>
+<text x="495" y="177" font-size="16">Rear shelf</text>
+<text x="177" y="224" font-size="17" font-weight="700">Left desk</text><text x="445" y="224" font-size="17" font-weight="700">Center desk</text><text x="711" y="224" font-size="17" font-weight="700">Right desk</text>
+<rect x="209" y="282" width="68" height="73" rx="10" fill="#74b8b0" stroke="#2c7770" stroke-width="2"/><path d="M277 293 C315 285 315 339 277 334" stroke="#2c7770" stroke-width="7" fill="none"/>
+<text x="182" y="386" font-size="17">mug_a / workshop mug</text>
+<rect x="506" y="280" width="98" height="92" rx="4" fill="#edc487" stroke="#b88d48" stroke-width="2"/><path d="M525 281 V371" stroke="#b88d48" stroke-width="3"/>
+<text x="511" y="403" font-size="17">notebook</text>
+<rect x="773" y="284" width="66" height="73" rx="10" fill="#bad1e5" stroke="#6789a8" stroke-width="2"/><path d="M839 295 C875 287 875 341 839 336" stroke="#6789a8" stroke-width="7" fill="none"/>
+<text x="757" y="387" font-size="17">mug_b / tea mug</text>
+<rect x="302" y="428" width="60" height="29" rx="5" fill="#708fa2"/><text x="299" y="484" font-size="15">phone</text>
+<path d="M742 444 L765 415 L785 445 Z" fill="#74b8b0"/><rect x="742" y="444" width="44" height="25" fill="#bc9375"/><text x="741" y="493" font-size="15">plant</text>
+<rect x="840" y="159" width="65" height="23" rx="3" fill="#bc9375"/><text x="739" y="178" font-size="15">box</text>
+<circle cx="78" cy="350" r="34" fill="#ead3c1" stroke="#b89076"/><text x="43" y="410" font-size="17">Person A</text>
+<circle cx="1020" cy="350" r="34" fill="#ead3c1" stroke="#b89076"/><text x="985" y="410" font-size="17">Person B</text>
+<rect x="485" y="557" width="130" height="59" rx="21" fill="#163a4c"/><circle cx="523" cy="583" r="8" fill="#83d2c4"/><circle cx="577" cy="583" r="8" fill="#83d2c4"/>
+<text x="516" y="644" font-size="18" font-weight="700">Loopy</text>
+<path d="M550 550 L550 520" stroke="#4b7d8c" stroke-width="3"/><path d="M542 530 L550 520 L558 530" stroke="#4b7d8c" fill="none" stroke-width="3"/>
+<text x="45" y="679" font-size="15" fill="#557386">Perturbations: move a mug · swap a person · hide an object · rotate the robot · correct an alias.</text>
+</g></svg>

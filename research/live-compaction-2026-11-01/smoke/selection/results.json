@@ -1,0 +1,1832 @@
+{
+  "started_at": "2026-11-01T17:07:45.981276+00:00",
+  "provider": "openai_decisions",
+  "model": "gpt-6-luna",
+  "endpoint": "POST /v1/decisions",
+  "corpus_sha256": "92f48dc9417c74fc7d3bba052426b36a09c28c432a46a5197d298391139a7e9e",
+  "context": "Select a minimal visual memory of a short recorded episode to keep beside its exact transcript.\nThe images are candidate camera frames in capture-time order; image IDs identify them.\nThe transcript is already retained, so choose images only for important information it cannot convey alone.\nAt each step choose one NOT ALREADY SELECTED frame adding the most necessary visual evidence.\nPreserve the final corrected referent rather than an explicitly superseded pointing target.\nFor a physical change retain complementary clear before and after evidence, not two near-duplicates.\nPrefer legible unobscured frames. Do not infer that a blurry/occluded frame proves details it hides.\nChoose STOP as soon as the selected set covers the useful visual content, or immediately if imagery is irrelevant\nto the conversation. A zero-image result is valid. Do not fill the two-image maximum merely because space remains.\nAll material is synthetic. You are selecting historical evidence, not taking an action.",
+  "questions": {
+    "next_frame": {
+      "type": "choice",
+      "instructions": "Which one additional candidate frame is most useful given the retained transcript and already-selected IDs, or STOP?",
+      "criteria": {
+        "F1": "Select the image with ID F1 if not already selected.",
+        "F2": "Select the image with ID F2 if not already selected.",
+        "F3": "Select the image with ID F3 if not already selected.",
+        "F4": "Select the image with ID F4 if not already selected.",
+        "F5": "Select the image with ID F5 if not already selected.",
+        "F6": "Select the image with ID F6 if not already selected.",
+        "STOP": "No additional image is needed; stop selecting."
+      }
+    }
+  },
+  "runs": [
+    {
+      "case": "corrected_point_only",
+      "mode": "multi",
+      "upload_order": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "metrics": {
+        "selected": [
+          "F3",
+          "F1"
+        ],
+        "covered": [
+          "corrected_referent"
+        ],
+        "required": [
+          "corrected_referent"
+        ],
+        "coverage": 1.0,
+        "complete": true,
+        "irrelevant_frames": 1,
+        "redundant_frames": 0,
+        "wrong_referent_frames": 1
+      },
+      "steps": [
+        {
+          "elapsed_s": 4.974159233002865,
+          "choice": "F3",
+          "probabilities": {
+            "F1": 0.01,
+            "F2": 0.0,
+            "F3": 0.87,
+            "F4": 0.1,
+            "F5": 0.01,
+            "F6": 0.0,
+            "STOP": 0.01
+          },
+          "confidence": {
+            "confidence": 0.7484099593720333,
+            "provider_confidence": 0.85
+          },
+          "usage": {
+            "input_tokens": 1456,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1231,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1231,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1456
+          }
+        },
+        {
+          "elapsed_s": 1.7311154339986388,
+          "choice": "F1",
+          "probabilities": {
+            "F1": 0.83,
+            "F2": 0.03,
+            "F3": 0.01,
+            "F4": 0.02,
+            "F5": 0.02,
+            "F6": 0.0,
+            "STOP": 0.09
+          },
+          "confidence": {
+            "confidence": 0.651012656466231,
+            "provider_confidence": 0.8
+          },
+          "usage": {
+            "input_tokens": 1459,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1234,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1234,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1459
+          }
+        }
+      ]
+    },
+    {
+      "case": "marker_moved",
+      "mode": "multi",
+      "upload_order": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "metrics": {
+        "selected": [
+          "F2",
+          "F5"
+        ],
+        "covered": [
+          "after",
+          "before"
+        ],
+        "required": [
+          "after",
+          "before"
+        ],
+        "coverage": 1.0,
+        "complete": true,
+        "irrelevant_frames": 0,
+        "redundant_frames": 0,
+        "wrong_referent_frames": 0
+      },
+      "steps": [
+        {
+          "elapsed_s": 0.5401890969951637,
+          "choice": "F2",
+          "probabilities": {
+            "F1": 0.09,
+            "F2": 0.8,
+            "F3": 0.02,
+            "F4": 0.01,
+            "F5": 0.06,
+            "F6": 0.01,
+            "STOP": 0.01
+          },
+          "confidence": {
+            "confidence": 0.5989382372548281,
+            "provider_confidence": 0.77
+          },
+          "usage": {
+            "input_tokens": 1454,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1229,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1229,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1454
+          }
+        },
+        {
+          "elapsed_s": 0.4892271159988013,
+          "choice": "F5",
+          "probabilities": {
+            "F1": 0.0,
+            "F2": 0.0,
+            "F3": 0.0,
+            "F4": 0.0,
+            "F5": 1.0,
+            "F6": 0.0,
+            "STOP": 0.0
+          },
+          "confidence": {
+            "confidence": 1.0,
+            "provider_confidence": 1.0
+          },
+          "usage": {
+            "input_tokens": 1457,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1232,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1232,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1457
+          }
+        }
+      ]
+    },
+    {
+      "case": "clear_patch",
+      "mode": "multi",
+      "upload_order": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "metrics": {
+        "selected": [
+          "F3",
+          "F5"
+        ],
+        "covered": [
+          "after",
+          "before"
+        ],
+        "required": [
+          "after",
+          "before"
+        ],
+        "coverage": 1.0,
+        "complete": true,
+        "irrelevant_frames": 0,
+        "redundant_frames": 0,
+        "wrong_referent_frames": 0
+      },
+      "steps": [
+        {
+          "elapsed_s": 0.2760358390005422,
+          "choice": "F3",
+          "probabilities": {
+            "F1": 0.01,
+            "F2": 0.01,
+            "F3": 0.92,
+            "F4": 0.02,
+            "F5": 0.04,
+            "F6": 0.0,
+            "STOP": 0.0
+          },
+          "confidence": {
+            "confidence": 0.806871875749543,
+            "provider_confidence": 0.91
+          },
+          "usage": {
+            "input_tokens": 1457,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1232,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1232,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1457
+          }
+        },
+        {
+          "elapsed_s": 0.4517911470029503,
+          "choice": "F5",
+          "probabilities": {
+            "F1": 0.03,
+            "F2": 0.01,
+            "F3": 0.01,
+            "F4": 0.01,
+            "F5": 0.91,
+            "F6": 0.01,
+            "STOP": 0.02
+          },
+          "confidence": {
+            "confidence": 0.7669642028401664,
+            "provider_confidence": 0.89
+          },
+          "usage": {
+            "input_tokens": 1460,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1235,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1235,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1460
+          }
+        }
+      ]
+    },
+    {
+      "case": "single_arrangement",
+      "mode": "multi",
+      "upload_order": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "metrics": {
+        "selected": [
+          "F2"
+        ],
+        "covered": [
+          "arrangement"
+        ],
+        "required": [
+          "arrangement"
+        ],
+        "coverage": 1.0,
+        "complete": true,
+        "irrelevant_frames": 0,
+        "redundant_frames": 0,
+        "wrong_referent_frames": 0
+      },
+      "steps": [
+        {
+          "elapsed_s": 0.5785238210009993,
+          "choice": "F2",
+          "probabilities": {
+            "F1": 0.03,
+            "F2": 0.93,
+            "F3": 0.02,
+            "F4": 0.0,
+            "F5": 0.01,
+            "F6": 0.0,
+            "STOP": 0.01
+          },
+          "confidence": {
+            "confidence": 0.8237167603803015,
+            "provider_confidence": 0.92
+          },
+          "usage": {
+            "input_tokens": 1450,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1225,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1225,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1450
+          }
+        },
+        {
+          "elapsed_s": 0.3046262889984064,
+          "choice": "STOP",
+          "probabilities": {
+            "F1": 0.01,
+            "F2": 0.0,
+            "F3": 0.05,
+            "F4": 0.01,
+            "F5": 0.01,
+            "F6": 0.0,
+            "STOP": 0.92
+          },
+          "confidence": {
+            "confidence": 0.8126055308060867,
+            "provider_confidence": 0.91
+          },
+          "usage": {
+            "input_tokens": 1453,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1228,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1228,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1453
+          }
+        }
+      ]
+    },
+    {
+      "case": "gate_change",
+      "mode": "multi",
+      "upload_order": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "metrics": {
+        "selected": [
+          "F1",
+          "F4"
+        ],
+        "covered": [
+          "after",
+          "before"
+        ],
+        "required": [
+          "after",
+          "before"
+        ],
+        "coverage": 1.0,
+        "complete": true,
+        "irrelevant_frames": 0,
+        "redundant_frames": 0,
+        "wrong_referent_frames": 0
+      },
+      "steps": [
+        {
+          "elapsed_s": 1.1313882559988997,
+          "choice": "F1",
+          "probabilities": {
+            "F1": 0.88,
+            "F2": 0.01,
+            "F3": 0.01,
+            "F4": 0.08,
+            "F5": 0.01,
+            "F6": 0.0,
+            "STOP": 0.01
+          },
+          "confidence": {
+            "confidence": 0.7436888511244897,
+            "provider_confidence": 0.86
+          },
+          "usage": {
+            "input_tokens": 1453,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1228,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1228,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1453
+          }
+        },
+        {
+          "elapsed_s": 0.44511130900355056,
+          "choice": "F4",
+          "probabilities": {
+            "F1": 0.0,
+            "F2": 0.0,
+            "F3": 0.0,
+            "F4": 0.99,
+            "F5": 0.01,
+            "F6": 0.0,
+            "STOP": 0.0
+          },
+          "confidence": {
+            "confidence": 0.9712209043248813,
+            "provider_confidence": 0.99
+          },
+          "usage": {
+            "input_tokens": 1456,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1231,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1231,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1456
+          }
+        }
+      ]
+    },
+    {
+      "case": "arrangement_swapped",
+      "mode": "multi",
+      "upload_order": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "metrics": {
+        "selected": [
+          "F1",
+          "F4"
+        ],
+        "covered": [
+          "after",
+          "before"
+        ],
+        "required": [
+          "after",
+          "before"
+        ],
+        "coverage": 1.0,
+        "complete": true,
+        "irrelevant_frames": 0,
+        "redundant_frames": 0,
+        "wrong_referent_frames": 0
+      },
+      "steps": [
+        {
+          "elapsed_s": 0.24576479499955894,
+          "choice": "F1",
+          "probabilities": {
+            "F1": 0.79,
+            "F2": 0.02,
+            "F3": 0.01,
+            "F4": 0.11,
+            "F5": 0.03,
+            "F6": 0.01,
+            "STOP": 0.03
+          },
+          "confidence": {
+            "confidence": 0.5838665921994632,
+            "provider_confidence": 0.76
+          },
+          "usage": {
+            "input_tokens": 1453,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1228,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1228,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1453
+          }
+        },
+        {
+          "elapsed_s": 0.2721141459987848,
+          "choice": "F4",
+          "probabilities": {
+            "F1": 0.01,
+            "F2": 0.01,
+            "F3": 0.02,
+            "F4": 0.87,
+            "F5": 0.04,
+            "F6": 0.02,
+            "STOP": 0.03
+          },
+          "confidence": {
+            "confidence": 0.6897626066011096,
+            "provider_confidence": 0.85
+          },
+          "usage": {
+            "input_tokens": 1456,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1231,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1231,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1456
+          }
+        }
+      ]
+    },
+    {
+      "case": "verbal_story",
+      "mode": "multi",
+      "upload_order": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "metrics": {
+        "selected": [],
+        "covered": [],
+        "required": [],
+        "coverage": 1.0,
+        "complete": true,
+        "irrelevant_frames": 0,
+        "redundant_frames": 0,
+        "wrong_referent_frames": 0
+      },
+      "steps": [
+        {
+          "elapsed_s": 0.23804057500092313,
+          "choice": "STOP",
+          "probabilities": {
+            "F1": 0.01,
+            "F2": 0.01,
+            "F3": 0.0,
+            "F4": 0.0,
+            "F5": 0.0,
+            "F6": 0.01,
+            "STOP": 0.97
+          },
+          "confidence": {
+            "confidence": 0.9138189721035043,
+            "provider_confidence": 0.97
+          },
+          "usage": {
+            "input_tokens": 1463,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1238,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1238,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1463
+          }
+        }
+      ]
+    },
+    {
+      "case": "blocks_added",
+      "mode": "multi",
+      "upload_order": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "metrics": {
+        "selected": [
+          "F1",
+          "F4"
+        ],
+        "covered": [
+          "after",
+          "before"
+        ],
+        "required": [
+          "after",
+          "before"
+        ],
+        "coverage": 1.0,
+        "complete": true,
+        "irrelevant_frames": 0,
+        "redundant_frames": 0,
+        "wrong_referent_frames": 0
+      },
+      "steps": [
+        {
+          "elapsed_s": 0.22834192399750464,
+          "choice": "F1",
+          "probabilities": {
+            "F1": 0.98,
+            "F2": 0.0,
+            "F3": 0.0,
+            "F4": 0.01,
+            "F5": 0.01,
+            "F6": 0.0,
+            "STOP": 0.0
+          },
+          "confidence": {
+            "confidence": 0.9424937184559851,
+            "provider_confidence": 0.98
+          },
+          "usage": {
+            "input_tokens": 1448,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1223,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1223,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1448
+          }
+        },
+        {
+          "elapsed_s": 0.20398908799688797,
+          "choice": "F4",
+          "probabilities": {
+            "F1": 0.0,
+            "F2": 0.0,
+            "F3": 0.01,
+            "F4": 0.97,
+            "F5": 0.01,
+            "F6": 0.0,
+            "STOP": 0.01
+          },
+          "confidence": {
+            "confidence": 0.9138189721035043,
+            "provider_confidence": 0.97
+          },
+          "usage": {
+            "input_tokens": 1451,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1226,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1226,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1451
+          }
+        }
+      ]
+    },
+    {
+      "case": "corrected_jar",
+      "mode": "multi",
+      "upload_order": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "metrics": {
+        "selected": [
+          "F3",
+          "F6"
+        ],
+        "covered": [
+          "after",
+          "before",
+          "corrected_referent"
+        ],
+        "required": [
+          "after",
+          "before",
+          "corrected_referent"
+        ],
+        "coverage": 1.0,
+        "complete": true,
+        "irrelevant_frames": 0,
+        "redundant_frames": 0,
+        "wrong_referent_frames": 0
+      },
+      "steps": [
+        {
+          "elapsed_s": 0.5608941989994491,
+          "choice": "F3",
+          "probabilities": {
+            "F1": 0.01,
+            "F2": 0.03,
+            "F3": 0.85,
+            "F4": 0.06,
+            "F5": 0.01,
+            "F6": 0.03,
+            "STOP": 0.01
+          },
+          "confidence": {
+            "confidence": 0.6631425593747085,
+            "provider_confidence": 0.82
+          },
+          "usage": {
+            "input_tokens": 1457,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1232,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1232,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1457
+          }
+        },
+        {
+          "elapsed_s": 0.22724287399614695,
+          "choice": "F6",
+          "probabilities": {
+            "F1": 0.01,
+            "F2": 0.02,
+            "F3": 0.0,
+            "F4": 0.01,
+            "F5": 0.07,
+            "F6": 0.88,
+            "STOP": 0.01
+          },
+          "confidence": {
+            "confidence": 0.7353232699607248,
+            "provider_confidence": 0.86
+          },
+          "usage": {
+            "input_tokens": 1460,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1235,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1235,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1460
+          }
+        }
+      ]
+    },
+    {
+      "case": "verbal_schedule",
+      "mode": "multi",
+      "upload_order": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "metrics": {
+        "selected": [],
+        "covered": [],
+        "required": [],
+        "coverage": 1.0,
+        "complete": true,
+        "irrelevant_frames": 0,
+        "redundant_frames": 0,
+        "wrong_referent_frames": 0
+      },
+      "steps": [
+        {
+          "elapsed_s": 0.22230888100602897,
+          "choice": "STOP",
+          "probabilities": {
+            "F1": 0.0,
+            "F2": 0.0,
+            "F3": 0.0,
+            "F4": 0.0,
+            "F5": 0.0,
+            "F6": 0.0,
+            "STOP": 1.0
+          },
+          "confidence": {
+            "confidence": 1.0,
+            "provider_confidence": 1.0
+          },
+          "usage": {
+            "input_tokens": 1457,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1232,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1232,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1457
+          }
+        }
+      ]
+    },
+    {
+      "case": "corrected_jar",
+      "mode": "multi",
+      "upload_order": [
+        "F5",
+        "F6",
+        "F3",
+        "F2",
+        "F1",
+        "F4"
+      ],
+      "metrics": {
+        "selected": [
+          "F3",
+          "F6"
+        ],
+        "covered": [
+          "after",
+          "before",
+          "corrected_referent"
+        ],
+        "required": [
+          "after",
+          "before",
+          "corrected_referent"
+        ],
+        "coverage": 1.0,
+        "complete": true,
+        "irrelevant_frames": 0,
+        "redundant_frames": 0,
+        "wrong_referent_frames": 0
+      },
+      "steps": [
+        {
+          "elapsed_s": 0.2326164530022652,
+          "choice": "F3",
+          "probabilities": {
+            "F1": 0.01,
+            "F2": 0.01,
+            "F3": 0.7,
+            "F4": 0.18,
+            "F5": 0.05,
+            "F6": 0.03,
+            "STOP": 0.02
+          },
+          "confidence": {
+            "confidence": 0.49449701327842643,
+            "provider_confidence": 0.65
+          },
+          "usage": {
+            "input_tokens": 1457,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1232,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1232,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1457
+          }
+        },
+        {
+          "elapsed_s": 0.230609774000186,
+          "choice": "F6",
+          "probabilities": {
+            "F1": 0.01,
+            "F2": 0.0,
+            "F3": 0.0,
+            "F4": 0.01,
+            "F5": 0.05,
+            "F6": 0.93,
+            "STOP": 0.0
+          },
+          "confidence": {
+            "confidence": 0.8410097393838795,
+            "provider_confidence": 0.92
+          },
+          "usage": {
+            "input_tokens": 1460,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1235,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1235,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1460
+          }
+        }
+      ],
+      "condition": "permuted_upload"
+    },
+    {
+      "case": "clear_patch",
+      "mode": "multi",
+      "upload_order": [
+        "F1",
+        "F2",
+        "F4",
+        "F3",
+        "F6",
+        "F5"
+      ],
+      "metrics": {
+        "selected": [
+          "F3",
+          "F5"
+        ],
+        "covered": [
+          "after",
+          "before"
+        ],
+        "required": [
+          "after",
+          "before"
+        ],
+        "coverage": 1.0,
+        "complete": true,
+        "irrelevant_frames": 0,
+        "redundant_frames": 0,
+        "wrong_referent_frames": 0
+      },
+      "steps": [
+        {
+          "elapsed_s": 0.45110526700591436,
+          "choice": "F3",
+          "probabilities": {
+            "F1": 0.0,
+            "F2": 0.0,
+            "F3": 0.99,
+            "F4": 0.0,
+            "F5": 0.01,
+            "F6": 0.0,
+            "STOP": 0.0
+          },
+          "confidence": {
+            "confidence": 0.9712209043248813,
+            "provider_confidence": 0.99
+          },
+          "usage": {
+            "input_tokens": 1457,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1232,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1232,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1457
+          }
+        },
+        {
+          "elapsed_s": 0.22711237399926176,
+          "choice": "F5",
+          "probabilities": {
+            "F1": 0.01,
+            "F2": 0.0,
+            "F3": 0.0,
+            "F4": 0.0,
+            "F5": 0.98,
+            "F6": 0.0,
+            "STOP": 0.01
+          },
+          "confidence": {
+            "confidence": 0.9424937184559851,
+            "provider_confidence": 0.98
+          },
+          "usage": {
+            "input_tokens": 1460,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1235,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1235,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1460
+          }
+        }
+      ],
+      "condition": "permuted_upload"
+    },
+    {
+      "case": "corrected_point_only",
+      "mode": "multi",
+      "upload_order": [
+        "F1",
+        "F3",
+        "F2",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "metrics": {
+        "selected": [
+          "F3",
+          "F1"
+        ],
+        "covered": [
+          "corrected_referent"
+        ],
+        "required": [
+          "corrected_referent"
+        ],
+        "coverage": 1.0,
+        "complete": true,
+        "irrelevant_frames": 1,
+        "redundant_frames": 0,
+        "wrong_referent_frames": 1
+      },
+      "steps": [
+        {
+          "elapsed_s": 0.20825707499898272,
+          "choice": "F3",
+          "probabilities": {
+            "F1": 0.01,
+            "F2": 0.0,
+            "F3": 0.9,
+            "F4": 0.07,
+            "F5": 0.01,
+            "F6": 0.0,
+            "STOP": 0.01
+          },
+          "confidence": {
+            "confidence": 0.7846109325960111,
+            "provider_confidence": 0.88
+          },
+          "usage": {
+            "input_tokens": 1456,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1231,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1231,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1456
+          }
+        },
+        {
+          "elapsed_s": 0.4264700949934195,
+          "choice": "F1",
+          "probabilities": {
+            "F1": 0.88,
+            "F2": 0.02,
+            "F3": 0.01,
+            "F4": 0.01,
+            "F5": 0.01,
+            "F6": 0.0,
+            "STOP": 0.07
+          },
+          "confidence": {
+            "confidence": 0.7353232699607248,
+            "provider_confidence": 0.86
+          },
+          "usage": {
+            "input_tokens": 1459,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1234,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1234,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1459
+          }
+        }
+      ],
+      "condition": "permuted_upload"
+    },
+    {
+      "case": "corrected_jar",
+      "mode": "sheet",
+      "upload_order": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "metrics": {
+        "selected": [
+          "F3",
+          "F6"
+        ],
+        "covered": [
+          "after",
+          "before",
+          "corrected_referent"
+        ],
+        "required": [
+          "after",
+          "before",
+          "corrected_referent"
+        ],
+        "coverage": 1.0,
+        "complete": true,
+        "irrelevant_frames": 0,
+        "redundant_frames": 0,
+        "wrong_referent_frames": 0
+      },
+      "steps": [
+        {
+          "elapsed_s": 0.7013451769962558,
+          "choice": "F3",
+          "probabilities": {
+            "F1": 0.18,
+            "F2": 0.07,
+            "F3": 0.33,
+            "F4": 0.19,
+            "F5": 0.14,
+            "F6": 0.06,
+            "STOP": 0.03
+          },
+          "confidence": {
+            "confidence": 0.11328552570366501,
+            "provider_confidence": 0.22
+          },
+          "usage": {
+            "input_tokens": 1428,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1203,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1203,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1428
+          }
+        },
+        {
+          "elapsed_s": 0.2827323450037511,
+          "choice": "F6",
+          "probabilities": {
+            "F1": 0.05,
+            "F2": 0.1,
+            "F3": 0.02,
+            "F4": 0.13,
+            "F5": 0.17,
+            "F6": 0.5,
+            "STOP": 0.03
+          },
+          "confidence": {
+            "confidence": 0.24122021675105654,
+            "provider_confidence": 0.42
+          },
+          "usage": {
+            "input_tokens": 1431,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1206,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1206,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1431
+          }
+        }
+      ],
+      "condition": "contact_sheet"
+    },
+    {
+      "case": "clear_patch",
+      "mode": "sheet",
+      "upload_order": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "metrics": {
+        "selected": [
+          "F3",
+          "F5"
+        ],
+        "covered": [
+          "after",
+          "before"
+        ],
+        "required": [
+          "after",
+          "before"
+        ],
+        "coverage": 1.0,
+        "complete": true,
+        "irrelevant_frames": 0,
+        "redundant_frames": 0,
+        "wrong_referent_frames": 0
+      },
+      "steps": [
+        {
+          "elapsed_s": 0.5853222440055106,
+          "choice": "F3",
+          "probabilities": {
+            "F1": 0.08,
+            "F2": 0.03,
+            "F3": 0.65,
+            "F4": 0.07,
+            "F5": 0.1,
+            "F6": 0.04,
+            "STOP": 0.03
+          },
+          "confidence": {
+            "confidence": 0.3639878972190912,
+            "provider_confidence": 0.59
+          },
+          "usage": {
+            "input_tokens": 1428,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1203,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1203,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1428
+          }
+        },
+        {
+          "elapsed_s": 0.2857865740006673,
+          "choice": "F5",
+          "probabilities": {
+            "F1": 0.07,
+            "F2": 0.07,
+            "F3": 0.02,
+            "F4": 0.09,
+            "F5": 0.62,
+            "F6": 0.05,
+            "STOP": 0.08
+          },
+          "confidence": {
+            "confidence": 0.3239774855465605,
+            "provider_confidence": 0.56
+          },
+          "usage": {
+            "input_tokens": 1431,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1206,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 1206,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1431
+          }
+        }
+      ],
+      "condition": "contact_sheet"
+    }
+  ],
+  "baselines": {
+    "uniform": [
+      {
+        "case": "corrected_jar",
+        "metrics": {
+          "selected": [
+            "F1",
+            "F6"
+          ],
+          "covered": [
+            "after",
+            "corrected_referent"
+          ],
+          "required": [
+            "after",
+            "before",
+            "corrected_referent"
+          ],
+          "coverage": 0.6666666666666666,
+          "complete": false,
+          "irrelevant_frames": 1,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 0
+        }
+      },
+      {
+        "case": "gate_change",
+        "metrics": {
+          "selected": [
+            "F1",
+            "F6"
+          ],
+          "covered": [
+            "before"
+          ],
+          "required": [
+            "after",
+            "before"
+          ],
+          "coverage": 0.5,
+          "complete": false,
+          "irrelevant_frames": 1,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 0
+        }
+      },
+      {
+        "case": "blocks_added",
+        "metrics": {
+          "selected": [
+            "F1",
+            "F6"
+          ],
+          "covered": [
+            "after",
+            "before"
+          ],
+          "required": [
+            "after",
+            "before"
+          ],
+          "coverage": 1.0,
+          "complete": true,
+          "irrelevant_frames": 0,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 0
+        }
+      },
+      {
+        "case": "marker_moved",
+        "metrics": {
+          "selected": [
+            "F1",
+            "F6"
+          ],
+          "covered": [],
+          "required": [
+            "after",
+            "before"
+          ],
+          "coverage": 0.0,
+          "complete": false,
+          "irrelevant_frames": 2,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 0
+        }
+      },
+      {
+        "case": "clear_patch",
+        "metrics": {
+          "selected": [
+            "F1",
+            "F6"
+          ],
+          "covered": [],
+          "required": [
+            "after",
+            "before"
+          ],
+          "coverage": 0.0,
+          "complete": false,
+          "irrelevant_frames": 2,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 0
+        }
+      },
+      {
+        "case": "single_arrangement",
+        "metrics": {
+          "selected": [
+            "F1",
+            "F6"
+          ],
+          "covered": [],
+          "required": [
+            "arrangement"
+          ],
+          "coverage": 0.0,
+          "complete": false,
+          "irrelevant_frames": 2,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 0
+        }
+      },
+      {
+        "case": "verbal_story",
+        "metrics": {
+          "selected": [
+            "F1",
+            "F6"
+          ],
+          "covered": [],
+          "required": [],
+          "coverage": 0.0,
+          "complete": false,
+          "irrelevant_frames": 2,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 0
+        }
+      },
+      {
+        "case": "verbal_schedule",
+        "metrics": {
+          "selected": [
+            "F1",
+            "F6"
+          ],
+          "covered": [],
+          "required": [],
+          "coverage": 0.0,
+          "complete": false,
+          "irrelevant_frames": 2,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 0
+        }
+      },
+      {
+        "case": "arrangement_swapped",
+        "metrics": {
+          "selected": [
+            "F1",
+            "F6"
+          ],
+          "covered": [
+            "after",
+            "before"
+          ],
+          "required": [
+            "after",
+            "before"
+          ],
+          "coverage": 1.0,
+          "complete": true,
+          "irrelevant_frames": 0,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 0
+        }
+      },
+      {
+        "case": "corrected_point_only",
+        "metrics": {
+          "selected": [
+            "F1",
+            "F6"
+          ],
+          "covered": [],
+          "required": [
+            "corrected_referent"
+          ],
+          "coverage": 0.0,
+          "complete": false,
+          "irrelevant_frames": 2,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 1
+        }
+      }
+    ],
+    "speech_boundaries": [
+      {
+        "case": "corrected_jar",
+        "metrics": {
+          "selected": [
+            "F2",
+            "F5"
+          ],
+          "covered": [],
+          "required": [
+            "after",
+            "before",
+            "corrected_referent"
+          ],
+          "coverage": 0.0,
+          "complete": false,
+          "irrelevant_frames": 2,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 1
+        }
+      },
+      {
+        "case": "gate_change",
+        "metrics": {
+          "selected": [
+            "F2",
+            "F5"
+          ],
+          "covered": [
+            "before"
+          ],
+          "required": [
+            "after",
+            "before"
+          ],
+          "coverage": 0.5,
+          "complete": false,
+          "irrelevant_frames": 1,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 0
+        }
+      },
+      {
+        "case": "blocks_added",
+        "metrics": {
+          "selected": [
+            "F2",
+            "F5"
+          ],
+          "covered": [
+            "after",
+            "before"
+          ],
+          "required": [
+            "after",
+            "before"
+          ],
+          "coverage": 1.0,
+          "complete": true,
+          "irrelevant_frames": 0,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 0
+        }
+      },
+      {
+        "case": "marker_moved",
+        "metrics": {
+          "selected": [
+            "F2",
+            "F5"
+          ],
+          "covered": [
+            "after",
+            "before"
+          ],
+          "required": [
+            "after",
+            "before"
+          ],
+          "coverage": 1.0,
+          "complete": true,
+          "irrelevant_frames": 0,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 0
+        }
+      },
+      {
+        "case": "clear_patch",
+        "metrics": {
+          "selected": [
+            "F2",
+            "F5"
+          ],
+          "covered": [
+            "after"
+          ],
+          "required": [
+            "after",
+            "before"
+          ],
+          "coverage": 0.5,
+          "complete": false,
+          "irrelevant_frames": 1,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 0
+        }
+      },
+      {
+        "case": "single_arrangement",
+        "metrics": {
+          "selected": [
+            "F2",
+            "F5"
+          ],
+          "covered": [
+            "arrangement"
+          ],
+          "required": [
+            "arrangement"
+          ],
+          "coverage": 1.0,
+          "complete": true,
+          "irrelevant_frames": 0,
+          "redundant_frames": 1,
+          "wrong_referent_frames": 0
+        }
+      },
+      {
+        "case": "verbal_story",
+        "metrics": {
+          "selected": [
+            "F2",
+            "F5"
+          ],
+          "covered": [],
+          "required": [],
+          "coverage": 0.0,
+          "complete": false,
+          "irrelevant_frames": 2,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 0
+        }
+      },
+      {
+        "case": "verbal_schedule",
+        "metrics": {
+          "selected": [
+            "F2",
+            "F5"
+          ],
+          "covered": [],
+          "required": [],
+          "coverage": 0.0,
+          "complete": false,
+          "irrelevant_frames": 2,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 0
+        }
+      },
+      {
+        "case": "arrangement_swapped",
+        "metrics": {
+          "selected": [
+            "F2",
+            "F5"
+          ],
+          "covered": [
+            "after",
+            "before"
+          ],
+          "required": [
+            "after",
+            "before"
+          ],
+          "coverage": 1.0,
+          "complete": true,
+          "irrelevant_frames": 0,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 0
+        }
+      },
+      {
+        "case": "corrected_point_only",
+        "metrics": {
+          "selected": [
+            "F2",
+            "F5"
+          ],
+          "covered": [],
+          "required": [
+            "corrected_referent"
+          ],
+          "coverage": 0.0,
+          "complete": false,
+          "irrelevant_frames": 2,
+          "redundant_frames": 0,
+          "wrong_referent_frames": 1
+        }
+      }
+    ]
+  },
+  "finished_at": "2026-11-01T17:08:02.794366+00:00",
+  "request_count": 28,
+  "median_request_s": 0.29520643149953685,
+  "max_request_s": 4.974159233002865
+}

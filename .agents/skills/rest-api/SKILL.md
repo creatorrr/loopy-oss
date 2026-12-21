@@ -1,0 +1,17 @@
+---
+name: rest-api
+description: Build or inspect HTTP and WebSocket clients for the Reachy Mini daemon, including dashboards, non-Python integrations, and MCP servers.
+---
+
+# REST API
+
+Read and follow the [upstream skill](../../../vendor/pollen-robotics/reachy_mini/skills/rest-api.md)
+before applying this skill. This entrypoint supplies discovery metadata; the
+complete instructions remain in the vendored document.
+
+Apply the repository's [AGENTS.md](../../../AGENTS.md), current
+[agents.local.md](../../../agents.local.md), and relevant research overlays.
+Resolve relative links in the upstream document from its own directory.
+Paths it describes as repository-root paths, such as `skills/`, `docs/`,
+`examples/`, `ts/`, and `src/`, refer to
+`vendor/pollen-robotics/reachy_mini/`, not this wrapper directory.

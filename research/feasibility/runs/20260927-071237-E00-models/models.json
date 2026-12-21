@@ -1,0 +1,276 @@
+{
+  "rules": {
+    "settings": {
+      "policy_sha256": "e7b33be41abd58c9689ae07384904a2904d3254f283c1dd1fdc0793fbd99df3c"
+    },
+    "provider": "rules",
+    "model": "rules-e7b33be41abd",
+    "availability": "AVAILABLE",
+    "resolved_model": "rules-e7b33be41abd",
+    "policy_sha256": "e7b33be41abd58c9689ae07384904a2904d3254f283c1dd1fdc0793fbd99df3c"
+  },
+  "qwen@never": {
+    "settings": {
+      "url": "http://127.0.0.1:8080",
+      "think": "never",
+      "backend": null
+    },
+    "provider": "qwen_local",
+    "model": "structured-reads",
+    "url": "http://127.0.0.1:8080",
+    "think": "never",
+    "availability": "AVAILABLE",
+    "resolved_model": "Qwen3.8-35B-A3B-Q6_K.gguf",
+    "backend_path": "models/Qwen3.8-35B-A3B-Distill-GGUF/Qwen3.8-35B-A3B-Q6_K.gguf",
+    "floor": 0.7,
+    "think_tokens": 25,
+    "probe_status": "ok",
+    "probe_correct": true,
+    "probe_note": "",
+    "probe_ms": 112.8
+  },
+  "openai:gpt-6-luna@none": {
+    "settings": {
+      "reasoning": {
+        "effort": "none"
+      },
+      "max_output_tokens": 512,
+      "api": "responses",
+      "store": false,
+      "max_retries": 0
+    },
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "reasoning": "none",
+    "availability": "AVAILABLE",
+    "resolved_model": "gpt-6-luna",
+    "probe_status": "ok",
+    "probe_correct": true,
+    "probe_note": "",
+    "probe_ms": 3602.3
+  },
+  "openai:gpt-6-luna@low": {
+    "settings": {
+      "reasoning": {
+        "effort": "low"
+      },
+      "max_output_tokens": 512,
+      "api": "responses",
+      "store": false,
+      "max_retries": 0
+    },
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "reasoning": "low",
+    "availability": "AVAILABLE",
+    "resolved_model": "gpt-6-luna",
+    "probe_status": "ok",
+    "probe_correct": true,
+    "probe_note": "",
+    "probe_ms": 1373.4
+  },
+  "openai:gpt-5.6-luna@low": {
+    "settings": {
+      "reasoning": {
+        "effort": "low"
+      },
+      "max_output_tokens": 512,
+      "api": "responses",
+      "store": false,
+      "max_retries": 0
+    },
+    "provider": "openai",
+    "model": "gpt-5.6-luna",
+    "reasoning": "low",
+    "availability": "AVAILABLE",
+    "resolved_model": "gpt-5.6-luna",
+    "probe_status": "ok",
+    "probe_correct": true,
+    "probe_note": "",
+    "probe_ms": 1316.5
+  },
+  "jev:jev-1.13.0": {
+    "settings": {
+      "base_url": "https://api.typesafe.ai",
+      "dialect": "strict",
+      "auth_header": "Authorization"
+    },
+    "provider": "jev",
+    "model": "jev-1.13.0",
+    "base_url": "https://api.typesafe.ai",
+    "availability": "AVAILABLE",
+    "resolved_model": "jev-1.13.0",
+    "probe_status": "ok",
+    "probe_correct": true,
+    "probe_note": "",
+    "probe_ms": 391.7
+  },
+  "cerebras:qwen-3.8-27b@none": {
+    "settings": {
+      "base_url": "https://api.cerebras.ai/v1",
+      "reasoning_effort": "none",
+      "temperature": 0,
+      "max_completion_tokens": 512,
+      "max_retries": 0
+    },
+    "provider": "cerebras",
+    "model": "qwen-3.8-27b",
+    "base_url": "https://api.cerebras.ai/v1",
+    "listed_models": [
+      "gpt-oss-120b",
+      "qwen-3.8-27b"
+    ],
+    "availability": "AVAILABLE",
+    "resolved_model": "qwen-3.8-27b",
+    "probe_status": "ok",
+    "probe_correct": true,
+    "probe_note": "",
+    "probe_ms": 345.9
+  },
+  "cerebras:qwen-3.8-27b@low": {
+    "settings": {
+      "base_url": "https://api.cerebras.ai/v1",
+      "reasoning_effort": "low",
+      "temperature": 0,
+      "max_completion_tokens": 512,
+      "max_retries": 0
+    },
+    "provider": "cerebras",
+    "model": "qwen-3.8-27b",
+    "base_url": "https://api.cerebras.ai/v1",
+    "listed_models": [
+      "gpt-oss-120b",
+      "qwen-3.8-27b"
+    ],
+    "availability": "AVAILABLE",
+    "resolved_model": "qwen-3.8-27b",
+    "probe_status": "ok",
+    "probe_correct": true,
+    "probe_note": "",
+    "probe_ms": 439.2
+  },
+  "cerebras:qwen-3.8-27b@medium": {
+    "settings": {
+      "base_url": "https://api.cerebras.ai/v1",
+      "reasoning_effort": "medium",
+      "temperature": 0,
+      "max_completion_tokens": 512,
+      "max_retries": 0
+    },
+    "provider": "cerebras",
+    "model": "qwen-3.8-27b",
+    "base_url": "https://api.cerebras.ai/v1",
+    "listed_models": [
+      "gpt-oss-120b",
+      "qwen-3.8-27b"
+    ],
+    "availability": "AVAILABLE",
+    "resolved_model": "qwen-3.8-27b",
+    "probe_status": "ok",
+    "probe_correct": true,
+    "probe_note": "",
+    "probe_ms": 357.9
+  },
+  "cerebras:qwen-3.8-27b@high": {
+    "settings": {
+      "base_url": "https://api.cerebras.ai/v1",
+      "reasoning_effort": "high",
+      "temperature": 0,
+      "max_completion_tokens": 512,
+      "max_retries": 0
+    },
+    "provider": "cerebras",
+    "model": "qwen-3.8-27b",
+    "base_url": "https://api.cerebras.ai/v1",
+    "listed_models": [
+      "gpt-oss-120b",
+      "qwen-3.8-27b"
+    ],
+    "availability": "AVAILABLE",
+    "resolved_model": "qwen-3.8-27b",
+    "probe_status": "ok",
+    "probe_correct": true,
+    "probe_note": "",
+    "probe_ms": 389.2
+  },
+  "cerebras:gpt-oss-120b@low": {
+    "settings": {
+      "base_url": "https://api.cerebras.ai/v1",
+      "reasoning_effort": "low",
+      "temperature": 0,
+      "max_completion_tokens": 512,
+      "max_retries": 0
+    },
+    "provider": "cerebras",
+    "model": "gpt-oss-120b",
+    "base_url": "https://api.cerebras.ai/v1",
+    "listed_models": [
+      "gpt-oss-120b",
+      "qwen-3.8-27b"
+    ],
+    "availability": "AVAILABLE",
+    "resolved_model": "gpt-oss-120b",
+    "probe_status": "ok",
+    "probe_correct": true,
+    "probe_note": "",
+    "probe_ms": 385.1
+  },
+  "cerebras:gpt-oss-120b@medium": {
+    "settings": {
+      "base_url": "https://api.cerebras.ai/v1",
+      "reasoning_effort": "medium",
+      "temperature": 0,
+      "max_completion_tokens": 512,
+      "max_retries": 0
+    },
+    "provider": "cerebras",
+    "model": "gpt-oss-120b",
+    "base_url": "https://api.cerebras.ai/v1",
+    "listed_models": [
+      "gpt-oss-120b",
+      "qwen-3.8-27b"
+    ],
+    "availability": "AVAILABLE",
+    "resolved_model": "gpt-oss-120b",
+    "probe_status": "ok",
+    "probe_correct": true,
+    "probe_note": "",
+    "probe_ms": 417.8
+  },
+  "cerebras:gpt-oss-120b@high": {
+    "settings": {
+      "base_url": "https://api.cerebras.ai/v1",
+      "reasoning_effort": "high",
+      "temperature": 0,
+      "max_completion_tokens": 512,
+      "max_retries": 0
+    },
+    "provider": "cerebras",
+    "model": "gpt-oss-120b",
+    "base_url": "https://api.cerebras.ai/v1",
+    "listed_models": [
+      "gpt-oss-120b",
+      "qwen-3.8-27b"
+    ],
+    "availability": "AVAILABLE",
+    "resolved_model": "gpt-oss-120b",
+    "probe_status": "ok",
+    "probe_correct": true,
+    "probe_note": "",
+    "probe_ms": 401.6
+  },
+  "gemini:live_speech_owner": {
+    "model": "gemini-3.8-live-extended-thinking",
+    "availability": "AVAILABLE",
+    "resolved_model": "models/gemini-3.8-live-extended-thinking",
+    "version": "3.1-flash-live-03-2026",
+    "display_name": "Gemini 3.8 Live Extended Thinking"
+  },
+  "gemini:robotics_er": {
+    "model": "gemini-robotics-er-2-streaming-preview",
+    "availability": "AVAILABLE",
+    "resolved_model": "models/gemini-robotics-er-2-streaming-preview",
+    "version": "2-streaming-preview",
+    "display_name": "Gemini Robotics-ER 2 Streaming Preview"
+  }
+}

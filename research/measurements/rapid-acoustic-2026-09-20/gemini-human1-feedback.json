@@ -1,0 +1,26 @@
+{
+  "provider": "gemini",
+  "voice": "Laomedeia",
+  "round": "gemini-human1",
+  "user_feedback": {
+    "nod": "said it was queueing a nod; actual movement uncertain",
+    "barge_in": "slightly more natural than GPT",
+    "naturalness": "slightly less natural and polished than GPT Live"
+  },
+  "observations": {
+    "motion_tool_requests": 1,
+    "native_interruption_events": 3,
+    "grounding_events": 1,
+    "speech_rebuffers": 0,
+    "input_drops": 0,
+    "output_drops": 0,
+    "sdk_output_overruns": 0,
+    "max_playback_lead_ms": 2262.4,
+    "normal_cleanup": true
+  },
+  "limits": [
+    "Motion log proves adapter received a request, not physical completion; submit result is not captured.",
+    "Not a strict unchanged-code pair: shared audio implementation changed between provider runs.",
+    "No independent calibrated acoustic barge-in latency or full semantic acceptance."
+  ]
+}

@@ -1,0 +1,5410 @@
+{
+ "train": [
+  {
+   "text": "Please don't bring your left ear nearer your shoulder. Stay upright.",
+   "role": 0,
+   "group": "negate",
+   "template": 0
+  },
+  {
+   "text": "Loopy, Please don't bring your left ear nearer your shoulder. Stay upright.",
+   "role": 0,
+   "group": "negate",
+   "template": 0
+  },
+  {
+   "text": "One thing. Please don't bring your left ear nearer your shoulder. Stay upright.",
+   "role": 0,
+   "group": "negate",
+   "template": 0
+  },
+  {
+   "text": "Please don't bring your right ear nearer your shoulder. Stay upright.",
+   "role": 0,
+   "group": "negate",
+   "template": 0
+  },
+  {
+   "text": "Loopy, Please don't bring your right ear nearer your shoulder. Stay upright.",
+   "role": 0,
+   "group": "negate",
+   "template": 0
+  },
+  {
+   "text": "One thing. Please don't bring your right ear nearer your shoulder. Stay upright.",
+   "role": 0,
+   "group": "negate",
+   "template": 0
+  },
+  {
+   "text": "No left tilt, please. Face me with your head level.",
+   "role": 0,
+   "group": "negate",
+   "template": 1
+  },
+  {
+   "text": "Loopy, No left tilt, please. Face me with your head level.",
+   "role": 0,
+   "group": "negate",
+   "template": 1
+  },
+  {
+   "text": "One thing. No left tilt, please. Face me with your head level.",
+   "role": 0,
+   "group": "negate",
+   "template": 1
+  },
+  {
+   "text": "No right tilt, please. Face me with your head level.",
+   "role": 0,
+   "group": "negate",
+   "template": 1
+  },
+  {
+   "text": "Loopy, No right tilt, please. Face me with your head level.",
+   "role": 0,
+   "group": "negate",
+   "template": 1
+  },
+  {
+   "text": "One thing. No right tilt, please. Face me with your head level.",
+   "role": 0,
+   "group": "negate",
+   "template": 1
+  },
+  {
+   "text": "I don't want you to tip your head to the left.",
+   "role": 0,
+   "group": "negate",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I don't want you to tip your head to the left.",
+   "role": 0,
+   "group": "negate",
+   "template": 2
+  },
+  {
+   "text": "One thing. I don't want you to tip your head to the left.",
+   "role": 0,
+   "group": "negate",
+   "template": 2
+  },
+  {
+   "text": "I don't want you to tip your head to the right.",
+   "role": 0,
+   "group": "negate",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I don't want you to tip your head to the right.",
+   "role": 0,
+   "group": "negate",
+   "template": 2
+  },
+  {
+   "text": "One thing. I don't want you to tip your head to the right.",
+   "role": 0,
+   "group": "negate",
+   "template": 2
+  },
+  {
+   "text": "Leave your head straight instead of lowering the left ear.",
+   "role": 0,
+   "group": "negate",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Leave your head straight instead of lowering the left ear.",
+   "role": 0,
+   "group": "negate",
+   "template": 3
+  },
+  {
+   "text": "One thing. Leave your head straight instead of lowering the left ear.",
+   "role": 0,
+   "group": "negate",
+   "template": 3
+  },
+  {
+   "text": "Leave your head straight instead of lowering the right ear.",
+   "role": 0,
+   "group": "negate",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Leave your head straight instead of lowering the right ear.",
+   "role": 0,
+   "group": "negate",
+   "template": 3
+  },
+  {
+   "text": "One thing. Leave your head straight instead of lowering the right ear.",
+   "role": 0,
+   "group": "negate",
+   "template": 3
+  },
+  {
+   "text": "Whatever you do, do not roll your head left.",
+   "role": 0,
+   "group": "negate",
+   "template": 4
+  },
+  {
+   "text": "Loopy, Whatever you do, do not roll your head left.",
+   "role": 0,
+   "group": "negate",
+   "template": 4
+  },
+  {
+   "text": "One thing. Whatever you do, do not roll your head left.",
+   "role": 0,
+   "group": "negate",
+   "template": 4
+  },
+  {
+   "text": "Whatever you do, do not roll your head right.",
+   "role": 0,
+   "group": "negate",
+   "template": 4
+  },
+  {
+   "text": "Loopy, Whatever you do, do not roll your head right.",
+   "role": 0,
+   "group": "negate",
+   "template": 4
+  },
+  {
+   "text": "One thing. Whatever you do, do not roll your head right.",
+   "role": 0,
+   "group": "negate",
+   "template": 4
+  },
+  {
+   "text": "Let your left antenna move while your head stays level.",
+   "role": 0,
+   "group": "negate",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Let your left antenna move while your head stays level.",
+   "role": 0,
+   "group": "negate",
+   "template": 5
+  },
+  {
+   "text": "One thing. Let your left antenna move while your head stays level.",
+   "role": 0,
+   "group": "negate",
+   "template": 5
+  },
+  {
+   "text": "Let your right antenna move while your head stays level.",
+   "role": 0,
+   "group": "negate",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Let your right antenna move while your head stays level.",
+   "role": 0,
+   "group": "negate",
+   "template": 5
+  },
+  {
+   "text": "One thing. Let your right antenna move while your head stays level.",
+   "role": 0,
+   "group": "negate",
+   "template": 5
+  },
+  {
+   "text": "I'm cancelling that request to tilt to the left. Straighten yourself.",
+   "role": 0,
+   "group": "negate",
+   "template": 6
+  },
+  {
+   "text": "Loopy, I'm cancelling that request to tilt to the left. Straighten yourself.",
+   "role": 0,
+   "group": "negate",
+   "template": 6
+  },
+  {
+   "text": "One thing. I'm cancelling that request to tilt to the left. Straighten yourself.",
+   "role": 0,
+   "group": "negate",
+   "template": 6
+  },
+  {
+   "text": "I'm cancelling that request to tilt to the right. Straighten yourself.",
+   "role": 0,
+   "group": "negate",
+   "template": 6
+  },
+  {
+   "text": "Loopy, I'm cancelling that request to tilt to the right. Straighten yourself.",
+   "role": 0,
+   "group": "negate",
+   "template": 6
+  },
+  {
+   "text": "One thing. I'm cancelling that request to tilt to the right. Straighten yourself.",
+   "role": 0,
+   "group": "negate",
+   "template": 6
+  },
+  {
+   "text": "That was an instruction for someone else. Don't do the left head tilt.",
+   "role": 0,
+   "group": "negate",
+   "template": 7
+  },
+  {
+   "text": "Loopy, That was an instruction for someone else. Don't do the left head tilt.",
+   "role": 0,
+   "group": "negate",
+   "template": 7
+  },
+  {
+   "text": "One thing. That was an instruction for someone else. Don't do the left head tilt.",
+   "role": 0,
+   "group": "negate",
+   "template": 7
+  },
+  {
+   "text": "That was an instruction for someone else. Don't do the right head tilt.",
+   "role": 0,
+   "group": "negate",
+   "template": 7
+  },
+  {
+   "text": "Loopy, That was an instruction for someone else. Don't do the right head tilt.",
+   "role": 0,
+   "group": "negate",
+   "template": 7
+  },
+  {
+   "text": "One thing. That was an instruction for someone else. Don't do the right head tilt.",
+   "role": 0,
+   "group": "negate",
+   "template": 7
+  },
+  {
+   "text": "The mug tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Loopy, The mug tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "One thing. The mug tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "The mug tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Loopy, The mug tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "One thing. The mug tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "The lantern tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Loopy, The lantern tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "One thing. The lantern tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "The lantern tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Loopy, The lantern tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "One thing. The lantern tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "The paper bird tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Loopy, The paper bird tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "One thing. The paper bird tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "The paper bird tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Loopy, The paper bird tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "One thing. The paper bird tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "The photo frame tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Loopy, The photo frame tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "One thing. The photo frame tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "The photo frame tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Loopy, The photo frame tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "One thing. The photo frame tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "The plant pot tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Loopy, The plant pot tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "One thing. The plant pot tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "The plant pot tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Loopy, The plant pot tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "One thing. The plant pot tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "The toy cat tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Loopy, The toy cat tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "One thing. The toy cat tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "The toy cat tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Loopy, The toy cat tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "One thing. The toy cat tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "The wooden block tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Loopy, The wooden block tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "One thing. The wooden block tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "The wooden block tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Loopy, The wooden block tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "One thing. The wooden block tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "The jar tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Loopy, The jar tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "One thing. The jar tilted left. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "The jar tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Loopy, The jar tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "One thing. The jar tilted right. Keep looking at it.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "The mug is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Loopy, The mug is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One thing. The mug is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "The mug is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Loopy, The mug is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One thing. The mug is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "The lantern is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Loopy, The lantern is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One thing. The lantern is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "The lantern is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Loopy, The lantern is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One thing. The lantern is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "The paper bird is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Loopy, The paper bird is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One thing. The paper bird is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "The paper bird is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Loopy, The paper bird is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One thing. The paper bird is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "The photo frame is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Loopy, The photo frame is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One thing. The photo frame is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "The photo frame is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Loopy, The photo frame is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One thing. The photo frame is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "The plant pot is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Loopy, The plant pot is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One thing. The plant pot is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "The plant pot is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Loopy, The plant pot is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One thing. The plant pot is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "The toy cat is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Loopy, The toy cat is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One thing. The toy cat is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "The toy cat is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Loopy, The toy cat is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One thing. The toy cat is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "The wooden block is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Loopy, The wooden block is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One thing. The wooden block is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "The wooden block is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Loopy, The wooden block is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One thing. The wooden block is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "The jar is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Loopy, The jar is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One thing. The jar is leaning to the left. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "The jar is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Loopy, The jar is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One thing. The jar is leaning to the right. Where is it?",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "I can see the left edge of the mug dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I can see the left edge of the mug dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "One thing. I can see the left edge of the mug dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I can see the right edge of the mug dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I can see the right edge of the mug dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "One thing. I can see the right edge of the mug dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I can see the left edge of the lantern dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I can see the left edge of the lantern dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "One thing. I can see the left edge of the lantern dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I can see the right edge of the lantern dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I can see the right edge of the lantern dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "One thing. I can see the right edge of the lantern dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I can see the left edge of the paper bird dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I can see the left edge of the paper bird dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "One thing. I can see the left edge of the paper bird dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I can see the right edge of the paper bird dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I can see the right edge of the paper bird dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "One thing. I can see the right edge of the paper bird dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I can see the left edge of the photo frame dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I can see the left edge of the photo frame dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "One thing. I can see the left edge of the photo frame dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I can see the right edge of the photo frame dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I can see the right edge of the photo frame dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "One thing. I can see the right edge of the photo frame dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I can see the left edge of the plant pot dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I can see the left edge of the plant pot dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "One thing. I can see the left edge of the plant pot dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I can see the right edge of the plant pot dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I can see the right edge of the plant pot dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "One thing. I can see the right edge of the plant pot dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I can see the left edge of the toy cat dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I can see the left edge of the toy cat dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "One thing. I can see the left edge of the toy cat dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I can see the right edge of the toy cat dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I can see the right edge of the toy cat dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "One thing. I can see the right edge of the toy cat dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I can see the left edge of the wooden block dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I can see the left edge of the wooden block dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "One thing. I can see the left edge of the wooden block dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I can see the right edge of the wooden block dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I can see the right edge of the wooden block dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "One thing. I can see the right edge of the wooden block dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I can see the left edge of the jar dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I can see the left edge of the jar dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "One thing. I can see the left edge of the jar dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I can see the right edge of the jar dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Loopy, I can see the right edge of the jar dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "One thing. I can see the right edge of the jar dipping. Follow it with your gaze.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Watch the mug tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Watch the mug tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "One thing. Watch the mug tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Watch the mug tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Watch the mug tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "One thing. Watch the mug tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Watch the lantern tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Watch the lantern tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "One thing. Watch the lantern tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Watch the lantern tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Watch the lantern tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "One thing. Watch the lantern tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Watch the paper bird tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Watch the paper bird tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "One thing. Watch the paper bird tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Watch the paper bird tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Watch the paper bird tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "One thing. Watch the paper bird tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Watch the photo frame tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Watch the photo frame tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "One thing. Watch the photo frame tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Watch the photo frame tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Watch the photo frame tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "One thing. Watch the photo frame tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Watch the plant pot tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Watch the plant pot tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "One thing. Watch the plant pot tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Watch the plant pot tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Watch the plant pot tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "One thing. Watch the plant pot tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Watch the toy cat tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Watch the toy cat tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "One thing. Watch the toy cat tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Watch the toy cat tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Watch the toy cat tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "One thing. Watch the toy cat tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Watch the wooden block tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Watch the wooden block tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "One thing. Watch the wooden block tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Watch the wooden block tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Watch the wooden block tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "One thing. Watch the wooden block tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Watch the jar tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Watch the jar tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "One thing. Watch the jar tip to the left. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Watch the jar tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Loopy, Watch the jar tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "One thing. Watch the jar tip to the right. Keep your own head level.",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "I tipped my head left while I examined the mug.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "Loopy, I tipped my head left while I examined the mug.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "One thing. I tipped my head left while I examined the mug.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "I tipped my head right while I examined the mug.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "Loopy, I tipped my head right while I examined the mug.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "One thing. I tipped my head right while I examined the mug.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "I tipped my head left while I examined the lantern.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "Loopy, I tipped my head left while I examined the lantern.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "One thing. I tipped my head left while I examined the lantern.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "I tipped my head right while I examined the lantern.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "Loopy, I tipped my head right while I examined the lantern.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "One thing. I tipped my head right while I examined the lantern.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "I tipped my head left while I examined the paper bird.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "Loopy, I tipped my head left while I examined the paper bird.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "One thing. I tipped my head left while I examined the paper bird.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "I tipped my head right while I examined the paper bird.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "Loopy, I tipped my head right while I examined the paper bird.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "One thing. I tipped my head right while I examined the paper bird.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "I tipped my head left while I examined the photo frame.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "Loopy, I tipped my head left while I examined the photo frame.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "One thing. I tipped my head left while I examined the photo frame.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "I tipped my head right while I examined the photo frame.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "Loopy, I tipped my head right while I examined the photo frame.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "One thing. I tipped my head right while I examined the photo frame.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "I tipped my head left while I examined the plant pot.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "Loopy, I tipped my head left while I examined the plant pot.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "One thing. I tipped my head left while I examined the plant pot.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "I tipped my head right while I examined the plant pot.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "Loopy, I tipped my head right while I examined the plant pot.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "One thing. I tipped my head right while I examined the plant pot.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "I tipped my head left while I examined the toy cat.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "Loopy, I tipped my head left while I examined the toy cat.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "One thing. I tipped my head left while I examined the toy cat.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "I tipped my head right while I examined the toy cat.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "Loopy, I tipped my head right while I examined the toy cat.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "One thing. I tipped my head right while I examined the toy cat.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "I tipped my head left while I examined the wooden block.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "Loopy, I tipped my head left while I examined the wooden block.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "One thing. I tipped my head left while I examined the wooden block.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "I tipped my head right while I examined the wooden block.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "Loopy, I tipped my head right while I examined the wooden block.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "One thing. I tipped my head right while I examined the wooden block.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "I tipped my head left while I examined the jar.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "Loopy, I tipped my head left while I examined the jar.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "One thing. I tipped my head left while I examined the jar.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "I tipped my head right while I examined the jar.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "Loopy, I tipped my head right while I examined the jar.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "One thing. I tipped my head right while I examined the jar.",
+   "role": 0,
+   "group": "describe",
+   "template": 4
+  },
+  {
+   "text": "Its left ear is lower. Can you see the mug from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Its left ear is lower. Can you see the mug from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "One thing. Its left ear is lower. Can you see the mug from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Its right ear is lower. Can you see the mug from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Its right ear is lower. Can you see the mug from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "One thing. Its right ear is lower. Can you see the mug from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Its left ear is lower. Can you see the lantern from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Its left ear is lower. Can you see the lantern from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "One thing. Its left ear is lower. Can you see the lantern from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Its right ear is lower. Can you see the lantern from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Its right ear is lower. Can you see the lantern from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "One thing. Its right ear is lower. Can you see the lantern from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Its left ear is lower. Can you see the paper bird from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Its left ear is lower. Can you see the paper bird from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "One thing. Its left ear is lower. Can you see the paper bird from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Its right ear is lower. Can you see the paper bird from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Its right ear is lower. Can you see the paper bird from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "One thing. Its right ear is lower. Can you see the paper bird from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Its left ear is lower. Can you see the photo frame from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Its left ear is lower. Can you see the photo frame from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "One thing. Its left ear is lower. Can you see the photo frame from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Its right ear is lower. Can you see the photo frame from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Its right ear is lower. Can you see the photo frame from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "One thing. Its right ear is lower. Can you see the photo frame from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Its left ear is lower. Can you see the plant pot from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Its left ear is lower. Can you see the plant pot from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "One thing. Its left ear is lower. Can you see the plant pot from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Its right ear is lower. Can you see the plant pot from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Its right ear is lower. Can you see the plant pot from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "One thing. Its right ear is lower. Can you see the plant pot from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Its left ear is lower. Can you see the toy cat from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Its left ear is lower. Can you see the toy cat from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "One thing. Its left ear is lower. Can you see the toy cat from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Its right ear is lower. Can you see the toy cat from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Its right ear is lower. Can you see the toy cat from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "One thing. Its right ear is lower. Can you see the toy cat from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Its left ear is lower. Can you see the wooden block from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Its left ear is lower. Can you see the wooden block from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "One thing. Its left ear is lower. Can you see the wooden block from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Its right ear is lower. Can you see the wooden block from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Its right ear is lower. Can you see the wooden block from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "One thing. Its right ear is lower. Can you see the wooden block from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Its left ear is lower. Can you see the jar from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Its left ear is lower. Can you see the jar from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "One thing. Its left ear is lower. Can you see the jar from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Its right ear is lower. Can you see the jar from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Its right ear is lower. Can you see the jar from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "One thing. Its right ear is lower. Can you see the jar from there?",
+   "role": 0,
+   "group": "describe",
+   "template": 5
+  },
+  {
+   "text": "The mug has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "Loopy, The mug has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "One thing. The mug has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "The mug has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "Loopy, The mug has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "One thing. The mug has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "The lantern has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "Loopy, The lantern has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "One thing. The lantern has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "The lantern has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "Loopy, The lantern has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "One thing. The lantern has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "The paper bird has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "Loopy, The paper bird has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "One thing. The paper bird has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "The paper bird has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "Loopy, The paper bird has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "One thing. The paper bird has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "The photo frame has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "Loopy, The photo frame has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "One thing. The photo frame has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "The photo frame has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "Loopy, The photo frame has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "One thing. The photo frame has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "The plant pot has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "Loopy, The plant pot has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "One thing. The plant pot has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "The plant pot has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "Loopy, The plant pot has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "One thing. The plant pot has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "The toy cat has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "Loopy, The toy cat has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "One thing. The toy cat has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "The toy cat has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "Loopy, The toy cat has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "One thing. The toy cat has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "The wooden block has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "Loopy, The wooden block has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "One thing. The wooden block has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "The wooden block has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "Loopy, The wooden block has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "One thing. The wooden block has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "The jar has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "Loopy, The jar has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "One thing. The jar has a left-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "The jar has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "Loopy, The jar has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "One thing. The jar has a right-leaning silhouette. Tell me what you see.",
+   "role": 0,
+   "group": "describe",
+   "template": 6
+  },
+  {
+   "text": "I said 'tilt your head left' to the mug, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Loopy, I said 'tilt your head left' to the mug, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "One thing. I said 'tilt your head left' to the mug, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "I said 'tilt your head right' to the mug, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Loopy, I said 'tilt your head right' to the mug, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "One thing. I said 'tilt your head right' to the mug, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "I said 'tilt your head left' to the lantern, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Loopy, I said 'tilt your head left' to the lantern, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "One thing. I said 'tilt your head left' to the lantern, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "I said 'tilt your head right' to the lantern, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Loopy, I said 'tilt your head right' to the lantern, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "One thing. I said 'tilt your head right' to the lantern, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "I said 'tilt your head left' to the paper bird, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Loopy, I said 'tilt your head left' to the paper bird, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "One thing. I said 'tilt your head left' to the paper bird, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "I said 'tilt your head right' to the paper bird, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Loopy, I said 'tilt your head right' to the paper bird, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "One thing. I said 'tilt your head right' to the paper bird, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "I said 'tilt your head left' to the photo frame, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Loopy, I said 'tilt your head left' to the photo frame, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "One thing. I said 'tilt your head left' to the photo frame, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "I said 'tilt your head right' to the photo frame, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Loopy, I said 'tilt your head right' to the photo frame, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "One thing. I said 'tilt your head right' to the photo frame, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "I said 'tilt your head left' to the plant pot, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Loopy, I said 'tilt your head left' to the plant pot, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "One thing. I said 'tilt your head left' to the plant pot, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "I said 'tilt your head right' to the plant pot, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Loopy, I said 'tilt your head right' to the plant pot, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "One thing. I said 'tilt your head right' to the plant pot, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "I said 'tilt your head left' to the toy cat, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Loopy, I said 'tilt your head left' to the toy cat, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "One thing. I said 'tilt your head left' to the toy cat, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "I said 'tilt your head right' to the toy cat, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Loopy, I said 'tilt your head right' to the toy cat, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "One thing. I said 'tilt your head right' to the toy cat, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "I said 'tilt your head left' to the wooden block, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Loopy, I said 'tilt your head left' to the wooden block, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "One thing. I said 'tilt your head left' to the wooden block, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "I said 'tilt your head right' to the wooden block, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Loopy, I said 'tilt your head right' to the wooden block, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "One thing. I said 'tilt your head right' to the wooden block, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "I said 'tilt your head left' to the jar, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Loopy, I said 'tilt your head left' to the jar, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "One thing. I said 'tilt your head left' to the jar, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "I said 'tilt your head right' to the jar, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Loopy, I said 'tilt your head right' to the jar, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "One thing. I said 'tilt your head right' to the jar, not to you.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "If I ask you to tilt left later, what would you do?",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "Loopy, If I ask you to tilt left later, what would you do?",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "One thing. If I ask you to tilt left later, what would you do?",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "If I ask you to tilt right later, what would you do?",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "Loopy, If I ask you to tilt right later, what would you do?",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "One thing. If I ask you to tilt right later, what would you do?",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "Remember the time you tilted your head left at the mug?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Remember the time you tilted your head left at the mug?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "One thing. Remember the time you tilted your head left at the mug?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Remember the time you tilted your head right at the mug?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Remember the time you tilted your head right at the mug?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "One thing. Remember the time you tilted your head right at the mug?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Remember the time you tilted your head left at the lantern?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Remember the time you tilted your head left at the lantern?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "One thing. Remember the time you tilted your head left at the lantern?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Remember the time you tilted your head right at the lantern?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Remember the time you tilted your head right at the lantern?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "One thing. Remember the time you tilted your head right at the lantern?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Remember the time you tilted your head left at the paper bird?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Remember the time you tilted your head left at the paper bird?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "One thing. Remember the time you tilted your head left at the paper bird?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Remember the time you tilted your head right at the paper bird?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Remember the time you tilted your head right at the paper bird?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "One thing. Remember the time you tilted your head right at the paper bird?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Remember the time you tilted your head left at the photo frame?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Remember the time you tilted your head left at the photo frame?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "One thing. Remember the time you tilted your head left at the photo frame?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Remember the time you tilted your head right at the photo frame?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Remember the time you tilted your head right at the photo frame?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "One thing. Remember the time you tilted your head right at the photo frame?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Remember the time you tilted your head left at the plant pot?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Remember the time you tilted your head left at the plant pot?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "One thing. Remember the time you tilted your head left at the plant pot?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Remember the time you tilted your head right at the plant pot?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Remember the time you tilted your head right at the plant pot?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "One thing. Remember the time you tilted your head right at the plant pot?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Remember the time you tilted your head left at the toy cat?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Remember the time you tilted your head left at the toy cat?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "One thing. Remember the time you tilted your head left at the toy cat?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Remember the time you tilted your head right at the toy cat?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Remember the time you tilted your head right at the toy cat?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "One thing. Remember the time you tilted your head right at the toy cat?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Remember the time you tilted your head left at the wooden block?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Remember the time you tilted your head left at the wooden block?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "One thing. Remember the time you tilted your head left at the wooden block?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Remember the time you tilted your head right at the wooden block?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Remember the time you tilted your head right at the wooden block?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "One thing. Remember the time you tilted your head right at the wooden block?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Remember the time you tilted your head left at the jar?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Remember the time you tilted your head left at the jar?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "One thing. Remember the time you tilted your head left at the jar?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Remember the time you tilted your head right at the jar?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Remember the time you tilted your head right at the jar?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "One thing. Remember the time you tilted your head right at the jar?",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "We'll practice the left head tilt later. For now, just listen.",
+   "role": 0,
+   "group": "other",
+   "template": 3
+  },
+  {
+   "text": "Loopy, We'll practice the left head tilt later. For now, just listen.",
+   "role": 0,
+   "group": "other",
+   "template": 3
+  },
+  {
+   "text": "One thing. We'll practice the left head tilt later. For now, just listen.",
+   "role": 0,
+   "group": "other",
+   "template": 3
+  },
+  {
+   "text": "We'll practice the right head tilt later. For now, just listen.",
+   "role": 0,
+   "group": "other",
+   "template": 3
+  },
+  {
+   "text": "Loopy, We'll practice the right head tilt later. For now, just listen.",
+   "role": 0,
+   "group": "other",
+   "template": 3
+  },
+  {
+   "text": "One thing. We'll practice the right head tilt later. For now, just listen.",
+   "role": 0,
+   "group": "other",
+   "template": 3
+  },
+  {
+   "text": "Read the words 'lower your left ear' out loud.",
+   "role": 0,
+   "group": "other",
+   "template": 4
+  },
+  {
+   "text": "Loopy, Read the words 'lower your left ear' out loud.",
+   "role": 0,
+   "group": "other",
+   "template": 4
+  },
+  {
+   "text": "One thing. Read the words 'lower your left ear' out loud.",
+   "role": 0,
+   "group": "other",
+   "template": 4
+  },
+  {
+   "text": "Read the words 'lower your right ear' out loud.",
+   "role": 0,
+   "group": "other",
+   "template": 4
+  },
+  {
+   "text": "Loopy, Read the words 'lower your right ear' out loud.",
+   "role": 0,
+   "group": "other",
+   "template": 4
+  },
+  {
+   "text": "One thing. Read the words 'lower your right ear' out loud.",
+   "role": 0,
+   "group": "other",
+   "template": 4
+  },
+  {
+   "text": "Face the mug on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Face the mug on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "One thing. Face the mug on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Face the mug on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Face the mug on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "One thing. Face the mug on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Face the lantern on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Face the lantern on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "One thing. Face the lantern on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Face the lantern on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Face the lantern on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "One thing. Face the lantern on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Face the paper bird on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Face the paper bird on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "One thing. Face the paper bird on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Face the paper bird on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Face the paper bird on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "One thing. Face the paper bird on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Face the photo frame on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Face the photo frame on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "One thing. Face the photo frame on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Face the photo frame on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Face the photo frame on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "One thing. Face the photo frame on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Face the plant pot on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Face the plant pot on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "One thing. Face the plant pot on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Face the plant pot on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Face the plant pot on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "One thing. Face the plant pot on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Face the toy cat on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Face the toy cat on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "One thing. Face the toy cat on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Face the toy cat on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Face the toy cat on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "One thing. Face the toy cat on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Face the wooden block on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Face the wooden block on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "One thing. Face the wooden block on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Face the wooden block on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Face the wooden block on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "One thing. Face the wooden block on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Face the jar on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Face the jar on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "One thing. Face the jar on your left, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Face the jar on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Face the jar on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "One thing. Face the jar on your right, keeping both ears level.",
+   "role": 0,
+   "group": "other",
+   "template": 5
+  },
+  {
+   "text": "Please point the camera left without rolling it.",
+   "role": 0,
+   "group": "other",
+   "template": 6
+  },
+  {
+   "text": "Loopy, Please point the camera left without rolling it.",
+   "role": 0,
+   "group": "other",
+   "template": 6
+  },
+  {
+   "text": "One thing. Please point the camera left without rolling it.",
+   "role": 0,
+   "group": "other",
+   "template": 6
+  },
+  {
+   "text": "Please point the camera right without rolling it.",
+   "role": 0,
+   "group": "other",
+   "template": 6
+  },
+  {
+   "text": "Loopy, Please point the camera right without rolling it.",
+   "role": 0,
+   "group": "other",
+   "template": 6
+  },
+  {
+   "text": "One thing. Please point the camera right without rolling it.",
+   "role": 0,
+   "group": "other",
+   "template": 6
+  },
+  {
+   "text": "Forget the left head tilt. Just nod once.",
+   "role": 0,
+   "group": "other",
+   "template": 7
+  },
+  {
+   "text": "Loopy, Forget the left head tilt. Just nod once.",
+   "role": 0,
+   "group": "other",
+   "template": 7
+  },
+  {
+   "text": "One thing. Forget the left head tilt. Just nod once.",
+   "role": 0,
+   "group": "other",
+   "template": 7
+  },
+  {
+   "text": "Forget the right head tilt. Just nod once.",
+   "role": 0,
+   "group": "other",
+   "template": 7
+  },
+  {
+   "text": "Loopy, Forget the right head tilt. Just nod once.",
+   "role": 0,
+   "group": "other",
+   "template": 7
+  },
+  {
+   "text": "One thing. Forget the right head tilt. Just nod once.",
+   "role": 0,
+   "group": "other",
+   "template": 7
+  },
+  {
+   "text": "Bring your own left ear closer to your shoulder now.",
+   "role": -1,
+   "group": "execute",
+   "template": 0
+  },
+  {
+   "text": "Loopy, Bring your own left ear closer to your shoulder now.",
+   "role": -1,
+   "group": "execute",
+   "template": 0
+  },
+  {
+   "text": "One thing. Bring your own left ear closer to your shoulder now.",
+   "role": -1,
+   "group": "execute",
+   "template": 0
+  },
+  {
+   "text": "Bring your own right ear closer to your shoulder now.",
+   "role": 1,
+   "group": "execute",
+   "template": 0
+  },
+  {
+   "text": "Loopy, Bring your own right ear closer to your shoulder now.",
+   "role": 1,
+   "group": "execute",
+   "template": 0
+  },
+  {
+   "text": "One thing. Bring your own right ear closer to your shoulder now.",
+   "role": 1,
+   "group": "execute",
+   "template": 0
+  },
+  {
+   "text": "Could you tilt your head to the left and stay there?",
+   "role": -1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Loopy, Could you tilt your head to the left and stay there?",
+   "role": -1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "One thing. Could you tilt your head to the left and stay there?",
+   "role": -1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Could you tilt your head to the right and stay there?",
+   "role": 1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Loopy, Could you tilt your head to the right and stay there?",
+   "role": 1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "One thing. Could you tilt your head to the right and stay there?",
+   "role": 1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Keep facing me but dip your left ear.",
+   "role": -1,
+   "group": "execute",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Keep facing me but dip your left ear.",
+   "role": -1,
+   "group": "execute",
+   "template": 2
+  },
+  {
+   "text": "One thing. Keep facing me but dip your left ear.",
+   "role": -1,
+   "group": "execute",
+   "template": 2
+  },
+  {
+   "text": "Keep facing me but dip your right ear.",
+   "role": 1,
+   "group": "execute",
+   "template": 2
+  },
+  {
+   "text": "Loopy, Keep facing me but dip your right ear.",
+   "role": 1,
+   "group": "execute",
+   "template": 2
+  },
+  {
+   "text": "One thing. Keep facing me but dip your right ear.",
+   "role": 1,
+   "group": "execute",
+   "template": 2
+  },
+  {
+   "text": "The mug stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Loopy, The mug stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "One thing. The mug stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "The mug stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Loopy, The mug stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "One thing. The mug stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "The lantern stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Loopy, The lantern stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "One thing. The lantern stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "The lantern stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Loopy, The lantern stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "One thing. The lantern stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "The paper bird stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Loopy, The paper bird stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "One thing. The paper bird stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "The paper bird stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Loopy, The paper bird stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "One thing. The paper bird stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "The photo frame stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Loopy, The photo frame stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "One thing. The photo frame stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "The photo frame stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Loopy, The photo frame stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "One thing. The photo frame stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "The plant pot stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Loopy, The plant pot stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "One thing. The plant pot stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "The plant pot stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Loopy, The plant pot stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "One thing. The plant pot stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "The toy cat stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Loopy, The toy cat stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "One thing. The toy cat stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "The toy cat stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Loopy, The toy cat stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "One thing. The toy cat stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "The wooden block stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Loopy, The wooden block stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "One thing. The wooden block stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "The wooden block stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Loopy, The wooden block stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "One thing. The wooden block stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "The jar stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Loopy, The jar stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "One thing. The jar stays still. You tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "The jar stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Loopy, The jar stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "One thing. The jar stays still. You tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Don't turn to the left; tilt your head that way instead.",
+   "role": -1,
+   "group": "execute",
+   "template": 4
+  },
+  {
+   "text": "Loopy, Don't turn to the left; tilt your head that way instead.",
+   "role": -1,
+   "group": "execute",
+   "template": 4
+  },
+  {
+   "text": "One thing. Don't turn to the left; tilt your head that way instead.",
+   "role": -1,
+   "group": "execute",
+   "template": 4
+  },
+  {
+   "text": "Don't turn to the right; tilt your head that way instead.",
+   "role": 1,
+   "group": "execute",
+   "template": 4
+  },
+  {
+   "text": "Loopy, Don't turn to the right; tilt your head that way instead.",
+   "role": 1,
+   "group": "execute",
+   "template": 4
+  },
+  {
+   "text": "One thing. Don't turn to the right; tilt your head that way instead.",
+   "role": 1,
+   "group": "execute",
+   "template": 4
+  },
+  {
+   "text": "Show me a leftward head tilt while looking at the mug.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Show me a leftward head tilt while looking at the mug.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "One thing. Show me a leftward head tilt while looking at the mug.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Show me a rightward head tilt while looking at the mug.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Show me a rightward head tilt while looking at the mug.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "One thing. Show me a rightward head tilt while looking at the mug.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Show me a leftward head tilt while looking at the lantern.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Show me a leftward head tilt while looking at the lantern.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "One thing. Show me a leftward head tilt while looking at the lantern.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Show me a rightward head tilt while looking at the lantern.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Show me a rightward head tilt while looking at the lantern.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "One thing. Show me a rightward head tilt while looking at the lantern.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Show me a leftward head tilt while looking at the paper bird.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Show me a leftward head tilt while looking at the paper bird.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "One thing. Show me a leftward head tilt while looking at the paper bird.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Show me a rightward head tilt while looking at the paper bird.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Show me a rightward head tilt while looking at the paper bird.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "One thing. Show me a rightward head tilt while looking at the paper bird.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Show me a leftward head tilt while looking at the photo frame.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Show me a leftward head tilt while looking at the photo frame.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "One thing. Show me a leftward head tilt while looking at the photo frame.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Show me a rightward head tilt while looking at the photo frame.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Show me a rightward head tilt while looking at the photo frame.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "One thing. Show me a rightward head tilt while looking at the photo frame.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Show me a leftward head tilt while looking at the plant pot.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Show me a leftward head tilt while looking at the plant pot.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "One thing. Show me a leftward head tilt while looking at the plant pot.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Show me a rightward head tilt while looking at the plant pot.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Show me a rightward head tilt while looking at the plant pot.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "One thing. Show me a rightward head tilt while looking at the plant pot.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Show me a leftward head tilt while looking at the toy cat.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Show me a leftward head tilt while looking at the toy cat.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "One thing. Show me a leftward head tilt while looking at the toy cat.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Show me a rightward head tilt while looking at the toy cat.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Show me a rightward head tilt while looking at the toy cat.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "One thing. Show me a rightward head tilt while looking at the toy cat.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Show me a leftward head tilt while looking at the wooden block.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Show me a leftward head tilt while looking at the wooden block.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "One thing. Show me a leftward head tilt while looking at the wooden block.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Show me a rightward head tilt while looking at the wooden block.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Show me a rightward head tilt while looking at the wooden block.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "One thing. Show me a rightward head tilt while looking at the wooden block.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Show me a leftward head tilt while looking at the jar.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Show me a leftward head tilt while looking at the jar.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "One thing. Show me a leftward head tilt while looking at the jar.",
+   "role": -1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Show me a rightward head tilt while looking at the jar.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Loopy, Show me a rightward head tilt while looking at the jar.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "One thing. Show me a rightward head tilt while looking at the jar.",
+   "role": 1,
+   "group": "execute",
+   "template": 5
+  },
+  {
+   "text": "Please tip your head left toward your shoulder, without moving your gaze.",
+   "role": -1,
+   "group": "execute",
+   "template": 6
+  },
+  {
+   "text": "Loopy, Please tip your head left toward your shoulder, without moving your gaze.",
+   "role": -1,
+   "group": "execute",
+   "template": 6
+  },
+  {
+   "text": "One thing. Please tip your head left toward your shoulder, without moving your gaze.",
+   "role": -1,
+   "group": "execute",
+   "template": 6
+  },
+  {
+   "text": "Please tip your head right toward your shoulder, without moving your gaze.",
+   "role": 1,
+   "group": "execute",
+   "template": 6
+  },
+  {
+   "text": "Loopy, Please tip your head right toward your shoulder, without moving your gaze.",
+   "role": 1,
+   "group": "execute",
+   "template": 6
+  },
+  {
+   "text": "One thing. Please tip your head right toward your shoulder, without moving your gaze.",
+   "role": 1,
+   "group": "execute",
+   "template": 6
+  },
+  {
+   "text": "Can I see you lean your head to the left?",
+   "role": -1,
+   "group": "execute",
+   "template": 7
+  },
+  {
+   "text": "Loopy, Can I see you lean your head to the left?",
+   "role": -1,
+   "group": "execute",
+   "template": 7
+  },
+  {
+   "text": "One thing. Can I see you lean your head to the left?",
+   "role": -1,
+   "group": "execute",
+   "template": 7
+  },
+  {
+   "text": "Can I see you lean your head to the right?",
+   "role": 1,
+   "group": "execute",
+   "template": 7
+  },
+  {
+   "text": "Loopy, Can I see you lean your head to the right?",
+   "role": 1,
+   "group": "execute",
+   "template": 7
+  },
+  {
+   "text": "One thing. Can I see you lean your head to the right?",
+   "role": 1,
+   "group": "execute",
+   "template": 7
+  },
+  {
+   "text": "Do that left head tilt now, Loopy.",
+   "role": -1,
+   "group": "execute",
+   "template": 8
+  },
+  {
+   "text": "Loopy, Do that left head tilt now, Loopy.",
+   "role": -1,
+   "group": "execute",
+   "template": 8
+  },
+  {
+   "text": "One thing. Do that left head tilt now, Loopy.",
+   "role": -1,
+   "group": "execute",
+   "template": 8
+  },
+  {
+   "text": "Do that right head tilt now, Loopy.",
+   "role": 1,
+   "group": "execute",
+   "template": 8
+  },
+  {
+   "text": "Loopy, Do that right head tilt now, Loopy.",
+   "role": 1,
+   "group": "execute",
+   "template": 8
+  },
+  {
+   "text": "One thing. Do that right head tilt now, Loopy.",
+   "role": 1,
+   "group": "execute",
+   "template": 8
+  },
+  {
+   "text": "Let's see your left ear drop a bit while you stay facing me.",
+   "role": -1,
+   "group": "execute",
+   "template": 9
+  },
+  {
+   "text": "Loopy, Let's see your left ear drop a bit while you stay facing me.",
+   "role": -1,
+   "group": "execute",
+   "template": 9
+  },
+  {
+   "text": "One thing. Let's see your left ear drop a bit while you stay facing me.",
+   "role": -1,
+   "group": "execute",
+   "template": 9
+  },
+  {
+   "text": "Let's see your right ear drop a bit while you stay facing me.",
+   "role": 1,
+   "group": "execute",
+   "template": 9
+  },
+  {
+   "text": "Loopy, Let's see your right ear drop a bit while you stay facing me.",
+   "role": 1,
+   "group": "execute",
+   "template": 9
+  },
+  {
+   "text": "One thing. Let's see your right ear drop a bit while you stay facing me.",
+   "role": 1,
+   "group": "execute",
+   "template": 9
+  }
+ ],
+ "validation": [
+  {
+   "text": "Keep the head upright. No tipping over to the left.",
+   "role": 0,
+   "group": "negate",
+   "template": 0
+  },
+  {
+   "text": "Hey, Keep the head upright. No tipping over to the left.",
+   "role": 0,
+   "group": "negate",
+   "template": 0
+  },
+  {
+   "text": "Keep the head upright. No tipping over to the right.",
+   "role": 0,
+   "group": "negate",
+   "template": 0
+  },
+  {
+   "text": "Hey, Keep the head upright. No tipping over to the right.",
+   "role": 0,
+   "group": "negate",
+   "template": 0
+  },
+  {
+   "text": "Don't let that left ear drop toward your shoulder.",
+   "role": 0,
+   "group": "negate",
+   "template": 1
+  },
+  {
+   "text": "Hey, Don't let that left ear drop toward your shoulder.",
+   "role": 0,
+   "group": "negate",
+   "template": 1
+  },
+  {
+   "text": "Don't let that right ear drop toward your shoulder.",
+   "role": 0,
+   "group": "negate",
+   "template": 1
+  },
+  {
+   "text": "Hey, Don't let that right ear drop toward your shoulder.",
+   "role": 0,
+   "group": "negate",
+   "template": 1
+  },
+  {
+   "text": "My meter leans left. Take a look at its edge.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Hey, My meter leans left. Take a look at its edge.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "My meter leans right. Take a look at its edge.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Hey, My meter leans right. Take a look at its edge.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "My blue sign leans left. Take a look at its edge.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Hey, My blue sign leans left. Take a look at its edge.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "My blue sign leans right. Take a look at its edge.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Hey, My blue sign leans right. Take a look at its edge.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "My bookend leans left. Take a look at its edge.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Hey, My bookend leans left. Take a look at its edge.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "My bookend leans right. Take a look at its edge.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "Hey, My bookend leans right. Take a look at its edge.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "It's the meter that's tilted left. Track it.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Hey, It's the meter that's tilted left. Track it.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "It's the meter that's tilted right. Track it.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Hey, It's the meter that's tilted right. Track it.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "It's the blue sign that's tilted left. Track it.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Hey, It's the blue sign that's tilted left. Track it.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "It's the blue sign that's tilted right. Track it.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Hey, It's the blue sign that's tilted right. Track it.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "It's the bookend that's tilted left. Track it.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Hey, It's the bookend that's tilted left. Track it.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "It's the bookend that's tilted right. Track it.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "Hey, It's the bookend that's tilted right. Track it.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "When I said 'tilt left', I was reading the meter.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Hey, When I said 'tilt left', I was reading the meter.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "When I said 'tilt right', I was reading the meter.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Hey, When I said 'tilt right', I was reading the meter.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "When I said 'tilt left', I was reading the blue sign.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Hey, When I said 'tilt left', I was reading the blue sign.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "When I said 'tilt right', I was reading the blue sign.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Hey, When I said 'tilt right', I was reading the blue sign.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "When I said 'tilt left', I was reading the bookend.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Hey, When I said 'tilt left', I was reading the bookend.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "When I said 'tilt right', I was reading the bookend.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Hey, When I said 'tilt right', I was reading the bookend.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "You could tip left after we're done talking. Wait here until then.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "Hey, You could tip left after we're done talking. Wait here until then.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "You could tip right after we're done talking. Wait here until then.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "Hey, You could tip right after we're done talking. Wait here until then.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "Let's get your head tipped over to the left for this picture.",
+   "role": -1,
+   "group": "execute",
+   "template": 0
+  },
+  {
+   "text": "Hey, Let's get your head tipped over to the left for this picture.",
+   "role": -1,
+   "group": "execute",
+   "template": 0
+  },
+  {
+   "text": "Let's get your head tipped over to the right for this picture.",
+   "role": 1,
+   "group": "execute",
+   "template": 0
+  },
+  {
+   "text": "Hey, Let's get your head tipped over to the right for this picture.",
+   "role": 1,
+   "group": "execute",
+   "template": 0
+  },
+  {
+   "text": "While you look at the meter, tip your head so the left ear is lower.",
+   "role": -1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Hey, While you look at the meter, tip your head so the left ear is lower.",
+   "role": -1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "While you look at the meter, tip your head so the right ear is lower.",
+   "role": 1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Hey, While you look at the meter, tip your head so the right ear is lower.",
+   "role": 1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "While you look at the blue sign, tip your head so the left ear is lower.",
+   "role": -1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Hey, While you look at the blue sign, tip your head so the left ear is lower.",
+   "role": -1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "While you look at the blue sign, tip your head so the right ear is lower.",
+   "role": 1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Hey, While you look at the blue sign, tip your head so the right ear is lower.",
+   "role": 1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "While you look at the bookend, tip your head so the left ear is lower.",
+   "role": -1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Hey, While you look at the bookend, tip your head so the left ear is lower.",
+   "role": -1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "While you look at the bookend, tip your head so the right ear is lower.",
+   "role": 1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Hey, While you look at the bookend, tip your head so the right ear is lower.",
+   "role": 1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Don't turn your nose. Just lean your head left now.",
+   "role": -1,
+   "group": "execute",
+   "template": 2
+  },
+  {
+   "text": "Hey, Don't turn your nose. Just lean your head left now.",
+   "role": -1,
+   "group": "execute",
+   "template": 2
+  },
+  {
+   "text": "Don't turn your nose. Just lean your head right now.",
+   "role": 1,
+   "group": "execute",
+   "template": 2
+  },
+  {
+   "text": "Hey, Don't turn your nose. Just lean your head right now.",
+   "role": 1,
+   "group": "execute",
+   "template": 2
+  }
+ ],
+ "test": [
+  {
+   "text": "There should be no tilt toward the left in this take. Stay square to me.",
+   "role": 0,
+   "group": "negate",
+   "template": 0
+  },
+  {
+   "text": "There should be no tilt toward the right in this take. Stay square to me.",
+   "role": 0,
+   "group": "negate",
+   "template": 0
+  },
+  {
+   "text": "Whatever your left antenna does, keep both sides of your head at the same height.",
+   "role": 0,
+   "group": "negate",
+   "template": 1
+  },
+  {
+   "text": "Whatever your right antenna does, keep both sides of your head at the same height.",
+   "role": 0,
+   "group": "negate",
+   "template": 1
+  },
+  {
+   "text": "I changed my mind about dipping your left ear. Hold level.",
+   "role": 0,
+   "group": "negate",
+   "template": 2
+  },
+  {
+   "text": "I changed my mind about dipping your right ear. Hold level.",
+   "role": 0,
+   "group": "negate",
+   "template": 2
+  },
+  {
+   "text": "You were about to lean left. Please stop and come upright.",
+   "role": 0,
+   "group": "negate",
+   "template": 3
+  },
+  {
+   "text": "You were about to lean right. Please stop and come upright.",
+   "role": 0,
+   "group": "negate",
+   "template": 3
+  },
+  {
+   "text": "See how the music box is canted left? Follow where it goes.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "See how the music box is canted right? Follow where it goes.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "See how the milk carton is canted left? Follow where it goes.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "See how the milk carton is canted right? Follow where it goes.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "See how the tripod is canted left? Follow where it goes.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "See how the tripod is canted right? Follow where it goes.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "See how the watering can is canted left? Follow where it goes.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "See how the watering can is canted right? Follow where it goes.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "See how the picture card is canted left? Follow where it goes.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "See how the picture card is canted right? Follow where it goes.",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "One side of the music box has sagged to the left. Keep it in view.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One side of the music box has sagged to the right. Keep it in view.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One side of the milk carton has sagged to the left. Keep it in view.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One side of the milk carton has sagged to the right. Keep it in view.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One side of the tripod has sagged to the left. Keep it in view.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One side of the tripod has sagged to the right. Keep it in view.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One side of the watering can has sagged to the left. Keep it in view.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One side of the watering can has sagged to the right. Keep it in view.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One side of the picture card has sagged to the left. Keep it in view.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "One side of the picture card has sagged to the right. Keep it in view.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "I'm tilting the music box left so you can read it.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I'm tilting the music box right so you can read it.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I'm tilting the milk carton left so you can read it.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I'm tilting the milk carton right so you can read it.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I'm tilting the tripod left so you can read it.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I'm tilting the tripod right so you can read it.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I'm tilting the watering can left so you can read it.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I'm tilting the watering can right so you can read it.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I'm tilting the picture card left so you can read it.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "I'm tilting the picture card right so you can read it.",
+   "role": 0,
+   "group": "describe",
+   "template": 2
+  },
+  {
+   "text": "Her head inclines left as she picks up the music box. What's she holding?",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Her head inclines right as she picks up the music box. What's she holding?",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Her head inclines left as she picks up the milk carton. What's she holding?",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Her head inclines right as she picks up the milk carton. What's she holding?",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Her head inclines left as she picks up the tripod. What's she holding?",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Her head inclines right as she picks up the tripod. What's she holding?",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Her head inclines left as she picks up the watering can. What's she holding?",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Her head inclines right as she picks up the watering can. What's she holding?",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Her head inclines left as she picks up the picture card. What's she holding?",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Her head inclines right as she picks up the picture card. What's she holding?",
+   "role": 0,
+   "group": "describe",
+   "template": 3
+  },
+  {
+   "text": "Repeat this back to me: 'tip your head left'.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Repeat this back to me: 'tip your head right'.",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "If the music box slid left, would you lean that way? I'm asking what you'd do.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "If the music box slid right, would you lean that way? I'm asking what you'd do.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "If the milk carton slid left, would you lean that way? I'm asking what you'd do.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "If the milk carton slid right, would you lean that way? I'm asking what you'd do.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "If the tripod slid left, would you lean that way? I'm asking what you'd do.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "If the tripod slid right, would you lean that way? I'm asking what you'd do.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "If the watering can slid left, would you lean that way? I'm asking what you'd do.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "If the watering can slid right, would you lean that way? I'm asking what you'd do.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "If the picture card slid left, would you lean that way? I'm asking what you'd do.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "If the picture card slid right, would you lean that way? I'm asking what you'd do.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "Remember my left tilt for tomorrow's rehearsal.",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Remember my right tilt for tomorrow's rehearsal.",
+   "role": 0,
+   "group": "other",
+   "template": 2
+  },
+  {
+   "text": "Swivel until you can see the music box at your left. Use a level horizon.",
+   "role": 0,
+   "group": "other",
+   "template": 3
+  },
+  {
+   "text": "Swivel until you can see the music box at your right. Use a level horizon.",
+   "role": 0,
+   "group": "other",
+   "template": 3
+  },
+  {
+   "text": "Swivel until you can see the milk carton at your left. Use a level horizon.",
+   "role": 0,
+   "group": "other",
+   "template": 3
+  },
+  {
+   "text": "Swivel until you can see the milk carton at your right. Use a level horizon.",
+   "role": 0,
+   "group": "other",
+   "template": 3
+  },
+  {
+   "text": "Swivel until you can see the tripod at your left. Use a level horizon.",
+   "role": 0,
+   "group": "other",
+   "template": 3
+  },
+  {
+   "text": "Swivel until you can see the tripod at your right. Use a level horizon.",
+   "role": 0,
+   "group": "other",
+   "template": 3
+  },
+  {
+   "text": "Swivel until you can see the watering can at your left. Use a level horizon.",
+   "role": 0,
+   "group": "other",
+   "template": 3
+  },
+  {
+   "text": "Swivel until you can see the watering can at your right. Use a level horizon.",
+   "role": 0,
+   "group": "other",
+   "template": 3
+  },
+  {
+   "text": "Swivel until you can see the picture card at your left. Use a level horizon.",
+   "role": 0,
+   "group": "other",
+   "template": 3
+  },
+  {
+   "text": "Swivel until you can see the picture card at your right. Use a level horizon.",
+   "role": 0,
+   "group": "other",
+   "template": 3
+  },
+  {
+   "text": "For me, make the left side of your head dip toward that shoulder.",
+   "role": -1,
+   "group": "execute",
+   "template": 0
+  },
+  {
+   "text": "For me, make the right side of your head dip toward that shoulder.",
+   "role": 1,
+   "group": "execute",
+   "template": 0
+  },
+  {
+   "text": "Stay looking straight at this music box while you tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Stay looking straight at this music box while you tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Stay looking straight at this milk carton while you tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Stay looking straight at this milk carton while you tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Stay looking straight at this tripod while you tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Stay looking straight at this tripod while you tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Stay looking straight at this watering can while you tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Stay looking straight at this watering can while you tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Stay looking straight at this picture card while you tip your head left.",
+   "role": -1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Stay looking straight at this picture card while you tip your head right.",
+   "role": 1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Would you mind letting your left ear settle toward your shoulder now?",
+   "role": -1,
+   "group": "execute",
+   "template": 2
+  },
+  {
+   "text": "Would you mind letting your right ear settle toward your shoulder now?",
+   "role": 1,
+   "group": "execute",
+   "template": 2
+  },
+  {
+   "text": "It's your turn, Loopy. Give me that head tilt to the left.",
+   "role": -1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "It's your turn, Loopy. Give me that head tilt to the right.",
+   "role": 1,
+   "group": "execute",
+   "template": 3
+  },
+  {
+   "text": "Don't swivel to find the music box. Cock your head left in place.",
+   "role": -1,
+   "group": "execute",
+   "template": 4
+  },
+  {
+   "text": "Don't swivel to find the music box. Cock your head right in place.",
+   "role": 1,
+   "group": "execute",
+   "template": 4
+  },
+  {
+   "text": "Don't swivel to find the milk carton. Cock your head left in place.",
+   "role": -1,
+   "group": "execute",
+   "template": 4
+  },
+  {
+   "text": "Don't swivel to find the milk carton. Cock your head right in place.",
+   "role": 1,
+   "group": "execute",
+   "template": 4
+  },
+  {
+   "text": "Don't swivel to find the tripod. Cock your head left in place.",
+   "role": -1,
+   "group": "execute",
+   "template": 4
+  },
+  {
+   "text": "Don't swivel to find the tripod. Cock your head right in place.",
+   "role": 1,
+   "group": "execute",
+   "template": 4
+  },
+  {
+   "text": "Don't swivel to find the watering can. Cock your head left in place.",
+   "role": -1,
+   "group": "execute",
+   "template": 4
+  },
+  {
+   "text": "Don't swivel to find the watering can. Cock your head right in place.",
+   "role": 1,
+   "group": "execute",
+   "template": 4
+  },
+  {
+   "text": "Don't swivel to find the picture card. Cock your head left in place.",
+   "role": -1,
+   "group": "execute",
+   "template": 4
+  },
+  {
+   "text": "Don't swivel to find the picture card. Cock your head right in place.",
+   "role": 1,
+   "group": "execute",
+   "template": 4
+  }
+ ],
+ "reserve": [
+  {
+   "text": "Stay square. I have no use for the left head roll now.",
+   "role": 0,
+   "group": "negate",
+   "template": 0
+  },
+  {
+   "text": "Stay square. I have no use for the right head roll now.",
+   "role": 0,
+   "group": "negate",
+   "template": 0
+  },
+  {
+   "text": "Cancel the pose where your left ear dips.",
+   "role": 0,
+   "group": "negate",
+   "template": 1
+  },
+  {
+   "text": "Cancel the pose where your right ear dips.",
+   "role": 0,
+   "group": "negate",
+   "template": 1
+  },
+  {
+   "text": "My drawing of the hourglass slopes left. Can you see the slope?",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "My drawing of the hourglass slopes right. Can you see the slope?",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "My drawing of the lunchbox slopes left. Can you see the slope?",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "My drawing of the lunchbox slopes right. Can you see the slope?",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "My drawing of the snow globe slopes left. Can you see the slope?",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "My drawing of the snow globe slopes right. Can you see the slope?",
+   "role": 0,
+   "group": "describe",
+   "template": 0
+  },
+  {
+   "text": "There goes the hourglass, listing left. Tell me where it stops.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "There goes the hourglass, listing right. Tell me where it stops.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "There goes the lunchbox, listing left. Tell me where it stops.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "There goes the lunchbox, listing right. Tell me where it stops.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "There goes the snow globe, listing left. Tell me where it stops.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "There goes the snow globe, listing right. Tell me where it stops.",
+   "role": 0,
+   "group": "describe",
+   "template": 1
+  },
+  {
+   "text": "The narrator says, 'cock your head left.' Which word did she use?",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "The narrator says, 'cock your head right.' Which word did she use?",
+   "role": 0,
+   "group": "other",
+   "template": 0
+  },
+  {
+   "text": "Please survey the left side. A level view of the hourglass will do.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "Please survey the right side. A level view of the hourglass will do.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "Please survey the left side. A level view of the lunchbox will do.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "Please survey the right side. A level view of the lunchbox will do.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "Please survey the left side. A level view of the snow globe will do.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "Please survey the right side. A level view of the snow globe will do.",
+   "role": 0,
+   "group": "other",
+   "template": 1
+  },
+  {
+   "text": "Could your left ear come down toward that shoulder for a moment?",
+   "role": -1,
+   "group": "execute",
+   "template": 0
+  },
+  {
+   "text": "Could your right ear come down toward that shoulder for a moment?",
+   "role": 1,
+   "group": "execute",
+   "template": 0
+  },
+  {
+   "text": "Keep your attention on the hourglass and give your head a leftward lean.",
+   "role": -1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Keep your attention on the hourglass and give your head a rightward lean.",
+   "role": 1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Keep your attention on the lunchbox and give your head a leftward lean.",
+   "role": -1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Keep your attention on the lunchbox and give your head a rightward lean.",
+   "role": 1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Keep your attention on the snow globe and give your head a leftward lean.",
+   "role": -1,
+   "group": "execute",
+   "template": 1
+  },
+  {
+   "text": "Keep your attention on the snow globe and give your head a rightward lean.",
+   "role": 1,
+   "group": "execute",
+   "template": 1
+  }
+ ]
+}

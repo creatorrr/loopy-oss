@@ -1,0 +1,28 @@
+{"passed": "status has no cloud side effects; explicit sleep policy"}
+{"passed": "wake, body readiness and single microphone fanout"}
+{"passed": "vision delivery and accepted gesture cancellation"}
+{"passed": "interrupt preserves work; correction rejects old results"}
+{"passed": "camera loss preserves voice; rollover closes prior owner first"}
+{"passed": "explicit sleep closes cloud and jobs; exactly one motor writer"}
+{
+  "checks": [
+    "status has no cloud side effects; explicit sleep policy",
+    "wake, body readiness and single microphone fanout",
+    "vision delivery and accepted gesture cancellation",
+    "interrupt preserves work; correction rejects old results",
+    "camera loss preserves voice; rollover closes prior owner first",
+    "explicit sleep closes cloud and jobs; exactly one motor writer"
+  ],
+  "sessions": 2,
+  "motor_writers": [
+    "motor-writer"
+  ],
+  "simulated_targets": 182,
+  "synthetic_playback_samples": 2447,
+  "cloud_closed": true,
+  "behavior_exercised": false,
+  "behavior_events": [],
+  "hardware_tested": false,
+  "acoustics_tested": false,
+  "wake_model_tested": false
+}

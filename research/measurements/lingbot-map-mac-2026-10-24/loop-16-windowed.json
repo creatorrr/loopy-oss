@@ -1,0 +1,62 @@
+{
+  "device": "mps",
+  "torch": "2.12.1",
+  "precision": "float32",
+  "mps_cpu_fallback": false,
+  "mps_memory_fraction": 0.65,
+  "mps_recommended_bytes": 30150672384,
+  "settings": {
+    "frames": 16,
+    "stride": 1,
+    "scene": "loop",
+    "mode": "windowed",
+    "window": 8,
+    "name": "loop-16-windowed"
+  },
+  "scale_frames": 2,
+  "kv_window": 8,
+  "upstream_commit": "7ae07810ddac6f449f856ca0f6260ab3e1dcaa84",
+  "mps_patch_commit": "df5e5f02969b558cad7d7adfbc7dce55e7484713",
+  "checkpoint": "lingbot-map-long.pt",
+  "checkpoint_sha256": "832bc82cbae0bc9bbe946ef5ee1f7226abd8c0e183ccf8beddbb3d133576f409",
+  "input_shape": [
+    16,
+    3,
+    294,
+    518
+  ],
+  "source_frames": [
+    "app/example/loop/000000.png",
+    "app/example/loop/000001.png",
+    "app/example/loop/000002.png",
+    "app/example/loop/000003.png",
+    "app/example/loop/000004.png",
+    "app/example/loop/000005.png",
+    "app/example/loop/000006.png",
+    "app/example/loop/000007.png",
+    "app/example/loop/000008.png",
+    "app/example/loop/000009.png",
+    "app/example/loop/000010.png",
+    "app/example/loop/000011.png",
+    "app/example/loop/000012.png",
+    "app/example/loop/000013.png",
+    "app/example/loop/000014.png",
+    "app/example/loop/000015.png"
+  ],
+  "model_load_seconds": 4.458223458001157,
+  "inference_seconds": 11.400868791999528,
+  "inference_fps": 1.4034018189234734,
+  "finite_geometry": true,
+  "positive_depth_fraction": 1.0,
+  "export_points": 152292,
+  "confidence_percentile": 50,
+  "confidence_threshold": 3.201538562774658,
+  "status": "passed_numerical_smoke",
+  "quality_scope": "Public example only; no metric ground truth or room validation.",
+  "sampled_peak_mps": {
+    "driver_bytes": 13901021184,
+    "tensor_bytes": 6610350848
+  },
+  "max_process_rss_bytes": 9703129088,
+  "total_seconds": 18.49556237499928
+}

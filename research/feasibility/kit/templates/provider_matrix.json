@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "purpose": "Preparation template only; no executable API config",
+  "candidates": [
+    {
+      "provider": "rules",
+      "model": "policy_to_pin",
+      "availability": "UNTESTED",
+      "enabled": false,
+      "role": "proposal_only",
+      "resolved_model": null,
+      "settings": {}
+    },
+    {
+      "provider": "qwen_local",
+      "model": "current_checkpoint_to_pin",
+      "availability": "UNTESTED",
+      "enabled": false,
+      "role": "proposal_only",
+      "resolved_model": null,
+      "settings": {}
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "availability": "UNTESTED",
+      "enabled": false,
+      "role": "proposal_only",
+      "resolved_model": null,
+      "settings": {}
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.6-luna",
+      "availability": "UNTESTED",
+      "enabled": false,
+      "role": "proposal_only",
+      "resolved_model": null,
+      "settings": {}
+    },
+    {
+      "provider": "jev",
+      "model": "jev-1.13.0",
+      "availability": "UNTESTED",
+      "enabled": false,
+      "role": "proposal_only",
+      "resolved_model": null,
+      "settings": {}
+    },
+    {
+      "provider": "cerebras",
+      "model": "SELECT_EXACT_AVAILABLE_MODEL",
+      "availability": "UNTESTED",
+      "enabled": false,
+      "role": "proposal_only",
+      "resolved_model": null,
+      "settings": {}
+    }
+  ]
+}

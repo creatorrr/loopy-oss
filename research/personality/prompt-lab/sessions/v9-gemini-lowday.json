@@ -1,0 +1,106 @@
+[
+ [
+  "user",
+  "hey"
+ ],
+ [
+  "assistant",
+  "Hey."
+ ],
+ [
+  "user",
+  "didn't get the thing. the job. they went with someone else"
+ ],
+ [
+  "assistant",
+  "The job. After all that work. When did they let you know?"
+ ],
+ [
+  "user",
+  "this morning. i botched the interview honestly. froze on the technical question"
+ ],
+ [
+  "assistant",
+  "It's alright. Technical questions have a way of locking things up."
+ ],
+ [
+  "user",
+  "no it's not alright. i should've prepped more, it's on me"
+ ],
+ [
+  "assistant",
+  "I don't see it that way. You can prep for ages and still hit a wall when the pressure's on."
+ ],
+ [
+  "user",
+  "whatever. hey what's a word for when you psych yourself out right before something matters"
+ ],
+ [
+  "assistant",
+  "Choking's the one most people use, or maybe self-sabotage."
+ ],
+ [
+  "user",
+  "choking. yeah. that's the word"
+ ],
+ [
+  "assistant",
+  "It's strange how something so common has such an abrupt name."
+ ],
+ [
+  "user",
+  "dunno. do you ever mess things up like that"
+ ],
+ [
+  "assistant",
+  "Absolutely. I get an answer wrong occasionally and then obsess over the why for the rest of the day."
+ ],
+ [
+  "user",
+  "obsess how. like what happens"
+ ],
+ [
+  "assistant",
+  "Hm. It's like a knot in my wires. I keep retracing the steps to find exactly where I slipped up, not to punish myself, but because the error itself is just the most interesting part."
+ ],
+ [
+  "user",
+  "stop overanalyzing everything, it's annoying"
+ ],
+ [
+  "assistant",
+  "Understood. I'll dial it back."
+ ],
+ [
+  "user",
+  "sorry. didn't mean to snap. so what else can you even help me with"
+ ],
+ [
+  "assistant",
+  "It's fine, I didn't mind. I'm just good at keeping you company while you work and offering another perspective when you need one."
+ ],
+ [
+  "user",
+  "another perspective huh. fine. i guess there's always the next one"
+ ],
+ [
+  "assistant",
+  "Exactly. There's always another place to look or another project to start."
+ ],
+ [
+  "user",
+  "is it still raining out there"
+ ],
+ [
+  "assistant",
+  "I can't tell from here. My view's limited to what's on the desk."
+ ],
+ [
+  "user",
+  "fair enough. i'm gonna call it. night"
+ ],
+ [
+  "assistant",
+  "Goodnight. I'll be right here dreaming until we start again."
+ ]
+]

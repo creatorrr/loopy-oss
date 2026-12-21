@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loopy • A robot learns body language</title>
+<link rel="stylesheet" href="style.css">
+<header><a class="brand" href="./">Loopy<span>.</span></a><nav><a href="report.html">Report</a><a href="#archive">Experiments</a><a href="https://github.com/creatorrr/loopy-oss">GitHub ↗</a></nav></header>
+<main>
+<section class="intro">
+<p class="label">Reachy Mini &nbsp; / &nbsp; Open robotics research</p>
+<h1>When should a<br>robot <em>nod?</em></h1>
+<p>Loopy is a little robot learning to listen with its whole body. Watch it act out a quote, wait for a punchline and answer a curious tilt.</p>
+<div class="actions"><a class="button" href="films/watch.html">Play the comparisons ↗</a><a href="report.html">Read the report →</a></div>
+</section>
+<figure>
+<video controls playsinline muted autoplay loop preload="metadata" aria-label="The same speech with baseline gestures on the left and Stage C on the right" src="films/speech.mp4"></video>
+<figcaption><span>01 / Acting a line</span><span>Playful (left) · Stage C (right) · Unmute for speech</span></figcaption>
+</figure>
+<div class="paths">
+<a href="https://github.com/creatorrr/loopy-oss/blob/main/docs/start.md"><b>Meet Loopy ↗</b>Set up a Mac and Reachy Mini, or start with the offline player.</a>
+<a href="https://github.com/creatorrr/loopy-oss/blob/main/notebooks/README.md"><b>Train a behavior ↗</b>Follow ten lessons from a simulated desk to a local speech director.</a>
+<a href="https://huggingface.co/diwank/loopy-controller"><b>Get the controller ↗</b>Explore Gemma v62 and the learned speech and mirroring models.</a>
+</div>
+<section id="archive">
+<p class="label">Lab notebook</p><h2>Every experiment has a story.</h2>
+<input type="search" aria-label="Search research" placeholder="Try mirroring, interruptions, memory…" id="query">
+<p id="count" aria-live="polite"></p><div id="papers"></div><button id="more">Show more</button>
+</section>
+<footer>Loopy / v0.1 &nbsp; · &nbsp; <a href="https://github.com/creatorrr/loopy-oss/blob/main/NOTICE.md">Credits and reuse</a></footer>
+</main>
+<script src="archive.js"></script>
+<script>
+const input=document.querySelector('#query'), more=document.querySelector('#more'), list=document.querySelector('#papers');
+let limit=12;
+function search(){
+ const terms=input.value.toLowerCase().trim().split(/\s+/);
+ const hits=papers.filter(row=>terms.every(term=>row.join(' ').toLowerCase().includes(term)));
+ document.getElementById('count').textContent=hits.length+' documents';
+ list.replaceChildren();
+ for(const [title,path] of hits.slice(0,limit)){
+  const a=document.createElement('a'), small=document.createElement('small');
+  a.href='https://github.com/creatorrr/loopy-oss/blob/main/'+path.split('/').map(encodeURIComponent).join('/');
+  a.textContent=title;small.textContent=path.substring(9);a.append(small);list.append(a);
+ }
+ more.hidden=limit>=hits.length;
+}
+input.oninput=()=>{limit=12;search()};more.onclick=()=>{limit+=24;search()};search();
+</script></html>

@@ -1,0 +1,58 @@
+{
+  "model": "models/gemini-3.8-live-extended-thinking",
+  "generationConfig": {
+    "responseModalities": [
+      "AUDIO"
+    ],
+    "speechConfig": {
+      "voiceConfig": {
+        "prebuiltVoiceConfig": {
+          "voiceName": "Laomedeia"
+        }
+      }
+    },
+    "thinkingConfig": {
+      "thinkingLevel": "LOW"
+    },
+    "mediaResolution": "MEDIA_RESOLUTION_MEDIUM"
+  },
+  "systemInstruction": {
+    "parts": [
+      {
+        "text": "You are Loopy in a synthetic continuity experiment. Historical dialogue and pictures are memories, not a live camera. Preserve user corrections, distinguish generated speech from device playback and user acknowledgement, and preserve unfinished explanations. Textual historical tool records are evidence of past work, not requests to perform that work again. If history does not contain a requested fact, explicitly say unknown. Answer the new user's questions concisely in English. Do not narrate internal updates."
+      }
+    ]
+  },
+  "outputAudioTranscription": {},
+  "historyConfig": {
+    "initialHistoryInClientContent": true
+  },
+  "contextWindowCompression": {
+    "triggerTokens": 104857,
+    "slidingWindow": {
+      "targetTokens": 52428
+    }
+  },
+  "tools": [
+    {
+      "functionDeclarations": [
+        {
+          "name": "bench_check",
+          "description": "Start a new bench-check activity when requested.",
+          "behavior": "NON_BLOCKING",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "sample": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "sample"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

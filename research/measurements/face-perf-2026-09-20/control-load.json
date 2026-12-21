@@ -1,0 +1,462 @@
+{
+  "config": {
+    "detector": "none",
+    "width": 320,
+    "height": 240,
+    "threads": 2,
+    "seconds": 30.0,
+    "fps": 15,
+    "load": true,
+    "memory_mib": 256,
+    "output": "results/control-load.json"
+  },
+  "platform": "Linux-6.18.33+rpt-rpi-v8-aarch64-with-glibc2.41",
+  "python": "3.12.14",
+  "cpu_count": 4,
+  "versions": {
+    "opencv-contrib-python": "4.11.0.86",
+    "mediapipe": "0.10.18",
+    "numpy": "1.26.4",
+    "soxr": "1.1.0",
+    "aiohttp": "3.14.3",
+    "psutil": "7.2.2"
+  },
+  "initialization_ms": 0.016018002497730777,
+  "peak_rss_mib": 377.60546875,
+  "model_sha256": {
+    "yunet.onnx": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+    "blaze_face.tflite": "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f",
+    "portrait.jpg": "a6f11efaa834706db23f275b6115058fa87fc7f14362681e6abe14e82749de3e"
+  },
+  "elapsed_s": 30.002325525001652,
+  "achieved_detector_fps": 14.99883732762663,
+  "camera_consumed_fps": 9.99922488508442,
+  "event_loop_50hz_lateness_ms": {
+    "mean": 1.16,
+    "p50": 0.877,
+    "p95": 3.227,
+    "p99": 6.12,
+    "max": 8.835
+  },
+  "sources": {
+    "public_portrait": {
+      "frames": 240,
+      "detect_ms": {
+        "mean": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "max": 0.0
+      },
+      "await_ms": {
+        "mean": 0.903,
+        "p50": 0.735,
+        "p95": 2.092,
+        "p99": 2.853,
+        "max": 5.951
+      },
+      "frames_with_face": 0,
+      "mean_brightness": 39.34415581597223
+    },
+    "live_camera": {
+      "frames": 210,
+      "detect_ms": {
+        "mean": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "max": 0.0
+      },
+      "await_ms": {
+        "mean": 0.906,
+        "p50": 0.741,
+        "p95": 1.783,
+        "p99": 3.331,
+        "max": 3.582
+      },
+      "frames_with_face": 0,
+      "mean_brightness": 1.6815289041832011
+    }
+  },
+  "resources": [
+    {
+      "elapsed_s": 1.0,
+      "process_cpu_percent_one_core_100": 63.7,
+      "system_cpu_percent_all_cores": 32.0,
+      "rss_mib": 367.77734375,
+      "threads": 10,
+      "available_mib": 2998.375,
+      "temperature_c": 49.173,
+      "daemon_frequency_hz": 49.63239794283996,
+      "daemon_max_interval_ms": 20.218849182128906,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 2.02,
+      "process_cpu_percent_one_core_100": 64.9,
+      "system_cpu_percent_all_cores": 30.2,
+      "rss_mib": 369.55859375,
+      "threads": 11,
+      "available_mib": 2998.62109375,
+      "temperature_c": 48.686,
+      "daemon_frequency_hz": 49.55478845753062,
+      "daemon_max_interval_ms": 21.852493286132812,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 3.04,
+      "process_cpu_percent_one_core_100": 63.1,
+      "system_cpu_percent_all_cores": 31.2,
+      "rss_mib": 370.44921875,
+      "threads": 11,
+      "available_mib": 2999.39453125,
+      "temperature_c": 49.173,
+      "daemon_frequency_hz": 49.60390865628272,
+      "daemon_max_interval_ms": 20.740747451782227,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 4.05,
+      "process_cpu_percent_one_core_100": 64.4,
+      "system_cpu_percent_all_cores": 32.3,
+      "rss_mib": 370.44921875,
+      "threads": 11,
+      "available_mib": 3001.7265625,
+      "temperature_c": 48.686,
+      "daemon_frequency_hz": 49.63714551197111,
+      "daemon_max_interval_ms": 20.202159881591797,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 5.05,
+      "process_cpu_percent_one_core_100": 65.5,
+      "system_cpu_percent_all_cores": 29.9,
+      "rss_mib": 372.23046875,
+      "threads": 12,
+      "available_mib": 3004.1484375,
+      "temperature_c": 49.173,
+      "daemon_frequency_hz": 49.62505845529441,
+      "daemon_max_interval_ms": 20.243167877197266,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 6.06,
+      "process_cpu_percent_one_core_100": 66.5,
+      "system_cpu_percent_all_cores": 31.7,
+      "rss_mib": 372.23046875,
+      "threads": 12,
+      "available_mib": 3005.58203125,
+      "temperature_c": 49.173,
+      "daemon_frequency_hz": 49.64085168120454,
+      "daemon_max_interval_ms": 20.193815231323242,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 7.07,
+      "process_cpu_percent_one_core_100": 67.3,
+      "system_cpu_percent_all_cores": 30.7,
+      "rss_mib": 372.23046875,
+      "threads": 12,
+      "available_mib": 3007.41796875,
+      "temperature_c": 48.199,
+      "daemon_frequency_hz": 49.62894267794593,
+      "daemon_max_interval_ms": 20.238161087036133,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 8.08,
+      "process_cpu_percent_one_core_100": 67.4,
+      "system_cpu_percent_all_cores": 29.9,
+      "rss_mib": 372.23046875,
+      "threads": 12,
+      "available_mib": 3009.14453125,
+      "temperature_c": 49.173,
+      "daemon_frequency_hz": 49.628668833350936,
+      "daemon_max_interval_ms": 20.287036895751953,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 9.09,
+      "process_cpu_percent_one_core_100": 65.6,
+      "system_cpu_percent_all_cores": 32.1,
+      "rss_mib": 372.23046875,
+      "threads": 12,
+      "available_mib": 3010.19921875,
+      "temperature_c": 49.173,
+      "daemon_frequency_hz": 49.629654286825705,
+      "daemon_max_interval_ms": 20.23029327392578,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 10.09,
+      "process_cpu_percent_one_core_100": 65.6,
+      "system_cpu_percent_all_cores": 31.6,
+      "rss_mib": 372.23046875,
+      "threads": 12,
+      "available_mib": 3011.5234375,
+      "temperature_c": 49.66,
+      "daemon_frequency_hz": 49.61441628087286,
+      "daemon_max_interval_ms": 20.38717269897461,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 11.1,
+      "process_cpu_percent_one_core_100": 68.5,
+      "system_cpu_percent_all_cores": 32.7,
+      "rss_mib": 372.23046875,
+      "threads": 12,
+      "available_mib": 3014.39453125,
+      "temperature_c": 48.686,
+      "daemon_frequency_hz": 49.64208320716905,
+      "daemon_max_interval_ms": 20.29109001159668,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 12.11,
+      "process_cpu_percent_one_core_100": 64.5,
+      "system_cpu_percent_all_cores": 31.9,
+      "rss_mib": 372.23046875,
+      "threads": 12,
+      "available_mib": 3016.20703125,
+      "temperature_c": 48.686,
+      "daemon_frequency_hz": 49.55154261321334,
+      "daemon_max_interval_ms": 21.66891098022461,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 13.11,
+      "process_cpu_percent_one_core_100": 66.5,
+      "system_cpu_percent_all_cores": 30.6,
+      "rss_mib": 372.23046875,
+      "threads": 12,
+      "available_mib": 3018.01171875,
+      "temperature_c": 48.686,
+      "daemon_frequency_hz": 49.566013647310776,
+      "daemon_max_interval_ms": 21.28458023071289,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 14.12,
+      "process_cpu_percent_one_core_100": 62.5,
+      "system_cpu_percent_all_cores": 29.6,
+      "rss_mib": 372.23046875,
+      "threads": 11,
+      "available_mib": 3019.87890625,
+      "temperature_c": 47.225,
+      "daemon_frequency_hz": 49.60288345072462,
+      "daemon_max_interval_ms": 20.568132400512695,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 15.13,
+      "process_cpu_percent_one_core_100": 66.4,
+      "system_cpu_percent_all_cores": 31.9,
+      "rss_mib": 372.23046875,
+      "threads": 11,
+      "available_mib": 3020.8671875,
+      "temperature_c": 48.686,
+      "daemon_frequency_hz": 49.64411045121014,
+      "daemon_max_interval_ms": 20.17807960510254,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 16.16,
+      "process_cpu_percent_one_core_100": 64.4,
+      "system_cpu_percent_all_cores": 30.2,
+      "rss_mib": 372.2421875,
+      "threads": 11,
+      "available_mib": 3022.19921875,
+      "temperature_c": 48.686,
+      "daemon_frequency_hz": 49.46760550733661,
+      "daemon_max_interval_ms": 24.199485778808594,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 17.17,
+      "process_cpu_percent_one_core_100": 66.8,
+      "system_cpu_percent_all_cores": 30.9,
+      "rss_mib": 374.01171875,
+      "threads": 12,
+      "available_mib": 3021.46484375,
+      "temperature_c": 49.173,
+      "daemon_frequency_hz": 49.25988810330383,
+      "daemon_max_interval_ms": 30.725717544555664,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 18.18,
+      "process_cpu_percent_one_core_100": 64.4,
+      "system_cpu_percent_all_cores": 30.2,
+      "rss_mib": 374.01953125,
+      "threads": 12,
+      "available_mib": 3022.109375,
+      "temperature_c": 49.66,
+      "daemon_frequency_hz": 49.638087829198014,
+      "daemon_max_interval_ms": 20.191431045532227,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 19.19,
+      "process_cpu_percent_one_core_100": 65.5,
+      "system_cpu_percent_all_cores": 32.0,
+      "rss_mib": 374.90625,
+      "threads": 12,
+      "available_mib": 3022.78125,
+      "temperature_c": 49.66,
+      "daemon_frequency_hz": 49.531713565949374,
+      "daemon_max_interval_ms": 22.597551345825195,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 20.21,
+      "process_cpu_percent_one_core_100": 62.1,
+      "system_cpu_percent_all_cores": 35.0,
+      "rss_mib": 374.91796875,
+      "threads": 12,
+      "available_mib": 3022.78125,
+      "temperature_c": 48.686,
+      "daemon_frequency_hz": 49.615066181520646,
+      "daemon_max_interval_ms": 20.250320434570312,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 21.21,
+      "process_cpu_percent_one_core_100": 65.6,
+      "system_cpu_percent_all_cores": 33.7,
+      "rss_mib": 375.8046875,
+      "threads": 12,
+      "available_mib": 3023.54296875,
+      "temperature_c": 49.66,
+      "daemon_frequency_hz": 49.64728138876593,
+      "daemon_max_interval_ms": 20.277976989746094,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 22.23,
+      "process_cpu_percent_one_core_100": 66.1,
+      "system_cpu_percent_all_cores": 32.3,
+      "rss_mib": 375.875,
+      "threads": 12,
+      "available_mib": 3024.3203125,
+      "temperature_c": 49.173,
+      "daemon_frequency_hz": 49.63383051204101,
+      "daemon_max_interval_ms": 20.27106285095215,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 23.24,
+      "process_cpu_percent_one_core_100": 63.5,
+      "system_cpu_percent_all_cores": 30.9,
+      "rss_mib": 375.8828125,
+      "threads": 12,
+      "available_mib": 3024.56640625,
+      "temperature_c": 48.686,
+      "daemon_frequency_hz": 49.63686619672117,
+      "daemon_max_interval_ms": 20.18570899963379,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 24.24,
+      "process_cpu_percent_one_core_100": 62.6,
+      "system_cpu_percent_all_cores": 31.0,
+      "rss_mib": 375.91796875,
+      "threads": 13,
+      "available_mib": 3024.40625,
+      "temperature_c": 48.686,
+      "daemon_frequency_hz": 49.63228267168786,
+      "daemon_max_interval_ms": 20.311832427978516,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 25.25,
+      "process_cpu_percent_one_core_100": 62.6,
+      "system_cpu_percent_all_cores": 30.0,
+      "rss_mib": 377.6953125,
+      "threads": 13,
+      "available_mib": 3024.65234375,
+      "temperature_c": 48.686,
+      "daemon_frequency_hz": 49.63044519886329,
+      "daemon_max_interval_ms": 20.230531692504883,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 26.26,
+      "process_cpu_percent_one_core_100": 61.5,
+      "system_cpu_percent_all_cores": 31.1,
+      "rss_mib": 377.70703125,
+      "threads": 13,
+      "available_mib": 3024.40625,
+      "temperature_c": 49.173,
+      "daemon_frequency_hz": 49.64232868160383,
+      "daemon_max_interval_ms": 20.1876163482666,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 27.26,
+      "process_cpu_percent_one_core_100": 65.4,
+      "system_cpu_percent_all_cores": 31.4,
+      "rss_mib": 377.71484375,
+      "threads": 13,
+      "available_mib": 3024.65234375,
+      "temperature_c": 49.66,
+      "daemon_frequency_hz": 49.63395238912708,
+      "daemon_max_interval_ms": 20.267486572265625,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 28.27,
+      "process_cpu_percent_one_core_100": 63.6,
+      "system_cpu_percent_all_cores": 31.9,
+      "rss_mib": 377.7265625,
+      "threads": 13,
+      "available_mib": 3024.4140625,
+      "temperature_c": 49.173,
+      "daemon_frequency_hz": 49.632453052687225,
+      "daemon_max_interval_ms": 20.212888717651367,
+      "daemon_errors": 0
+    },
+    {
+      "elapsed_s": 29.28,
+      "process_cpu_percent_one_core_100": 65.6,
+      "system_cpu_percent_all_cores": 30.1,
+      "rss_mib": 377.73828125,
+      "threads": 13,
+      "available_mib": 3024.53125,
+      "temperature_c": 49.66,
+      "daemon_frequency_hz": 49.62801127244138,
+      "daemon_max_interval_ms": 20.241260528564453,
+      "daemon_errors": 0
+    }
+  ],
+  "throttled_before": "throttled=0x0",
+  "throttled_after": "throttled=0x0",
+  "load": {
+    "reserved_memory_mib": 256,
+    "websocket_echoes": 2858,
+    "websocket_rtt_ms": {
+      "mean": 1.79,
+      "p50": 1.474,
+      "p95": 4.041,
+      "p99": 6.188,
+      "max": 12.266
+    },
+    "http_requests": 60,
+    "http_rtt_ms": {
+      "mean": 112.623,
+      "p50": 112.25,
+      "p95": 115.112,
+      "p99": 117.811,
+      "max": 120.202
+    },
+    "audio_frames": 1500,
+    "audio_deadline_lateness_ms": {
+      "mean": 0.909,
+      "p50": 0.783,
+      "p95": 1.949,
+      "p99": 4.707,
+      "max": 10.848
+    },
+    "decoded_opus_buffers": 1500,
+    "description": "2 local TLS websocket echo streams at 50Hz; 2 HTTPS JSON calls/s with 100ms simulated server delay; duplex soxr plus Opus encode/decode; resident memory; camera IPC. Loopback server CPU included; no WAN, real APIs, AEC or physical audio devices."
+  }
+}

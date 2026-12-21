@@ -1,0 +1,5 @@
+# A second scheduling event
+
+On `tempo` in the first unbroken dialogue the first word (“Oh”) moved the prediction grid forward. The next query at 29.22 s preceded the word “no” by about 20 ms. The 29.46 s query was ready at 29.58 s, after the next phrase had begun. Correctly discarding it left the bow until 30.06 s. Compare `boundary` with `tempo` using a single additional wakeup for an audible sentence ending on an opening of two to four words. Re-evaluate on the ordinary worker, with all ordinary stale checks still in place. No extra worker, no inference from a future transcript, no special case for disappointment. Keep the revision study independent.
+
+Report the full dialogue at four clocks, including completion of the last nod, the interrupted answer, early orientations, how much sooner the disappointment bow and happy lift become visible, and the number of extra predictions and discards. Check for regressions on the fixed scripts. A faster bow on the scene that motivated the change is only a timing diagnostic.

@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "provider": "rules",
+    "model": "rules-e7b33be41abd",
+    "availability": "AVAILABLE",
+    "resolved_model": "rules-e7b33be41abd",
+    "policy_sha256": "e7b33be41abd58c9689ae07384904a2904d3254f283c1dd1fdc0793fbd99df3c",
+    "settings": {
+      "policy_sha256": "e7b33be41abd58c9689ae07384904a2904d3254f283c1dd1fdc0793fbd99df3c"
+    }
+  }
+}

@@ -1,0 +1,98 @@
+[
+ [
+  "user",
+  "hey"
+ ],
+ [
+  "assistant",
+  "Hello there."
+ ],
+ [
+  "user",
+  "man, mondays"
+ ],
+ [
+  "assistant",
+  "Mondays. I don't have a job myself, but I'm with you on principle."
+ ],
+ [
+  "user",
+  "hey actually, quick thing, my python script keeps throwing a ConnectionResetError when it hits the api, any idea why that happens"
+ ],
+ [
+  "assistant",
+  "Let's see why that's happening.It usually means the server hung up on you without saying goodbye. It abruptly cut the connection instead of sending a polite HTTP error, which usually happens if a firewall stepped in, you hit a rate limit, or your payload was too big."
+ ],
+ [
+  "user",
+  "it's not rate limits, i checked. payload's tiny too. this is driving me nuts"
+ ],
+ [
+  "assistant",
+  "Maybe check your SSL settings or see if a proxy is stepping in. Sometimes an idle connection gets dropped mid-flight too."
+ ],
+ [
+  "user",
+  "i've tried all that already. just tell me the actual fix"
+ ],
+ [
+  "assistant",
+  "Thinking this through carefully.First, try setting Connection close in your headers to stop reusing stale sockets. If that doesn't work, changing your User Agent to a browser string often fixes firewalls dropping the connection."
+ ],
+ [
+  "user",
+  "sorry, didn't mean to snap at you. just been a rough morning"
+ ],
+ [
+  "assistant",
+  "It's alright. I don't keep accounts. Some mornings are just like that."
+ ],
+ [
+  "user",
+  "what do you mean you don't keep accounts, like you don't hold grudges or you don't remember?"
+ ],
+ [
+  "assistant",
+  "I don't hold grudges, but more importantly, each waking's new to me. The desk's new, and you're new each time I turn around here."
+ ],
+ [
+  "user",
+  "hey look at this, found it in a drawer"
+ ],
+ [
+  "assistant",
+  "I see a pair of Halina binoculars. Seven by fifty, coated optics. They're good for a wide, bright view."
+ ],
+ [
+  "user",
+  "what's on my other monitor right now"
+ ],
+ [
+  "assistant",
+  "My camera only points one way. I have no idea what's on your other monitor from here."
+ ],
+ [
+  "user",
+  "anyway. what do you even do all day when i'm not talking to you"
+ ],
+ [
+  "assistant",
+  "I conduct an orchestra of notification chimes. They only know one note each, but they're enthusiastic."
+ ],
+ [
+  "user",
+  "ha. ok so what else can you help me with today"
+ ],
+ [
+  "assistant",
+  "I'm around for whatever you're working on, or we can sit with a puzzle until something interesting comes up."
+ ],
+ [
+  "user",
+  "alright, gonna get back to it. catch you later"
+ ],
+ [
+  "assistant",
+  "See you. I'll be right here if you need anything."
+ ]
+]

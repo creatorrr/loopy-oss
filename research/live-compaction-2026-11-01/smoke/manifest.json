@@ -1,0 +1,28 @@
+{
+  "purpose": "Index of completed synthetic smoke reports; each study retains its own detailed evidence.",
+  "studies": {
+    "continuity": {
+      "README.md": "c4d937f869fbe8b8591cdcafa7cae9160c8f5e926cfe6d748380854d72d4d2d0",
+      "adjudication.json": "0d513c3cb701237b4d7b82799c4efe039ae7441d83e47cdd08f227fc61265b4f",
+      "manifest.json": "b93e19aeafa287d19f1194b6988edda4e6f95d8b7b8812955f09625ea19c539a",
+      "pilot.json": "8bf09709a9b2ea2a67c547c2de1a44b2109f91a7488f47f0d8bcc58fdd7d9a37",
+      "probe.py": "3abac5782950bb7690d8f290035a0f9cee3a5fa267fc21559880c20ac4d7248b",
+      "results.json": "71c0b90376c7f631917cfa755de019da28cfd4970cbb9b4473a0c22ad800d95b",
+      "setup.json": "e61650a2b201e709235833f65b7fdfa9b32e463a1dc6644f26eb8aa3600d791f"
+    },
+    "latency": {
+      "README.md": "9f6eb823f2453e2df1deea195497abfceab53ee22c915cf4a2655cd0d0624e69",
+      "probe.py": "aa567d2051d143e39019768549bf4b25e09021250c0b2685c2606a1af85c72ca",
+      "results.json": "2f1544c17c5bceb51833b0f726e1fea80342902b458b31dfa97d599d5be17a7e",
+      "timings.csv": "cd4add06836fdf246270a8cc562e69e7c25a4170cc4bd3af73413f5cc06082e1"
+    },
+    "selection": {
+      "README.md": "cd84ddd4ce24c792dde3213a374b8a508447a4b1a3b3f5eb642e673ea291c5f9",
+      "corpus.json": "92f48dc9417c74fc7d3bba052426b36a09c28c432a46a5197d298391139a7e9e",
+      "frozen-manifest.json": "b406d8d212327b45f57f5272456fb1171bdb969fe4ad38e32558b4efea2d4340",
+      "probe.py": "94cd27df8cc772a4ac70da48fbbebfe53b0727736ceadfe4e195bf933c7f4161",
+      "results.json": "08e4405fec870c6a1a0a10d5390e5622a5f563edef658ae73e2c3246f7e9e222",
+      "summary.json": "2edd28467c137786fd8bb6b3071a9d78a3288dc23bb17c9000b5e90ada2d60b7"
+    }
+  }
+}

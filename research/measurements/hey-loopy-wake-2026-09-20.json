@@ -1,0 +1,338 @@
+{
+  "date": "2026-09-20",
+  "branch": "codex/hey-loopy-wake",
+  "base_commit": "b427d6085e51ebd33db3c9dc93fe9bc7a536ebba",
+  "robot_connected": false,
+  "live_provider_opened": false,
+  "human_audio_recorded": false,
+  "physical_acceptance": false,
+  "validation": {
+    "pytest": {
+      "passed": 571,
+      "skipped": 1,
+      "warnings": 14,
+      "seconds": 17.05,
+      "skip_reason": "optional untracked prompt-lab fixture absent from isolated source"
+    },
+    "ruff_changed_files": "passed",
+    "whitespace": "passed",
+    "synthetic_rehearsal": {
+      "checks": [
+        "status has no cloud side effects; explicit sleep policy",
+        "wake, body readiness and single microphone fanout",
+        "vision delivery and accepted gesture cancellation",
+        "interrupt preserves work; correction rejects old results",
+        "camera loss preserves voice; rollover closes prior owner first",
+        "explicit sleep closes cloud and jobs; exactly one motor writer"
+      ],
+      "sessions": 2,
+      "motor_writers": [
+        "motor-writer"
+      ],
+      "simulated_targets": 180,
+      "synthetic_playback_samples": 2447,
+      "cloud_closed": true,
+      "hardware_tested": false,
+      "acoustics_tested": false,
+      "wake_model_tested": false
+    }
+  },
+  "source_sha256": {
+    "reachy_audio.py": "2af2a155123cd95d54e5d10fa19fd59df0a2b994ea351270dbeb46f84a991078",
+    "loopy_host.py": "c54d536d0b32a7cf840e56fda87902fabc698f3d2ec807d02434c53cad378312",
+    "loopy_observations.py": "66e1db15b2f44b96da62aefcc23a401b138f566072ccc47b70cf5972c528832a",
+    "loopy_wake.py": "ab5c3ce390da2bd9a35e77b7b1feebb78b2c0488c0b3c2589a92504c8207a9fb",
+    "scripts/loopy_wake_assets.py": "73949fc37a9d77ffba1e48dbd5a006722e2b011623d838e5ebcd9925d55815c2",
+    "scripts/loopy_wake_train.py": "fc7936ff6172e6d510af6afd5e616524d9c2e6380f7fe03e7a6b1d9552374454",
+    "scripts/loopy_wake_dataset.py": "ef90792e7a2084cedd927b5d11a8ebdc3c618eba038dd69e67a409b2d9d4d23f",
+    "test_wake_ingress.py": "30726b50eedf917a5ba26eb4d97be6cbeed2dce1723d619f0070fd9de6c2d37b",
+    "test_wake_evaluation.py": "eec13d855dac659d064ddf22348fd765b0c2d85024b0adfb889c8af8731ca006",
+    "test_wake_training.py": "98aea73c0520e2b24b438c8a5bfda2c6e17d9fd948ec5d90a0c92aa5ddc2fcd1",
+    "test_wake_dataset.py": "f6548d3133eaad6162bb21ae4bb8dff2464d1fe270ee08f926a79d4167e938a3",
+    ".agents/skills/livekit-wakeword/scripts/streaming_detector.py": "88e6c0acfca4d9caa96685f957d2471bb4ef306c4c985f3e95e53d7b7310d4bb",
+    "wake/hey_loopy.yaml": "1a357272feb45c810a02f6edc7813bc0fd41a7933eec5ab10d38ccbdc6768d85"
+  },
+  "pilot": {
+    "path": "/tmp/reachy-wake-training/runs/pilot-02",
+    "run": {
+      "schema_version": 1,
+      "profile": "pilot",
+      "seed": 20260920,
+      "package": "livekit-wakeword==0.2.1",
+      "source_commit": "b427d6085e51ebd33db3c9dc93fe9bc7a536ebba",
+      "source_config_sha256": "1a357272feb45c810a02f6edc7813bc0fd41a7933eec5ab10d38ccbdc6768d85",
+      "config_sha256": "9cf4c6646963bc24f3aca220a110d6ce7b4a1119b66a20a99e1fb51bd8875b6e",
+      "pipeline_sha256": "fc7936ff6172e6d510af6afd5e616524d9c2e6380f7fe03e7a6b1d9552374454",
+      "data_dir": "/tmp/reachy-wake-training/data",
+      "physical_acceptance": false,
+      "human_evaluation": "pending",
+      "reproducibility": "seeded stages; bitwise equality across devices is not guaranteed",
+      "synthetic_test_split_is_validation": true
+    },
+    "stage_seconds": {
+      "setup": 13.925925106999784,
+      "pronunciation": 19.932100261001324,
+      "generate": 409.26271339899904,
+      "augment": 21.613309010001103,
+      "train": 25.831208881998464,
+      "export": 14.192346293999435,
+      "evaluate": 22.50795508900046
+    },
+    "metrics": {
+      "aut": 0.36522685400345245,
+      "fpph": 0.0,
+      "recall": 0.0,
+      "accuracy": 0.5,
+      "threshold": 0.5,
+      "optimal_threshold": 0.06999999999999999,
+      "optimal_recall": 1.0,
+      "optimal_fpph": 1795.5185234364624,
+      "n_positive": 32,
+      "n_negative": 30124,
+      "validation_hours": 16.74
+    },
+    "runtime_minimums_met": false,
+    "auditory_review": "pending"
+  },
+  "failed_cached_parity": {
+    "compared_hops": 125,
+    "maximum_score_difference": 0.0003248453140258789,
+    "passed": false,
+    "step_p95_ms": 2.1000927481509266,
+    "step_mean_ms": 1.353499653293208,
+    "physical_acceptance": false,
+    "sha256": "c7bfcc7d56a6b238b218b18df918c038e031d9b5ad51b5cbdd53a14104433569",
+    "inference": {
+      "packages": {
+        "livekit-wakeword": "0.2.1",
+        "onnxruntime": "1.27.0",
+        "numpy": "2.2.6"
+      },
+      "frontends": {
+        "mel": "ba2b0e0f8b7b875369a2c89cb13360ff53bac436f2895cced9f479fa65eb176f",
+        "embedding": "70d164290c1d095d1d4ee149bc5e00543250a7316b59f31d056cff7bd3075c1f"
+      },
+      "provider": "CPUExecutionProvider",
+      "intra_op_threads": 1,
+      "inter_op_threads": 1
+    }
+  },
+  "exact_parity_noise": {
+    "compared_hops": 76,
+    "maximum_score_difference": 0.0,
+    "passed": true,
+    "step_p95_ms": 17.082481552097306,
+    "step_mean_ms": 9.341453980014194,
+    "physical_acceptance": false,
+    "sha256": "c7bfcc7d56a6b238b218b18df918c038e031d9b5ad51b5cbdd53a14104433569",
+    "inference": {
+      "packages": {
+        "livekit-wakeword": "0.2.1",
+        "onnxruntime": "1.27.0",
+        "numpy": "2.2.6"
+      },
+      "frontends": {
+        "mel": "ba2b0e0f8b7b875369a2c89cb13360ff53bac436f2895cced9f479fa65eb176f",
+        "embedding": "70d164290c1d095d1d4ee149bc5e00543250a7316b59f31d056cff7bd3075c1f"
+      },
+      "provider": "CPUExecutionProvider",
+      "intra_op_threads": 1,
+      "inter_op_threads": 1,
+      "algorithm": "full_window_predict_v1",
+      "window_samples": 32000,
+      "hop_samples": 1280
+    }
+  },
+  "exact_parity_speech": {
+    "compared_hops": 126,
+    "maximum_score_difference": 0.0,
+    "passed": true,
+    "step_p95_ms": 16.923692799355194,
+    "step_mean_ms": 9.50585172676559,
+    "physical_acceptance": false,
+    "sha256": "c7bfcc7d56a6b238b218b18df918c038e031d9b5ad51b5cbdd53a14104433569",
+    "inference": {
+      "packages": {
+        "livekit-wakeword": "0.2.1",
+        "onnxruntime": "1.27.0",
+        "numpy": "2.2.6"
+      },
+      "frontends": {
+        "mel": "ba2b0e0f8b7b875369a2c89cb13360ff53bac436f2895cced9f479fa65eb176f",
+        "embedding": "70d164290c1d095d1d4ee149bc5e00543250a7316b59f31d056cff7bd3075c1f"
+      },
+      "provider": "CPUExecutionProvider",
+      "intra_op_threads": 1,
+      "inter_op_threads": 1,
+      "algorithm": "full_window_predict_v1",
+      "window_samples": 32000,
+      "hop_samples": 1280
+    }
+  },
+  "exact_skill_helper": {
+    "compared_hops": 126,
+    "maximum_score_difference": 0.0,
+    "passed": true,
+    "step_p95_ms": 10.368674801247833,
+    "step_mean_ms": 8.460268159687985,
+    "physical_acceptance": false,
+    "sha256": "c7bfcc7d56a6b238b218b18df918c038e031d9b5ad51b5cbdd53a14104433569",
+    "inference": {
+      "packages": {
+        "livekit-wakeword": "0.2.1",
+        "onnxruntime": "1.27.0",
+        "numpy": "2.2.6"
+      },
+      "frontends": {
+        "mel": "ba2b0e0f8b7b875369a2c89cb13360ff53bac436f2895cced9f479fa65eb176f",
+        "embedding": "70d164290c1d095d1d4ee149bc5e00543250a7316b59f31d056cff7bd3075c1f"
+      },
+      "provider": "CPUExecutionProvider",
+      "intra_op_threads": 1,
+      "inter_op_threads": 1,
+      "algorithm": "full_window_predict_v1",
+      "window_samples": 32000,
+      "hop_samples": 1280
+    }
+  },
+  "classifier_benchmark": {
+    "status": "complete",
+    "requested_device": "gpu",
+    "requested_threads": 8,
+    "batch": 1174,
+    "class_batch_counts": {
+      "positive": 50,
+      "adversarial_negative": 50,
+      "ACAV100M_sample": 1024,
+      "background_noise": 50
+    },
+    "quality_evidence": false,
+    "robot_or_provider_activity": false,
+    "concurrent_work": "CPU Piper pilot generation may be running with eight threads",
+    "qualifications": [
+      "Synthetic fixed CPU feature batch copied to the selected device each step",
+      "Actual pinned small conv_attention classifier, focal loss, mixup, AdamW",
+      "No mmap/dataloader, periodic validation, checkpoint or preprocessing cost",
+      "120000-step extrapolation is classifier compute only, not end-to-end training ETA",
+      "Device initialization and warmup excluded from steady-state timings"
+    ],
+    "versions": {
+      "livekit-wakeword": "0.2.1",
+      "torch": "2.11.0+rocm7.13.0",
+      "numpy": "2.5.3"
+    },
+    "device": "cuda",
+    "threads": 8,
+    "hip": "7.13.99004",
+    "device_name": "AMD Radeon(TM) 8060S Graphics",
+    "initial_gpu_free_bytes": 118397263872,
+    "gpu_total_bytes": 119696519168,
+    "parameters": 18721,
+    "model_type": "conv_attention",
+    "model_size": "small",
+    "initialized_seconds": 5.488728707001428,
+    "warmup_steps": 5,
+    "warmup_seconds": 16.847623808000208,
+    "measured_steps": 1000,
+    "measured_seconds": 10.07420277500205,
+    "mean_step_seconds": 0.01007141154096462,
+    "median_step_seconds": 0.009891236999465036,
+    "p95_step_seconds": 0.011960896998061799,
+    "final_loss": 0.7762821912765503,
+    "elapsed_seconds": 32.411610663999454,
+    "classifier_only_120000_steps_hours": 0.33571371803215394,
+    "peak_allocated_bytes": 115693568,
+    "process_status": "complete",
+    "exit_code": 0,
+    "wall_seconds": 33.65173108399904,
+    "timeout_seconds": 120
+  },
+  "generation_benchmark": {
+    "status": "complete",
+    "device": "cpu",
+    "threads": 8,
+    "batch_size": 50,
+    "samples_per_class": 150,
+    "versions": {
+      "livekit-wakeword": "0.2.1",
+      "torch": "2.11.0+rocm7.13.0",
+      "torchaudio": "2.11.0+rocm7.13.0",
+      "numpy": "2.5.3"
+    },
+    "source_config_sha256": "1a357272feb45c810a02f6edc7813bc0fd41a7933eec5ab10d38ccbdc6768d85",
+    "benchmark_config_sha256": "20009de798ded83427ce15c97761db5bee0793388cfe22f56a98bc377fd03fd3",
+    "negative_catalog_sha256": "ca9b56a8c16c6f40d2b1395eb6ec68acc11d40322be6e0661d359b8fb9444ba3",
+    "negative_catalog_count": 7462,
+    "length_scales": [
+      0.75,
+      1.0,
+      1.25
+    ],
+    "slerp_weights": [
+      0.2,
+      0.35,
+      0.5,
+      0.65,
+      0.8
+    ],
+    "quality_acceptance": false,
+    "robot_or_provider_activity": false,
+    "concurrent_work": "May overlap final CPU pilot classifier work; no global affinity/settings changed",
+    "qualifications": [
+      "Uses cached public Piper weights and frozen pilot02 phonetic-filtered negatives",
+      "Synthesis timing includes per-call model loading and phonemization, excludes candidate filtering",
+      "First150speaker-pair positions only; later speakers/phrase lengths may differ",
+      "Three batches cover the three configured length scales but only first SLERP weight",
+      "Full-generation range is a30percent sensitivity band, not a statistical confidence interval",
+      "No background generation, augmentation/features, training or validation in extrapolation"
+    ],
+    "classes": {
+      "positive": {
+        "clips": 150,
+        "synthesis_seconds": 41.14419756999996,
+        "seconds_per_clip": 0.2742946504666664,
+        "mean_audio_seconds": 0.9344000000000001,
+        "max_audio_seconds": 1.625,
+        "clips_over_1_8_seconds": 0
+      },
+      "negative": {
+        "clips": 150,
+        "synthesis_seconds": 48.92286254600185,
+        "seconds_per_clip": 0.3261524169733457,
+        "mean_audio_seconds": 1.1325999999999998,
+        "max_audio_seconds": 1.685,
+        "clips_over_1_8_seconds": 0
+      }
+    },
+    "full_60000_speech_clips_hours": 5.003725562000101,
+    "full_60000_speech_clips_sensitivity_hours": [
+      3.50260789340007,
+      6.504843230600131
+    ],
+    "process_status": "complete",
+    "exit_code": 0,
+    "wall_seconds": 91.8303264540009,
+    "timeout_seconds": 300
+  },
+  "full_run": {
+    "status": "prepared_not_started_at_source_validation",
+    "driver": "/tmp/reachy-wake-training/run-full.py",
+    "status_file": "/tmp/reachy-wake-training/full-run-status.json",
+    "runtime_activation": false,
+    "status_at_handoff": "running",
+    "stage_at_handoff": "generate",
+    "pid": 511021,
+    "process_group": 511021,
+    "started_at": "2026-09-20T11:11:16.480846+00:00",
+    "training_source_commit": "67dffd02c4b8ffec547be2bc05a8badc7fe56d6b"
+  },
+  "remaining": [
+    "pronunciation auditory review",
+    "full candidate quality result",
+    "60 human calibration utterances",
+    "120 fresh robot-mic test utterances",
+    "12 scored hours of audited distinct negatives",
+    "attended wake/sleep/own-speaker/request-retention test",
+    "on-bot load validation"
+  ]
+}

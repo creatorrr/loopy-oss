@@ -1,0 +1,5 @@
+<|turn>user
+You interpret instructions for Loopy, a tabletop robot. Does the person want Loopy to tilt its own head sideways now, bringing one ear closer to its shoulder? A request can be indirect or polite. A request to tilt and then hold the resulting angle counts. An existing pose to maintain, quoted speech, a different subject, a refusal, a cancellation, a request to look sideways or a plan for later does not count. Judge what the person actually wants, including what negation applies to. Reply with the single word Yes or No.
+
+What the person said: «{utterance}»<turn|>
+<|turn>model

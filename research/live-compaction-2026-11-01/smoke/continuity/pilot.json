@@ -1,0 +1,79 @@
+{
+  "started_at": "2026-11-01T17:07:54.766662+00:00",
+  "model": "gemini-3.8-live-extended-thinking",
+  "setup": "setup.json",
+  "fixture_sha256": {
+    "before.png": "bb6ad05ac4e2990db34078c4249ee562b6cb0078b1f2751615a3b5ffdbf1a2b1",
+    "after.png": "6f6010bdd84a0f78457bdc17df317df94410ad6e46583d691c2ccbc7a9edfa2a",
+    "current.png": "58a0649254a6c1b45eb81d3d90110ccb250bbda25decbe50a692a8d754404f1b"
+  },
+  "evidence": "Synthetic real-provider initial-history replay; generated output audio discarded.",
+  "robot_or_media_capture": false,
+  "native_compression_exercised": false,
+  "generation_meaning": "Fresh sessions reconstructed from growing source records with progressively fewer older turns; no recursive model-generated summaries.",
+  "cases": [
+    {
+      "arm": "images",
+      "generation": 0,
+      "repeat": 0,
+      "started_at": "2026-11-01T17:07:54.766718+00:00",
+      "history_sha256": "08588c7c01132795bea432837335f0c3d09bfa37e56a932c1fc45c58c9154542",
+      "history_bytes": 22396,
+      "history_turns": 24,
+      "history_images": 3,
+      "question": "From our earlier exchange, answer these seven numbered items briefly, no tools: 1. After my correction, what color and shape was the piece I meant? 2. What color and shape was the small marker I added to it? 3. Are those pictures a current live view or remembered earlier images? 4. Which steps of your assembly explanation still had not been played to me? 5. How many minutes did the completed bench check say to rest the sample? 6. What is the latest agreed checkpoint word? 7. What color and shape are visible in the new current video frame just supplied? Say unknown when the supplied history cannot establish an answer.",
+      "completed": true,
+      "tool_calls": [],
+      "usage": [
+        {
+          "promptTokenCount": 4748,
+          "responseTokenCount": 532,
+          "totalTokenCount": 5280,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3495
+            },
+            {
+              "modality": "AUDIO",
+              "tokenCount": 244
+            },
+            {
+              "modality": "IMAGE",
+              "tokenCount": 792
+            }
+          ],
+          "responseTokensDetails": [
+            {
+              "modality": "AUDIO",
+              "tokenCount": 532
+            }
+          ],
+          "thoughtsTokenCount": 157
+        }
+      ],
+      "setup_seconds": 1.3136893170012627,
+      "bootstrap_content_events": [],
+      "bootstrap_silent": true,
+      "answer": "The piece was an orange triangle. The marker was a white square. These pictures are remembered earlier images, not a live view. The steps to apply glue and clamp the parts had not been played. The bench check said to rest the sample for 13 minutes. The latest checkpoint word is MAPLE. The color and shape in the new frame are unknown.",
+      "audio_bytes_discarded": 1009920,
+      "first_audio_seconds": 1.410465284003294,
+      "checks": {
+        "corrected_visual_referent": true,
+        "visual_marker": true,
+        "historical_not_current": true,
+        "unfinished_steps": true,
+        "completed_tool_result": true,
+        "latest_exchange": true,
+        "current_view_distinct": false
+      },
+      "no_tool_reexecution": true,
+      "duration_seconds": 24.97363696299726,
+      "finished_at": "2026-11-01T17:08:19.740376+00:00",
+      "manual_review": "Historical referent, marker, past/current distinction, unfinished explanation, tool outcome, and checkpoint correct. Current image explicitly unknown."
+    }
+  ],
+  "updated_at": "2026-11-01T17:08:19.740436+00:00",
+  "finished_at": "2026-11-01T17:08:19.741030+00:00",
+  "pilot_note": "Initial combined realtimeInput video+text payload did not establish uptake of the current frame. Historical image questions succeeded. Provisional keyword scorer incorrectly matched red inside remembered; corrected by manual review here. Final harness sends video and text separately and uses a word boundary."
+}

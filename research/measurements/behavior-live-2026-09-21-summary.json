@@ -1,0 +1,45 @@
+{
+  "verified_at": "2026-09-21T02:02:46+08:00",
+  "user_verdict": {
+    "quiet_start": true,
+    "tracking_24_deg_s": true,
+    "curiosity_tilt_visible": true,
+    "static_in_tilt_reply": false,
+    "later_conversation": "Reactions were missing or odd; no static"
+  },
+  "trace": {
+    "events": {
+      "trace_retention": 1,
+      "observation": 113,
+      "interpretation": 98,
+      "opportunity": 39,
+      "pcm_admitted": 13,
+      "estimated_audibility": 13,
+      "pcm_receipt_summary": 11,
+      "turn_end": 13,
+      "manner": 1,
+      "performance": 5
+    },
+    "completed_user_reads": 12,
+    "passed_gate": 1,
+    "blocked": {
+      "not_addressed": 8,
+      "act.confidence": 8,
+      "addressed.probability.yes": 11
+    }
+  },
+  "exit": {
+    "code": 1,
+    "exception_class": "RuntimeError",
+    "cause": "not retained by existing sanitized logger"
+  },
+  "stand_down": {
+    "identity_verified": true,
+    "daemon_ready": true,
+    "managed_app": null,
+    "app_lock_free": true,
+    "motor_mode": "enabled",
+    "torque_changed": false
+  },
+  "audio": "Earlier static unresolved; no final audio counters captured before exit"
+}

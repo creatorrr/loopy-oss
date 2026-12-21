@@ -1,0 +1,12 @@
+# Tested together on CPU and eight A100s; see runs/20261116-lambda.md for the host.
+torch==2.15.0
+transformers==5.23.0
+trl==1.18.0
+peft==0.21.3
+accelerate==1.15.0
+datasets==5.2.0
+numpy==2.2.6
+scipy==1.18.1
+reachy-mini-rust-kinematics==1.0.3
+huggingface-hub==2.4.0
+pytest==9.2.0

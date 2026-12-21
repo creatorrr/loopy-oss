@@ -1,0 +1,268 @@
+{
+  "version": 1,
+  "behavior_schema": "celeris-conversation-v6",
+  "schema_sha256": "0560eda6ad8026d3b5504a7ee9cdc7ad8c4534d4177844ca3a92caa4fdaee888",
+  "incoming_contract_unchanged": true,
+  "floors": {
+    "act": 0.45,
+    "incoming_addressed_probability": 0.65
+  },
+  "regressions": {
+    "baseline": {
+      "user": {
+        "utterances": 31,
+        "eligible": 19,
+        "negative": 12,
+        "fired": 17,
+        "wrong": 0,
+        "premature": 0,
+        "false_positive": 0,
+        "missed": 2,
+        "timely": 17,
+        "precision": 1.0,
+        "coverage": 0.8947368421052632,
+        "p50_reaction_s": 0.31315514897869434,
+        "p95_reaction_s": 0.9145801879785722
+      },
+      "assistant": {
+        "utterances": 34,
+        "eligible": 26,
+        "negative": 8,
+        "fired": 20,
+        "wrong": 7,
+        "premature": 1,
+        "false_positive": 2,
+        "missed": 13,
+        "timely": 10,
+        "precision": 0.65,
+        "coverage": 0.5,
+        "p50_reaction_s": 0.887396538964822,
+        "p95_reaction_s": 3.7546710000233645
+      }
+    },
+    "candidate": {
+      "user": {
+        "utterances": 31,
+        "eligible": 19,
+        "negative": 12,
+        "fired": 17,
+        "wrong": 0,
+        "premature": 0,
+        "false_positive": 0,
+        "missed": 2,
+        "timely": 17,
+        "precision": 1.0,
+        "coverage": 0.8947368421052632,
+        "p50_reaction_s": 0.3179167929920368,
+        "p95_reaction_s": 1.1349823829805246
+      },
+      "assistant": {
+        "utterances": 34,
+        "eligible": 26,
+        "negative": 8,
+        "fired": 19,
+        "wrong": 1,
+        "premature": 0,
+        "false_positive": 0,
+        "missed": 8,
+        "timely": 13,
+        "precision": 0.9473684210526315,
+        "coverage": 0.6923076923076923,
+        "p50_reaction_s": 0.9168287285210681,
+        "p95_reaction_s": 3.9285550999920815
+      }
+    }
+  },
+  "fresh": {
+    "baseline": {
+      "overall": {
+        "utterances": 22,
+        "eligible": 12,
+        "negative": 10,
+        "fired": 12,
+        "wrong": 3,
+        "premature": 0,
+        "false_positive": 2,
+        "missed": 3,
+        "timely": 8,
+        "precision": 0.75,
+        "coverage": 0.75,
+        "p50_reaction_s": 0.3240693899861071,
+        "p95_reaction_s": 2.5043344259993034
+      },
+      "outgoing": {
+        "utterances": 18,
+        "eligible": 10,
+        "negative": 8,
+        "fired": 10,
+        "wrong": 3,
+        "premature": 0,
+        "false_positive": 2,
+        "missed": 3,
+        "timely": 6,
+        "precision": 0.7,
+        "coverage": 0.7,
+        "p50_reaction_s": 0.32648493998567574,
+        "p95_reaction_s": 2.5043344259993034
+      },
+      "incoming": {
+        "utterances": 4,
+        "eligible": 2,
+        "negative": 2,
+        "fired": 2,
+        "wrong": 0,
+        "premature": 0,
+        "false_positive": 0,
+        "missed": 0,
+        "timely": 2,
+        "precision": 1.0,
+        "coverage": 1.0,
+        "p50_reaction_s": 0.3192333899787627,
+        "p95_reaction_s": 0.3240693899861071
+      }
+    },
+    "candidate": {
+      "overall": {
+        "utterances": 22,
+        "eligible": 12,
+        "negative": 10,
+        "fired": 11,
+        "wrong": 1,
+        "premature": 0,
+        "false_positive": 1,
+        "missed": 2,
+        "timely": 9,
+        "precision": 0.9090909090909091,
+        "coverage": 0.8333333333333334,
+        "p50_reaction_s": 0.3237823534902411,
+        "p95_reaction_s": 2.519289057968294
+      },
+      "outgoing": {
+        "utterances": 18,
+        "eligible": 10,
+        "negative": 8,
+        "fired": 9,
+        "wrong": 1,
+        "premature": 0,
+        "false_positive": 1,
+        "missed": 2,
+        "timely": 7,
+        "precision": 0.8888888888888888,
+        "coverage": 0.8,
+        "p50_reaction_s": 0.3275491045060335,
+        "p95_reaction_s": 2.519289057968294
+      },
+      "incoming": {
+        "utterances": 4,
+        "eligible": 2,
+        "negative": 2,
+        "fired": 2,
+        "wrong": 0,
+        "premature": 0,
+        "false_positive": 0,
+        "missed": 0,
+        "timely": 2,
+        "precision": 1.0,
+        "coverage": 1.0,
+        "p50_reaction_s": 0.3197735690046102,
+        "p95_reaction_s": 0.3212592760100961
+      }
+    }
+  },
+  "captures": [
+    {
+      "file": "20261011T130255Z-managed.capture.json",
+      "sha256": "f9f27fe56638ce3f21165e32eb016d8dd7b83f4ae3b10d57ac51e74228cb5361",
+      "schema_sha256": "0560eda6ad8026d3b5504a7ee9cdc7ad8c4534d4177844ca3a92caa4fdaee888",
+      "submitted": 85,
+      "sent": 85,
+      "dropped": 0,
+      "complete": 83
+    },
+    {
+      "file": "20261018T123126Z-managed.capture.json",
+      "sha256": "996d8a5dbf5e872ef6e67df3dbba5b2fbb43ccc8d4c87d09088f33f4c099e3d3",
+      "schema_sha256": "0560eda6ad8026d3b5504a7ee9cdc7ad8c4534d4177844ca3a92caa4fdaee888",
+      "submitted": 27,
+      "sent": 27,
+      "dropped": 0,
+      "complete": 27
+    },
+    {
+      "file": "fresh-baseline.capture.json",
+      "sha256": "4e4031fdfa9ff336624e3fc661f731f944010fbc7b67cf0b1e8cddf3009d01fd",
+      "schema_sha256": "fa10b99f90186feb216cbb5d08b2867b9818dd8290783d20a619083273c0b4b6",
+      "submitted": 60,
+      "sent": 60,
+      "dropped": 0,
+      "complete": 60
+    },
+    {
+      "file": "20261018T122352Z-managed.capture.json",
+      "sha256": "4b05a0e4962b648858763bbfde3c42e339f943afe2f0123c0227016a0eb24cfa",
+      "schema_sha256": "0560eda6ad8026d3b5504a7ee9cdc7ad8c4534d4177844ca3a92caa4fdaee888",
+      "submitted": 46,
+      "sent": 46,
+      "dropped": 0,
+      "complete": 45
+    },
+    {
+      "file": "20261011T122227Z-managed.capture.json",
+      "sha256": "8fc527d16318a3a019784590176c7af9fb7cc9f3ca8b670bcc0d8176e6b22ab7",
+      "schema_sha256": "0560eda6ad8026d3b5504a7ee9cdc7ad8c4534d4177844ca3a92caa4fdaee888",
+      "submitted": 54,
+      "sent": 54,
+      "dropped": 0,
+      "complete": 49
+    },
+    {
+      "file": "fresh-candidate.capture.json",
+      "sha256": "a38f41f2538867dab0ef23ee2eaf29e52e3dedf18e51b9d70410ed70d743f0e9",
+      "schema_sha256": "0560eda6ad8026d3b5504a7ee9cdc7ad8c4534d4177844ca3a92caa4fdaee888",
+      "submitted": 60,
+      "sent": 60,
+      "dropped": 0,
+      "complete": 60
+    }
+  ],
+  "eligible_for_loading": true,
+  "request_latency": {
+    "p50_s": 0.31833368449588306,
+    "p95_s": 0.910308447026182
+  },
+  "hardware_acceptance": false,
+  "production_loaded": true,
+  "limitations": [
+    "Recorded regressions were used during development.",
+    "Fresh examples are synthetic, with one annotator.",
+    "Policy replay simulates immediate writer start and cannot establish physical motion.",
+    "Some target cues admit reasonable alternative gestures."
+  ],
+  "loaded": {
+    "request_id": "3064e7f8-3b50-418b-a19f-cb61be566e71",
+    "receipt": "completed",
+    "revision": 28,
+    "state": "asleep",
+    "fault": null,
+    "schema": "celeris-conversation-v6",
+    "schema_sha256": "0560eda6ad8026d3b5504a7ee9cdc7ad8c4534d4177844ca3a92caa4fdaee888",
+    "recording": "/home/diwank/loopy-data/sessions/20261018T130621Z-managed"
+  },
+  "validation": [
+    "Focused prompt, replay, provider and host tests passed",
+    "Synthetic runtime rehearsal passed",
+    "Scoped lint and diff checks passed"
+  ],
+  "remaining_observations": [
+    "An existing correction-to-still mapping differs from the target gesture label.",
+    "One fresh quoted-emotion example still produced surprise.",
+    "The existing repeat limit can delay or suppress matching cues."
+  ],
+  "source_sha256": {
+    "loopy_behavior.py": "feab86f89ae4cd22b8934e640a8c9afd0d98f7c27ba84f8c5ade88ea33d78ca7",
+    "loopy_behavior_calibration.py": "f2fc4b69d28b1dc0997054ec89006551330071aed03414eaa4af0460d6865db8",
+    "loopy_decisions.py": "e60566935af4de79dfbe2bb439562420e792bd4b9cdb67ad0620ef546362d309",
+    "loopy_host.py": "17c901fa0925fa7e91a8d775b49f277233f6a700e01037a9165a42d858a0e55e",
+    "scripts/loopy_behavior_stream_eval.py": "4692f52c6fcf3dc6869a4d541930010962e25367f4d2a6b55a9d1183d9fd386d"
+  }
+}

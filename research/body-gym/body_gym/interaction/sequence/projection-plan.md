@@ -1,0 +1,5 @@
+# Antenna travel in the conversation writer
+
+The first search knew the command cost of a reference, but all its proposals smoothed reference positions. Abrupt velocity changes still occur when the antenna acceleration limit activates. Try planning first in predicted command positions, then projecting back through the one-step update. For moving axes only, compare directly adding the command change and inverting the braking curve. Keep the original reference and interpolation proposals in the candidate set.
+
+Use recovered command history, exact knot, stationary and hold masks, the existing per-axis and total deviation budgets, original duration, rate limits and full validation. Choose a computation budget on the 96 training motions, including the no-change case. Freeze before rechecking the reference sets. Score commanded, simulated and servo jerk, deviation and amplitude on all eligible paths including fallback. This experiment is separate from the shorter and stoppable gestures used in the conversational replays. Do not transfer a matched-path gain to a different choreography.

@@ -1,0 +1,85 @@
+{
+  "status": "complete",
+  "app_id": "ap-pjHfVaPkczt6XhKKhVy9NU",
+  "workers": 8,
+  "hashes": {
+    "loopy_wake_shards.py": "356198509c7359d0f08d72924ffc234a76b2d2a4f766be116955498a58a72ff2",
+    "loopy_wake_parallel.py": "94b603342be1a2d2e876b41ff66ace693fc40cc498085ad49ef07eeceb8de46c",
+    "loopy_wake_train.py": "fc7936ff6172e6d510af6afd5e616524d9c2e6380f7fe03e7a6b1d9552374454"
+  },
+  "results": [
+    {
+      "worker": 0,
+      "originals": 4,
+      "augmented": 12,
+      "checkpoint_reused": 4,
+      "seconds": 12.925324088,
+      "manifest_sha256": "cd20868ce9e7aff205cd62c90ed1552c76e1a9bd11b2eaf235817208aa999945"
+    },
+    {
+      "worker": 1,
+      "originals": 4,
+      "augmented": 12,
+      "checkpoint_reused": 4,
+      "seconds": 14.938632176,
+      "manifest_sha256": "076de070f9ba4d44cee4a79f5a524afd745e78f462e5f1e83b448eb6b59f3b6c"
+    },
+    {
+      "worker": 2,
+      "originals": 4,
+      "augmented": 12,
+      "checkpoint_reused": 4,
+      "seconds": 15.617401708,
+      "manifest_sha256": "ab561c0681146e52ad976fb603c4f1a576649708062dc18ba03a3f19b4a16638"
+    },
+    {
+      "worker": 3,
+      "originals": 4,
+      "augmented": 12,
+      "checkpoint_reused": 4,
+      "seconds": 10.612416048,
+      "manifest_sha256": "646fdd736f33d5e3a0e359caee325614580f72ed25da714cfebba1b15585d234"
+    },
+    {
+      "worker": 4,
+      "originals": 4,
+      "augmented": 12,
+      "checkpoint_reused": 4,
+      "seconds": 16.474166183,
+      "manifest_sha256": "5db242d4f7a6bc6902850354cc5706a8e6e55494b7eae44caba923051f769af6"
+    },
+    {
+      "worker": 5,
+      "originals": 4,
+      "augmented": 12,
+      "checkpoint_reused": 4,
+      "seconds": 9.055443761,
+      "manifest_sha256": "86ab9959e07fb96e59250bda422ba7d897bb76272f230addcb760467655a2a97"
+    },
+    {
+      "worker": 6,
+      "originals": 4,
+      "augmented": 12,
+      "checkpoint_reused": 4,
+      "seconds": 9.733616931,
+      "manifest_sha256": "dd5a816cb25db63b562aa1be31fd4f81b56ea08ca0a8220b5b64ae8df46fb1be"
+    },
+    {
+      "worker": 7,
+      "originals": 4,
+      "augmented": 12,
+      "checkpoint_reused": 4,
+      "seconds": 15.054337852000002,
+      "manifest_sha256": "7ef3e23231eea586f68a4a31a9ff1a3f3ba54eec400050f4d38d51a9e1eb8c5e"
+    }
+  ],
+  "synthetic_plumbing_only": true,
+  "limitations": "Thirty-two real synthetic clips across eight concurrent cloud workers; validates cloud I/O, extraction, commit and resume, not sustained throughput or wake quality.",
+  "input_index_sha256": "340a3f43184cd6b9dff5a585006213cbf077ac66b0dfbb5625ef7338931dbefc",
+  "full05_prior_ingest": {
+    "status": "failed",
+    "reason": "deadline",
+    "seconds": 3600.340109878,
+    "outputs_preserved": true
+  }
+}

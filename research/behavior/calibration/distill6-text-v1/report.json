@@ -1,0 +1,436 @@
+{
+  "evidence": "saved_direct_reader_dev_policy_replay",
+  "profile_id": "distill6-text-p085-v1",
+  "schema_sha256": "29a13a11daed92b15518d995c5ddc3e68c73a98d73efaf11aed621c141b32fa8",
+  "dev_cases_sha256": "35d77344693c093b4ca9dda823d7ed1a2b65d58e34ce57f2e8833bbefed2bbac",
+  "production_promoted": false,
+  "hardware_acceptance": false,
+  "selected": "addressed_p0.85",
+  "grid": {
+    "legacy": {
+      "act_floor": 0.7,
+      "addressed_probability": null
+    },
+    "addressed_p0.80": {
+      "act_floor": 0.7,
+      "addressed_probability": 0.8
+    },
+    "addressed_p0.85": {
+      "act_floor": 0.7,
+      "addressed_probability": 0.85
+    },
+    "addressed_p0.90": {
+      "act_floor": 0.7,
+      "addressed_probability": 0.9
+    }
+  },
+  "cells": [
+    {
+      "capture": "cap_distill_n64_g04.json",
+      "settings": {
+        "n_probs": 64,
+        "gap": 0.4,
+        "prime": true,
+        "model": "models/Qwen3.8-35B-A3B-Distill-GGUF/Qwen3.8-35B-A3B-Q6_K.gguf",
+        "cases": "dev"
+      },
+      "gates": {
+        "legacy": {
+          "n": 24,
+          "fired": 9,
+          "eligible": 20,
+          "appropriate_fired": 1.0,
+          "timely_coverage": 0.45,
+          "abstained": 15,
+          "confident_wrong": 0,
+          "expired_execution": 0,
+          "p50_s": 0.8375,
+          "p95_s": 1.2144000000000001,
+          "gate_passed": false,
+          "appropriate_count": 9,
+          "inappropriate_count": 0,
+          "negative_cases": 4,
+          "gate_admitted_wrong": 0,
+          "blocked_by": {
+            "addressed": 14,
+            "act": 4,
+            "not_addressed": 4
+          }
+        },
+        "addressed_p0.80": {
+          "n": 24,
+          "fired": 17,
+          "eligible": 20,
+          "appropriate_fired": 1.0,
+          "timely_coverage": 0.85,
+          "abstained": 7,
+          "confident_wrong": 0,
+          "expired_execution": 0,
+          "p50_s": 0.8375,
+          "p95_s": 1.2144000000000001,
+          "gate_passed": false,
+          "appropriate_count": 17,
+          "inappropriate_count": 0,
+          "negative_cases": 4,
+          "gate_admitted_wrong": 0,
+          "blocked_by": {
+            "act.confidence": 4,
+            "addressed.probability.yes": 5,
+            "not_addressed": 4
+          }
+        },
+        "addressed_p0.85": {
+          "n": 24,
+          "fired": 15,
+          "eligible": 20,
+          "appropriate_fired": 1.0,
+          "timely_coverage": 0.75,
+          "abstained": 9,
+          "confident_wrong": 0,
+          "expired_execution": 0,
+          "p50_s": 0.8375,
+          "p95_s": 1.2144000000000001,
+          "gate_passed": false,
+          "appropriate_count": 15,
+          "inappropriate_count": 0,
+          "negative_cases": 4,
+          "gate_admitted_wrong": 0,
+          "blocked_by": {
+            "act.confidence": 4,
+            "addressed.probability.yes": 7,
+            "not_addressed": 4
+          }
+        },
+        "addressed_p0.90": {
+          "n": 24,
+          "fired": 13,
+          "eligible": 20,
+          "appropriate_fired": 1.0,
+          "timely_coverage": 0.65,
+          "abstained": 11,
+          "confident_wrong": 0,
+          "expired_execution": 0,
+          "p50_s": 0.8375,
+          "p95_s": 1.2144000000000001,
+          "gate_passed": false,
+          "appropriate_count": 13,
+          "inappropriate_count": 0,
+          "negative_cases": 4,
+          "gate_admitted_wrong": 0,
+          "blocked_by": {
+            "act.confidence": 4,
+            "addressed.probability.yes": 10,
+            "not_addressed": 4
+          }
+        }
+      }
+    },
+    {
+      "capture": "cap_distill_n512_g04.json",
+      "settings": {
+        "n_probs": 512,
+        "gap": 0.4,
+        "prime": true,
+        "model": "models/Qwen3.8-35B-A3B-Distill-GGUF/Qwen3.8-35B-A3B-Q6_K.gguf",
+        "cases": "dev"
+      },
+      "gates": {
+        "legacy": {
+          "n": 24,
+          "fired": 9,
+          "eligible": 20,
+          "appropriate_fired": 1.0,
+          "timely_coverage": 0.45,
+          "abstained": 15,
+          "confident_wrong": 0,
+          "expired_execution": 0,
+          "p50_s": 0.7176,
+          "p95_s": 0.7716000000000001,
+          "gate_passed": false,
+          "appropriate_count": 9,
+          "inappropriate_count": 0,
+          "negative_cases": 4,
+          "gate_admitted_wrong": 0,
+          "blocked_by": {
+            "addressed": 14,
+            "act": 4,
+            "not_addressed": 4
+          }
+        },
+        "addressed_p0.80": {
+          "n": 24,
+          "fired": 17,
+          "eligible": 20,
+          "appropriate_fired": 1.0,
+          "timely_coverage": 0.85,
+          "abstained": 7,
+          "confident_wrong": 0,
+          "expired_execution": 0,
+          "p50_s": 0.7176,
+          "p95_s": 0.7716000000000001,
+          "gate_passed": false,
+          "appropriate_count": 17,
+          "inappropriate_count": 0,
+          "negative_cases": 4,
+          "gate_admitted_wrong": 0,
+          "blocked_by": {
+            "act.confidence": 4,
+            "addressed.probability.yes": 5,
+            "not_addressed": 4
+          }
+        },
+        "addressed_p0.85": {
+          "n": 24,
+          "fired": 15,
+          "eligible": 20,
+          "appropriate_fired": 1.0,
+          "timely_coverage": 0.75,
+          "abstained": 9,
+          "confident_wrong": 0,
+          "expired_execution": 0,
+          "p50_s": 0.7176,
+          "p95_s": 0.7716000000000001,
+          "gate_passed": false,
+          "appropriate_count": 15,
+          "inappropriate_count": 0,
+          "negative_cases": 4,
+          "gate_admitted_wrong": 0,
+          "blocked_by": {
+            "act.confidence": 4,
+            "addressed.probability.yes": 7,
+            "not_addressed": 4
+          }
+        },
+        "addressed_p0.90": {
+          "n": 24,
+          "fired": 13,
+          "eligible": 20,
+          "appropriate_fired": 1.0,
+          "timely_coverage": 0.65,
+          "abstained": 11,
+          "confident_wrong": 0,
+          "expired_execution": 0,
+          "p50_s": 0.7176,
+          "p95_s": 0.7716000000000001,
+          "gate_passed": false,
+          "appropriate_count": 13,
+          "inappropriate_count": 0,
+          "negative_cases": 4,
+          "gate_admitted_wrong": 0,
+          "blocked_by": {
+            "act.confidence": 4,
+            "addressed.probability.yes": 10,
+            "not_addressed": 4
+          }
+        }
+      }
+    },
+    {
+      "capture": "cap_distill_n64_g04_noprime.json",
+      "settings": {
+        "n_probs": 64,
+        "gap": 0.4,
+        "prime": false,
+        "model": "models/Qwen3.8-35B-A3B-Distill-GGUF/Qwen3.8-35B-A3B-Q6_K.gguf",
+        "cases": "dev"
+      },
+      "gates": {
+        "legacy": {
+          "n": 24,
+          "fired": 9,
+          "eligible": 20,
+          "appropriate_fired": 1.0,
+          "timely_coverage": 0.45,
+          "abstained": 15,
+          "confident_wrong": 0,
+          "expired_execution": 0,
+          "p50_s": 0.762,
+          "p95_s": 0.7726000000000001,
+          "gate_passed": false,
+          "appropriate_count": 9,
+          "inappropriate_count": 0,
+          "negative_cases": 4,
+          "gate_admitted_wrong": 0,
+          "blocked_by": {
+            "addressed": 14,
+            "act": 4,
+            "not_addressed": 4
+          }
+        },
+        "addressed_p0.80": {
+          "n": 24,
+          "fired": 16,
+          "eligible": 20,
+          "appropriate_fired": 1.0,
+          "timely_coverage": 0.8,
+          "abstained": 8,
+          "confident_wrong": 0,
+          "expired_execution": 0,
+          "p50_s": 0.762,
+          "p95_s": 0.7726000000000001,
+          "gate_passed": false,
+          "appropriate_count": 16,
+          "inappropriate_count": 0,
+          "negative_cases": 4,
+          "gate_admitted_wrong": 0,
+          "blocked_by": {
+            "act.confidence": 4,
+            "addressed.probability.yes": 6,
+            "not_addressed": 4
+          }
+        },
+        "addressed_p0.85": {
+          "n": 24,
+          "fired": 14,
+          "eligible": 20,
+          "appropriate_fired": 1.0,
+          "timely_coverage": 0.7,
+          "abstained": 10,
+          "confident_wrong": 0,
+          "expired_execution": 0,
+          "p50_s": 0.762,
+          "p95_s": 0.7726000000000001,
+          "gate_passed": false,
+          "appropriate_count": 14,
+          "inappropriate_count": 0,
+          "negative_cases": 4,
+          "gate_admitted_wrong": 0,
+          "blocked_by": {
+            "act.confidence": 4,
+            "addressed.probability.yes": 8,
+            "not_addressed": 4
+          }
+        },
+        "addressed_p0.90": {
+          "n": 24,
+          "fired": 11,
+          "eligible": 20,
+          "appropriate_fired": 1.0,
+          "timely_coverage": 0.55,
+          "abstained": 13,
+          "confident_wrong": 0,
+          "expired_execution": 0,
+          "p50_s": 0.762,
+          "p95_s": 0.7726000000000001,
+          "gate_passed": false,
+          "appropriate_count": 11,
+          "inappropriate_count": 0,
+          "negative_cases": 4,
+          "gate_admitted_wrong": 0,
+          "blocked_by": {
+            "act.confidence": 4,
+            "addressed.probability.yes": 12,
+            "not_addressed": 4
+          }
+        }
+      }
+    },
+    {
+      "capture": "cap_distill_n64_g20.json",
+      "settings": {
+        "n_probs": 64,
+        "gap": 2.0,
+        "prime": true,
+        "model": "models/Qwen3.8-35B-A3B-Distill-GGUF/Qwen3.8-35B-A3B-Q6_K.gguf",
+        "cases": "dev"
+      },
+      "gates": {
+        "legacy": {
+          "n": 24,
+          "fired": 9,
+          "eligible": 20,
+          "appropriate_fired": 1.0,
+          "timely_coverage": 0.45,
+          "abstained": 15,
+          "confident_wrong": 0,
+          "expired_execution": 0,
+          "p50_s": 0.47455,
+          "p95_s": 0.5732999999999999,
+          "gate_passed": false,
+          "appropriate_count": 9,
+          "inappropriate_count": 0,
+          "negative_cases": 4,
+          "gate_admitted_wrong": 0,
+          "blocked_by": {
+            "addressed": 14,
+            "act": 5,
+            "not_addressed": 4
+          }
+        },
+        "addressed_p0.80": {
+          "n": 24,
+          "fired": 15,
+          "eligible": 20,
+          "appropriate_fired": 1.0,
+          "timely_coverage": 0.75,
+          "abstained": 9,
+          "confident_wrong": 0,
+          "expired_execution": 0,
+          "p50_s": 0.47455,
+          "p95_s": 0.5732999999999999,
+          "gate_passed": false,
+          "appropriate_count": 15,
+          "inappropriate_count": 0,
+          "negative_cases": 4,
+          "gate_admitted_wrong": 0,
+          "blocked_by": {
+            "act.confidence": 5,
+            "addressed.probability.yes": 6,
+            "not_addressed": 4
+          }
+        },
+        "addressed_p0.85": {
+          "n": 24,
+          "fired": 14,
+          "eligible": 20,
+          "appropriate_fired": 1.0,
+          "timely_coverage": 0.7,
+          "abstained": 10,
+          "confident_wrong": 0,
+          "expired_execution": 0,
+          "p50_s": 0.47455,
+          "p95_s": 0.5732999999999999,
+          "gate_passed": false,
+          "appropriate_count": 14,
+          "inappropriate_count": 0,
+          "negative_cases": 4,
+          "gate_admitted_wrong": 0,
+          "blocked_by": {
+            "act.confidence": 5,
+            "addressed.probability.yes": 9,
+            "not_addressed": 4
+          }
+        },
+        "addressed_p0.90": {
+          "n": 24,
+          "fired": 12,
+          "eligible": 20,
+          "appropriate_fired": 1.0,
+          "timely_coverage": 0.6,
+          "abstained": 12,
+          "confident_wrong": 0,
+          "expired_execution": 0,
+          "p50_s": 0.47455,
+          "p95_s": 0.5732999999999999,
+          "gate_passed": false,
+          "appropriate_count": 12,
+          "inappropriate_count": 0,
+          "negative_cases": 4,
+          "gate_admitted_wrong": 0,
+          "blocked_by": {
+            "act.confidence": 5,
+            "addressed.probability.yes": 11,
+            "not_addressed": 4
+          }
+        }
+      }
+    }
+  ],
+  "limits": [
+    "24 dev cases repeated across cells, not independent new examples; four negatives.",
+    "Source captures omit request text/schema hash. IDs and expected labels match; schema identity relies on optimizer handoff, not cryptographic request attestation.",
+    "Durations are saved direct-reader wall times. Replay enforces a 1.5 s read timeout and fixture opportunity deadlines; this is not fresh HTTP timing or physical acceptance.",
+    "n512 is a sensitivity check, not an alternative calibrated deployment setting.",
+    "No model session or held-out prediction was used to select this candidate."
+  ]
+}

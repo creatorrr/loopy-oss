@@ -1,0 +1,67 @@
+{
+  "status": "complete",
+  "app_synthetic_plumbing_only": true,
+  "adapter_sha256": "1d5dbc584cee89205bfa99b3e18c3c45ede5fc37599be45a8810b51afa9191e6",
+  "device": "NVIDIA L40S",
+  "torch": "2.8.0+cu128",
+  "cuda": "12.8",
+  "seconds": 10.955394458,
+  "gpu_peak_allocated_bytes": 39362048,
+  "first_checkpoint": {
+    "file": "checkpoint_000000005_p1_s000000005_training_1e4c0e90ee5546279aa537235854da83.pt",
+    "identity_sha256": "67a2e5137b4fa8ec54e920be321254ddd05f9b3bc9475e36f8e9218ebd51d1bd",
+    "progress": {
+      "global_step": 5,
+      "max_negative_weight": 1500.0,
+      "next_step": 5,
+      "phase": 1,
+      "stage": "training"
+    },
+    "sha256": "8f9be32ad2b9869cc89b7133978ac0f236dffdbdf15404343146fde216c1b4b9"
+  },
+  "result": {
+    "model_path": "/data/probes/82e01a552f544d47990ce5870806f6bd/hey_loopy.pt",
+    "model_sha256": "85d1aeab0194af2fb3f181522e67b13d3e15ba1bbd14b595c807b99fa579ffca",
+    "metrics_path": "/data/probes/82e01a552f544d47990ce5870806f6bd/hey_loopy_metrics.json",
+    "metrics_sha256": "d0fd8d64359b74c8e2d6b1a75c10a9325bf9c14325181459a805d1037e12275a",
+    "checkpoint_dir": "/data/probes/82e01a552f544d47990ce5870806f6bd/checkpoints",
+    "checkpoint": {
+      "file": "checkpoint_000000024_p3_s000000002_complete_b763069a2b4842d0bbdce852a80a21a0.pt",
+      "sha256": "213d30409ae7c822296d800d2642d9791e0f45299de2c22531a2adb91c648bca",
+      "identity_sha256": "67a2e5137b4fa8ec54e920be321254ddd05f9b3bc9475e36f8e9218ebd51d1bd",
+      "progress": {
+        "phase": 3,
+        "next_step": 2,
+        "global_step": 24,
+        "stage": "complete",
+        "max_negative_weight": 6000.0
+      }
+    },
+    "resumed_steps": 5,
+    "completed_steps": 24,
+    "input_identity": {
+      "synthetic_fixture": "seed12345-random-6arrays-acav23-validation64",
+      "adapter_sha256": "1d5dbc584cee89205bfa99b3e18c3c45ede5fc37599be45a8810b51afa9191e6"
+    },
+    "identity_sha256": "67a2e5137b4fa8ec54e920be321254ddd05f9b3bc9475e36f8e9218ebd51d1bd",
+    "resume_guarantee": "optimizer/phase/cursors/RNG restored; no cross-hardware bit-equality claim",
+    "optimizer_resume_supported": true,
+    "physical_acceptance": false
+  },
+  "completed_resume_steps": 24,
+  "committed_steps": [
+    0,
+    5,
+    10,
+    15,
+    20,
+    22,
+    24,
+    24,
+    24,
+    24
+  ],
+  "quality_evidence": false,
+  "physical_acceptance": false,
+  "app_id": "ap-C6QVPeUz1uEJWg70iR2c6a"
+}

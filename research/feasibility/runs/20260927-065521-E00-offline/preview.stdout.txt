@@ -1,0 +1,8 @@
+{
+  "mode": "preview",
+  "robot_connected": false,
+  "cloud_open": false,
+  "wake_phrase": "Hey Loopy",
+  "sleep_policy": "explicit_only",
+  "next": "Use --run to start asleep; then scripts/loopy_ctl.py wake."
+}

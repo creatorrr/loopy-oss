@@ -1,0 +1,2184 @@
+{
+ "environment": {
+  "backend": "llama-server",
+  "model_path": "models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q6_K.gguf",
+  "style": "compact",
+  "n_probs": 512,
+  "build": "b1-8172e65",
+  "gpu_memory_loaded": "22.68 dedicated, 0.28 shared"
+ },
+ "rows": [
+  {
+   "suite": "prog",
+   "item": "python",
+   "question": "language",
+   "want": [
+    "python"
+   ],
+   "got": "python",
+   "ok": true,
+   "p_want": 0.9994,
+   "confidence": 0.9974,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0601,
+   "label_mass": 0.9916,
+   "wall_ms": 2232.9,
+   "prefill_ms": 593.9,
+   "forward_ms": [
+    599.9
+   ],
+   "prompt_tokens": 171,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    50
+   ],
+   "warm_ms": 1617.4
+  },
+  {
+   "suite": "prog",
+   "item": "rust",
+   "question": "language",
+   "want": [
+    "rust"
+   ],
+   "got": "rust",
+   "ok": true,
+   "p_want": 0.9949,
+   "confidence": 0.9846,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.105,
+   "label_mass": 0.9885,
+   "wall_ms": 742.0,
+   "prefill_ms": 732.0,
+   "forward_ms": [
+    737.5
+   ],
+   "prompt_tokens": 187,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    66
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "prog",
+   "item": "javascript",
+   "question": "language",
+   "want": [
+    "javascript"
+   ],
+   "got": "javascript",
+   "ok": true,
+   "p_want": 0.9897,
+   "confidence": 0.9738,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1147,
+   "label_mass": 0.9916,
+   "wall_ms": 755.5,
+   "prefill_ms": 744.8,
+   "forward_ms": [
+    750.4
+   ],
+   "prompt_tokens": 182,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    61
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "prog",
+   "item": "go",
+   "question": "language",
+   "want": [
+    "go"
+   ],
+   "got": "go",
+   "ok": true,
+   "p_want": 0.9977,
+   "confidence": 0.9913,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.051,
+   "label_mass": 0.9953,
+   "wall_ms": 728.5,
+   "prefill_ms": 718.4,
+   "forward_ms": [
+    723.6
+   ],
+   "prompt_tokens": 180,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    59
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "prog",
+   "item": "c",
+   "question": "language",
+   "want": [
+    "c"
+   ],
+   "got": "c",
+   "ok": true,
+   "p_want": 0.9935,
+   "confidence": 0.9797,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1105,
+   "label_mass": 0.9901,
+   "wall_ms": 800.4,
+   "prefill_ms": 789.9,
+   "forward_ms": [
+    796.0
+   ],
+   "prompt_tokens": 194,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    73
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "prog",
+   "item": "sql",
+   "question": "language",
+   "want": [
+    "sql"
+   ],
+   "got": "sql",
+   "ok": true,
+   "p_want": 0.9976,
+   "confidence": 0.9908,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0631,
+   "label_mass": 0.9939,
+   "wall_ms": 744.3,
+   "prefill_ms": 732.8,
+   "forward_ms": [
+    738.7
+   ],
+   "prompt_tokens": 177,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    56
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "prog",
+   "item": "bash",
+   "question": "language",
+   "want": [
+    "bash"
+   ],
+   "got": "bash",
+   "ok": true,
+   "p_want": 0.9909,
+   "confidence": 0.9716,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1339,
+   "label_mass": 0.9885,
+   "wall_ms": 717.4,
+   "prefill_ms": 705.1,
+   "forward_ms": [
+    711.9
+   ],
+   "prompt_tokens": 170,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    49
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "prog",
+   "item": "ruby",
+   "question": "language",
+   "want": [
+    "ruby"
+   ],
+   "got": "ruby",
+   "ok": true,
+   "p_want": 0.996,
+   "confidence": 0.9855,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0827,
+   "label_mass": 0.9926,
+   "wall_ms": 750.4,
+   "prefill_ms": 739.3,
+   "forward_ms": [
+    745.1
+   ],
+   "prompt_tokens": 187,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    66
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "prog",
+   "item": "java",
+   "question": "language",
+   "want": [
+    "java"
+   ],
+   "got": "java",
+   "ok": true,
+   "p_want": 0.9936,
+   "confidence": 0.9793,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1304,
+   "label_mass": 0.9859,
+   "wall_ms": 754.9,
+   "prefill_ms": 745.3,
+   "forward_ms": [
+    750.6
+   ],
+   "prompt_tokens": 189,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    68
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "prog",
+   "item": "haskell",
+   "question": "language",
+   "want": [
+    "haskell"
+   ],
+   "got": "haskell",
+   "ok": true,
+   "p_want": 0.9961,
+   "confidence": 0.9867,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0598,
+   "label_mass": 0.9954,
+   "wall_ms": 756.0,
+   "prefill_ms": 746.6,
+   "forward_ms": [
+    752.2
+   ],
+   "prompt_tokens": 187,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    66
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "human",
+   "item": "english",
+   "question": "language",
+   "want": [
+    "english"
+   ],
+   "got": "english",
+   "ok": true,
+   "p_want": 0.9998,
+   "confidence": 0.9991,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0523,
+   "label_mass": 0.9926,
+   "wall_ms": 1777.6,
+   "prefill_ms": 526.8,
+   "forward_ms": [
+    532.9
+   ],
+   "prompt_tokens": 148,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    27
+   ],
+   "warm_ms": 1239.9
+  },
+  {
+   "suite": "human",
+   "item": "french",
+   "question": "language",
+   "want": [
+    "french"
+   ],
+   "got": "french",
+   "ok": true,
+   "p_want": 0.9992,
+   "confidence": 0.9972,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0253,
+   "label_mass": 0.9977,
+   "wall_ms": 644.8,
+   "prefill_ms": 635.3,
+   "forward_ms": [
+    640.3
+   ],
+   "prompt_tokens": 150,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    29
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "human",
+   "item": "german",
+   "question": "language",
+   "want": [
+    "german"
+   ],
+   "got": "german",
+   "ok": true,
+   "p_want": 0.9841,
+   "confidence": 0.9625,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1248,
+   "label_mass": 0.9947,
+   "wall_ms": 630.5,
+   "prefill_ms": 621.5,
+   "forward_ms": [
+    626.8
+   ],
+   "prompt_tokens": 148,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    27
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "human",
+   "item": "spanish",
+   "question": "language",
+   "want": [
+    "spanish"
+   ],
+   "got": "spanish",
+   "ok": true,
+   "p_want": 0.9978,
+   "confidence": 0.9922,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.045,
+   "label_mass": 0.9962,
+   "wall_ms": 631.9,
+   "prefill_ms": 622.3,
+   "forward_ms": [
+    628.1
+   ],
+   "prompt_tokens": 151,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    30
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "human",
+   "item": "italian",
+   "question": "language",
+   "want": [
+    "italian"
+   ],
+   "got": "italian",
+   "ok": true,
+   "p_want": 0.9942,
+   "confidence": 0.9832,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.07,
+   "label_mass": 0.9954,
+   "wall_ms": 635.9,
+   "prefill_ms": 624.2,
+   "forward_ms": [
+    630.3
+   ],
+   "prompt_tokens": 149,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    28
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "human",
+   "item": "portuguese",
+   "question": "language",
+   "want": [
+    "portuguese"
+   ],
+   "got": "portuguese",
+   "ok": true,
+   "p_want": 0.9242,
+   "confidence": 0.8616,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.3901,
+   "label_mass": 0.9889,
+   "wall_ms": 624.3,
+   "prefill_ms": 613.9,
+   "forward_ms": [
+    619.2
+   ],
+   "prompt_tokens": 150,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    29
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "human",
+   "item": "dutch",
+   "question": "language",
+   "want": [
+    "dutch"
+   ],
+   "got": "dutch",
+   "ok": true,
+   "p_want": 0.9783,
+   "confidence": 0.9495,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1609,
+   "label_mass": 0.9935,
+   "wall_ms": 620.8,
+   "prefill_ms": 611.2,
+   "forward_ms": [
+    616.9
+   ],
+   "prompt_tokens": 149,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    28
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "human",
+   "item": "japanese",
+   "question": "language",
+   "want": [
+    "japanese"
+   ],
+   "got": "japanese",
+   "ok": true,
+   "p_want": 0.9844,
+   "confidence": 0.9569,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1501,
+   "label_mass": 0.9919,
+   "wall_ms": 631.4,
+   "prefill_ms": 620.6,
+   "forward_ms": [
+    626.4
+   ],
+   "prompt_tokens": 149,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    28
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "human",
+   "item": "swedish",
+   "question": "language",
+   "want": [
+    "swedish"
+   ],
+   "got": "swedish",
+   "ok": true,
+   "p_want": 0.9939,
+   "confidence": 0.9816,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.141,
+   "label_mass": 0.9839,
+   "wall_ms": 629.3,
+   "prefill_ms": 617.8,
+   "forward_ms": [
+    624.1
+   ],
+   "prompt_tokens": 154,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    33
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "human",
+   "item": "polish",
+   "question": "language",
+   "want": [
+    "polish"
+   ],
+   "got": "polish",
+   "ok": true,
+   "p_want": 0.9901,
+   "confidence": 0.9733,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1675,
+   "label_mass": 0.9817,
+   "wall_ms": 669.3,
+   "prefill_ms": 658.6,
+   "forward_ms": [
+    664.7
+   ],
+   "prompt_tokens": 159,
+   "prefix_reused_tokens": 121,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    38
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "unit",
+   "item": "3 kilometers vs 2 miles",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "first",
+   "ok": false,
+   "p_want": 0.423,
+   "confidence": 0.1497,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 1.076,
+   "label_mass": 0.9749,
+   "wall_ms": 1502.4,
+   "prefill_ms": 535.4,
+   "forward_ms": [
+    541.8
+   ],
+   "prompt_tokens": 103,
+   "prefix_reused_tokens": 80,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    23
+   ],
+   "warm_ms": 952.4
+  },
+  {
+   "suite": "unit",
+   "item": "1 kilogram vs 1000 grams",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.998,
+   "confidence": 0.9854,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0474,
+   "label_mass": 0.9961,
+   "wall_ms": 625.3,
+   "prefill_ms": 613.7,
+   "forward_ms": [
+    619.7
+   ],
+   "prompt_tokens": 106,
+   "prefix_reused_tokens": 80,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    26
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "unit",
+   "item": "5 feet vs 1 meter",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.5218,
+   "confidence": 0.1727,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 1.0079,
+   "label_mass": 0.9814,
+   "wall_ms": 648.1,
+   "prefill_ms": 637.7,
+   "forward_ms": [
+    643.1
+   ],
+   "prompt_tokens": 103,
+   "prefix_reused_tokens": 80,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    23
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "unit",
+   "item": "90 minutes vs 1.5 hours",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9969,
+   "confidence": 0.9793,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0797,
+   "label_mass": 0.9917,
+   "wall_ms": 638.8,
+   "prefill_ms": 628.3,
+   "forward_ms": [
+    633.9
+   ],
+   "prompt_tokens": 106,
+   "prefix_reused_tokens": 80,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    26
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "unit",
+   "item": "2 liters vs 1 US gallon",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "first",
+   "ok": false,
+   "p_want": 0.4149,
+   "confidence": 0.1019,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 1.08,
+   "label_mass": 0.984,
+   "wall_ms": 646.1,
+   "prefill_ms": 636.0,
+   "forward_ms": [
+    641.8
+   ],
+   "prompt_tokens": 104,
+   "prefix_reused_tokens": 80,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    24
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "unit",
+   "item": "100 centimeters vs 1 yard",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "second",
+   "ok": false,
+   "p_want": 0.2071,
+   "confidence": 0.3346,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.8841,
+   "label_mass": 0.9723,
+   "wall_ms": 641.2,
+   "prefill_ms": 630.5,
+   "forward_ms": [
+    636.4
+   ],
+   "prompt_tokens": 106,
+   "prefix_reused_tokens": 80,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    26
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "unit",
+   "item": "1 pound vs 500 grams",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "first",
+   "ok": false,
+   "p_want": 0.3596,
+   "confidence": 0.2801,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.8216,
+   "label_mass": 0.9953,
+   "wall_ms": 624.4,
+   "prefill_ms": 613.7,
+   "forward_ms": [
+    619.2
+   ],
+   "prompt_tokens": 105,
+   "prefix_reused_tokens": 80,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    25
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "unit",
+   "item": "60 seconds vs 1 minute",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.998,
+   "confidence": 0.9859,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0505,
+   "label_mass": 0.9954,
+   "wall_ms": 635.8,
+   "prefill_ms": 624.5,
+   "forward_ms": [
+    631.1
+   ],
+   "prompt_tokens": 104,
+   "prefix_reused_tokens": 80,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    24
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "unit",
+   "item": "10 inches vs 30 centimeters",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.5783,
+   "confidence": 0.1142,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 1.1929,
+   "label_mass": 0.9558,
+   "wall_ms": 639.5,
+   "prefill_ms": 628.8,
+   "forward_ms": [
+    634.6
+   ],
+   "prompt_tokens": 106,
+   "prefix_reused_tokens": 80,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    26
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "unit",
+   "item": "1 metric ton vs 900 kilograms",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.9329,
+   "confidence": 0.7584,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.2817,
+   "label_mass": 0.998,
+   "wall_ms": 630.5,
+   "prefill_ms": 619.7,
+   "forward_ms": [
+    626.0
+   ],
+   "prompt_tokens": 106,
+   "prefix_reused_tokens": 80,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    26
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "unit",
+   "item": "2 weeks vs 10 days",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.7002,
+   "confidence": 0.3166,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.8057,
+   "label_mass": 0.9913,
+   "wall_ms": 640.7,
+   "prefill_ms": 629.8,
+   "forward_ms": [
+    635.5
+   ],
+   "prompt_tokens": 104,
+   "prefix_reused_tokens": 80,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    24
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "unit",
+   "item": "32 degrees Fahrenheit vs 0 degrees Celsius",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.4124,
+   "confidence": 0.0203,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 1.4908,
+   "label_mass": 0.9074,
+   "wall_ms": 626.5,
+   "prefill_ms": 615.6,
+   "forward_ms": [
+    621.7
+   ],
+   "prompt_tokens": 106,
+   "prefix_reused_tokens": 80,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    26
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "ticket",
+   "item": "outage",
+   "question": "urgent",
+   "want": [
+    "yes"
+   ],
+   "got": "yes",
+   "ok": true,
+   "p_want": 0.5635,
+   "confidence": 0.0117,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 1.4353,
+   "label_mass": 0.7149,
+   "wall_ms": 1374.0,
+   "prefill_ms": 401.5,
+   "forward_ms": [
+    866.7,
+    243.7,
+    257.2
+   ],
+   "prompt_tokens": 188,
+   "prefix_reused_tokens": 184,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    4,
+    1,
+    2
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "ticket",
+   "item": "outage",
+   "question": "team",
+   "want": [
+    "outage"
+   ],
+   "got": "outage",
+   "ok": true,
+   "p_want": 0.9771,
+   "confidence": 0.8944,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.7761,
+   "label_mass": 0.6775,
+   "wall_ms": 1374.0,
+   "prefill_ms": 401.5,
+   "forward_ms": [
+    866.7,
+    243.7,
+    257.2
+   ],
+   "prompt_tokens": 188,
+   "prefix_reused_tokens": 184,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    4,
+    1,
+    2
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "ticket",
+   "item": "outage",
+   "question": "tone",
+   "want": [
+    "annoyed",
+    "furious"
+   ],
+   "got": "furious",
+   "ok": true,
+   "p_want": 0.9926,
+   "confidence": 0.3798,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.6915,
+   "label_mass": 0.9986,
+   "wall_ms": 1374.0,
+   "prefill_ms": 401.5,
+   "forward_ms": [
+    866.7,
+    243.7,
+    257.2
+   ],
+   "prompt_tokens": 188,
+   "prefix_reused_tokens": 184,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    4,
+    1,
+    2
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "ticket",
+   "item": "billing",
+   "question": "urgent",
+   "want": [
+    "no"
+   ],
+   "got": "no",
+   "ok": true,
+   "p_want": 0.9689,
+   "confidence": 0.8001,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.6853,
+   "label_mass": 0.8656,
+   "wall_ms": 1178.7,
+   "prefill_ms": 643.6,
+   "forward_ms": [
+    648.7,
+    249.3,
+    275.7
+   ],
+   "prompt_tokens": 183,
+   "prefix_reused_tokens": 147,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    36,
+    1,
+    2
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "ticket",
+   "item": "billing",
+   "question": "team",
+   "want": [
+    "billing"
+   ],
+   "got": "billing",
+   "ok": true,
+   "p_want": 0.9927,
+   "confidence": 0.9569,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.7402,
+   "label_mass": 0.6694,
+   "wall_ms": 1178.7,
+   "prefill_ms": 643.6,
+   "forward_ms": [
+    648.7,
+    249.3,
+    275.7
+   ],
+   "prompt_tokens": 183,
+   "prefix_reused_tokens": 147,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    36,
+    1,
+    2
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "ticket",
+   "item": "billing",
+   "question": "tone",
+   "want": [
+    "calm"
+   ],
+   "got": "calm",
+   "ok": true,
+   "p_want": 0.9949,
+   "confidence": 0.9697,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.039,
+   "label_mass": 0.9993,
+   "wall_ms": 1178.7,
+   "prefill_ms": 643.6,
+   "forward_ms": [
+    648.7,
+    249.3,
+    275.7
+   ],
+   "prompt_tokens": 183,
+   "prefix_reused_tokens": 147,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    36,
+    1,
+    2
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "ticket",
+   "item": "feature",
+   "question": "urgent",
+   "want": [
+    "no"
+   ],
+   "got": "no",
+   "ok": true,
+   "p_want": 0.9718,
+   "confidence": 0.8148,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.5268,
+   "label_mass": 0.9071,
+   "wall_ms": 1147.2,
+   "prefill_ms": 635.4,
+   "forward_ms": [
+    641.2,
+    247.3,
+    252.5
+   ],
+   "prompt_tokens": 181,
+   "prefix_reused_tokens": 147,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    34,
+    1,
+    2
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "ticket",
+   "item": "feature",
+   "question": "team",
+   "want": [
+    "feature"
+   ],
+   "got": "feature",
+   "ok": true,
+   "p_want": 0.9854,
+   "confidence": 0.9236,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.6074,
+   "label_mass": 0.7875,
+   "wall_ms": 1147.2,
+   "prefill_ms": 635.4,
+   "forward_ms": [
+    641.2,
+    247.3,
+    252.5
+   ],
+   "prompt_tokens": 181,
+   "prefix_reused_tokens": 147,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    34,
+    1,
+    2
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "ticket",
+   "item": "feature",
+   "question": "tone",
+   "want": [
+    "calm"
+   ],
+   "got": "calm",
+   "ok": true,
+   "p_want": 0.9992,
+   "confidence": 0.9935,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0121,
+   "label_mass": 0.9994,
+   "wall_ms": 1147.2,
+   "prefill_ms": 635.4,
+   "forward_ms": [
+    641.2,
+    247.3,
+    252.5
+   ],
+   "prompt_tokens": 181,
+   "prefix_reused_tokens": 147,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    34,
+    1,
+    2
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "ticket",
+   "item": "mixed",
+   "question": "team",
+   "want": [
+    "billing",
+    "outage"
+   ],
+   "got": "outage",
+   "ok": true,
+   "p_want": 0.9819,
+   "confidence": 0.4181,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 1.0644,
+   "label_mass": 0.5344,
+   "wall_ms": 1246.3,
+   "prefill_ms": 684.1,
+   "forward_ms": [
+    690.0,
+    262.2,
+    289.9
+   ],
+   "prompt_tokens": 186,
+   "prefix_reused_tokens": 147,
+   "floored": 0,
+   "argmax_is_label": false,
+   "tokens_processed": [
+    39,
+    1,
+    2
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "ticket",
+   "item": "mixed",
+   "question": "tone",
+   "want": [
+    "annoyed",
+    "furious"
+   ],
+   "got": "annoyed",
+   "ok": true,
+   "p_want": 0.9985,
+   "confidence": 0.3619,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.7129,
+   "label_mass": 0.9983,
+   "wall_ms": 1246.3,
+   "prefill_ms": 684.1,
+   "forward_ms": [
+    690.0,
+    262.2,
+    289.9
+   ],
+   "prompt_tokens": 186,
+   "prefix_reused_tokens": 147,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    39,
+    1,
+    2
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "ticket",
+   "item": "ambiguous-slow",
+   "question": "urgent",
+   "want": [
+    "no"
+   ],
+   "got": "no",
+   "ok": true,
+   "p_want": 0.9485,
+   "confidence": 0.7073,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.9501,
+   "label_mass": 0.7847,
+   "wall_ms": 1368.2,
+   "prefill_ms": 700.1,
+   "forward_ms": [
+    801.5,
+    246.4,
+    314.3
+   ],
+   "prompt_tokens": 187,
+   "prefix_reused_tokens": 147,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    40,
+    1,
+    2
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "ticket",
+   "item": "ambiguous-slow",
+   "question": "team",
+   "want": [
+    "feature",
+    "outage"
+   ],
+   "got": "feature",
+   "ok": true,
+   "p_want": 0.9281,
+   "confidence": 0.2842,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 1.0928,
+   "label_mass": 0.8646,
+   "wall_ms": 1368.2,
+   "prefill_ms": 700.1,
+   "forward_ms": [
+    801.5,
+    246.4,
+    314.3
+   ],
+   "prompt_tokens": 187,
+   "prefix_reused_tokens": 147,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    40,
+    1,
+    2
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "ticket",
+   "item": "ambiguous-slow",
+   "question": "tone",
+   "want": [
+    "calm"
+   ],
+   "got": "calm",
+   "ok": true,
+   "p_want": 0.9989,
+   "confidence": 0.9915,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.018,
+   "label_mass": 0.9989,
+   "wall_ms": 1368.2,
+   "prefill_ms": 700.1,
+   "forward_ms": [
+    801.5,
+    246.4,
+    314.3
+   ],
+   "prompt_tokens": 187,
+   "prefix_reused_tokens": 147,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    40,
+    1,
+    2
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "ticket",
+   "item": "ambiguous-threat",
+   "question": "urgent",
+   "want": [
+    "yes"
+   ],
+   "got": "yes",
+   "ok": true,
+   "p_want": 0.7843,
+   "confidence": 0.2478,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 1.084,
+   "label_mass": 0.8447,
+   "wall_ms": 1226.2,
+   "prefill_ms": 698.2,
+   "forward_ms": [
+    704.2,
+    247.0,
+    268.8
+   ],
+   "prompt_tokens": 185,
+   "prefix_reused_tokens": 147,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    38,
+    1,
+    2
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "ticket",
+   "item": "ambiguous-threat",
+   "question": "team",
+   "want": [
+    "billing",
+    "outage"
+   ],
+   "got": "outage",
+   "ok": true,
+   "p_want": 0.9975,
+   "confidence": 0.8507,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.7797,
+   "label_mass": 0.6818,
+   "wall_ms": 1226.2,
+   "prefill_ms": 698.2,
+   "forward_ms": [
+    704.2,
+    247.0,
+    268.8
+   ],
+   "prompt_tokens": 185,
+   "prefix_reused_tokens": 147,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    38,
+    1,
+    2
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "ticket",
+   "item": "ambiguous-threat",
+   "question": "tone",
+   "want": [
+    "furious"
+   ],
+   "got": "furious",
+   "ok": true,
+   "p_want": 0.9864,
+   "confidence": 0.9282,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0834,
+   "label_mass": 0.9995,
+   "wall_ms": 1226.2,
+   "prefill_ms": 698.2,
+   "forward_ms": [
+    704.2,
+    247.0,
+    268.8
+   ],
+   "prompt_tokens": 185,
+   "prefix_reused_tokens": 147,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    38,
+    1,
+    2
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "robot",
+   "item": "Loopy, you're the best little robot, I l",
+   "question": "addressed",
+   "want": [
+    "yes"
+   ],
+   "got": "yes",
+   "ok": true,
+   "p_want": 0.9972,
+   "confidence": 0.9726,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.4627,
+   "label_mass": 0.8903,
+   "wall_ms": 2655.6,
+   "prefill_ms": 538.8,
+   "forward_ms": [
+    544.8,
+    276.0
+   ],
+   "prompt_tokens": 206,
+   "prefix_reused_tokens": 178,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    28,
+    1
+   ],
+   "warm_ms": 1823.5
+  },
+  {
+   "suite": "robot",
+   "item": "Loopy, you're the best little robot, I l",
+   "question": "reaction",
+   "want": [
+    "happy"
+   ],
+   "got": "happy",
+   "ok": true,
+   "p_want": 0.9988,
+   "confidence": 0.9937,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.7668,
+   "label_mass": 0.6602,
+   "wall_ms": 2655.6,
+   "prefill_ms": 538.8,
+   "forward_ms": [
+    544.8,
+    276.0
+   ],
+   "prompt_tokens": 206,
+   "prefix_reused_tokens": 178,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    28,
+    1
+   ],
+   "warm_ms": 1823.5
+  },
+  {
+   "suite": "robot",
+   "item": "Hey Loopy, do you know what this thing I",
+   "question": "addressed",
+   "want": [
+    "yes"
+   ],
+   "got": "yes",
+   "ok": true,
+   "p_want": 0.9601,
+   "confidence": 0.7584,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.6998,
+   "label_mass": 0.8677,
+   "wall_ms": 931.0,
+   "prefill_ms": 644.7,
+   "forward_ms": [
+    650.5,
+    275.1
+   ],
+   "prompt_tokens": 207,
+   "prefix_reused_tokens": 178,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    29,
+    1
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "robot",
+   "item": "Hey Loopy, do you know what this thing I",
+   "question": "reaction",
+   "want": [
+    "curious"
+   ],
+   "got": "curious",
+   "ok": true,
+   "p_want": 0.9904,
+   "confidence": 0.9645,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.878,
+   "label_mass": 0.5371,
+   "wall_ms": 931.0,
+   "prefill_ms": 644.7,
+   "forward_ms": [
+    650.5,
+    275.1
+   ],
+   "prompt_tokens": 207,
+   "prefix_reused_tokens": 178,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    29,
+    1
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "robot",
+   "item": "(on the phone) Yeah, send me the invoice",
+   "question": "addressed",
+   "want": [
+    "no"
+   ],
+   "got": "no",
+   "ok": true,
+   "p_want": 0.9102,
+   "confidence": 0.5642,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 1.0843,
+   "label_mass": 0.7643,
+   "wall_ms": 919.6,
+   "prefill_ms": 657.0,
+   "forward_ms": [
+    662.7,
+    252.4
+   ],
+   "prompt_tokens": 209,
+   "prefix_reused_tokens": 178,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    31,
+    1
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "robot",
+   "item": "(on the phone) Yeah, send me the invoice",
+   "question": "reaction",
+   "want": [
+    "none"
+   ],
+   "got": "none",
+   "ok": true,
+   "p_want": 0.9915,
+   "confidence": 0.9633,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.7837,
+   "label_mass": 0.6584,
+   "wall_ms": 919.6,
+   "prefill_ms": 657.0,
+   "forward_ms": [
+    662.7,
+    252.4
+   ],
+   "prompt_tokens": 209,
+   "prefix_reused_tokens": 178,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    31,
+    1
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "robot",
+   "item": "Loopy, bad news, my grandmother's in the",
+   "question": "addressed",
+   "want": [
+    "yes"
+   ],
+   "got": "yes",
+   "ok": true,
+   "p_want": 0.9442,
+   "confidence": 0.6893,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.8649,
+   "label_mass": 0.837,
+   "wall_ms": 921.9,
+   "prefill_ms": 653.1,
+   "forward_ms": [
+    658.7,
+    257.8
+   ],
+   "prompt_tokens": 205,
+   "prefix_reused_tokens": 178,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    27,
+    1
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "robot",
+   "item": "Loopy, bad news, my grandmother's in the",
+   "question": "reaction",
+   "want": [
+    "sad"
+   ],
+   "got": "sad",
+   "ok": true,
+   "p_want": 0.9894,
+   "confidence": 0.9558,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.7566,
+   "label_mass": 0.7708,
+   "wall_ms": 921.9,
+   "prefill_ms": 653.1,
+   "forward_ms": [
+    658.7,
+    257.8
+   ],
+   "prompt_tokens": 205,
+   "prefix_reused_tokens": 178,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    27,
+    1
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "robot",
+   "item": "[loud crash] Whoa! What was that?!",
+   "question": "reaction",
+   "want": [
+    "startled"
+   ],
+   "got": "startled",
+   "ok": true,
+   "p_want": 0.9116,
+   "confidence": 0.7707,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.9221,
+   "label_mass": 0.6406,
+   "wall_ms": 891.2,
+   "prefill_ms": 627.8,
+   "forward_ms": [
+    635.2,
+    251.0
+   ],
+   "prompt_tokens": 203,
+   "prefix_reused_tokens": 178,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    25,
+    1
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "robot",
+   "item": "Can you pass the salt, Priya?",
+   "question": "addressed",
+   "want": [
+    "no"
+   ],
+   "got": "no",
+   "ok": true,
+   "p_want": 0.7954,
+   "confidence": 0.269,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 1.6326,
+   "label_mass": 0.6333,
+   "wall_ms": 946.3,
+   "prefill_ms": 664.2,
+   "forward_ms": [
+    670.2,
+    270.9
+   ],
+   "prompt_tokens": 201,
+   "prefix_reused_tokens": 178,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    23,
+    1
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "robot",
+   "item": "Can you pass the salt, Priya?",
+   "question": "reaction",
+   "want": [
+    "none"
+   ],
+   "got": "none",
+   "ok": true,
+   "p_want": 0.9518,
+   "confidence": 0.8517,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.852,
+   "label_mass": 0.4507,
+   "wall_ms": 946.3,
+   "prefill_ms": 664.2,
+   "forward_ms": [
+    670.2,
+    270.9
+   ],
+   "prompt_tokens": 201,
+   "prefix_reused_tokens": 178,
+   "floored": 0,
+   "argmax_is_label": false,
+   "tokens_processed": [
+    23,
+    1
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "robot",
+   "item": "Good morning Loopy! Guess what, I got th",
+   "question": "addressed",
+   "want": [
+    "yes"
+   ],
+   "got": "yes",
+   "ok": true,
+   "p_want": 0.9952,
+   "confidence": 0.9561,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.4908,
+   "label_mass": 0.8935,
+   "wall_ms": 904.0,
+   "prefill_ms": 642.5,
+   "forward_ms": [
+    648.8,
+    250.6
+   ],
+   "prompt_tokens": 205,
+   "prefix_reused_tokens": 178,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    27,
+    1
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "robot",
+   "item": "Good morning Loopy! Guess what, I got th",
+   "question": "reaction",
+   "want": [
+    "happy"
+   ],
+   "got": "happy",
+   "ok": true,
+   "p_want": 0.9907,
+   "confidence": 0.9653,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.849,
+   "label_mass": 0.5859,
+   "wall_ms": 904.0,
+   "prefill_ms": 642.5,
+   "forward_ms": [
+    648.8,
+    250.6
+   ],
+   "prompt_tokens": 205,
+   "prefix_reused_tokens": 178,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    27,
+    1
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "robot",
+   "item": "Hmm, these loopy nested loops again... f",
+   "question": "addressed",
+   "want": [
+    "no"
+   ],
+   "got": "no",
+   "ok": true,
+   "p_want": 0.9518,
+   "confidence": 0.7215,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.9701,
+   "label_mass": 0.813,
+   "wall_ms": 914.7,
+   "prefill_ms": 654.9,
+   "forward_ms": [
+    660.6,
+    249.5
+   ],
+   "prompt_tokens": 213,
+   "prefix_reused_tokens": 178,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    35,
+    1
+   ],
+   "warm_ms": 0.0
+  },
+  {
+   "suite": "robot",
+   "item": "Hmm, these loopy nested loops again... f",
+   "question": "reaction",
+   "want": [
+    "none"
+   ],
+   "got": "none",
+   "ok": true,
+   "p_want": 0.9504,
+   "confidence": 0.8539,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.9273,
+   "label_mass": 0.5843,
+   "wall_ms": 914.7,
+   "prefill_ms": 654.9,
+   "forward_ms": [
+    660.6,
+    249.5
+   ],
+   "prompt_tokens": 213,
+   "prefix_reused_tokens": 178,
+   "floored": 0,
+   "argmax_is_label": true,
+   "tokens_processed": [
+    35,
+    1
+   ],
+   "warm_ms": 0.0
+  }
+ ],
+ "started": "2026-09-20 04:15:04",
+ "crosscheck": [
+  {
+   "suite": "ticket",
+   "item": "outage",
+   "read": [
+    "yes",
+    "A",
+    "3"
+   ],
+   "generated": [
+    "yes",
+    "A",
+    "3"
+   ],
+   "agree": true,
+   "generated_text": "yes A 3",
+   "generate_ms": 819.2,
+   "generated_tokens": 5,
+   "read_ms": 1807.8
+  },
+  {
+   "suite": "ticket",
+   "item": "billing",
+   "read": [
+    "no",
+    "B",
+    "1"
+   ],
+   "generated": [
+    "no",
+    "B",
+    "1"
+   ],
+   "agree": true,
+   "generated_text": "no B 1",
+   "generate_ms": 852.9,
+   "generated_tokens": 5,
+   "read_ms": 1141.0
+  },
+  {
+   "suite": "ticket",
+   "item": "feature",
+   "read": [
+    "no",
+    "C",
+    "1"
+   ],
+   "generated": [
+    "no",
+    "C",
+    "1"
+   ],
+   "agree": true,
+   "generated_text": "no C 1",
+   "generate_ms": 849.0,
+   "generated_tokens": 5,
+   "read_ms": 1151.1
+  },
+  {
+   "suite": "human",
+   "item": "portuguese",
+   "read": [
+    "F"
+   ],
+   "generated": [
+    "F"
+   ],
+   "agree": true,
+   "generated_text": "F",
+   "generate_ms": 484.7,
+   "generated_tokens": 2,
+   "read_ms": 1142.0
+  },
+  {
+   "suite": "unit",
+   "item": "3 kilometers vs 2 miles",
+   "read": [
+    "A"
+   ],
+   "generated": [
+    "A"
+   ],
+   "agree": true,
+   "generated_text": "A",
+   "generate_ms": 502.2,
+   "generated_tokens": 2,
+   "read_ms": 1165.2
+  }
+ ],
+ "latency": {
+  "requests": [
+   {
+    "case": "3 questions, system prefix cached",
+    "wall_ms_median": 1216.5,
+    "wall_ms_min": 1132.6,
+    "first_question_ms_median": 692.4,
+    "later_question_ms_median": 255.3,
+    "prompt_tokens": 183,
+    "tokens_processed": [
+     41,
+     1,
+     2
+    ],
+    "prefix_reused_tokens": 147
+   },
+   {
+    "case": "1 question, system prefix cached",
+    "wall_ms_median": 678.6,
+    "wall_ms_min": 633.0,
+    "first_question_ms_median": 674.2,
+    "later_question_ms_median": 0,
+    "prompt_tokens": 112,
+    "tokens_processed": [
+     41
+    ],
+    "prefix_reused_tokens": 76
+   },
+   {
+    "case": "3 questions, schema never seen before (full prefill once)",
+    "wall_ms_median": 2066.7,
+    "wall_ms_min": 1929.7,
+    "first_question_ms_median": 1540.5,
+    "later_question_ms_median": 259.3,
+    "prompt_tokens": 206,
+    "tokens_processed": [
+     211,
+     1,
+     2
+    ],
+    "prefix_reused_tokens": 0
+   },
+   {
+    "case": "3 questions, prompt cache off (full prefill per question)",
+    "wall_ms_median": 2717.4,
+    "wall_ms_min": 2702.3,
+    "first_question_ms_median": 903.0,
+    "later_question_ms_median": 906.9,
+    "prompt_tokens": 183,
+    "tokens_processed": [
+     188,
+     189,
+     191
+    ],
+    "prefix_reused_tokens": 0
+   }
+  ]
+ },
+ "finished": "2026-09-20 04:16:44"
+}

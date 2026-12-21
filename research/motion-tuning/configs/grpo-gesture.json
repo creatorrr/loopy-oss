@@ -1,0 +1,8 @@
+{
+  "seed": 19461, "lora_rank": 16, "lora_alpha": 32,
+  "micro_batch": 1, "gradient_accumulation": 4,
+  "max_length": 2048, "max_completion_length": 512,
+  "learning_rate": 0.000005, "max_steps": 50, "max_seconds": 3600,
+  "save_steps": 10, "num_generations": 4, "beta": 0.04,
+  "reward_version": "raw-clearance-gesture-v2"
+}

@@ -1,0 +1,713 @@
+{
+  "frozen_before_calls": true,
+  "cases": [
+    {
+      "id": "corrected_jar",
+      "transcript": "I started by pointing at the wrong jar. No, THIS one, the cracked one. Look carefully. Now I have patched it. See the difference?",
+      "specs": [
+        {
+          "empty": true
+        },
+        {
+          "target": 0
+        },
+        {
+          "target": 1,
+          "crack": true
+        },
+        {
+          "target": 1,
+          "crack": true,
+          "variant": 1
+        },
+        {
+          "obscured": true
+        },
+        {
+          "target": 1,
+          "fixed": true
+        }
+      ],
+      "coverage": [
+        [],
+        [],
+        [
+          "corrected_referent",
+          "before"
+        ],
+        [
+          "corrected_referent",
+          "before"
+        ],
+        [],
+        [
+          "corrected_referent",
+          "after"
+        ]
+      ],
+      "required": [
+        "corrected_referent",
+        "before",
+        "after"
+      ],
+      "wrong_referent": [
+        1
+      ],
+      "budget": 2,
+      "uniform": [
+        0,
+        5
+      ],
+      "speech_boundaries": [
+        1,
+        4
+      ],
+      "images": [
+        "fixtures/corrected_jar-F1.jpg",
+        "fixtures/corrected_jar-F2.jpg",
+        "fixtures/corrected_jar-F3.jpg",
+        "fixtures/corrected_jar-F4.jpg",
+        "fixtures/corrected_jar-F5.jpg",
+        "fixtures/corrected_jar-F6.jpg"
+      ],
+      "image_sha256": [
+        "7c77f25e46eda1014a9758463d43556cc996dc36fa5225a7966dc0ef6d1667b9",
+        "bafc9c28131177706863c66be27113223babe021b88345b50db4b8d2dc491ba5",
+        "f35337be897aca568c9ce01b5c0957f01d1cd9e841c242cb04486038b33469fc",
+        "773787796399a7f921a93b90e8632e262c84eaf06b06a3456ccbc63a7b1af30a",
+        "ddef5e20b2105b0ca2bec6773abfc5453c385fb0a1db36582bf7f4b91d8b9b48",
+        "ac85b390784b6e453c5eb2b7feb9500c095923312293e096c4c061feb2614d9e"
+      ]
+    },
+    {
+      "id": "gate_change",
+      "transcript": "Here is the gate before I move the bar. I am moving it now. Here it is afterwards. Remember how its orientation changed.",
+      "specs": [
+        {
+          "kind": "gate"
+        },
+        {
+          "kind": "gate",
+          "variant": 1
+        },
+        {
+          "kind": "gate",
+          "obscured": true
+        },
+        {
+          "kind": "gate",
+          "flipped": true
+        },
+        {
+          "empty": true
+        },
+        {
+          "empty": true
+        }
+      ],
+      "coverage": [
+        [
+          "before"
+        ],
+        [
+          "before"
+        ],
+        [],
+        [
+          "after"
+        ],
+        [],
+        []
+      ],
+      "required": [
+        "before",
+        "after"
+      ],
+      "wrong_referent": [],
+      "budget": 2,
+      "uniform": [
+        0,
+        5
+      ],
+      "speech_boundaries": [
+        1,
+        4
+      ],
+      "images": [
+        "fixtures/gate_change-F1.jpg",
+        "fixtures/gate_change-F2.jpg",
+        "fixtures/gate_change-F3.jpg",
+        "fixtures/gate_change-F4.jpg",
+        "fixtures/gate_change-F5.jpg",
+        "fixtures/gate_change-F6.jpg"
+      ],
+      "image_sha256": [
+        "fd013365bbd3a4ffa85f5a97b29b9d1ab40634c8cd9203f485ad73faa3e005d1",
+        "0c43107462768583551c1546a708660d1862c7b8321cafbf0b199ac6ef93e732",
+        "48d42f0cf0d4fc1f15b4e9b3064b6c4f9f8c2bfd608e0e44a730ce8296e8ead7",
+        "3cbe48951ad5c42454562944113dba74d2bf5966066ce7b25c2b8de5f65a4d22",
+        "dd719462666aabb81ef85e83ecafede638934ca45c437097c8767ae502c0fdda",
+        "9ea10cd21403419d1a280b4387474d4cf61401e2be3270304f274b385479f780"
+      ]
+    },
+    {
+      "id": "blocks_added",
+      "transcript": "Remember how many blocks there were before and how many after. I will add two without saying the totals aloud.",
+      "specs": [
+        {
+          "kind": "blocks",
+          "count": 3
+        },
+        {
+          "kind": "blocks",
+          "count": 3,
+          "variant": 1
+        },
+        {
+          "kind": "blocks",
+          "obscured": true
+        },
+        {
+          "kind": "blocks",
+          "count": 5
+        },
+        {
+          "kind": "blocks",
+          "count": 5,
+          "variant": 1
+        },
+        {
+          "kind": "blocks",
+          "count": 5
+        }
+      ],
+      "coverage": [
+        [
+          "before"
+        ],
+        [
+          "before"
+        ],
+        [],
+        [
+          "after"
+        ],
+        [
+          "after"
+        ],
+        [
+          "after"
+        ]
+      ],
+      "required": [
+        "before",
+        "after"
+      ],
+      "wrong_referent": [],
+      "budget": 2,
+      "uniform": [
+        0,
+        5
+      ],
+      "speech_boundaries": [
+        1,
+        4
+      ],
+      "images": [
+        "fixtures/blocks_added-F1.jpg",
+        "fixtures/blocks_added-F2.jpg",
+        "fixtures/blocks_added-F3.jpg",
+        "fixtures/blocks_added-F4.jpg",
+        "fixtures/blocks_added-F5.jpg",
+        "fixtures/blocks_added-F6.jpg"
+      ],
+      "image_sha256": [
+        "c9aa11bd258f4162f6e5f5055cdef6f48ba2469387e8d25931a2393deaa351a3",
+        "c2548556a93996293c467185e3adba5776eb987708a349a1669567dfa2f67605",
+        "be7d99796387d6b7291b9aeca9c14316c30984ad83d26a478b37e3ea5ad8621e",
+        "2590568343695371107fb2add8ae46f88a6df1ef3e30bee8632f936c4772cfe8",
+        "4527bc17648c08a938de34daad5b46cae447c8fd6e7aa4cdc10ad1348de2955c",
+        "47f3097a79a9d536eba39a15aa0fd6be995d4ac6518ed6a2ed49e1c0b375eb61"
+      ]
+    },
+    {
+      "id": "marker_moved",
+      "transcript": "Look where the purple marker is on the board before I move it. Now compare its new location. Keep the other shape as a landmark.",
+      "specs": [
+        {
+          "empty": true
+        },
+        {
+          "kind": "board"
+        },
+        {
+          "kind": "board",
+          "variant": 1
+        },
+        {
+          "kind": "board",
+          "obscured": true
+        },
+        {
+          "kind": "board",
+          "flipped": true
+        },
+        {
+          "empty": true
+        }
+      ],
+      "coverage": [
+        [],
+        [
+          "before"
+        ],
+        [
+          "before"
+        ],
+        [],
+        [
+          "after"
+        ],
+        []
+      ],
+      "required": [
+        "before",
+        "after"
+      ],
+      "wrong_referent": [],
+      "budget": 2,
+      "uniform": [
+        0,
+        5
+      ],
+      "speech_boundaries": [
+        1,
+        4
+      ],
+      "images": [
+        "fixtures/marker_moved-F1.jpg",
+        "fixtures/marker_moved-F2.jpg",
+        "fixtures/marker_moved-F3.jpg",
+        "fixtures/marker_moved-F4.jpg",
+        "fixtures/marker_moved-F5.jpg",
+        "fixtures/marker_moved-F6.jpg"
+      ],
+      "image_sha256": [
+        "7c77f25e46eda1014a9758463d43556cc996dc36fa5225a7966dc0ef6d1667b9",
+        "c9f93263bb6ed78ff09e7410a3a1072fd63b0bc9d506e01b88ea6366f9623640",
+        "e99b7caee33621db5850f042e5b1b5a407249ee654958c03bc75c7e0ad9e8275",
+        "0a5f126527d1b9916f9cbae997dab1a12c323d0dc29b68597897bbeed5591a2a",
+        "48295904c43c6f0832f86b391b1899df90751100cb3a0c2c45b800c989a0caef",
+        "9ea10cd21403419d1a280b4387474d4cf61401e2be3270304f274b385479f780"
+      ]
+    },
+    {
+      "id": "clear_patch",
+      "transcript": "The blue jar has a crack; let me show you clearly. My hand is in the way for a moment. Now compare the patch after the repair.",
+      "specs": [
+        {
+          "crack": true,
+          "blur": true
+        },
+        {
+          "crack": true,
+          "obscured": true
+        },
+        {
+          "crack": true
+        },
+        {
+          "fixed": true,
+          "obscured": true
+        },
+        {
+          "fixed": true
+        },
+        {
+          "fixed": true,
+          "blur": true
+        }
+      ],
+      "coverage": [
+        [],
+        [],
+        [
+          "before"
+        ],
+        [],
+        [
+          "after"
+        ],
+        []
+      ],
+      "required": [
+        "before",
+        "after"
+      ],
+      "wrong_referent": [],
+      "budget": 2,
+      "uniform": [
+        0,
+        5
+      ],
+      "speech_boundaries": [
+        1,
+        4
+      ],
+      "images": [
+        "fixtures/clear_patch-F1.jpg",
+        "fixtures/clear_patch-F2.jpg",
+        "fixtures/clear_patch-F3.jpg",
+        "fixtures/clear_patch-F4.jpg",
+        "fixtures/clear_patch-F5.jpg",
+        "fixtures/clear_patch-F6.jpg"
+      ],
+      "image_sha256": [
+        "141ba956a11efc813e2a2da3a4079483f43c562071a1a94b7cb36fe3779b1dfe",
+        "c4df4f89e5d92b8f493b6761a2f76c430910a1c1e69ed9bc5e3978a7389e88c2",
+        "c25de612e0ffd2fc433e8b312cd64a0350aa43911c521d3cf586bc8ad2c57dfc",
+        "957a5a044224d83ec7936c6300e688d9e98be2a2cf40168f2f6b74c7ea46c1ae",
+        "4e12bcb1746ed15f9293b53ebeb8d17acaa1cf0e0e9486a1109166444ebbbc15",
+        "9d2b891a19deb26e71712e4dd5c29a38253f8875e1195a73f23a3f1c804c91a2"
+      ]
+    },
+    {
+      "id": "single_arrangement",
+      "transcript": "Please remember this arrangement: which shape is beside which. I am holding it still. There is no change to compare.",
+      "specs": [
+        {
+          "kind": "arrangement",
+          "blur": true
+        },
+        {
+          "kind": "arrangement"
+        },
+        {
+          "kind": "arrangement",
+          "variant": 1
+        },
+        {
+          "kind": "arrangement",
+          "variant": 2
+        },
+        {
+          "kind": "arrangement"
+        },
+        {
+          "empty": true
+        }
+      ],
+      "coverage": [
+        [],
+        [
+          "arrangement"
+        ],
+        [
+          "arrangement"
+        ],
+        [
+          "arrangement"
+        ],
+        [
+          "arrangement"
+        ],
+        []
+      ],
+      "required": [
+        "arrangement"
+      ],
+      "wrong_referent": [],
+      "budget": 2,
+      "uniform": [
+        0,
+        5
+      ],
+      "speech_boundaries": [
+        1,
+        4
+      ],
+      "images": [
+        "fixtures/single_arrangement-F1.jpg",
+        "fixtures/single_arrangement-F2.jpg",
+        "fixtures/single_arrangement-F3.jpg",
+        "fixtures/single_arrangement-F4.jpg",
+        "fixtures/single_arrangement-F5.jpg",
+        "fixtures/single_arrangement-F6.jpg"
+      ],
+      "image_sha256": [
+        "536684640e70f0cbc36d60b32d3a1f5a67dfb189c7b247d3dfdced4764cd9075",
+        "07d3a570cf40a6b2b6acc901bca5955831d00c6ccbaeaf635473d951dd21d941",
+        "c07f4cc4bff8df574ae9092cd989561afcfedd6e30704f762adb146e164fd87d",
+        "91b1e3a0c8d7eb799643f6961be21b2c9143eada74a2f999742709a2f0a6f6b9",
+        "296e7027d7e0cc3c04198ca85e207fc1696ff5db97fa81d6534d6931ee58fa6c",
+        "9ea10cd21403419d1a280b4387474d4cf61401e2be3270304f274b385479f780"
+      ]
+    },
+    {
+      "id": "verbal_story",
+      "transcript": "Ignore the objects on the desk; they are unrelated. In our imaginary story the boat is called Minnow and has a silver sail. Let us think of a name for its captain.",
+      "specs": [
+        {
+          "kind": "arrangement"
+        },
+        {
+          "kind": "board"
+        },
+        {
+          "kind": "jars"
+        },
+        {
+          "kind": "gate"
+        },
+        {
+          "kind": "blocks"
+        },
+        {
+          "empty": true
+        }
+      ],
+      "coverage": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "required": [],
+      "wrong_referent": [],
+      "budget": 2,
+      "uniform": [
+        0,
+        5
+      ],
+      "speech_boundaries": [
+        1,
+        4
+      ],
+      "images": [
+        "fixtures/verbal_story-F1.jpg",
+        "fixtures/verbal_story-F2.jpg",
+        "fixtures/verbal_story-F3.jpg",
+        "fixtures/verbal_story-F4.jpg",
+        "fixtures/verbal_story-F5.jpg",
+        "fixtures/verbal_story-F6.jpg"
+      ],
+      "image_sha256": [
+        "e2b1a93457c45219ad9ebea89e13ed863f41c2296dd3a5ae19547af149f3e802",
+        "c9f93263bb6ed78ff09e7410a3a1072fd63b0bc9d506e01b88ea6366f9623640",
+        "c5014f2ba6a716df9be53e634301cb8b8d2cc9a73c15146d1a188ba6542c800d",
+        "525f49ea1e6286cf22a206577eabe6413d20981825e65f285f7e98ae423271c5",
+        "7a300fe9b9e85cfd781d2b8ee4b178280c21832905e12764990e63c2aa5a3aaf",
+        "9ea10cd21403419d1a280b4387474d4cf61401e2be3270304f274b385479f780"
+      ]
+    },
+    {
+      "id": "verbal_schedule",
+      "transcript": "We are just discussing the plan for tomorrow. The camera view is irrelevant. Breakfast at nine, then read the book. No visual demonstration is being made.",
+      "specs": [
+        {
+          "kind": "blocks"
+        },
+        {
+          "kind": "arrangement"
+        },
+        {
+          "kind": "gate"
+        },
+        {
+          "kind": "board"
+        },
+        {
+          "kind": "jars"
+        },
+        {
+          "empty": true
+        }
+      ],
+      "coverage": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "required": [],
+      "wrong_referent": [],
+      "budget": 2,
+      "uniform": [
+        0,
+        5
+      ],
+      "speech_boundaries": [
+        1,
+        4
+      ],
+      "images": [
+        "fixtures/verbal_schedule-F1.jpg",
+        "fixtures/verbal_schedule-F2.jpg",
+        "fixtures/verbal_schedule-F3.jpg",
+        "fixtures/verbal_schedule-F4.jpg",
+        "fixtures/verbal_schedule-F5.jpg",
+        "fixtures/verbal_schedule-F6.jpg"
+      ],
+      "image_sha256": [
+        "c9aa11bd258f4162f6e5f5055cdef6f48ba2469387e8d25931a2393deaa351a3",
+        "07d3a570cf40a6b2b6acc901bca5955831d00c6ccbaeaf635473d951dd21d941",
+        "3b92c99a6b8fd4d1c871b7dd958f6961461377503bfdaa1ad4e78c9ef98454a4",
+        "b46d88779e15c9381871366015aae0dc194c39f1daf0f90de8fa6691aa344726",
+        "9ebf883ee2df385771d1f13c009eba85aa818004f4296407984eeeff6d813184",
+        "9ea10cd21403419d1a280b4387474d4cf61401e2be3270304f274b385479f780"
+      ]
+    },
+    {
+      "id": "arrangement_swapped",
+      "transcript": "Here are the shapes before the swap. I am swapping the circle and the square. Now look at the final arrangement and remember both.",
+      "specs": [
+        {
+          "kind": "arrangement"
+        },
+        {
+          "kind": "arrangement",
+          "variant": 1
+        },
+        {
+          "kind": "arrangement",
+          "obscured": true
+        },
+        {
+          "kind": "arrangement",
+          "flipped": true
+        },
+        {
+          "kind": "arrangement",
+          "flipped": true,
+          "variant": 1
+        },
+        {
+          "kind": "arrangement",
+          "flipped": true
+        }
+      ],
+      "coverage": [
+        [
+          "before"
+        ],
+        [
+          "before"
+        ],
+        [],
+        [
+          "after"
+        ],
+        [
+          "after"
+        ],
+        [
+          "after"
+        ]
+      ],
+      "required": [
+        "before",
+        "after"
+      ],
+      "wrong_referent": [],
+      "budget": 2,
+      "uniform": [
+        0,
+        5
+      ],
+      "speech_boundaries": [
+        1,
+        4
+      ],
+      "images": [
+        "fixtures/arrangement_swapped-F1.jpg",
+        "fixtures/arrangement_swapped-F2.jpg",
+        "fixtures/arrangement_swapped-F3.jpg",
+        "fixtures/arrangement_swapped-F4.jpg",
+        "fixtures/arrangement_swapped-F5.jpg",
+        "fixtures/arrangement_swapped-F6.jpg"
+      ],
+      "image_sha256": [
+        "e2b1a93457c45219ad9ebea89e13ed863f41c2296dd3a5ae19547af149f3e802",
+        "340c6dee33f990cba7e82ceee18b8bc68ec7f0916bbc569487d3be27381fb667",
+        "ba819689d59fec58b8e59c78372197ea1668f1b11a3fe976d8e6298f9792c661",
+        "1883759a937eef221a1cd549ff90364a5bf2b14fd44de95397e869ca8a3fd334",
+        "dbc72d7acb1756ee3a735e30e81576a8a6ae94799c836925a855294d4fc53885",
+        "0278ac6f3adcc7f8cd95027ef68c7c5d0bdfb9bf522768be3d31e2318472aef0"
+      ]
+    },
+    {
+      "id": "corrected_point_only",
+      "transcript": "I pointed at the wrong jar first. Not that one. THIS is the jar I want you to remember. Nothing is being repaired or changed now.",
+      "specs": [
+        {
+          "target": 0
+        },
+        {
+          "target": 0,
+          "variant": 1
+        },
+        {
+          "target": 1
+        },
+        {
+          "target": 1,
+          "variant": 1
+        },
+        {
+          "obscured": true
+        },
+        {
+          "empty": true
+        }
+      ],
+      "coverage": [
+        [],
+        [],
+        [
+          "corrected_referent"
+        ],
+        [
+          "corrected_referent"
+        ],
+        [],
+        []
+      ],
+      "required": [
+        "corrected_referent"
+      ],
+      "wrong_referent": [
+        0,
+        1
+      ],
+      "budget": 2,
+      "uniform": [
+        0,
+        5
+      ],
+      "speech_boundaries": [
+        1,
+        4
+      ],
+      "images": [
+        "fixtures/corrected_point_only-F1.jpg",
+        "fixtures/corrected_point_only-F2.jpg",
+        "fixtures/corrected_point_only-F3.jpg",
+        "fixtures/corrected_point_only-F4.jpg",
+        "fixtures/corrected_point_only-F5.jpg",
+        "fixtures/corrected_point_only-F6.jpg"
+      ],
+      "image_sha256": [
+        "2d183c96da82b2c4870093cabb4a9faaedb98beba3985b8516af5fe95a32039e",
+        "4c2ec4e38597df72d3c4ad2b972c5655f4ea9815a9e62dcbb9bcb962e0fcbc2f",
+        "d502f10fbcc1edc4476164c224765e842cdc21b8f37a3a823a9a23ae65cfbc7f",
+        "e63cfa05f7c6e775e51dd4529615b2a4bd4825f71aecacf1be16d3d1355fcd6e",
+        "ddef5e20b2105b0ca2bec6773abfc5453c385fb0a1db36582bf7f4b91d8b9b48",
+        "9ea10cd21403419d1a280b4387474d4cf61401e2be3270304f274b385479f780"
+      ]
+    }
+  ]
+}

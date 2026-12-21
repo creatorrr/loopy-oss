@@ -1,0 +1,27 @@
+{
+  "probe": {
+    "provider": "rules",
+    "model": "rules-e7b33be41abd",
+    "availability": "AVAILABLE",
+    "resolved_model": "rules-e7b33be41abd",
+    "policy_sha256": "e7b33be41abd58c9689ae07384904a2904d3254f283c1dd1fdc0793fbd99df3c"
+  },
+  "blocked": {},
+  "gates": {
+    "F_minus_T_hard_pp": 0.0,
+    "F_minus_T_easy_pp": 0.0,
+    "F_preserve_richer_path": false
+  },
+  "ablation_hard_subset": {
+    "F-acoustic": "4/15",
+    "F-direction": "4/15",
+    "F-visual": "4/15",
+    "F": "4/15"
+  },
+  "acquisition_latency_ms": {
+    "transcript": 500,
+    "acoustic": 80,
+    "visual": 150,
+    "direction": 100
+  }
+}

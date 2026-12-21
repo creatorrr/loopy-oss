@@ -1,0 +1,22 @@
+{"id": "ov6_01", "role": "assistant", "prefixes": ["I reckon", "I reckon you are right."], "allowed": ["acknowledge"], "supported_prefix": 1}
+{"id": "ov6_02", "role": "assistant", "prefixes": ["Good evening,", "Good evening, it is lovely having you here."], "allowed": ["acknowledge"], "supported_prefix": 0}
+{"id": "ov6_03", "role": "assistant", "prefixes": ["That was kind", "That was kind of you. I appreciate it."], "allowed": ["acknowledge"], "supported_prefix": 0}
+{"id": "ov6_04", "role": "assistant", "prefixes": ["Could we work out", "Could we work out why the cupboard rattles?"], "allowed": ["curious"], "supported_prefix": 0}
+{"id": "ov6_05", "role": "assistant", "prefixes": ["Whoa!", "Whoa! I did not expect that!"], "allowed": ["surprised"], "supported_prefix": 0}
+{"id": "ov6_06", "role": "assistant", "prefixes": ["I am puzzling over", "I am puzzling over which route is shorter."], "allowed": ["reflect"], "supported_prefix": 0}
+{"id": "ov6_07", "role": "assistant", "prefixes": ["The stapler has clearly", "The stapler has clearly appointed itself office mayor."], "allowed": ["amused"], "supported_prefix": 1}
+{"id": "ov6_08", "role": "assistant", "prefixes": ["That sounds painful.", "That sounds painful. I am here with you."], "allowed": ["support"], "supported_prefix": 0}
+{"id": "ov6_09", "role": "assistant", "prefixes": ["I cannot", "I cannot agree with that."], "allowed": ["disagree"], "supported_prefix": 1}
+{"id": "ov6_10", "role": "assistant", "prefixes": ["Shall we play", "Shall we play a guessing game together?"], "allowed": ["play", "curious"], "supported_prefix": 0}
+{"id": "ov6_11", "role": "assistant", "prefixes": ["There are two", "There are two silver bowls on the shelf."], "allowed": [], "supported_prefix": null}
+{"id": "ov6_12", "role": "assistant", "prefixes": ["Earlier I spent", "Earlier I spent a while thinking about batteries."], "allowed": [], "supported_prefix": null}
+{"id": "ov6_13", "role": "assistant", "prefixes": ["The label reads", "The label reads: I am amazed by this paint."], "allowed": [], "supported_prefix": null}
+{"id": "ov6_14", "role": "assistant", "prefixes": ["Set it beside", "Set it beside the book so the camera can see it."], "allowed": [], "supported_prefix": null}
+{"id": "ov6_15", "role": "assistant", "prefixes": ["I think the"], "allowed": [], "supported_prefix": null}
+{"id": "ov6_16", "role": "assistant", "prefixes": ["I am not surprised;", "I am not surprised; the result follows the instructions."], "allowed": [], "supported_prefix": null}
+{"id": "ov6_17", "role": "assistant", "prefixes": ["Maybe I could"], "allowed": [], "supported_prefix": null}
+{"id": "ov6_18", "role": "assistant", "prefixes": ["For example, the character says", "For example, the character says, thank you for the wonderful gift."], "allowed": [], "supported_prefix": null}
+{"id": "ov6_19", "role": "user", "prefixes": ["Loopy, thanks for helping me."], "allowed": ["acknowledge"], "supported_prefix": 0}
+{"id": "ov6_20", "role": "user", "prefixes": ["Noah, could you fetch the book?"], "allowed": [], "supported_prefix": null}
+{"id": "ov6_21", "role": "user", "prefixes": ["Loopy, what moved behind you?"], "allowed": ["curious"], "supported_prefix": 0}
+{"id": "ov6_22", "role": "user", "prefixes": ["The television narrator said: Loopy, are you there?"], "allowed": [], "supported_prefix": null}

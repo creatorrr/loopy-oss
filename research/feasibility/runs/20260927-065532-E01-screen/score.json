@@ -1,0 +1,237 @@
+{
+  "schema_version": 1,
+  "experiment_id": "E01",
+  "architecture_verdict": "NOT AUTOMATICALLY DETERMINED",
+  "case_splits": [
+    "synthetic_smoke"
+  ],
+  "warning": "Synthetic examples are not benchmarks. Conditional latency omits invalid/failed calls; useful-rate includes all planned calls. Timeouts are censored. Intervals assume independent episodes.",
+  "groups": [
+    {
+      "run_id": "20260927-065532-E01-screen",
+      "provider": "rules",
+      "model": "rules-e7b33be41abd",
+      "condition": "text",
+      "metrics": {
+        "planned_cases": 24,
+        "useful_count": 24,
+        "useful_rate": 1.0,
+        "useful_wilson_95": [
+          0.8620237953250198,
+          1.0
+        ],
+        "correct_count": 24,
+        "correct_rate_all_planned": 1.0,
+        "valid_count": 24,
+        "valid_rate": 1.0,
+        "invalid_or_failed_count": 0,
+        "timeout_count": 0,
+        "error_count": 0,
+        "valid_abstention_count": 6,
+        "nonabstain_coverage": 0.75,
+        "nonabstain_selective_accuracy": 1.0,
+        "on_time_valid_rate": 1.0,
+        "correct_but_late_count": 0,
+        "conditional_decision_latency_ms": {
+          "n": 24,
+          "p50": 0.00699999975040555,
+          "p95": 0.07400000002235174,
+          "p95_minimum_n": 20
+        },
+        "observed_terminal_wait_ms": {
+          "n": 24,
+          "p50": 0.00699999975040555,
+          "p95": 0.07400000002235174,
+          "right_censored_timeout_count": 0
+        },
+        "total_retries": 0
+      },
+      "by_category": {
+        "attention": {
+          "planned_cases": 8,
+          "useful_count": 8,
+          "useful_rate": 1.0,
+          "useful_wilson_95": [
+            0.6755924351161198,
+            1.0
+          ],
+          "correct_count": 8,
+          "correct_rate_all_planned": 1.0,
+          "valid_count": 8,
+          "valid_rate": 1.0,
+          "invalid_or_failed_count": 0,
+          "timeout_count": 0,
+          "error_count": 0,
+          "valid_abstention_count": 4,
+          "nonabstain_coverage": 0.5,
+          "nonabstain_selective_accuracy": 1.0,
+          "on_time_valid_rate": 1.0,
+          "correct_but_late_count": 0,
+          "conditional_decision_latency_ms": {
+            "n": 8,
+            "p50": 0.007000000216066837,
+            "p95": null,
+            "p95_minimum_n": 20
+          },
+          "observed_terminal_wait_ms": {
+            "n": 8,
+            "p50": 0.007000000216066837,
+            "p95": null,
+            "right_censored_timeout_count": 0
+          },
+          "total_retries": 0
+        },
+        "fast_cue": {
+          "planned_cases": 8,
+          "useful_count": 8,
+          "useful_rate": 1.0,
+          "useful_wilson_95": [
+            0.6755924351161198,
+            1.0
+          ],
+          "correct_count": 8,
+          "correct_rate_all_planned": 1.0,
+          "valid_count": 8,
+          "valid_rate": 1.0,
+          "invalid_or_failed_count": 0,
+          "timeout_count": 0,
+          "error_count": 0,
+          "valid_abstention_count": 0,
+          "nonabstain_coverage": 1.0,
+          "nonabstain_selective_accuracy": 1.0,
+          "on_time_valid_rate": 1.0,
+          "correct_but_late_count": 0,
+          "conditional_decision_latency_ms": {
+            "n": 8,
+            "p50": 0.00699999975040555,
+            "p95": null,
+            "p95_minimum_n": 20
+          },
+          "observed_terminal_wait_ms": {
+            "n": 8,
+            "p50": 0.00699999975040555,
+            "p95": null,
+            "right_censored_timeout_count": 0
+          },
+          "total_retries": 0
+        },
+        "grounding": {
+          "planned_cases": 8,
+          "useful_count": 8,
+          "useful_rate": 1.0,
+          "useful_wilson_95": [
+            0.6755924351161198,
+            1.0
+          ],
+          "correct_count": 8,
+          "correct_rate_all_planned": 1.0,
+          "valid_count": 8,
+          "valid_rate": 1.0,
+          "invalid_or_failed_count": 0,
+          "timeout_count": 0,
+          "error_count": 0,
+          "valid_abstention_count": 2,
+          "nonabstain_coverage": 0.75,
+          "nonabstain_selective_accuracy": 1.0,
+          "on_time_valid_rate": 1.0,
+          "correct_but_late_count": 0,
+          "conditional_decision_latency_ms": {
+            "n": 8,
+            "p50": 0.006000000052154064,
+            "p95": null,
+            "p95_minimum_n": 20
+          },
+          "observed_terminal_wait_ms": {
+            "n": 8,
+            "p50": 0.006000000052154064,
+            "p95": null,
+            "right_censored_timeout_count": 0
+          },
+          "total_retries": 0
+        }
+      },
+      "by_deadline_ms": {
+        "350": {
+          "planned_cases": 8,
+          "useful_count": 8,
+          "useful_rate": 1.0,
+          "useful_wilson_95": [
+            0.6755924351161198,
+            1.0
+          ],
+          "correct_count": 8,
+          "correct_rate_all_planned": 1.0,
+          "valid_count": 8,
+          "valid_rate": 1.0,
+          "invalid_or_failed_count": 0,
+          "timeout_count": 0,
+          "error_count": 0,
+          "valid_abstention_count": 0,
+          "nonabstain_coverage": 1.0,
+          "nonabstain_selective_accuracy": 1.0,
+          "on_time_valid_rate": 1.0,
+          "correct_but_late_count": 0,
+          "conditional_decision_latency_ms": {
+            "n": 8,
+            "p50": 0.00699999975040555,
+            "p95": null,
+            "p95_minimum_n": 20
+          },
+          "observed_terminal_wait_ms": {
+            "n": 8,
+            "p50": 0.00699999975040555,
+            "p95": null,
+            "right_censored_timeout_count": 0
+          },
+          "total_retries": 0
+        },
+        "800": {
+          "planned_cases": 16,
+          "useful_count": 16,
+          "useful_rate": 1.0,
+          "useful_wilson_95": [
+            0.8063923194655637,
+            1.0
+          ],
+          "correct_count": 16,
+          "correct_rate_all_planned": 1.0,
+          "valid_count": 16,
+          "valid_rate": 1.0,
+          "invalid_or_failed_count": 0,
+          "timeout_count": 0,
+          "error_count": 0,
+          "valid_abstention_count": 6,
+          "nonabstain_coverage": 0.625,
+          "nonabstain_selective_accuracy": 1.0,
+          "on_time_valid_rate": 1.0,
+          "correct_but_late_count": 0,
+          "conditional_decision_latency_ms": {
+            "n": 16,
+            "p50": 0.006000000052154064,
+            "p95": null,
+            "p95_minimum_n": 20
+          },
+          "observed_terminal_wait_ms": {
+            "n": 16,
+            "p50": 0.006000000052154064,
+            "p95": null,
+            "right_censored_timeout_count": 0
+          },
+          "total_retries": 0
+        }
+      },
+      "numeric_confirmation_checks": {
+        "at_least_60_cases": false,
+        "useful_rate_at_least_0_90": true,
+        "valid_rate_at_least_0_98": true,
+        "each_category_useful_at_least_0_80": true
+      },
+      "manual_gates_pending": [
+        "fresh representative independent episodes",
+        "no stale effect admission",
+        "same observable evidence",
+        "role-specific p95 target and baseline benefit"
+      ]
+    }
+  ]
+}

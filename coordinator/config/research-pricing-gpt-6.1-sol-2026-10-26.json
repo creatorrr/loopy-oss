@@ -1,0 +1,11 @@
+{
+  "model": "gpt-6.1-sol",
+  "source": "https://developers.openai.com/api/docs/models/gpt-6.1-sol",
+  "verifiedAt": "2026-10-25T21:05:00Z",
+  "validUntil": "2026-11-09T00:00:00Z",
+  "inputMicrosPerMillion": 5000000,
+  "outputMicrosPerMillion": 15000000,
+  "searchCallMicros": 10000,
+  "ratesAreCeilings": true,
+  "speedMultipliers": { "default": 1, "fast": 2, "ultrafast": 6 }
+}

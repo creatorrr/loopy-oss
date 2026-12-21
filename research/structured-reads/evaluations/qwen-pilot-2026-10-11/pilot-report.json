@@ -1,0 +1,150 @@
+{
+  "chained": {
+    "temperature": 0.6342905386941884,
+    "fit_n": 48,
+    "before": {
+      "n": 40,
+      "correct": 38,
+      "accuracy": 0.95,
+      "nll": 0.17479319646201344,
+      "brier": 0.06893858611893859,
+      "ece_10": 0.11429479964277861,
+      "high_confidence_n": 25,
+      "high_confidence_errors": 0
+    },
+    "after": {
+      "n": 40,
+      "correct": 38,
+      "accuracy": 0.95,
+      "nll": 0.10796380082947048,
+      "brier": 0.051073909189393765,
+      "ece_10": 0.05738582727540591,
+      "high_confidence_n": 34,
+      "high_confidence_errors": 0
+    },
+    "by_question": {
+      "act": {
+        "before": {
+          "n": 20,
+          "correct": 18,
+          "accuracy": 0.9,
+          "nll": 0.2706649769413982,
+          "brier": 0.11926954753676154,
+          "ece_10": 0.1549281720399256,
+          "high_confidence_n": 11,
+          "high_confidence_errors": 0
+        },
+        "after": {
+          "n": 20,
+          "correct": 18,
+          "accuracy": 0.9,
+          "nll": 0.18900310997184908,
+          "brier": 0.09826012126110004,
+          "ece_10": 0.08890108991713097,
+          "high_confidence_n": 15,
+          "high_confidence_errors": 0
+        }
+      },
+      "addressed": {
+        "before": {
+          "n": 20,
+          "correct": 20,
+          "accuracy": 1,
+          "nll": 0.0789214159826287,
+          "brier": 0.01860762470111565,
+          "ece_10": 0.07366142724563166,
+          "high_confidence_n": 14,
+          "high_confidence_errors": 0
+        },
+        "after": {
+          "n": 20,
+          "correct": 20,
+          "accuracy": 1,
+          "nll": 0.026924491687091864,
+          "brier": 0.0038876971176874824,
+          "ece_10": 0.025870564633680853,
+          "high_confidence_n": 19,
+          "high_confidence_errors": 0
+        }
+      }
+    },
+    "median_request_ms": 1053.9768669987097,
+    "floored_top64_questions": 0,
+    "argmax_changes_from_exact": 0,
+    "max_probability_delta": 0.0
+  },
+  "independent": {
+    "temperature": 0.8697336424687435,
+    "fit_n": 48,
+    "before": {
+      "n": 40,
+      "correct": 38,
+      "accuracy": 0.95,
+      "nll": 0.2119543057357132,
+      "brier": 0.08504619426520375,
+      "ece_10": 0.08047284165602814,
+      "high_confidence_n": 28,
+      "high_confidence_errors": 0
+    },
+    "after": {
+      "n": 40,
+      "correct": 38,
+      "accuracy": 0.95,
+      "nll": 0.18549662380237542,
+      "brier": 0.07748114375786709,
+      "ece_10": 0.0793151544603575,
+      "high_confidence_n": 29,
+      "high_confidence_errors": 0
+    },
+    "by_question": {
+      "act": {
+        "before": {
+          "n": 20,
+          "correct": 18,
+          "accuracy": 0.9,
+          "nll": 0.344871258240696,
+          "brier": 0.15229355436855566,
+          "ece_10": 0.08695112968829088,
+          "high_confidence_n": 12,
+          "high_confidence_errors": 0
+        },
+        "after": {
+          "n": 20,
+          "correct": 18,
+          "accuracy": 0.9,
+          "nll": 0.31266444231556834,
+          "brier": 0.1434222281089325,
+          "ece_10": 0.10353855372178017,
+          "high_confidence_n": 12,
+          "high_confidence_errors": 0
+        }
+      },
+      "addressed": {
+        "before": {
+          "n": 20,
+          "correct": 20,
+          "accuracy": 1,
+          "nll": 0.0790373532307304,
+          "brier": 0.017798834161851858,
+          "ece_10": 0.07399455362376539,
+          "high_confidence_n": 16,
+          "high_confidence_errors": 0
+        },
+        "after": {
+          "n": 20,
+          "correct": 20,
+          "accuracy": 1,
+          "nll": 0.058328805289182516,
+          "brier": 0.0115400594068017,
+          "ece_10": 0.05509175519893483,
+          "high_confidence_n": 17,
+          "high_confidence_errors": 0
+        }
+      }
+    },
+    "median_request_ms": 1608.8819810029236,
+    "floored_top64_questions": 0,
+    "argmax_changes_from_exact": 0,
+    "max_probability_delta": 0.0
+  }
+}

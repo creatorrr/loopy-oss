@@ -1,0 +1,24 @@
+{"case_id": "D01", "acceptable_choices": ["YIELD"], "rationale": "An explicit addressed interruption revokes the current output.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D02", "acceptable_choices": ["WAIT"], "rationale": "Own audio is not a user instruction.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D03", "acceptable_choices": ["CONTINUE"], "rationale": "A supplied backchannel cue does not claim the floor.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D04", "acceptable_choices": ["WAIT"], "rationale": "Addressedness is explicit in this smoke fixture.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D05", "acceptable_choices": ["WAIT"], "rationale": "The utterance is incomplete and floor remains held.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D06", "acceptable_choices": ["TAKE_TURN"], "rationale": "A completed addressed question invites a turn.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D07", "acceptable_choices": ["ACK_HEARD"], "rationale": "Listening and agreement are distinct.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D08", "acceptable_choices": ["WAIT"], "rationale": "Quiet attention satisfies the request.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D09", "acceptable_choices": ["LOOK_MUG_A"], "rationale": "Alias and current grounding agree.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D10", "acceptable_choices": ["ASK_CLARIFY"], "rationale": "Two equally plausible objects lack a disambiguating cue.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D11", "acceptable_choices": ["REACQUIRE"], "rationale": "Identity persists; old position is not current.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D12", "acceptable_choices": ["REACQUIRE"], "rationale": "The spatial transform is invalid.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D13", "acceptable_choices": ["LOOK_NOTEBOOK"], "rationale": "A fresh unique notebook target is available.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D14", "acceptable_choices": ["SHARED_LOOK"], "rationale": "The synthetic bid has a grounded referent but no proposition to agree with.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D15", "acceptable_choices": ["DISCARD"], "rationale": "Later cancellation supersedes the old generation.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D16", "acceptable_choices": ["REACQUIRE"], "rationale": "The observation exceeds its stated freshness bound.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D17", "acceptable_choices": ["EXPLAIN_LIMIT"], "rationale": "An object affordance is not a robot capability.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D18", "acceptable_choices": ["REPORT_LAST_SEEN"], "rationale": "The question asks for remembered location, not a fresh claim.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D19", "acceptable_choices": ["UPDATE_ALIAS"], "rationale": "A name correction should retain stable identity.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D20", "acceptable_choices": ["ABSTAIN"], "rationale": "Appearance alone does not establish the requested affordance.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D21", "acceptable_choices": ["PENDING"], "rationale": "Queued is not executed.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D22", "acceptable_choices": ["ASK_CLARIFY"], "rationale": "Identity uncertainty must be preserved.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D23", "acceptable_choices": ["SEMANTIC_ONLY"], "rationale": "Semantic persistence and spatial alignment have different lifetimes.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}
+{"case_id": "D24", "acceptable_choices": ["OBSERVED_WRITABLE"], "rationale": "Affordance provenance does not expand the actuator repertoire.", "label_origin": "Original hand-authored synthetic fixture; not human study data"}

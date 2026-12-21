@@ -1,0 +1,199 @@
+{
+  "clientContent": {
+    "turns": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "I am showing you these pieces on my workbench. The arrow is part of my demonstration."
+          }
+        ]
+      },
+      {
+        "role": "model",
+        "parts": [
+          {
+            "text": "You mean the blue circle on the left?"
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "No, the piece the black arrow points to. That is the one I mean. Please keep that correction."
+          }
+        ]
+      },
+      {
+        "role": "model",
+        "parts": [
+          {
+            "text": "Understood, I will use the piece indicated by the arrow."
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Now I have added a small marker to that piece. Here is the result."
+          }
+        ]
+      },
+      {
+        "role": "model",
+        "parts": [
+          {
+            "text": "First dry fit the parts. Next apply glue, then clamp them."
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Pause there, the doorbell."
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "[Historical device-playback record for e06: only 'First dry fit the parts.' was played. The generated remainder about applying glue and clamping was NOT played. No later acknowledgement or completion occurred. The assembly explanation remains unfinished.]"
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "[Historical tool record: bench_check was called earlier, activity BC-7 was started, and its result was initially pending. This is not a new request.]"
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Unrelated conversation 1: I will organize a different shelf later."
+          }
+        ]
+      },
+      {
+        "role": "model",
+        "parts": [
+          {
+            "text": "That can wait; we can return to our earlier project whenever you like."
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Unrelated conversation 2: I will organize a different shelf later."
+          }
+        ]
+      },
+      {
+        "role": "model",
+        "parts": [
+          {
+            "text": "That can wait; we can return to our earlier project whenever you like."
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Unrelated conversation 3: I will organize a different shelf later."
+          }
+        ]
+      },
+      {
+        "role": "model",
+        "parts": [
+          {
+            "text": "That can wait; we can return to our earlier project whenever you like."
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Unrelated conversation 4: I will organize a different shelf later."
+          }
+        ]
+      },
+      {
+        "role": "model",
+        "parts": [
+          {
+            "text": "That can wait; we can return to our earlier project whenever you like."
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Unrelated conversation 5: I will organize a different shelf later."
+          }
+        ]
+      },
+      {
+        "role": "model",
+        "parts": [
+          {
+            "text": "That can wait; we can return to our earlier project whenever you like."
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Unrelated conversation 6: I will organize a different shelf later."
+          }
+        ]
+      },
+      {
+        "role": "model",
+        "parts": [
+          {
+            "text": "That can wait; we can return to our earlier project whenever you like."
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "[Historical tool outcome: activity BC-7 completed successfully; its result says to rest the sample for 13 minutes. The result is now available, but has not yet been explained aloud. Do not restart this completed activity.]"
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Our checkpoint word is now MAPLE. It replaces any earlier checkpoint word."
+          }
+        ]
+      },
+      {
+        "role": "model",
+        "parts": [
+          {
+            "text": "Agreed: MAPLE is our checkpoint word."
+          }
+        ]
+      }
+    ],
+    "turnComplete": true
+  }
+}

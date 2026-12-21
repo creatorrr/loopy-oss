@@ -1,0 +1,15 @@
+{
+  "seed": 19461,
+  "train_groups_per_family": 4,
+  "dev_groups_per_family": 1,
+  "test_groups_per_family": 1,
+  "teacher": {
+    "model": "gpt-6.1-terra", "effort": "low", "max_output_tokens": 6000, "max_calls": 120
+  },
+  "judge": {
+    "model": "gpt-6-luna", "effort": "medium", "max_output_tokens": 2500, "max_calls": 160
+  },
+  "repair_rounds": 1,
+  "judge_confidence": 0.7,
+  "qualitative_weight": 0.25
+}

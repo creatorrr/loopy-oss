@@ -1,0 +1,15 @@
+{
+  "seed": 9461,
+  "lora_rank": 16,
+  "lora_alpha": 32,
+  "micro_batch": 1,
+  "gradient_accumulation": 4,
+  "max_length": 1536,
+  "max_completion_length": 384,
+  "learning_rate": 5e-06,
+  "max_steps": 2,
+  "max_seconds": 300,
+  "save_steps": 1,
+  "num_generations": 4,
+  "beta": 0.04
+}

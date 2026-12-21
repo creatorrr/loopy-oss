@@ -1,0 +1,19 @@
+{
+  "run_id": "EXAMPLE_ONLY",
+  "episode_id": "S01",
+  "event_id": "ev001",
+  "event_type": "admission",
+  "clock_id": "host_monotonic",
+  "t_ms": 1200.0,
+  "timestamp_uncertainty_ms": 0.1,
+  "evidence_ids": [
+    "frame31",
+    "utterance4"
+  ],
+  "proposal_id": "intent7",
+  "generation": 8,
+  "payload": {
+    "admitted": false,
+    "reason": "wrong_generation"
+  }
+}

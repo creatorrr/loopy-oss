@@ -1,0 +1,36 @@
+{
+  "model_sha256": "9213a9d469e6bb67d65e47e38e2630ffce321a7e0258405465751db789b31be6",
+  "manifest_sha256": "ffb3e8a1c7c4c6631165b366ea6b83f6544b6ff3366d4a385933c5097eb7c924",
+  "groups": {
+    "hexgrad/kokoro-82m": {
+      "targets": 18,
+      "target_hits": 18,
+      "confusers": 30,
+      "confuser_hits": 11
+    },
+    "minimax/speech-2.8-turbo": {
+      "targets": 18,
+      "target_hits": 14,
+      "confusers": 30,
+      "confuser_hits": 13
+    },
+    "qwen/qwen-audio-3.0-tts-flash": {
+      "targets": 6,
+      "target_hits": 6,
+      "confusers": 10,
+      "confuser_hits": 6
+    }
+  },
+  "parity": {
+    "compared_hops": 39,
+    "maximum_score_difference": 0.0,
+    "passed": true,
+    "step_p95_ms": 10.342999949352816,
+    "step_mean_ms": 6.1608112341673404,
+    "physical_acceptance": false
+  },
+  "threshold": 0.5,
+  "pronunciation_review": "pending",
+  "physical_acceptance": false,
+  "complete_report_sha256": "b3fe7e9542b071ef5f256a115359278e3231c7d906b356fb5800de7fd3b3240c"
+}

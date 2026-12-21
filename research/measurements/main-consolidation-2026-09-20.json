@@ -1,0 +1,85 @@
+{
+  "date": "2026-09-20",
+  "baseline": "b427d6085e51ebd33db3c9dc93fe9bc7a536ebba",
+  "wake_branch_tip": "4d293160a2689e87a5f41424816b41661d3c44f3",
+  "motion_integration": "489ab7f",
+  "sound_integration": "17abfaf",
+  "research_archive": "5061ae2",
+  "validation": {
+    "pytest": {
+      "command": ".venv/bin/python -m pytest -q -rs",
+      "passed": 635,
+      "skipped": 0,
+      "warnings": 14,
+      "duration_seconds": 25.9,
+      "log": "/tmp/reachy-main-consolidation-pytest.log"
+    },
+    "ruff": {
+      "result": "passed",
+      "changed_python_files": 36
+    },
+    "preview": {
+      "command": ".venv/bin/python loopy_app.py",
+      "robot_connected": false,
+      "cloud_open": false
+    },
+    "rehearsal": {
+      "command": ".venv/bin/python scripts/simulate_robust_runtime.py",
+      "result": "passed",
+      "scenarios": 6,
+      "motor_writers": 1,
+      "cloud_closed": true,
+      "log": "/tmp/reachy-main-consolidation-rehearsal.log"
+    },
+    "sound_assets": {
+      "decoded_entries": 29,
+      "decoded_takes": 87
+    }
+  },
+  "hardware_tested": false,
+  "acoustics_tested": false,
+  "wake_model_accepted": false,
+  "notes": [
+    "Existing GI/pkgutil deprecations only. Tests requiring local IPC ran outside the restrictive sandbox.",
+    "Runtime sounds and recorded libraries remain disabled.",
+    "Archived review reports and patches retain original whitespace; production/docs whitespace checks pass."
+  ],
+  "source_sha256": {
+    ".agents/skills/livekit-wakeword/scripts/streaming_detector.py": "88e6c0acfca4d9caa96685f957d2471bb4ef306c4c985f3e95e53d7b7310d4bb",
+    "loopy_app.py": "c36700afc9e69f5699200fa83aacf4bca38f070893d069776284c066cd207bb4",
+    "loopy_gemini_runtime.py": "3cb8822b78d75802abe2929b2254a1587b85838375b4b9a5177fa771ad68ee22",
+    "loopy_host.py": "c54d536d0b32a7cf840e56fda87902fabc698f3d2ec807d02434c53cad378312",
+    "loopy_observations.py": "66e1db15b2f44b96da62aefcc23a401b138f566072ccc47b70cf5972c528832a",
+    "loopy_prompt/body.py": "3db75245c14fbdd125b11f2c55138e07ec2f2385133c7bcd46eb580853395685",
+    "loopy_prompt/compose.py": "55593d25a46508bf4434759e07721a157a2e3300c46f13e0edc44f5cbc78a5b7",
+    "loopy_sound/__init__.py": "2dcdf4ec793142a8f24cfee9d421c318b6842c4a43a3722c583bcef868618d92",
+    "loopy_sound/catalog.py": "e7e114ffc45eb31d3ecfd4e0c2ee6e7d808c85aed664aa68c4a069e365b60891",
+    "loopy_sound/gate.py": "6bebd3daa2742f36c0ffba0b571dcdd34d8804a659ba92e1a635f9ca33993db3",
+    "loopy_sound/library.py": "629d4ead3fea0c51b74d446aa4f0307336a66279ab8461b20974c31b43414d78",
+    "loopy_sound/mix.py": "a054bc54444b33cd8cf074fcd7df8dac5f8247794b5661da7c69245f7e58e29f",
+    "loopy_sound/player.py": "90ba309a9880331415a4eae68474539f5411ab8d93cf0ee7da24c53b0c36bd6c",
+    "loopy_sound/prompt.py": "f6649cf2eb532041d6eac863e09da760839dc184913df24ca85b8048c57b7b24",
+    "loopy_wake.py": "ab5c3ce390da2bd9a35e77b7b1feebb78b2c0488c0b3c2589a92504c8207a9fb",
+    "reachy_attention.py": "491b4808a1449185c3ec17aafa49e16119f817f7efd2dbcb452a9e206c574546",
+    "reachy_audio.py": "9861bbfc3d5f2a1bb370f6066c210e6d1cbc56f7380fc8b706a68e0c1bfa7542",
+    "reachy_expression.py": "5926e22e8a68d75fe3415b03c93c9e8c2f6cdd0d0bb1c07f5421bc93aa543308",
+    "reachy_gemini.py": "d524ed559b5564fef38c6332db7274a8a3fddcd0be1cbf6c59d77aabf573db12",
+    "reachy_motion.py": "45814c38e8ae6a8c14d7b343f5fff2841a071b3815db054a80652bc70ee31083",
+    "scripts/loopy_wake_assets.py": "73949fc37a9d77ffba1e48dbd5a006722e2b011623d838e5ebcd9925d55815c2",
+    "scripts/loopy_wake_dataset.py": "ef90792e7a2084cedd927b5d11a8ebdc3c618eba038dd69e67a409b2d9d4d23f",
+    "scripts/loopy_wake_train.py": "fc7936ff6172e6d510af6afd5e616524d9c2e6380f7fe03e7a6b1d9552374454",
+    "test_app.py": "29c9a78fd693e7fe9cc2571c96d22321fa20516ee615c2c85e989a6d2f6266f5",
+    "test_attention.py": "62bd36d7cd32dd7d56271a7344f5147c02eda7e4501413721d186a448f2c73e3",
+    "test_audio_integration.py": "cb75b673149006e3bb9356a7ccb581abee064a1285f8e2fa1fa494f2df7d3f86",
+    "test_expression.py": "da42e448f18a46357915ca6fb3a9713200497fce42bcbe46667e2b6ba6cf36e4",
+    "test_gemini_runtime.py": "59de811da8a531a13b18e799e6283377785e7b1bb14a37d45d41fd33f3a9dfa0",
+    "test_loopy_app.py": "32b21dc899c850124089dccf6a38addd34909791c29d45da42fb0725285c65aa",
+    "test_loopy_sound.py": "350dd7a39b101c2a7d8841b61f5dbad53d6a691d1bab031888fe30bdd609194e",
+    "test_motion_handoffs.py": "fcfc380703a2cd4f3417db6a29b87b54348c28f5df4c8be26d16ab01f9d9a27d",
+    "test_outputs.py": "292e9d949e77e0c9fca2ba6019f99863ac14e89af66663fdd36831f00543bbc2",
+    "test_wake_dataset.py": "f6548d3133eaad6162bb21ae4bb8dff2464d1fe270ee08f926a79d4167e938a3",
+    "test_wake_evaluation.py": "eec13d855dac659d064ddf22348fd765b0c2d85024b0adfb889c8af8731ca006",
+    "test_wake_ingress.py": "30726b50eedf917a5ba26eb4d97be6cbeed2dce1723d619f0070fd9de6c2d37b",
+    "test_wake_training.py": "98aea73c0520e2b24b438c8a5bfda2c6e17d9fd948ec5d90a0c92aa5ddc2fcd1"
+  }
+}

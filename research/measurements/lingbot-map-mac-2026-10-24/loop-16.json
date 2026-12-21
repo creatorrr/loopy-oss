@@ -1,0 +1,55 @@
+{
+  "device": "mps",
+  "torch": "2.12.1",
+  "precision": "float32",
+  "mps_cpu_fallback": false,
+  "mps_memory_fraction": 0.65,
+  "mps_recommended_bytes": 30150672384,
+  "settings": {
+    "frames": 16,
+    "stride": 1,
+    "scene": "loop",
+    "mode": "streaming",
+    "window": 16,
+    "name": "loop-16"
+  },
+  "scale_frames": 2,
+  "kv_window": 8,
+  "upstream_commit": "7ae07810ddac6f449f856ca0f6260ab3e1dcaa84",
+  "mps_patch_commit": "df5e5f02969b558cad7d7adfbc7dce55e7484713",
+  "checkpoint": "lingbot-map-long.pt",
+  "checkpoint_sha256": "832bc82cbae0bc9bbe946ef5ee1f7226abd8c0e183ccf8beddbb3d133576f409",
+  "input_shape": [
+    16,
+    3,
+    294,
+    518
+  ],
+  "source_frames": [
+    "app/example/loop/000000.png",
+    "app/example/loop/000001.png",
+    "app/example/loop/000002.png",
+    "app/example/loop/000003.png",
+    "app/example/loop/000004.png",
+    "app/example/loop/000005.png",
+    "app/example/loop/000006.png",
+    "app/example/loop/000007.png",
+    "app/example/loop/000008.png",
+    "app/example/loop/000009.png",
+    "app/example/loop/000010.png",
+    "app/example/loop/000011.png",
+    "app/example/loop/000012.png",
+    "app/example/loop/000013.png",
+    "app/example/loop/000014.png",
+    "app/example/loop/000015.png"
+  ],
+  "model_load_seconds": 8.014773332994082,
+  "status": "failed",
+  "error": "RuntimeError('MPS backend out of memory (MPS allocated: 10.08 GiB, other allocations: 8.02 GiB, max allowed: 18.25 GiB). Tried to allocate 375.06 MiB on shared pool. Use PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0 to disable upper limit for memory allocations (may cause system failure).')",
+  "sampled_peak_mps": {
+    "driver_bytes": 19675578368,
+    "tensor_bytes": 7180271616
+  },
+  "max_process_rss_bytes": 9535225856,
+  "total_seconds": 21.497815834001813
+}

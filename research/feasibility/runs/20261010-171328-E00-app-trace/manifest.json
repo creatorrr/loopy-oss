@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "status": "COMPLETED",
+  "experiment_id": "E00",
+  "run_id": "20261010-171328-E00-app-trace",
+  "date_utc": "2026-10-10T17:13:28+00:00",
+  "repo_commit": "a1412ffa81042797da0666bbc45c65bb02227788",
+  "working_tree_patch_hash": "3e3a519e293171c5beadc85a24580a2b862aa955a1e0a347bca7d0f01f7f0611",
+  "host_hardware": {
+    "system": "Linux",
+    "release": "6.18.40.1-microsoft-standard-WSL2",
+    "machine": "x86_64",
+    "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+    "logical_cpus": 32,
+    "memory_gib": 62.4,
+    "gpu": [],
+    "wsl": true
+  },
+  "runtime_versions": {
+    "python": "3.12.3",
+    "sdk": "1.11.0",
+    "local_model_build": null,
+    "openai": "3.16.0",
+    "httpx": "0.28.1",
+    "numpy": "2.2.6"
+  },
+  "provider": null,
+  "requested_model": null,
+  "resolved_model": null,
+  "checkpoint_sha256": null,
+  "reasoning_setting": null,
+  "prompt_hash": null,
+  "case_set_hash": null,
+  "gold_hash": null,
+  "split": "attended_app_trace",
+  "unique_episode_count": null,
+  "repetitions_per_episode": null,
+  "modality": "live app",
+  "cache_condition": null,
+  "concurrency": 1,
+  "retry_policy": "no hidden retries",
+  "random_seed": 20260927,
+  "clock_calibration": {
+    "host_clock": "monotonic",
+    "external_offset_ms": null,
+    "uncertainty_ms": null
+  },
+  "frozen_gates": {},
+  "baseline_configuration": {
+    "audio_reserve_ms": 800,
+    "audio_reserve_ms_verified_in": "loopy_app.py --playback-reserve-ms default; a run may override it (app-trace records the app args)",
+    "live_vad_silence_ms": 600,
+    "sdk_queue_ms": 3000,
+    "sdk_queue_ms_verified_in": "reachy_media.py: PLAYBACK_QUEUE_NS = 3_000_000_000",
+    "admission_cap_ms": 2500,
+    "admission_cap_ms_verified_in": "reachy_media.py: MAX_SCHEDULED_AHEAD_MS = 2500",
+    "motion_envelope": "record actual accepted config (tracking speed flag, brake 60 deg/s^2)"
+  },
+  "input_data_scope": null,
+  "evidence_paths": [
+    "app_events.jsonl",
+    "ticks.json"
+  ],
+  "setup_minutes": null,
+  "execution_minutes": null,
+  "notes": [
+    "loopy_app exit 0"
+  ],
+  "kit_version_sha256": "a2804793047f4aaff1255f926d77ecb191eede609d8bc0536a977dbc14f4aace",
+  "working_tree": {
+    "repo_commit": "a1412ffa81042797da0666bbc45c65bb02227788",
+    "working_tree_patch_hash": "3e3a519e293171c5beadc85a24580a2b862aa955a1e0a347bca7d0f01f7f0611",
+    "working_tree_dirty": true,
+    "untracked_files": 2
+  },
+  "attended": true,
+  "finished_utc": "2026-10-10T18:02:52+00:00"
+}

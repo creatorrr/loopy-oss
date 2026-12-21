@@ -1,0 +1,15 @@
+{
+  "run_id": "SYNTHETIC_DEMO_NOT_A_BENCHMARK",
+  "provider": "fabricated",
+  "model": "fabricated-v1",
+  "condition": "text_demo",
+  "case_id": "D02",
+  "status": "ok",
+  "schema_valid": true,
+  "prediction": "WAIT",
+  "t_evidence_ready_ms": 2000,
+  "t_request_sent_ms": 2010,
+  "t_terminal_ms": 2180,
+  "retry_count": 0,
+  "note": "Artificial scoring fixture; no inference occurred."
+}

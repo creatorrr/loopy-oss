@@ -1,0 +1,442 @@
+{
+ "suite": "robot",
+ "budget": 25,
+ "seed": "Short on time. The key fact that decides each answer: ",
+ "rows": [
+  {
+   "suite": "robot",
+   "item": "Loopy, you're the best little robot, I l",
+   "question": "addressed",
+   "want": [
+    "yes"
+   ],
+   "got": "yes",
+   "ok": true,
+   "p_want": 0.9992,
+   "confidence": 0.9909,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0187,
+   "label_mass": 0.9985,
+   "wall_ms": 7294.1,
+   "prefill_ms": 551.7,
+   "forward_ms": [
+    560.0,
+    323.4
+   ],
+   "prompt_tokens": 303,
+   "prefix_reused_tokens": 278,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 4248,
+   "thought": "Short on time. The key fact that decides each answer:  the heard text starts with \"Loopy\" and contains praise/affection (\"you're the best little robot, I love"
+  },
+  {
+   "suite": "robot",
+   "item": "Loopy, you're the best little robot, I l",
+   "question": "reaction",
+   "want": [
+    "happy"
+   ],
+   "got": "happy",
+   "ok": true,
+   "p_want": 0.9999,
+   "confidence": 0.9996,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0573,
+   "label_mass": 0.9912,
+   "wall_ms": 7294.1,
+   "prefill_ms": 551.7,
+   "forward_ms": [
+    560.0,
+    323.4
+   ],
+   "prompt_tokens": 303,
+   "prefix_reused_tokens": 278,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 4248,
+   "thought": "Short on time. The key fact that decides each answer:  the heard text starts with \"Loopy\" and contains praise/affection (\"you're the best little robot, I love"
+  },
+  {
+   "suite": "robot",
+   "item": "Hey Loopy, do you know what this thing I",
+   "question": "addressed",
+   "want": [
+    "yes"
+   ],
+   "got": "yes",
+   "ok": true,
+   "p_want": 0.9962,
+   "confidence": 0.9642,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0867,
+   "label_mass": 0.9909,
+   "wall_ms": 4645.5,
+   "prefill_ms": 555.6,
+   "forward_ms": [
+    563.1,
+    276.4
+   ],
+   "prompt_tokens": 304,
+   "prefix_reused_tokens": 279,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3800,
+   "thought": "Short on time. The key fact that decides each answer:  The utterance says \"Hey Loopy, do you know what this thing I'm holding is?\"\nThe speaker is addressing"
+  },
+  {
+   "suite": "robot",
+   "item": "Hey Loopy, do you know what this thing I",
+   "question": "reaction",
+   "want": [
+    "curious"
+   ],
+   "got": "curious",
+   "ok": true,
+   "p_want": 0.9989,
+   "confidence": 0.9942,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1282,
+   "label_mass": 0.9763,
+   "wall_ms": 4645.5,
+   "prefill_ms": 555.6,
+   "forward_ms": [
+    563.1,
+    276.4
+   ],
+   "prompt_tokens": 304,
+   "prefix_reused_tokens": 279,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3800,
+   "thought": "Short on time. The key fact that decides each answer:  The utterance says \"Hey Loopy, do you know what this thing I'm holding is?\"\nThe speaker is addressing"
+  },
+  {
+   "suite": "robot",
+   "item": "(on the phone) Yeah, send me the invoice",
+   "question": "addressed",
+   "want": [
+    "no"
+   ],
+   "got": "no",
+   "ok": true,
+   "p_want": 0.9992,
+   "confidence": 0.9903,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0259,
+   "label_mass": 0.9976,
+   "wall_ms": 4690.4,
+   "prefill_ms": 583.8,
+   "forward_ms": [
+    589.6,
+    291.4
+   ],
+   "prompt_tokens": 306,
+   "prefix_reused_tokens": 281,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3800,
+   "thought": "Short on time. The key fact that decides each answer: 02: The speaker is on the phone, not addressing the robot. Therefore: Is the speaker talking to the robot?"
+  },
+  {
+   "suite": "robot",
+   "item": "(on the phone) Yeah, send me the invoice",
+   "question": "reaction",
+   "want": [
+    "none"
+   ],
+   "got": "none",
+   "ok": true,
+   "p_want": 0.9997,
+   "confidence": 0.998,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1888,
+   "label_mass": 0.963,
+   "wall_ms": 4690.4,
+   "prefill_ms": 583.8,
+   "forward_ms": [
+    589.6,
+    291.4
+   ],
+   "prompt_tokens": 306,
+   "prefix_reused_tokens": 281,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3800,
+   "thought": "Short on time. The key fact that decides each answer: 02: The speaker is on the phone, not addressing the robot. Therefore: Is the speaker talking to the robot?"
+  },
+  {
+   "suite": "robot",
+   "item": "Loopy, bad news, my grandmother's in the",
+   "question": "addressed",
+   "want": [
+    "yes"
+   ],
+   "got": "yes",
+   "ok": true,
+   "p_want": 0.9944,
+   "confidence": 0.9503,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0898,
+   "label_mass": 0.9917,
+   "wall_ms": 4765.5,
+   "prefill_ms": 578.7,
+   "forward_ms": [
+    586.2,
+    345.7
+   ],
+   "prompt_tokens": 302,
+   "prefix_reused_tokens": 277,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3826,
+   "thought": "Short on time. The key fact that decides each answer:  The utterance says \"Loopy, bad news, my grandmother's in the hospital.\" The speaker directly addresses the robot by"
+  },
+  {
+   "suite": "robot",
+   "item": "Loopy, bad news, my grandmother's in the",
+   "question": "reaction",
+   "want": [
+    "sad"
+   ],
+   "got": "sad",
+   "ok": true,
+   "p_want": 0.9992,
+   "confidence": 0.9956,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1316,
+   "label_mass": 0.9781,
+   "wall_ms": 4765.5,
+   "prefill_ms": 578.7,
+   "forward_ms": [
+    586.2,
+    345.7
+   ],
+   "prompt_tokens": 302,
+   "prefix_reused_tokens": 277,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3826,
+   "thought": "Short on time. The key fact that decides each answer:  The utterance says \"Loopy, bad news, my grandmother's in the hospital.\" The speaker directly addresses the robot by"
+  },
+  {
+   "suite": "robot",
+   "item": "[loud crash] Whoa! What was that?!",
+   "question": "reaction",
+   "want": [
+    "startled"
+   ],
+   "got": "startled",
+   "ok": true,
+   "p_want": 0.9987,
+   "confidence": 0.9928,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0575,
+   "label_mass": 0.9931,
+   "wall_ms": 4500.8,
+   "prefill_ms": 474.0,
+   "forward_ms": [
+    479.8,
+    314.2
+   ],
+   "prompt_tokens": 276,
+   "prefix_reused_tokens": 274,
+   "think_tokens": 24,
+   "closed_itself": true,
+   "think_ms": 3700,
+   "thought": "Short on time. The key fact that decides each answer:  the sound is not directed at the robot; it is a sudden loud event that makes the robot startle.\n"
+  },
+  {
+   "suite": "robot",
+   "item": "Can you pass the salt, Priya?",
+   "question": "addressed",
+   "want": [
+    "no"
+   ],
+   "got": "no",
+   "ok": true,
+   "p_want": 0.988,
+   "confidence": 0.9065,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0768,
+   "label_mass": 0.9984,
+   "wall_ms": 4747.0,
+   "prefill_ms": 564.2,
+   "forward_ms": [
+    571.1,
+    356.7
+   ],
+   "prompt_tokens": 298,
+   "prefix_reused_tokens": 273,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3811,
+   "thought": "Short on time. The key fact that decides each answer:  The robot is \"Loopy\", but the heard sentence is \"Can you pass the salt, Priya?\". The speaker is"
+  },
+  {
+   "suite": "robot",
+   "item": "Can you pass the salt, Priya?",
+   "question": "reaction",
+   "want": [
+    "none"
+   ],
+   "got": "none",
+   "ok": true,
+   "p_want": 0.9979,
+   "confidence": 0.9898,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1214,
+   "label_mass": 0.9817,
+   "wall_ms": 4747.0,
+   "prefill_ms": 564.2,
+   "forward_ms": [
+    571.1,
+    356.7
+   ],
+   "prompt_tokens": 298,
+   "prefix_reused_tokens": 273,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3811,
+   "thought": "Short on time. The key fact that decides each answer:  The robot is \"Loopy\", but the heard sentence is \"Can you pass the salt, Priya?\". The speaker is"
+  },
+  {
+   "suite": "robot",
+   "item": "Good morning Loopy! Guess what, I got th",
+   "question": "addressed",
+   "want": [
+    "yes"
+   ],
+   "got": "yes",
+   "ok": true,
+   "p_want": 0.9957,
+   "confidence": 0.9599,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0499,
+   "label_mass": 0.9971,
+   "wall_ms": 4692.4,
+   "prefill_ms": 557.8,
+   "forward_ms": [
+    566.6,
+    302.3
+   ],
+   "prompt_tokens": 302,
+   "prefix_reused_tokens": 277,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3816,
+   "thought": "Short on time. The key fact that decides each answer:  The heard text: \"Good morning Loopy! Guess what, I got the job!\"\n    - The speaker says \""
+  },
+  {
+   "suite": "robot",
+   "item": "Good morning Loopy! Guess what, I got th",
+   "question": "reaction",
+   "want": [
+    "happy"
+   ],
+   "got": "happy",
+   "ok": true,
+   "p_want": 0.9444,
+   "confidence": 0.8542,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.3486,
+   "label_mass": 0.9762,
+   "wall_ms": 4692.4,
+   "prefill_ms": 557.8,
+   "forward_ms": [
+    566.6,
+    302.3
+   ],
+   "prompt_tokens": 302,
+   "prefix_reused_tokens": 277,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3816,
+   "thought": "Short on time. The key fact that decides each answer:  The heard text: \"Good morning Loopy! Guess what, I got the job!\"\n    - The speaker says \""
+  },
+  {
+   "suite": "robot",
+   "item": "Hmm, these loopy nested loops again... f",
+   "question": "addressed",
+   "want": [
+    "no"
+   ],
+   "got": "no",
+   "ok": true,
+   "p_want": 0.9846,
+   "confidence": 0.8854,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.9202,
+   "label_mass": 0.5411,
+   "wall_ms": 4800.2,
+   "prefill_ms": 597.5,
+   "forward_ms": [
+    605.8,
+    313.4
+   ],
+   "prompt_tokens": 310,
+   "prefix_reused_tokens": 285,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3872,
+   "thought": "Short on time. The key fact that decides each answer:  The user is a programmer talking to themselves or their computer, not to the robot.  Q1: Is the speaker talking"
+  },
+  {
+   "suite": "robot",
+   "item": "Hmm, these loopy nested loops again... f",
+   "question": "reaction",
+   "want": [
+    "none"
+   ],
+   "got": "none",
+   "ok": true,
+   "p_want": 0.999,
+   "confidence": 0.9945,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.3932,
+   "label_mass": 0.8973,
+   "wall_ms": 4800.2,
+   "prefill_ms": 597.5,
+   "forward_ms": [
+    605.8,
+    313.4
+   ],
+   "prompt_tokens": 310,
+   "prefix_reused_tokens": 285,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 3872,
+   "thought": "Short on time. The key fact that decides each answer:  The user is a programmer talking to themselves or their computer, not to the robot.  Q1: Is the speaker talking"
+  }
+ ]
+}

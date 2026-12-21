@@ -1,0 +1,120 @@
+{
+  "recording_seconds": 84.5,
+  "onsets_detected": 20,
+  "budget_ms": {
+    "onset_detection_ms": 12.5,
+    "capture_latency_bound_ms": 23.938,
+    "video_frame_quantization_ms": 16.667
+  },
+  "notes": [
+    "two markers (start/end, as the card asks): drift is fitted exactly and no residual can be estimated; add a mid-session clap to measure one"
+  ],
+  "video_to_host": {
+    "offset_ms": 7930739.259,
+    "slope": 1.0000491010300976,
+    "drift_ppm": 49.1,
+    "markers": 2
+  },
+  "motions": [
+    {
+      "proposal_id": "call_2001575_fc_0_0",
+      "physical_onset_host_ms": 7965007.6,
+      "command_to_motion_ms": 392.9
+    }
+  ],
+  "audible_starts": [
+    {
+      "utterance": "2169640514426855:0:a:0",
+      "predicted_ms": 7949938.023,
+      "heard_ms": 7950526.1,
+      "heard_minus_predicted_ms": 588.1
+    },
+    {
+      "utterance": "2169640514426855:2:a:1",
+      "predicted_ms": 7962254.685,
+      "heard_ms": 7962841.8,
+      "heard_minus_predicted_ms": 587.1
+    },
+    {
+      "utterance": "2169640514426855:2:a:2",
+      "predicted_ms": 7973117.728,
+      "heard_ms": 7973704.4,
+      "heard_minus_predicted_ms": 586.6
+    },
+    {
+      "utterance": "2169640514426855:2:a:3",
+      "predicted_ms": 7981510.356,
+      "heard_ms": null,
+      "heard_minus_predicted_ms": null
+    },
+    {
+      "utterance": "2169640514426855:3:a:4",
+      "predicted_ms": 7985854.472,
+      "heard_ms": 7986451.6,
+      "heard_minus_predicted_ms": 597.1
+    },
+    {
+      "utterance": "2169640514426855:3:a:5",
+      "predicted_ms": 7998415.2,
+      "heard_ms": 7999001.6,
+      "heard_minus_predicted_ms": 586.4
+    },
+    {
+      "utterance": "2169640514426855:3:a:6",
+      "predicted_ms": 8010706.213,
+      "heard_ms": 8011288.7,
+      "heard_minus_predicted_ms": 582.5
+    }
+  ],
+  "stops": [
+    {
+      "stop_requested_ms": 7942584.929,
+      "heard_offset_ms": 7942610.913128269,
+      "detection_to_stop_ms": 26.0,
+      "human_onset_ms": null,
+      "stop_tail_ms": null,
+      "missed": false
+    },
+    {
+      "stop_requested_ms": 7952004.609,
+      "heard_offset_ms": 7952509.317756367,
+      "detection_to_stop_ms": 504.7,
+      "human_onset_ms": null,
+      "stop_tail_ms": null,
+      "missed": false
+    },
+    {
+      "stop_requested_ms": 7957482.808,
+      "heard_offset_ms": 7958613.8012209805,
+      "detection_to_stop_ms": 1131.0,
+      "human_onset_ms": null,
+      "stop_tail_ms": null,
+      "missed": false
+    },
+    {
+      "stop_requested_ms": 7980848.317,
+      "heard_offset_ms": 7981285.502345244,
+      "detection_to_stop_ms": 437.2,
+      "human_onset_ms": null,
+      "stop_tail_ms": null,
+      "missed": false
+    },
+    {
+      "stop_requested_ms": 8014341.078,
+      "heard_offset_ms": null,
+      "detection_to_stop_ms": null,
+      "human_onset_ms": null,
+      "stop_tail_ms": null,
+      "missed": true
+    }
+  ],
+  "gates": {
+    "alignment_uncertainty_ms": 31.7,
+    "uncertainty_within_50ms": true,
+    "audible_start_offset_mean_ms": 588.0,
+    "audible_start_offset_sd_ms": 4.9,
+    "audible_starts_matched": "6/7",
+    "missed_stops": 1,
+    "event_join": {}
+  }
+}

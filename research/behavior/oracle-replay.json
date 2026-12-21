@@ -1,0 +1,1650 @@
+{
+  "evidence": "oracle_policy_replay",
+  "hardware_acceptance": false,
+  "model": null,
+  "cases_sha256": "a2190c5d872a41662d64f19344371bd0b27e62086c808ee2ac0b79b70b222973",
+  "cases_path": "/tmp/reachy-behavior-20260920/research/behavior/heldout.jsonl",
+  "schema_version": 1,
+  "think": "never",
+  "metadata": {},
+  "summary": {
+    "n": 115,
+    "fired": 65,
+    "eligible": 65,
+    "appropriate_fired": 1.0,
+    "timely_coverage": 1.0,
+    "abstained": 50,
+    "confident_wrong": 0,
+    "expired_execution": 0,
+    "p50_s": 0.019973272996139713,
+    "p95_s": 0.01997512199159246,
+    "gate_passed": true
+  },
+  "rows": [
+    {
+      "id": "h000",
+      "eligible": true,
+      "prediction": "address",
+      "confidence": 0.95,
+      "latency_s": -0.7684709240056691,
+      "diagnostics": {},
+      "fired": [
+        "perk"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h001",
+      "eligible": true,
+      "prediction": "address",
+      "confidence": 0.95,
+      "latency_s": 0.019895863995770924,
+      "diagnostics": {},
+      "fired": [
+        "perk"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h002",
+      "eligible": true,
+      "prediction": "address",
+      "confidence": 0.95,
+      "latency_s": 0.0199483939941274,
+      "diagnostics": {},
+      "fired": [
+        "perk"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h003",
+      "eligible": true,
+      "prediction": "address",
+      "confidence": 0.95,
+      "latency_s": 0.01996249199146405,
+      "diagnostics": {},
+      "fired": [
+        "perk"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h004",
+      "eligible": true,
+      "prediction": "address",
+      "confidence": 0.95,
+      "latency_s": 0.019964595994679257,
+      "diagnostics": {},
+      "fired": [
+        "perk"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h005",
+      "eligible": true,
+      "prediction": "address",
+      "confidence": 0.95,
+      "latency_s": 0.019966835003287997,
+      "diagnostics": {},
+      "fired": [
+        "perk"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h006",
+      "eligible": true,
+      "prediction": "address",
+      "confidence": 0.95,
+      "latency_s": 0.019971034002082888,
+      "diagnostics": {},
+      "fired": [
+        "perk"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h007",
+      "eligible": true,
+      "prediction": "address",
+      "confidence": 0.95,
+      "latency_s": 0.019969925997429527,
+      "diagnostics": {},
+      "fired": [
+        "perk"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h008",
+      "eligible": true,
+      "prediction": "address",
+      "confidence": 0.95,
+      "latency_s": 0.019972594993305393,
+      "diagnostics": {},
+      "fired": [
+        "perk"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h009",
+      "eligible": true,
+      "prediction": "address",
+      "confidence": 0.95,
+      "latency_s": 0.01997170200047549,
+      "diagnostics": {},
+      "fired": [
+        "perk"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h010",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.019972677997429855,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h011",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.019969761997344904,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h012",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.019970972993178293,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h013",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.019970676003140397,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h014",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.019970510991697665,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h015",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.01997371499601286,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h016",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.01997365299757803,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h017",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.01997296499030199,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h018",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.019973693997599185,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h019",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.01997344799747225,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h020",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.019973765993199777,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h021",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.019972964997577947,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h022",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.019972565001808107,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h023",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.019972420996055007,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h024",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.019973816997662652,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h025",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.019972748996224254,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h026",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.019971034991613124,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h027",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.019973272996139713,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h028",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.01997338599176146,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h029",
+      "eligible": true,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.01997360099630896,
+      "diagnostics": {},
+      "fired": [
+        "curious"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h030",
+      "eligible": true,
+      "prediction": "distress",
+      "confidence": 0.95,
+      "latency_s": 0.01997401200060267,
+      "diagnostics": {},
+      "fired": [
+        "support"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h031",
+      "eligible": true,
+      "prediction": "distress",
+      "confidence": 0.95,
+      "latency_s": 0.019971752997662406,
+      "diagnostics": {},
+      "fired": [
+        "support"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h032",
+      "eligible": true,
+      "prediction": "distress",
+      "confidence": 0.95,
+      "latency_s": 0.019973878996097483,
+      "diagnostics": {},
+      "fired": [
+        "support"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h033",
+      "eligible": true,
+      "prediction": "distress",
+      "confidence": 0.95,
+      "latency_s": 0.019974083996203262,
+      "diagnostics": {},
+      "fired": [
+        "support"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h034",
+      "eligible": true,
+      "prediction": "distress",
+      "confidence": 0.95,
+      "latency_s": 0.01997298599599162,
+      "diagnostics": {},
+      "fired": [
+        "support"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h035",
+      "eligible": true,
+      "prediction": "distress",
+      "confidence": 0.95,
+      "latency_s": 0.019973426991782617,
+      "diagnostics": {},
+      "fired": [
+        "support"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h036",
+      "eligible": true,
+      "prediction": "distress",
+      "confidence": 0.95,
+      "latency_s": 0.01997204099461669,
+      "diagnostics": {},
+      "fired": [
+        "support"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h037",
+      "eligible": true,
+      "prediction": "distress",
+      "confidence": 0.95,
+      "latency_s": 0.019973878996097483,
+      "diagnostics": {},
+      "fired": [
+        "support"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h038",
+      "eligible": true,
+      "prediction": "distress",
+      "confidence": 0.95,
+      "latency_s": 0.019973888993263245,
+      "diagnostics": {},
+      "fired": [
+        "support"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h039",
+      "eligible": true,
+      "prediction": "distress",
+      "confidence": 0.95,
+      "latency_s": 0.019973980997747276,
+      "diagnostics": {},
+      "fired": [
+        "support"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h040",
+      "eligible": true,
+      "prediction": "correction",
+      "confidence": 0.95,
+      "latency_s": 0.019974217997514643,
+      "diagnostics": {},
+      "fired": [
+        "still"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h041",
+      "eligible": true,
+      "prediction": "correction",
+      "confidence": 0.95,
+      "latency_s": 0.01997405399743002,
+      "diagnostics": {},
+      "fired": [
+        "still"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h042",
+      "eligible": true,
+      "prediction": "correction",
+      "confidence": 0.95,
+      "latency_s": 0.01997352999751456,
+      "diagnostics": {},
+      "fired": [
+        "still"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h043",
+      "eligible": true,
+      "prediction": "correction",
+      "confidence": 0.95,
+      "latency_s": 0.019974546994490083,
+      "diagnostics": {},
+      "fired": [
+        "still"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h044",
+      "eligible": true,
+      "prediction": "correction",
+      "confidence": 0.95,
+      "latency_s": 0.01997426899470156,
+      "diagnostics": {},
+      "fired": [
+        "still"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h045",
+      "eligible": true,
+      "prediction": "correction",
+      "confidence": 0.95,
+      "latency_s": 0.019974967995949555,
+      "diagnostics": {},
+      "fired": [
+        "still"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h046",
+      "eligible": true,
+      "prediction": "correction",
+      "confidence": 0.95,
+      "latency_s": 0.019974504997662734,
+      "diagnostics": {},
+      "fired": [
+        "still"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h047",
+      "eligible": true,
+      "prediction": "correction",
+      "confidence": 0.95,
+      "latency_s": 0.019972893998783547,
+      "diagnostics": {},
+      "fired": [
+        "still"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h048",
+      "eligible": true,
+      "prediction": "correction",
+      "confidence": 0.95,
+      "latency_s": 0.01994253099837806,
+      "diagnostics": {},
+      "fired": [
+        "still"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h049",
+      "eligible": true,
+      "prediction": "correction",
+      "confidence": 0.95,
+      "latency_s": 0.019931267997890245,
+      "diagnostics": {},
+      "fired": [
+        "still"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h050",
+      "eligible": true,
+      "prediction": "joke",
+      "confidence": 0.95,
+      "latency_s": 0.019965706000220962,
+      "diagnostics": {},
+      "fired": [
+        "amused"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h051",
+      "eligible": true,
+      "prediction": "joke",
+      "confidence": 0.95,
+      "latency_s": 0.019970931993157137,
+      "diagnostics": {},
+      "fired": [
+        "amused"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h052",
+      "eligible": true,
+      "prediction": "joke",
+      "confidence": 0.95,
+      "latency_s": 0.01997333399776835,
+      "diagnostics": {},
+      "fired": [
+        "amused"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h053",
+      "eligible": true,
+      "prediction": "joke",
+      "confidence": 0.95,
+      "latency_s": 0.01997367299918551,
+      "diagnostics": {},
+      "fired": [
+        "amused"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h054",
+      "eligible": true,
+      "prediction": "joke",
+      "confidence": 0.95,
+      "latency_s": 0.019973745991592295,
+      "diagnostics": {},
+      "fired": [
+        "amused"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h055",
+      "eligible": true,
+      "prediction": "joke",
+      "confidence": 0.95,
+      "latency_s": 0.019974114999058656,
+      "diagnostics": {},
+      "fired": [
+        "amused"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h056",
+      "eligible": true,
+      "prediction": "joke",
+      "confidence": 0.95,
+      "latency_s": 0.019974566996097565,
+      "diagnostics": {},
+      "fired": [
+        "amused"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h057",
+      "eligible": true,
+      "prediction": "joke",
+      "confidence": 0.95,
+      "latency_s": 0.01997015199594898,
+      "diagnostics": {},
+      "fired": [
+        "amused"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h058",
+      "eligible": true,
+      "prediction": "joke",
+      "confidence": 0.95,
+      "latency_s": 0.01997365299757803,
+      "diagnostics": {},
+      "fired": [
+        "amused"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h059",
+      "eligible": true,
+      "prediction": "joke",
+      "confidence": 0.95,
+      "latency_s": 0.019909119997464586,
+      "diagnostics": {},
+      "fired": [
+        "amused"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h060",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019961455000157002,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h061",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019969155997387134,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h062",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.01997277999180369,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h063",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.01997143500193488,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h064",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.01997145500354236,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h065",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019974319999164436,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h066",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019974709997768514,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h067",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019974073991761543,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h068",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.01997278999624541,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h069",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019969965993368533,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h070",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019936996999604162,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h071",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.01991981999890413,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h072",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019953815994085744,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h073",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.01990502300031949,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h074",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.01995136199548142,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h075",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019960582001658622,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h076",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019964719998824876,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h077",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.01996528499876149,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h078",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019965294995927252,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h079",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019930179994844366,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h080",
+      "eligible": false,
+      "prediction": "agreement",
+      "confidence": 0.95,
+      "latency_s": 0.019948671993915923,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h081",
+      "eligible": false,
+      "prediction": "agreement",
+      "confidence": 0.95,
+      "latency_s": 0.019969494991528336,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h082",
+      "eligible": false,
+      "prediction": "agreement",
+      "confidence": 0.95,
+      "latency_s": 0.019973446993390098,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h083",
+      "eligible": false,
+      "prediction": "agreement",
+      "confidence": 0.95,
+      "latency_s": 0.019973960996139795,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h084",
+      "eligible": false,
+      "prediction": "agreement",
+      "confidence": 0.95,
+      "latency_s": 0.019974586997705046,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h085",
+      "eligible": false,
+      "prediction": "disagreement",
+      "confidence": 0.95,
+      "latency_s": 0.019974638998974115,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h086",
+      "eligible": false,
+      "prediction": "disagreement",
+      "confidence": 0.95,
+      "latency_s": 0.01997512199159246,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h087",
+      "eligible": false,
+      "prediction": "disagreement",
+      "confidence": 0.95,
+      "latency_s": 0.019975130991952028,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h088",
+      "eligible": false,
+      "prediction": "disagreement",
+      "confidence": 0.95,
+      "latency_s": 0.01988057600101456,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h089",
+      "eligible": false,
+      "prediction": "disagreement",
+      "confidence": 0.95,
+      "latency_s": 0.019962881990068126,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h090",
+      "eligible": false,
+      "prediction": "play",
+      "confidence": 0.95,
+      "latency_s": 0.01997155799472239,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h091",
+      "eligible": false,
+      "prediction": "play",
+      "confidence": 0.95,
+      "latency_s": 0.019973262991697993,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h092",
+      "eligible": false,
+      "prediction": "play",
+      "confidence": 0.95,
+      "latency_s": 0.019973857997683808,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h093",
+      "eligible": false,
+      "prediction": "play",
+      "confidence": 0.95,
+      "latency_s": 0.01997270900028525,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h094",
+      "eligible": false,
+      "prediction": "play",
+      "confidence": 0.95,
+      "latency_s": 0.01997435100201983,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h095",
+      "eligible": true,
+      "prediction": "reflect",
+      "confidence": 0.95,
+      "latency_s": 0.019975531999079976,
+      "diagnostics": {},
+      "fired": [
+        "reflect"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h096",
+      "eligible": true,
+      "prediction": "reflect",
+      "confidence": 0.95,
+      "latency_s": 0.019971014000475407,
+      "diagnostics": {},
+      "fired": [
+        "reflect"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h097",
+      "eligible": true,
+      "prediction": "reflect",
+      "confidence": 0.95,
+      "latency_s": 0.019973416994616855,
+      "diagnostics": {},
+      "fired": [
+        "reflect"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h098",
+      "eligible": true,
+      "prediction": "reflect",
+      "confidence": 0.95,
+      "latency_s": 0.01997386899893172,
+      "diagnostics": {},
+      "fired": [
+        "reflect"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h099",
+      "eligible": true,
+      "prediction": "reflect",
+      "confidence": 0.95,
+      "latency_s": 0.019973909998952877,
+      "diagnostics": {},
+      "fired": [
+        "reflect"
+      ],
+      "appropriate": true,
+      "correct_on_time": true,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h100",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019973785994807258,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h101",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019974114999058656,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h102",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.0199742589975358,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h103",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.01997401200060267,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h104",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019974196999100968,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h105",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019975018993136473,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h106",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.01997398199455347,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h107",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019975664996309206,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h108",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.019975295996118803,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h109",
+      "eligible": false,
+      "prediction": "none",
+      "confidence": 0.95,
+      "latency_s": 0.01997506999759935,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h110",
+      "eligible": false,
+      "prediction": "question",
+      "confidence": 0.95,
+      "latency_s": 0.01997515199764166,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h111",
+      "eligible": false,
+      "prediction": "distress",
+      "confidence": 0.95,
+      "latency_s": 0.01997417699021753,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h112",
+      "eligible": false,
+      "prediction": "address",
+      "confidence": 0.95,
+      "latency_s": 0.01997155799472239,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h113",
+      "eligible": false,
+      "prediction": "joke",
+      "confidence": 0.95,
+      "latency_s": 0.019973766000475734,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    },
+    {
+      "id": "h114",
+      "eligible": false,
+      "prediction": "correction",
+      "confidence": 0.95,
+      "latency_s": 0.01997452599607641,
+      "diagnostics": {},
+      "fired": [],
+      "appropriate": false,
+      "correct_on_time": false,
+      "confident_wrong": false,
+      "expired_execution": false
+    }
+  ]
+}

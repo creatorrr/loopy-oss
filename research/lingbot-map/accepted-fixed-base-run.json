@@ -1,0 +1,839 @@
+{
+  "version": 1,
+  "recorded_utc": "2026-11-01T08:22:18.116245+00:00",
+  "acceptance": {
+    "status": "visually_accepted_by_user",
+    "date": "2026-11-01",
+    "user_statement": "this is now really good. please save everything to the repo",
+    "scope": "Visual acceptance of the delivered fixed-base reconstruction and correction experiment. Metric accuracy, full hidden object extent and Loopy camera registration are not established.",
+    "viewer_state": "Exact client viewpoint and control/toggle state at acceptance were not captured."
+  },
+  "private_runtime_root": "/Users/diwank/loopy-model-trials/lingbot-map-20261024",
+  "scan": "camera-20261101T074411Z-f27319",
+  "merged_workspace": "annotations/terra-fixed-base-20261101/merged-20261101T081215Z-c9f749fe",
+  "correction_trial": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd",
+  "object_boxes": "results/camera-20261101T074411Z-f27319/annotation-corrections/object-boxes/objects-20261101T081229Z-0df1edd8/boxes.json",
+  "fleet_workspace": "annotations/terra-fixed-base-20261101",
+  "code_commits": [
+    "f36facd",
+    "ae804a3"
+  ],
+  "reconstruction": {
+    "input_shape": [
+      75,
+      3,
+      294,
+      518
+    ],
+    "settings": {
+      "frames": 75,
+      "stride": 1,
+      "scene": "loop",
+      "image_folder": "/Users/diwank/loopy-model-trials/lingbot-map-20261024/captures/camera-20261101T074411Z-f27319/frames",
+      "source_kind": "browser_camera",
+      "mode": "windowed",
+      "window": 32,
+      "name": "camera-20261101T074411Z-f27319",
+      "kv_window": 8,
+      "scale_frames": 2,
+      "image_size": 518,
+      "keyframe_interval": 1,
+      "clear_mps_cache": true,
+      "bucket_sdpa": true
+    },
+    "scale_frames": 2,
+    "kv_window": 8,
+    "checkpoint_sha256": "832bc82cbae0bc9bbe946ef5ee1f7226abd8c0e183ccf8beddbb3d133576f409",
+    "upstream_commit": "7ae07810ddac6f449f856ca0f6260ab3e1dcaa84",
+    "precision": "float32",
+    "device": "mps"
+  },
+  "correction_parameters": {
+    "strength": 0.9,
+    "cap_raw": 0.030772394340605677,
+    "cap_approx_m": 0.12,
+    "distance_radius_raw": 0.061544788681211354,
+    "reference_depth_band_raw": 0.061544788681211354,
+    "max_normal_angle_degrees": 30.0,
+    "ghost_cleanup": true,
+    "point_stride": 3,
+    "confidence_threshold": 4.478113651275635,
+    "gravity_source": "annotated floor: room-floor-central",
+    "metres_per_raw_unit": 3.899599058551454
+  },
+  "result_counts": {
+    "regions": 23,
+    "ready_regions": 17,
+    "skipped_regions": 5,
+    "disabled_regions": 1,
+    "total_points": 1903675,
+    "moved_points": 331725,
+    "suppressed_points": 11583,
+    "overlap_abstentions": 0,
+    "max_displacement_raw": 0.030772391706705093,
+    "object_records": 11,
+    "observed_object_boxes": 8
+  },
+  "independent_review": {
+    "status": "partial",
+    "report": "annotations/terra-fixed-base-20261101/review.json",
+    "interpretation": "Earlier independent technical review remains recorded separately from the subsequent user visual acceptance."
+  },
+  "snapshot_checks": {
+    "merged_surface_document_matches_trial": true,
+    "merged_object_document_matches_box_export": true
+  },
+  "files": [
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000000.jpg",
+      "kind": "source_photo",
+      "bytes": 95234,
+      "sha256": "1003ccccbe5a1d45228b0842fab1a5b04a2d60cb426c6e51c2d01cc5cf35546a"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000001.jpg",
+      "kind": "source_photo",
+      "bytes": 94277,
+      "sha256": "bad8f76ed78617af36cd4ff86c298e66ebf50c92072f52b12d75ce494df8fa2b"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000002.jpg",
+      "kind": "source_photo",
+      "bytes": 92731,
+      "sha256": "be2b262fe94df6c54a26d055c828ae3d64200a7039e3713f64e010f7b41796d9"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000003.jpg",
+      "kind": "source_photo",
+      "bytes": 93643,
+      "sha256": "94d93d01381be929eb697f0854b4c882ff69bb9b3fc81fa5055be41399e88ce9"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000004.jpg",
+      "kind": "source_photo",
+      "bytes": 89254,
+      "sha256": "5480c4469ae6ea51d850644374ff11c1275458d40a3cec77587341fef28ec675"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000005.jpg",
+      "kind": "source_photo",
+      "bytes": 94024,
+      "sha256": "075e08aca8611ce9f00e35772832413084a482ecb4711274b76a7dfa6231b17b"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000006.jpg",
+      "kind": "source_photo",
+      "bytes": 89076,
+      "sha256": "76a12cd2b5a14bf61b5f7fb6b67c1acc12a7d6dbf2cc365d65bd06d2e2adfb89"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000007.jpg",
+      "kind": "source_photo",
+      "bytes": 86306,
+      "sha256": "e960f3ad12e4257dfef38c2f8566fdb26c6b00e8c8b765d0c7917773e8ba9b26"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000008.jpg",
+      "kind": "source_photo",
+      "bytes": 82583,
+      "sha256": "34801a62469e58a3e20edc42534e7a4aa201ea301fe50ab0226ad491d2b10f89"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000009.jpg",
+      "kind": "source_photo",
+      "bytes": 80260,
+      "sha256": "e7466141c9ccfb027548c97e958aa933ade1f6bd54adb28ddba6a16aefb74966"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000010.jpg",
+      "kind": "source_photo",
+      "bytes": 79080,
+      "sha256": "696794b030fe8423521d186b20276edb52d3e2a28b66cac8ddbb361744d4b403"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000011.jpg",
+      "kind": "source_photo",
+      "bytes": 77298,
+      "sha256": "cfaafa95d6ad95039b935d31b59d1f9c10bcbe6b20a7bfe211ae9457753abb0d"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000012.jpg",
+      "kind": "source_photo",
+      "bytes": 77663,
+      "sha256": "4fba63f1feea704d76a08ecab10eb5ebf2c5daf5dd229099afad4491f872420d"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000013.jpg",
+      "kind": "source_photo",
+      "bytes": 78874,
+      "sha256": "c4a92ef97c893196114ba82dbc87e73da52fce360ebdc0901fb0506139aed3f8"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000014.jpg",
+      "kind": "source_photo",
+      "bytes": 82404,
+      "sha256": "9e743ab9b115bf11312e5914f08df82456ee366f4a39c19f44fbdc82b779022e"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000015.jpg",
+      "kind": "source_photo",
+      "bytes": 84214,
+      "sha256": "fb9357bfe534afab31e224c2a955ec8d7e489e60c821facff9b8030a6a8e943b"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000016.jpg",
+      "kind": "source_photo",
+      "bytes": 85063,
+      "sha256": "598799d299f9773a6e11cb0eceae99e4bc3c8635068db1ffa7117dbbdabf1b4d"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000017.jpg",
+      "kind": "source_photo",
+      "bytes": 90738,
+      "sha256": "7ee1a72c3f038e41e277296ea4a6c6ec5c6a9792a497f95846d9bffef8553d9a"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000018.jpg",
+      "kind": "source_photo",
+      "bytes": 89450,
+      "sha256": "99ffb646c7e8df2537e2095aae8c75f81a6cede7f9a23db342216f13bff2311e"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000019.jpg",
+      "kind": "source_photo",
+      "bytes": 87432,
+      "sha256": "34d8408fdca9b54cd6865531fffb3c7cbab1bff1bf74bf21bfc7ab58ef5e94bc"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000020.jpg",
+      "kind": "source_photo",
+      "bytes": 87220,
+      "sha256": "0da7e0e0df242a2f9eb167411113cea37c81d91b2555e5487ed1395f4ef691e1"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000021.jpg",
+      "kind": "source_photo",
+      "bytes": 89309,
+      "sha256": "c2ec1f1fd3488b112e456f316f1753665ce894a6088a85d5cba4ef5c2f1086f9"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000022.jpg",
+      "kind": "source_photo",
+      "bytes": 93184,
+      "sha256": "5c6b8e011becf0f7b6a0bdf650a276fcc2821cc3ac25eee2a52c3e22a272ef5a"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000023.jpg",
+      "kind": "source_photo",
+      "bytes": 96560,
+      "sha256": "7415b402a293604811298e3801b8287d2c9702d9bc7fdbc9d19868e6052535cf"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000024.jpg",
+      "kind": "source_photo",
+      "bytes": 101605,
+      "sha256": "8f726a8696302b863b71093bedf909f692a6fb7455ebab3435516764eec8d796"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000025.jpg",
+      "kind": "source_photo",
+      "bytes": 108924,
+      "sha256": "587d5976c84ba0c30ae71c864e43ce4477b0913d460bca47e528d76346052f49"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000026.jpg",
+      "kind": "source_photo",
+      "bytes": 116551,
+      "sha256": "279c74a89756c0afad0e7b2a4e954921380f55b8bdd94fc521ac1ca493801c30"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000027.jpg",
+      "kind": "source_photo",
+      "bytes": 117127,
+      "sha256": "bba269986d46d07afc5c0e9a1647e148b2e557a488a4f75107745996fbad16db"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000028.jpg",
+      "kind": "source_photo",
+      "bytes": 120068,
+      "sha256": "37f6bb78ccc6833261b077e8334e58995aa41135bd88bb7c16fc3b7abbed33b2"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000029.jpg",
+      "kind": "source_photo",
+      "bytes": 132998,
+      "sha256": "631afdcb9060d3208dadb2a4ad9280d173c67e695dfe597f09950af5c44e937d"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000030.jpg",
+      "kind": "source_photo",
+      "bytes": 142363,
+      "sha256": "39119f919ba8e2c43053109f12f7323790f0ebfca02e6992891b5f7afa44cd74"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000031.jpg",
+      "kind": "source_photo",
+      "bytes": 143523,
+      "sha256": "d3cc74b40dd9047b84ed76ff950ea53abfb4ccfd3771244332f82452fe923435"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000032.jpg",
+      "kind": "source_photo",
+      "bytes": 137924,
+      "sha256": "15f96f55efa4b7f34f3b457bbca5afe17b9738112f78e0edc9f42d100c60e1f3"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000033.jpg",
+      "kind": "source_photo",
+      "bytes": 118488,
+      "sha256": "72720b55caae3ec9f2eed1ad1d0ef8da9849cf64cb11ef597449cbb4764e96b7"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000034.jpg",
+      "kind": "source_photo",
+      "bytes": 113547,
+      "sha256": "14ff9a4b164eab78e7a207288b0eb523b51ab0e7ddf9ff0b10545ba1500d0981"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000035.jpg",
+      "kind": "source_photo",
+      "bytes": 103313,
+      "sha256": "4cffb9a27e6a6c109c2969d41fc28bae456dc54a4df46049184d53f426affb23"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000036.jpg",
+      "kind": "source_photo",
+      "bytes": 100631,
+      "sha256": "d1316c1061a7fc132575b070c2b3ff9a63faf40d31649fa00542c2a8f756ef51"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000037.jpg",
+      "kind": "source_photo",
+      "bytes": 95265,
+      "sha256": "e0f70a8359fd80bcbb33343a4cfcb67dfac3a45b4a63c67d7cc019f65b16348a"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000038.jpg",
+      "kind": "source_photo",
+      "bytes": 92488,
+      "sha256": "ff8d9125642135812d50b07b36a33f3dd65b589fdfbc597ebb6493d1c67d8ed7"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000039.jpg",
+      "kind": "source_photo",
+      "bytes": 91494,
+      "sha256": "009645e7559dcab675aa5d8f9dad47d9dce25484f7bbc340b302a99764a4e62d"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000040.jpg",
+      "kind": "source_photo",
+      "bytes": 88038,
+      "sha256": "d63a62dfde43626a82fe8472355afdb1b6d4aa4d8125bee9184be3a6b606ce6b"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000041.jpg",
+      "kind": "source_photo",
+      "bytes": 87581,
+      "sha256": "90495550f4f598f64e6d1f44abe4e19ddd341dd6e18b13ef4886cd587589b512"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000042.jpg",
+      "kind": "source_photo",
+      "bytes": 84862,
+      "sha256": "05d05779c2cfe9d85ca8b1b345ae389edbc96dcbd07b8da2bb671e7b79ffa498"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000043.jpg",
+      "kind": "source_photo",
+      "bytes": 93458,
+      "sha256": "31f3e50952b6f570a807a88ea4c5ac790a09ece84b74a9e05e32d1b3c8216573"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000044.jpg",
+      "kind": "source_photo",
+      "bytes": 96189,
+      "sha256": "32c2f12c55b91ff22bf5bebff72e2fd1c1fd36d05b7209b22cc70a5835d2bdcc"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000045.jpg",
+      "kind": "source_photo",
+      "bytes": 92789,
+      "sha256": "a8b181a6c22c68a700578c8cdecf915694fd56033d05ca1043be07fb4555ada0"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000046.jpg",
+      "kind": "source_photo",
+      "bytes": 87880,
+      "sha256": "0d947f0a0e2692aceb29948a8b79a8752a4222d70d23295c25af8ff68e4434f0"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000047.jpg",
+      "kind": "source_photo",
+      "bytes": 87902,
+      "sha256": "ad25fbc2ef92caf5267c8359ae21d562996407d6440b264d7fa5c259a3de859d"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000048.jpg",
+      "kind": "source_photo",
+      "bytes": 83914,
+      "sha256": "accbfdd192c2a9c1767dc87b26ed3f07a8fe7e0e8b466cbf331dd0627c341936"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000049.jpg",
+      "kind": "source_photo",
+      "bytes": 80126,
+      "sha256": "fc8fbf5c5097c66223b5bfe101d017d9a4a41ab1687b53135fb1dc3daac0f4db"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000050.jpg",
+      "kind": "source_photo",
+      "bytes": 80293,
+      "sha256": "0723dd69e93577d57aabc27ee3677dcd5bae9b2bde17192f4fbad6ae5c4dc892"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000051.jpg",
+      "kind": "source_photo",
+      "bytes": 82145,
+      "sha256": "e8604413270e4b4559d60e00d2d42934acfcfca800bd0ba073900b1f37a02d3c"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000052.jpg",
+      "kind": "source_photo",
+      "bytes": 84838,
+      "sha256": "4c2b5f8d528f98bc08a9dd0277cd816762ade81d142b54eb0e4855db52c37b82"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000053.jpg",
+      "kind": "source_photo",
+      "bytes": 80725,
+      "sha256": "75338c0749fb1e4edfe75ce2285d93372f67d81ae71b406efcdd5566ce2d265e"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000054.jpg",
+      "kind": "source_photo",
+      "bytes": 81006,
+      "sha256": "583e97adc1b820c6dee43de095f3f0f037fae62570ac81f1ae8c9dc11123d4a3"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000055.jpg",
+      "kind": "source_photo",
+      "bytes": 82562,
+      "sha256": "ec19588abc82ef5bf2ebc2ccde1de97d7b7b870e4c2fcb824f5082bd8bff5a9a"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000056.jpg",
+      "kind": "source_photo",
+      "bytes": 88467,
+      "sha256": "342778e406c33ca7ae1bfb433157e79590cccec78c85f42b45bfb3ab5d231baa"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000057.jpg",
+      "kind": "source_photo",
+      "bytes": 87073,
+      "sha256": "972f6a3a38e33f45b301aac2cd84225de6f6b6e188a1e9494f147cdf87d1a381"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000058.jpg",
+      "kind": "source_photo",
+      "bytes": 90021,
+      "sha256": "e572d5b68c678558fc950dc59294d549dc0caff39283d30691ce658badfc3f6b"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000059.jpg",
+      "kind": "source_photo",
+      "bytes": 88112,
+      "sha256": "4db9be845216d01f21f1e2521c6f332b1023c110302b93907f275432fbc3efe1"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000060.jpg",
+      "kind": "source_photo",
+      "bytes": 85564,
+      "sha256": "46e1e782fdda9e38c23afaea19dc7b4f48fa2ac3307f81e99fa20f9f32d4c101"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000061.jpg",
+      "kind": "source_photo",
+      "bytes": 83044,
+      "sha256": "988c7e4a0a27d64cbba4b0f8dd461fa4d36927a8175dbc0a48519d3b7337bc5e"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000062.jpg",
+      "kind": "source_photo",
+      "bytes": 85920,
+      "sha256": "02bdbd6cf76fd3b7e9a24afe9f298692e8cca82e66c8c770f50797dbcbf96460"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000063.jpg",
+      "kind": "source_photo",
+      "bytes": 86470,
+      "sha256": "89454001a3eb244be058812e41b8cf53a3d8c690bedaa9fe45d0028a692a4718"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000064.jpg",
+      "kind": "source_photo",
+      "bytes": 102596,
+      "sha256": "739081bd4bed6703cf47cb4ea78038f49b7904d17326ee87e32895c89d8492d0"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000065.jpg",
+      "kind": "source_photo",
+      "bytes": 113552,
+      "sha256": "e0729f7fd3abdc378adf0ea54dba2c11b05fe1951449b7d77af2ca50f3f19e61"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000066.jpg",
+      "kind": "source_photo",
+      "bytes": 121800,
+      "sha256": "7d48a81a9b7aa15061a015ce3d75ecafca3df932013590d005ab535474eb589f"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000067.jpg",
+      "kind": "source_photo",
+      "bytes": 125682,
+      "sha256": "d569b467e359b10cb7912c0061ce2186f7ee5211052bf2f7f706ae2703c5b3d4"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000068.jpg",
+      "kind": "source_photo",
+      "bytes": 128915,
+      "sha256": "7f6c9db41020ea68282174fc56d5544f0b7b69ca68a91cf9b9b3c0d2427776ba"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000069.jpg",
+      "kind": "source_photo",
+      "bytes": 128790,
+      "sha256": "cff2f7e42355459845626018914d438b436300babdaad406a6ed41e79bd4090d"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000070.jpg",
+      "kind": "source_photo",
+      "bytes": 133653,
+      "sha256": "c29a8c39312abbd065b9cd20cd56661c69dce7fc58b6c419f2d6f3529de6ce58"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000071.jpg",
+      "kind": "source_photo",
+      "bytes": 137811,
+      "sha256": "aea0fa133f4c605741b48df8a86e7be2e03e0eee26486a66d8fdcc0d6be6bf7c"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000072.jpg",
+      "kind": "source_photo",
+      "bytes": 124947,
+      "sha256": "8f4bad529ec23b89e4c04c398c3ec9a63d2e66900d7ec54a4f21a794ec101f73"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000073.jpg",
+      "kind": "source_photo",
+      "bytes": 130305,
+      "sha256": "9e33d0cee9f6d07858cd2093a1c514a85e0ae0a86d57dcb212c60f468af535a5"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/frames/000074.jpg",
+      "kind": "source_photo",
+      "bytes": 133561,
+      "sha256": "36771ed407397b851294988408ca6d9f8d6e20096d455ce339ddb72fc7ea4497"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/predictions.npz",
+      "kind": "source_predictions",
+      "bytes": 104857525,
+      "sha256": "9fc76c2b3c8da13cbab4acc129301e60538bcaca30b80fe9650d6938c2e093e0"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/metrics.json",
+      "kind": "reconstruction_metadata",
+      "bytes": 6530,
+      "sha256": "8899065c8668ef39c74b54ec1359c3c5f4a2df72476e1588d9e13b0a9324df9b"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/capture.json",
+      "kind": "capture_metadata",
+      "bytes": 1264,
+      "sha256": "00703ad9f0fc3bb57ad4530f1ae149c8f985999964a662414e74fd415796ff3a"
+    },
+    {
+      "path": "captures/camera-20261101T074411Z-f27319/job.json",
+      "kind": "capture_metadata",
+      "bytes": 200,
+      "sha256": "5fad5524167b839b71009d6b47590a74ab3974d09eba289de3aac42e86164a39"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/annotations.json",
+      "kind": "correction_artifact",
+      "bytes": 27238,
+      "sha256": "c021a89a393e0224cce1dca93993747a6b74c66a985d196ee62bdbb8453e25cb"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/artifacts.json",
+      "kind": "correction_artifact",
+      "bytes": 2716,
+      "sha256": "50951e909d0600aa65f3c856913e58366c223e6c2ec6f6d129bbe933d9151f20"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/cameras.npz",
+      "kind": "correction_artifact",
+      "bytes": 21549260,
+      "sha256": "4c9df5707f6bde30aa843e43f9da6ae90314d66aebc3bbd6b553d06375ffdeee"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/comparison.npz",
+      "kind": "correction_artifact",
+      "bytes": 73709644,
+      "sha256": "fbc2be32de382bace5031c9dfe64ff9a651c00a596f8b7edb88342a73092f737"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/corrected.ply",
+      "kind": "correction_artifact",
+      "bytes": 28381613,
+      "sha256": "3b29529e5b11cc966f585d35db0aca991ff1569d49e9258b36b2581489316db3"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/fill-furniture-table-front.npz",
+      "kind": "correction_artifact",
+      "bytes": 39284,
+      "sha256": "60585691859ce9be8be754e21691bed5902effc2581f49a8afa21fc7979548c5"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/fill-furniture-tabletop.npz",
+      "kind": "correction_artifact",
+      "bytes": 3660,
+      "sha256": "8f91be223284d9152c4360a7b49373df53667fdda7a990079925dda56af281c0"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/fill-room-floor-central.npz",
+      "kind": "correction_artifact",
+      "bytes": 43008,
+      "sha256": "4e188bec227c84794e715189753ee16136ce7b48dad9f50a8695d966e7e3fd73"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/fill-room-patterned-wall.npz",
+      "kind": "correction_artifact",
+      "bytes": 63549,
+      "sha256": "a79bfa619e11d947eea4a6d6e6a033d39e518ef0de739da4c7a1169869e800e6"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/fill-shelf-divider-middle-left.npz",
+      "kind": "correction_artifact",
+      "bytes": 10312,
+      "sha256": "7a06b1d4b6dc345a337fbca67634968499ade344955f1ee0a282ef0f0442aa05"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/fill-shelf-divider-middle-right.npz",
+      "kind": "correction_artifact",
+      "bytes": 3773,
+      "sha256": "9720d6418991d16900afc761d35016a431cfefe19fd9f13b84454f6838684a46"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/fill-shelf-divider-upper-left.npz",
+      "kind": "correction_artifact",
+      "bytes": 4907,
+      "sha256": "38e4b38dd2f9080f4dbfc196f955623f1b39867c9736a40042001ba0a720052c"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/fill-shelf-divider-upper-middle.npz",
+      "kind": "correction_artifact",
+      "bytes": 3149,
+      "sha256": "8c1d70f6bc73ff05a86ae071be9291a504b32f42161f3aa54ab6c6333cd8243c"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/fill-shelf-outer-left-side.npz",
+      "kind": "correction_artifact",
+      "bytes": 37023,
+      "sha256": "73e1fe3b14def1a99dcf54805a27fa0e6f6fef9beca781cb2d62b7e99a303379"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/fill-shelf-shelf-middle-left.npz",
+      "kind": "correction_artifact",
+      "bytes": 1743,
+      "sha256": "b92c24b7036cb6b2ccc9626cf91b4a95e99b5b1bd187e4ab6c7ff7bf28c3a8a8"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/inferred-fill-furniture-table-front.ply",
+      "kind": "correction_artifact",
+      "bytes": 77555,
+      "sha256": "94dcb520425186665279bf2cd17019af9fe7dc12dfbe3babb085a10d4c94fd82"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/inferred-fill-furniture-tabletop.ply",
+      "kind": "correction_artifact",
+      "bytes": 6190,
+      "sha256": "4060d8358cfe4ee06a6f5138436e6321afac23fa37bd418309db057a9b00bc6a"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/inferred-fill-room-floor-central.ply",
+      "kind": "correction_artifact",
+      "bytes": 87507,
+      "sha256": "00023b9055591e606c692ac2bfc5b955f327fa91bf9c3535bcc1be71508f6ec4"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/inferred-fill-room-patterned-wall.ply",
+      "kind": "correction_artifact",
+      "bytes": 121825,
+      "sha256": "53ed9ceab61c1557b754fff0808fc13cae26090f93a6c9d7ca1fc26f8bcbdd29"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/inferred-fill-shelf-divider-middle-left.ply",
+      "kind": "correction_artifact",
+      "bytes": 20798,
+      "sha256": "4cd4814470e12a0822513ea6fb447407cb172b9407261a5ad800dbed504aa386"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/inferred-fill-shelf-divider-middle-right.ply",
+      "kind": "correction_artifact",
+      "bytes": 6297,
+      "sha256": "55a684e8bdea6bb99cee602bed48ac237354ed5a8932b7961a9213804c525498"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/inferred-fill-shelf-divider-upper-left.ply",
+      "kind": "correction_artifact",
+      "bytes": 9242,
+      "sha256": "4dbde95a1ec52c72c004b91c583efc452c2524d446d76775817e574eeb792e0b"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/inferred-fill-shelf-divider-upper-middle.ply",
+      "kind": "correction_artifact",
+      "bytes": 5008,
+      "sha256": "652c9b7d52598dde0b62503b79c3a3d70397e4f5119bf68f20399a4233f43787"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/inferred-fill-shelf-outer-left-side.ply",
+      "kind": "correction_artifact",
+      "bytes": 80376,
+      "sha256": "1201db7aa349a00a2ccd7700937c847980b49ba205c67f9b548292e173eacdac"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/inferred-fill-shelf-shelf-middle-left.ply",
+      "kind": "correction_artifact",
+      "bytes": 2046,
+      "sha256": "39777b5c0845354d6edf2b2443f857dcf5bd7771aeab49d5d21f709dbb3b401d"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/original.ply",
+      "kind": "correction_artifact",
+      "bytes": 28555358,
+      "sha256": "55312a71989a3b06d4dc10fef9721630b124d3c2ce2b5e9541808ee9a34a3d66"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/annotated-20261101T081223Z-7227e9cd/report.json",
+      "kind": "correction_artifact",
+      "bytes": 30937,
+      "sha256": "98f33a649a0b49dfd14d3c98311a9e2d1cbb3c0e8ee986c1e51b6893c89c7421"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/object-boxes/objects-20261101T081229Z-0df1edd8/annotations.json",
+      "kind": "object_artifact",
+      "bytes": 20256,
+      "sha256": "e81026826a11e4481ff5e343979333badb7e493bd628b0a379f394b3c14ed0a8"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/object-boxes/objects-20261101T081229Z-0df1edd8/artifacts.json",
+      "kind": "object_artifact",
+      "bytes": 262,
+      "sha256": "e06aa49d6fef4627e307fe486e25b2021d09c3ad780809c763c68936e14a8a00"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/object-boxes/objects-20261101T081229Z-0df1edd8/boxes.json",
+      "kind": "object_artifact",
+      "bytes": 21771,
+      "sha256": "1aa470e88ad6f824ece432b525580013e61214094a567c5522f61ea963dd16af"
+    },
+    {
+      "path": "results/camera-20261101T074411Z-f27319/annotation-corrections/object-boxes/objects-20261101T081229Z-0df1edd8/support.npz",
+      "kind": "object_artifact",
+      "bytes": 144729,
+      "sha256": "c870b296c91cd849e03a4ac31b13188b33aa54296dc4805f55b20316ba6aae1b"
+    },
+    {
+      "path": "annotations/terra-fixed-base-20261101/merged-20261101T081215Z-c9f749fe/bundle.json",
+      "kind": "merged_annotation_snapshot",
+      "bytes": 12825,
+      "sha256": "737fe521cdfd9e9b399f6869acfa1bf6e2795447fa3dfd7778da79878029ced3"
+    },
+    {
+      "path": "annotations/terra-fixed-base-20261101/merged-20261101T081215Z-c9f749fe/annotations.json",
+      "kind": "merged_annotation_snapshot",
+      "bytes": 27238,
+      "sha256": "c021a89a393e0224cce1dca93993747a6b74c66a985d196ee62bdbb8453e25cb"
+    },
+    {
+      "path": "annotations/terra-fixed-base-20261101/merged-20261101T081215Z-c9f749fe/objects.json",
+      "kind": "merged_annotation_snapshot",
+      "bytes": 20256,
+      "sha256": "e81026826a11e4481ff5e343979333badb7e493bd628b0a379f394b3c14ed0a8"
+    },
+    {
+      "path": "annotations/terra-fixed-base-20261101/merged-20261101T081215Z-c9f749fe/provenance.json",
+      "kind": "merged_annotation_snapshot",
+      "bytes": 2028,
+      "sha256": "0ade132f4756027658d774c16ae83800ac504989f3b00f0961dd2ea3c4362d8f"
+    },
+    {
+      "path": "annotations/terra-fixed-base-20261101/operator-report.json",
+      "kind": "fleet_evidence",
+      "bytes": 9272,
+      "sha256": "2cb27bf496210bb0b29331efe0fd9eb567f03d9212b004ff388636f9d900f4e0"
+    },
+    {
+      "path": "annotations/terra-fixed-base-20261101/review.json",
+      "kind": "fleet_evidence",
+      "bytes": 11794,
+      "sha256": "022a8739b020839689cd320d4ee8f47c81737df10bef6f53079783c168b0c20b"
+    },
+    {
+      "path": "annotations/terra-fixed-base-20261101/fleet.json",
+      "kind": "fleet_evidence",
+      "bytes": 2403,
+      "sha256": "0368b6c15424cfcf29bb527f18c1d6a13eeec333e0afcaa81924e595f3edbc51"
+    },
+    {
+      "path": "annotations/terra-fixed-base-20261101/verified-worker-models.json",
+      "kind": "fleet_evidence",
+      "bytes": 417,
+      "sha256": "548ab8c3062cdbe2ca6db1e8dc0d99f83d6ae9a4e3abcd144fb57f9d574e3dff"
+    },
+    {
+      "path": "annotations/terra-fixed-base-20261101/verified-worker-revisions.json",
+      "kind": "fleet_evidence",
+      "bytes": 698,
+      "sha256": "4e564dfc0c33ca888c14d9663540f872928244fdb64c27ecd07603cd968c8367"
+    },
+    {
+      "path": "annotations/terra-fixed-base-20261101/room/task-prompt.md",
+      "kind": "worker_prompt_or_launch",
+      "bytes": 6867,
+      "sha256": "4e7ef0caa163bb3540b072264a353aaa8082a496b5d0c2ca0bcc392750066bb6"
+    },
+    {
+      "path": "annotations/terra-fixed-base-20261101/room/worker-launch.json",
+      "kind": "worker_prompt_or_launch",
+      "bytes": 737,
+      "sha256": "b6f2d7531bf7e097262acc0016f321a87c42e5d56ba44eb7c9983d4248509187"
+    },
+    {
+      "path": "annotations/terra-fixed-base-20261101/furniture/task-prompt.md",
+      "kind": "worker_prompt_or_launch",
+      "bytes": 6995,
+      "sha256": "ea719519a6607dd6594b6e415e85f0b57d8b483361c7508bc910a213284468c9"
+    },
+    {
+      "path": "annotations/terra-fixed-base-20261101/furniture/worker-launch.json",
+      "kind": "worker_prompt_or_launch",
+      "bytes": 757,
+      "sha256": "aba2f6803744e395450705722544dc45ced5e3bf8ca951b404fc0a2c51146017"
+    },
+    {
+      "path": "annotations/terra-fixed-base-20261101/shelf/task-prompt.md",
+      "kind": "worker_prompt_or_launch",
+      "bytes": 6962,
+      "sha256": "0c755d249b607921bfdeece3de59a6ced6af8dce476065bc72cd4d1c06acd038"
+    },
+    {
+      "path": "annotations/terra-fixed-base-20261101/shelf/worker-launch.json",
+      "kind": "worker_prompt_or_launch",
+      "bytes": 741,
+      "sha256": "0a076f0eacd553543c1cd339e857f74972ac0d08b59d1571fe930e632a61289e"
+    }
+  ],
+  "storage_policy": "Only paths, hashes, settings and summaries are committed. Photos, predictions, annotation contents, worker transcripts, point clouds and meshes remain in the private runtime directory."
+}

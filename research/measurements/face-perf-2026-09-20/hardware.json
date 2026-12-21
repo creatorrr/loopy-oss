@@ -1,0 +1,14 @@
+{
+  "model": "Raspberry Pi Compute Module 4 Rev 1.1",
+  "architecture": "aarch64",
+  "system_python": "3.13.5",
+  "libc": [
+    "glibc",
+    "2.41"
+  ],
+  "cpu_count": 4,
+  "cpu_features": "fp asimd evtstrm crc32 cpuid",
+  "memtotal_kib": 3886884,
+  "scaling_max_freq_khz": "1500000",
+  "throttle": "throttled=0x0"
+}

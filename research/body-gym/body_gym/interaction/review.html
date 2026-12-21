@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loopy · Motion review</title>
+<style>
+*{box-sizing:border-box} body{margin:auto;padding:22px 14px 34px;max-width:1020px;font:16px/1.45 system-ui;color:#eff4f3;background:#101516}
+header,nav,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header,nav{justify-content:space-between}header span{font-size:13px;color:#a8b7b6}
+h1{font-size:21px;letter-spacing:-.5px;margin:0}strong{color:#7ce6c0}
+p{color:#beccca;margin:10px 0 16px}video{width:100%;display:block;border-radius:12px;border:1px solid #334448}
+button,input{font:inherit;color:inherit;background:#203032;border:1px solid #415559;border-radius:8px;padding:8px 14px}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:auto}button:hover:not(:disabled),button[aria-pressed=true]{color:#12201d;background:#7ce6c0;border-color:#7ce6c0}
+nav{margin:12px 0 18px}.row{padding:9px 0;border-top:1px solid #283439}
+.row span{flex:1;min-width:240px}.row button{min-width:68px}input{margin:12px 0;width:100%}
+footer{display:flex;justify-content:space-between;align-items:center;color:#a8b7b6;font-size:14px}
+</style>
+<header><h1><strong>Loopy</strong> &nbsp; Motion review</h1><span>BLIND PAIRS &nbsp; / &nbsp; SIMULATOR</span></header>
+<p>Watch each pair with sound. The model behind each letter can change between scenes. Some pairs are identical. Each scene pauses at the end.</p>
+<video id="movie" playsinline controls preload="metadata" src="data:video/mp4;base64,VIDEO_DATA"></video>
+<nav><button id="prev">Previous</button><strong id="label"></strong><button id="again">Replay</button><button id="next">Next</button></nav>
+<section id="ratings"></section>
+<input aria-label="Gesture interpretation" id="note" placeholder="What did you think Loopy was expressing?">
+<footer><span id="status"></span><button id="save">Save ratings</button></footer>
+<script>
+const scenes=TIMELINE;
+const el=id=>document.getElementById(id), movie=el('movie');
+const questions=[['fit','Which reaction fits the moment?'],['timing','Which is better timed?'],['fluidity','Which moves more naturally?']];
+const ratings=scenes.map(s=>({scene:s.scene,notes:''}));
+let index=0;
+function update(){
+  el('status').innerText=ratings.filter(row=>questions.every(([k])=>row[k])).length+' of '+scenes.length+' rated · Save before closing';
+}
+function display(i){
+  index=i;
+  const scene=scenes[i];
+  el('label').textContent=scene.scene+' / '+scenes.length+'   ·   '+scene.title;
+  el('prev').disabled=i===0;
+  el('next').disabled=i===scenes.length-1;
+  el('note').value=ratings[i].notes;
+  el('ratings').replaceChildren();
+  for(const [key,title] of questions){
+    const group=document.createElement('div');
+    group.className='row';
+    const prompt=document.createElement('span');
+    prompt.textContent=title;
+    group.append(prompt);
+    for(const choice of ['X','Y','Tie',key==='fit'?'Prefer stillness':'Unsure']){
+      const b=document.createElement('button');
+      b.textContent=choice;
+      b.setAttribute('aria-pressed',String(ratings[i][key]===choice));
+      b.onclick=()=>{
+        ratings[i][key]=choice;
+        for(const a of group.querySelectorAll('button'))a.setAttribute('aria-pressed',String(b===a));
+        update();
+      };
+      group.append(b);
+    }
+    el('ratings').append(group);
+  }
+  update();
+}
+function play(i){
+  display(i);
+  movie.currentTime=scenes[i].start_s;
+  movie.play().catch(()=>{});
+}
+el('prev').onclick=()=>play(index-1);
+el('next').onclick=()=>play(index+1);
+el('again').onclick=()=>play(index);
+el('note').oninput=e=>{ratings[index].notes=e.target.value};
+movie.onseeked=()=>{
+  const t=movie.currentTime;
+  const i=scenes.findLastIndex(s=>s.start_s<=t+.001);
+  if(i!==index&&i>=0)display(i);
+};
+function watch(){
+  const s=scenes[index];
+  if(!movie.seeking&&!movie.paused&&movie.currentTime>=s.start_s+s.duration_s-.04)movie.pause();
+  requestAnimationFrame(watch);
+}
+el('save').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(ratings,null,2)],{type:'application/json'}));
+  a.download='loopy-ratings.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+display(0);
+watch();
+</script>
+</html>

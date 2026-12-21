@@ -1,0 +1,115 @@
+{
+  "models": {
+    "seeds": 9,
+    "max_logit_error": 0.0,
+    "speech_examples": 20416,
+    "corpus": "dfca44876a2a33024fa863e6c37d39ee7bfb8b2c7e346bc3358f566b6447d045",
+    "complete_script_overlap": 0,
+    "camera_parameters": 1458
+  },
+  "simulation": {
+    "panels": {
+      "audition": {
+        "clips": 64,
+        "changed": 0
+      },
+      "encore": {
+        "clips": 64,
+        "changed": 1
+      },
+      "answer": {
+        "clips": 48,
+        "changed": 1
+      },
+      "forks": {
+        "clips": 48,
+        "changed": 0
+      },
+      "finals": {
+        "clips": 40,
+        "changed": 11,
+        "matched_worker": 40
+      },
+      "curtain": {
+        "clips": 56,
+        "changed": 8,
+        "matched_worker": 56
+      },
+      "generated-test": {
+        "clips": 60,
+        "changed": 0
+      },
+      "generated-prospective": {
+        "clips": 24,
+        "changed": 0
+      },
+      "story-120": {
+        "clips": 2,
+        "changed": 0
+      }
+    },
+    "ownership": 240
+  },
+  "mac": {
+    "release-fixed": {
+      "worker_ms": {
+        "n": 3068,
+        "median": 9.215,
+        "p95": 108.0385
+      },
+      "long": 0,
+      "same_paths": 109,
+      "same_gestures": 109,
+      "finals": {
+        "hits": 23,
+        "opportunities": 24,
+        "early": 0,
+        "controls_with_stance": 0
+      },
+      "curtain": {
+        "hits": 21,
+        "opportunities": 32,
+        "early": 0,
+        "controls_with_stance": 2
+      }
+    },
+    "release-timed": {
+      "worker_ms": {
+        "n": 2940,
+        "median": 9.99,
+        "p95": 111.2225
+      },
+      "long": 0,
+      "same_paths": 19,
+      "same_gestures": 94,
+      "finals": {
+        "hits": 23,
+        "opportunities": 24,
+        "early": 0,
+        "controls_with_stance": 0
+      },
+      "curtain": {
+        "hits": 23,
+        "opportunities": 32,
+        "early": 0,
+        "controls_with_stance": 2
+      }
+    },
+    "performance": {
+      "equal": 9,
+      "total": 9
+    },
+    "four": {
+      "equal": 4,
+      "total": 4
+    }
+  },
+  "release": {
+    "director.npz": "b7a66231cb9f37091316f7444d5e57337b6e7f9f3a06da574d2de9100ebd864b",
+    "mirror.npz": "35701f35f9713c2b8b568875f4ec858490831cd081ca6410bf164b30285701f7",
+    "speech.mp4": "1872047229d77cf0c9db5c5671591bca7d386397877cb75baa16657882b8e8b8",
+    "mirror.mp4": "aa0b818f278c95a3794a2e23c06c9bd2aa1018a6a7b8a883bf24a1ec41f9988e",
+    "four.mp4": "17568008c4ae386890e2fb2e05d2f5e74ceabef9fcd0fe9bd54e73e8caa4139f",
+    "endings.mp4": "a0b8f8c6eebe03a07bf27a05b2a4313e6137eb6cb57a355c589d64c4aa2f9195"
+  }
+}

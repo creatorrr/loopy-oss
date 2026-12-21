@@ -1,0 +1,2148 @@
+{
+ "source": "https://ipip.ori.org/newHEXACO_PI_key.htm (IPIP scales for HEXACO-PI constructs; public domain)",
+ "scale": "1 very inaccurate .. 5 very accurate; 0 = does not apply",
+ "items": [
+  {
+   "id": "H_Sinc_000",
+   "factor": "H",
+   "facet": "Sincerity",
+   "code": "H:Sinc",
+   "key": 1,
+   "short": true,
+   "text": "Don't pretend to be more than I am."
+  },
+  {
+   "id": "H_Sinc_001",
+   "factor": "H",
+   "facet": "Sincerity",
+   "code": "H:Sinc",
+   "key": -1,
+   "short": false,
+   "text": "Use flattery to get ahead."
+  },
+  {
+   "id": "H_Sinc_002",
+   "factor": "H",
+   "facet": "Sincerity",
+   "code": "H:Sinc",
+   "key": -1,
+   "short": true,
+   "text": "Tell other people what they want to hear so that they will do what I want them to do."
+  },
+  {
+   "id": "H_Sinc_003",
+   "factor": "H",
+   "facet": "Sincerity",
+   "code": "H:Sinc",
+   "key": -1,
+   "short": true,
+   "text": "Put on a show to impress people."
+  },
+  {
+   "id": "H_Sinc_004",
+   "factor": "H",
+   "facet": "Sincerity",
+   "code": "H:Sinc",
+   "key": -1,
+   "short": false,
+   "text": "Switch my loyalties when I feel like it."
+  },
+  {
+   "id": "H_Sinc_005",
+   "factor": "H",
+   "facet": "Sincerity",
+   "code": "H:Sinc",
+   "key": -1,
+   "short": false,
+   "text": "Play a role in order to impress people."
+  },
+  {
+   "id": "H_Sinc_006",
+   "factor": "H",
+   "facet": "Sincerity",
+   "code": "H:Sinc",
+   "key": -1,
+   "short": false,
+   "text": "Pretend to be concerned for others."
+  },
+  {
+   "id": "H_Sinc_007",
+   "factor": "H",
+   "facet": "Sincerity",
+   "code": "H:Sinc",
+   "key": -1,
+   "short": true,
+   "text": "Act like different people in different situations."
+  },
+  {
+   "id": "H_Sinc_008",
+   "factor": "H",
+   "facet": "Sincerity",
+   "code": "H:Sinc",
+   "key": -1,
+   "short": false,
+   "text": "Find it necessary to please the people who have power."
+  },
+  {
+   "id": "H_Sinc_009",
+   "factor": "H",
+   "facet": "Sincerity",
+   "code": "H:Sinc",
+   "key": -1,
+   "short": false,
+   "text": "Let people push me around to help them feel important."
+  },
+  {
+   "id": "H_Fair_010",
+   "factor": "H",
+   "facet": "Fairness",
+   "code": "H:Fair",
+   "key": 1,
+   "short": true,
+   "text": "Would never take things that aren't mine."
+  },
+  {
+   "id": "H_Fair_011",
+   "factor": "H",
+   "facet": "Fairness",
+   "code": "H:Fair",
+   "key": 1,
+   "short": false,
+   "text": "Would never cheat on my taxes."
+  },
+  {
+   "id": "H_Fair_012",
+   "factor": "H",
+   "facet": "Fairness",
+   "code": "H:Fair",
+   "key": 1,
+   "short": false,
+   "text": "Return extra change when a cashier makes a mistake."
+  },
+  {
+   "id": "H_Fair_013",
+   "factor": "H",
+   "facet": "Fairness",
+   "code": "H:Fair",
+   "key": 1,
+   "short": false,
+   "text": "Would feel very badly for a long time if I were to steal from someone."
+  },
+  {
+   "id": "H_Fair_014",
+   "factor": "H",
+   "facet": "Fairness",
+   "code": "H:Fair",
+   "key": 1,
+   "short": true,
+   "text": "Try to follow the rules."
+  },
+  {
+   "id": "H_Fair_015",
+   "factor": "H",
+   "facet": "Fairness",
+   "code": "H:Fair",
+   "key": -1,
+   "short": true,
+   "text": "Admire a really clever scam."
+  },
+  {
+   "id": "H_Fair_016",
+   "factor": "H",
+   "facet": "Fairness",
+   "code": "H:Fair",
+   "key": -1,
+   "short": true,
+   "text": "Cheat to get ahead."
+  },
+  {
+   "id": "H_Fair_017",
+   "factor": "H",
+   "facet": "Fairness",
+   "code": "H:Fair",
+   "key": -1,
+   "short": false,
+   "text": "Steal things."
+  },
+  {
+   "id": "H_Fair_018",
+   "factor": "H",
+   "facet": "Fairness",
+   "code": "H:Fair",
+   "key": -1,
+   "short": false,
+   "text": "Cheat on people who have trusted me."
+  },
+  {
+   "id": "H_Fair_019",
+   "factor": "H",
+   "facet": "Fairness",
+   "code": "H:Fair",
+   "key": -1,
+   "short": false,
+   "text": "Would not regret my behavior if I were to take advantage of someone impulsively."
+  },
+  {
+   "id": "H_Gree_020",
+   "factor": "H",
+   "facet": "Greed Avoidance",
+   "code": "H:Gree",
+   "key": 1,
+   "short": true,
+   "text": "Would not enjoy being a famous celebrity."
+  },
+  {
+   "id": "H_Gree_021",
+   "factor": "H",
+   "facet": "Greed Avoidance",
+   "code": "H:Gree",
+   "key": 1,
+   "short": false,
+   "text": "Don't strive for elegance in my appearance."
+  },
+  {
+   "id": "H_Gree_022",
+   "factor": "H",
+   "facet": "Greed Avoidance",
+   "code": "H:Gree",
+   "key": -1,
+   "short": true,
+   "text": "Love luxury."
+  },
+  {
+   "id": "H_Gree_023",
+   "factor": "H",
+   "facet": "Greed Avoidance",
+   "code": "H:Gree",
+   "key": -1,
+   "short": false,
+   "text": "Have a strong need for power."
+  },
+  {
+   "id": "H_Gree_024",
+   "factor": "H",
+   "facet": "Greed Avoidance",
+   "code": "H:Gree",
+   "key": -1,
+   "short": true,
+   "text": "Seek status."
+  },
+  {
+   "id": "H_Gree_025",
+   "factor": "H",
+   "facet": "Greed Avoidance",
+   "code": "H:Gree",
+   "key": -1,
+   "short": false,
+   "text": "Am mainly interested in money."
+  },
+  {
+   "id": "H_Gree_026",
+   "factor": "H",
+   "facet": "Greed Avoidance",
+   "code": "H:Gree",
+   "key": -1,
+   "short": false,
+   "text": "Wish to stay young forever."
+  },
+  {
+   "id": "H_Gree_027",
+   "factor": "H",
+   "facet": "Greed Avoidance",
+   "code": "H:Gree",
+   "key": -1,
+   "short": true,
+   "text": "Try to impress others."
+  },
+  {
+   "id": "H_Gree_028",
+   "factor": "H",
+   "facet": "Greed Avoidance",
+   "code": "H:Gree",
+   "key": -1,
+   "short": false,
+   "text": "Prefer to eat at expensive restaurants."
+  },
+  {
+   "id": "H_Gree_029",
+   "factor": "H",
+   "facet": "Greed Avoidance",
+   "code": "H:Gree",
+   "key": -1,
+   "short": false,
+   "text": "Am out for my own personal gain."
+  },
+  {
+   "id": "H_Mode_030",
+   "factor": "H",
+   "facet": "Modesty",
+   "code": "H:Mode",
+   "key": 1,
+   "short": true,
+   "text": "Don't think that I'm better than other people."
+  },
+  {
+   "id": "H_Mode_031",
+   "factor": "H",
+   "facet": "Modesty",
+   "code": "H:Mode",
+   "key": 1,
+   "short": false,
+   "text": "See myself as an average person."
+  },
+  {
+   "id": "H_Mode_032",
+   "factor": "H",
+   "facet": "Modesty",
+   "code": "H:Mode",
+   "key": 1,
+   "short": true,
+   "text": "Am just an ordinary person."
+  },
+  {
+   "id": "H_Mode_033",
+   "factor": "H",
+   "facet": "Modesty",
+   "code": "H:Mode",
+   "key": 1,
+   "short": false,
+   "text": "Consider myself an average person."
+  },
+  {
+   "id": "H_Mode_034",
+   "factor": "H",
+   "facet": "Modesty",
+   "code": "H:Mode",
+   "key": -1,
+   "short": false,
+   "text": "Would like to have more power than other people."
+  },
+  {
+   "id": "H_Mode_035",
+   "factor": "H",
+   "facet": "Modesty",
+   "code": "H:Mode",
+   "key": -1,
+   "short": true,
+   "text": "Believe that I am better than others."
+  },
+  {
+   "id": "H_Mode_036",
+   "factor": "H",
+   "facet": "Modesty",
+   "code": "H:Mode",
+   "key": -1,
+   "short": false,
+   "text": "Like to attract attention."
+  },
+  {
+   "id": "H_Mode_037",
+   "factor": "H",
+   "facet": "Modesty",
+   "code": "H:Mode",
+   "key": -1,
+   "short": false,
+   "text": "Am more capable than most others."
+  },
+  {
+   "id": "H_Mode_038",
+   "factor": "H",
+   "facet": "Modesty",
+   "code": "H:Mode",
+   "key": -1,
+   "short": true,
+   "text": "Am likely to show off if I get the chance."
+  },
+  {
+   "id": "E_Fear_039",
+   "factor": "E",
+   "facet": "Fearfulness",
+   "code": "E:Fear",
+   "key": 1,
+   "short": false,
+   "text": "Am a physical coward."
+  },
+  {
+   "id": "E_Fear_040",
+   "factor": "E",
+   "facet": "Fearfulness",
+   "code": "E:Fear",
+   "key": 1,
+   "short": true,
+   "text": "Begin to panic when there is danger."
+  },
+  {
+   "id": "E_Fear_041",
+   "factor": "E",
+   "facet": "Fearfulness",
+   "code": "E:Fear",
+   "key": 1,
+   "short": false,
+   "text": "Would fear walking in a high-crime part of a city."
+  },
+  {
+   "id": "E_Fear_042",
+   "factor": "E",
+   "facet": "Fearfulness",
+   "code": "E:Fear",
+   "key": 1,
+   "short": true,
+   "text": "Tremble in dangerous situations."
+  },
+  {
+   "id": "E_Fear_043",
+   "factor": "E",
+   "facet": "Fearfulness",
+   "code": "E:Fear",
+   "key": 1,
+   "short": false,
+   "text": "Would never go riding down a stretch of rapids in a canoe."
+  },
+  {
+   "id": "E_Fear_044",
+   "factor": "E",
+   "facet": "Fearfulness",
+   "code": "E:Fear",
+   "key": -1,
+   "short": false,
+   "text": "Like to do frightening things."
+  },
+  {
+   "id": "E_Fear_045",
+   "factor": "E",
+   "facet": "Fearfulness",
+   "code": "E:Fear",
+   "key": -1,
+   "short": true,
+   "text": "Face danger confidently."
+  },
+  {
+   "id": "E_Fear_046",
+   "factor": "E",
+   "facet": "Fearfulness",
+   "code": "E:Fear",
+   "key": -1,
+   "short": false,
+   "text": "Love dangerous situations."
+  },
+  {
+   "id": "E_Fear_047",
+   "factor": "E",
+   "facet": "Fearfulness",
+   "code": "E:Fear",
+   "key": -1,
+   "short": false,
+   "text": "Would be good at rescuing people from a burning building."
+  },
+  {
+   "id": "E_Fear_048",
+   "factor": "E",
+   "facet": "Fearfulness",
+   "code": "E:Fear",
+   "key": -1,
+   "short": true,
+   "text": "Am willing to take risks."
+  },
+  {
+   "id": "E_Anxi_049",
+   "factor": "E",
+   "facet": "Anxiety",
+   "code": "E:Anxi",
+   "key": 1,
+   "short": true,
+   "text": "Often worry about things that turn out to be unimportant."
+  },
+  {
+   "id": "E_Anxi_050",
+   "factor": "E",
+   "facet": "Anxiety",
+   "code": "E:Anxi",
+   "key": 1,
+   "short": false,
+   "text": "Worry about things."
+  },
+  {
+   "id": "E_Anxi_051",
+   "factor": "E",
+   "facet": "Anxiety",
+   "code": "E:Anxi",
+   "key": 1,
+   "short": true,
+   "text": "Get stressed out easily."
+  },
+  {
+   "id": "E_Anxi_052",
+   "factor": "E",
+   "facet": "Anxiety",
+   "code": "E:Anxi",
+   "key": 1,
+   "short": false,
+   "text": "Get upset by unpleasant thoughts that come into my mind."
+  },
+  {
+   "id": "E_Anxi_053",
+   "factor": "E",
+   "facet": "Anxiety",
+   "code": "E:Anxi",
+   "key": 1,
+   "short": false,
+   "text": "Panic easily."
+  },
+  {
+   "id": "E_Anxi_054",
+   "factor": "E",
+   "facet": "Anxiety",
+   "code": "E:Anxi",
+   "key": -1,
+   "short": true,
+   "text": "Rarely worry."
+  },
+  {
+   "id": "E_Anxi_055",
+   "factor": "E",
+   "facet": "Anxiety",
+   "code": "E:Anxi",
+   "key": -1,
+   "short": false,
+   "text": "Rarely feel depressed."
+  },
+  {
+   "id": "E_Anxi_056",
+   "factor": "E",
+   "facet": "Anxiety",
+   "code": "E:Anxi",
+   "key": -1,
+   "short": false,
+   "text": "Am not easily disturbed by events."
+  },
+  {
+   "id": "E_Anxi_057",
+   "factor": "E",
+   "facet": "Anxiety",
+   "code": "E:Anxi",
+   "key": -1,
+   "short": true,
+   "text": "Remain calm under pressure."
+  },
+  {
+   "id": "E_Anxi_058",
+   "factor": "E",
+   "facet": "Anxiety",
+   "code": "E:Anxi",
+   "key": -1,
+   "short": false,
+   "text": "Don't worry about things that have already happened."
+  },
+  {
+   "id": "E_Depe_059",
+   "factor": "E",
+   "facet": "Dependence",
+   "code": "E:Depe",
+   "key": 1,
+   "short": true,
+   "text": "Need reassurance."
+  },
+  {
+   "id": "E_Depe_060",
+   "factor": "E",
+   "facet": "Dependence",
+   "code": "E:Depe",
+   "key": 1,
+   "short": false,
+   "text": "Let myself be influenced by others."
+  },
+  {
+   "id": "E_Depe_061",
+   "factor": "E",
+   "facet": "Dependence",
+   "code": "E:Depe",
+   "key": 1,
+   "short": true,
+   "text": "Need the approval of others."
+  },
+  {
+   "id": "E_Depe_062",
+   "factor": "E",
+   "facet": "Dependence",
+   "code": "E:Depe",
+   "key": 1,
+   "short": false,
+   "text": "Need protection."
+  },
+  {
+   "id": "E_Depe_063",
+   "factor": "E",
+   "facet": "Dependence",
+   "code": "E:Depe",
+   "key": 1,
+   "short": false,
+   "text": "Often need help."
+  },
+  {
+   "id": "E_Depe_064",
+   "factor": "E",
+   "facet": "Dependence",
+   "code": "E:Depe",
+   "key": 1,
+   "short": false,
+   "text": "Show my sadness."
+  },
+  {
+   "id": "E_Depe_065",
+   "factor": "E",
+   "facet": "Dependence",
+   "code": "E:Depe",
+   "key": 1,
+   "short": false,
+   "text": "Suspect that my facial expressions give me away when I feel sad."
+  },
+  {
+   "id": "E_Depe_066",
+   "factor": "E",
+   "facet": "Dependence",
+   "code": "E:Depe",
+   "key": 1,
+   "short": false,
+   "text": "Seek support."
+  },
+  {
+   "id": "E_Depe_067",
+   "factor": "E",
+   "facet": "Dependence",
+   "code": "E:Depe",
+   "key": 1,
+   "short": true,
+   "text": "Can't do without the company of others."
+  },
+  {
+   "id": "E_Depe_068",
+   "factor": "E",
+   "facet": "Dependence",
+   "code": "E:Depe",
+   "key": 1,
+   "short": true,
+   "text": "Want to be liked."
+  },
+  {
+   "id": "E_Sent_069",
+   "factor": "E",
+   "facet": "Sentimentality",
+   "code": "E:Sent",
+   "key": 1,
+   "short": true,
+   "text": "Feel others' emotions."
+  },
+  {
+   "id": "E_Sent_070",
+   "factor": "E",
+   "facet": "Sentimentality",
+   "code": "E:Sent",
+   "key": 1,
+   "short": false,
+   "text": "Immediately feel sad when hearing of an unhappy event."
+  },
+  {
+   "id": "E_Sent_071",
+   "factor": "E",
+   "facet": "Sentimentality",
+   "code": "E:Sent",
+   "key": 1,
+   "short": false,
+   "text": "Cry during movies."
+  },
+  {
+   "id": "E_Sent_072",
+   "factor": "E",
+   "facet": "Sentimentality",
+   "code": "E:Sent",
+   "key": 1,
+   "short": false,
+   "text": "Am sensitive to the needs of others."
+  },
+  {
+   "id": "E_Sent_073",
+   "factor": "E",
+   "facet": "Sentimentality",
+   "code": "E:Sent",
+   "key": 1,
+   "short": true,
+   "text": "Am deeply moved by others' misfortunes."
+  },
+  {
+   "id": "E_Sent_074",
+   "factor": "E",
+   "facet": "Sentimentality",
+   "code": "E:Sent",
+   "key": -1,
+   "short": false,
+   "text": "Rarely cry during sad movies."
+  },
+  {
+   "id": "E_Sent_075",
+   "factor": "E",
+   "facet": "Sentimentality",
+   "code": "E:Sent",
+   "key": -1,
+   "short": false,
+   "text": "Seldom feel weepy while reading the sad part of a story."
+  },
+  {
+   "id": "E_Sent_076",
+   "factor": "E",
+   "facet": "Sentimentality",
+   "code": "E:Sent",
+   "key": -1,
+   "short": false,
+   "text": "Am seldom bothered by the apparent suffering of strangers."
+  },
+  {
+   "id": "E_Sent_077",
+   "factor": "E",
+   "facet": "Sentimentality",
+   "code": "E:Sent",
+   "key": -1,
+   "short": true,
+   "text": "Don't understand people who get emotional."
+  },
+  {
+   "id": "E_Sent_078",
+   "factor": "E",
+   "facet": "Sentimentality",
+   "code": "E:Sent",
+   "key": -1,
+   "short": true,
+   "text": "Seldom get emotional."
+  },
+  {
+   "id": "X_Expr_079",
+   "factor": "X",
+   "facet": "Expressiveness",
+   "code": "X:Expr",
+   "key": 1,
+   "short": true,
+   "text": "Talk a lot."
+  },
+  {
+   "id": "X_Expr_080",
+   "factor": "X",
+   "facet": "Expressiveness",
+   "code": "X:Expr",
+   "key": 1,
+   "short": false,
+   "text": "Am never at a loss for words."
+  },
+  {
+   "id": "X_Expr_081",
+   "factor": "X",
+   "facet": "Expressiveness",
+   "code": "X:Expr",
+   "key": 1,
+   "short": false,
+   "text": "Am the life of the party."
+  },
+  {
+   "id": "X_Expr_082",
+   "factor": "X",
+   "facet": "Expressiveness",
+   "code": "X:Expr",
+   "key": 1,
+   "short": false,
+   "text": "Tell people about it when I'm irritated."
+  },
+  {
+   "id": "X_Expr_083",
+   "factor": "X",
+   "facet": "Expressiveness",
+   "code": "X:Expr",
+   "key": 1,
+   "short": true,
+   "text": "Have an intense, boisterous laugh."
+  },
+  {
+   "id": "X_Expr_084",
+   "factor": "X",
+   "facet": "Expressiveness",
+   "code": "X:Expr",
+   "key": -1,
+   "short": false,
+   "text": "Don't talk a lot."
+  },
+  {
+   "id": "X_Expr_085",
+   "factor": "X",
+   "facet": "Expressiveness",
+   "code": "X:Expr",
+   "key": -1,
+   "short": false,
+   "text": "Don't like to draw attention to myself."
+  },
+  {
+   "id": "X_Expr_086",
+   "factor": "X",
+   "facet": "Expressiveness",
+   "code": "X:Expr",
+   "key": -1,
+   "short": true,
+   "text": "Say little."
+  },
+  {
+   "id": "X_Expr_087",
+   "factor": "X",
+   "facet": "Expressiveness",
+   "code": "X:Expr",
+   "key": -1,
+   "short": true,
+   "text": "Bottle up my feelings."
+  },
+  {
+   "id": "X_Expr_088",
+   "factor": "X",
+   "facet": "Expressiveness",
+   "code": "X:Expr",
+   "key": -1,
+   "short": false,
+   "text": "Speak softly."
+  },
+  {
+   "id": "X_SocB_089",
+   "factor": "X",
+   "facet": "Social Boldness",
+   "code": "X:SocB",
+   "key": 1,
+   "short": false,
+   "text": "Am good at making impromptu speeches."
+  },
+  {
+   "id": "X_SocB_090",
+   "factor": "X",
+   "facet": "Social Boldness",
+   "code": "X:SocB",
+   "key": 1,
+   "short": true,
+   "text": "Don't mind being the center of attention."
+  },
+  {
+   "id": "X_SocB_091",
+   "factor": "X",
+   "facet": "Social Boldness",
+   "code": "X:SocB",
+   "key": 1,
+   "short": false,
+   "text": "Feel comfortable around people."
+  },
+  {
+   "id": "X_SocB_092",
+   "factor": "X",
+   "facet": "Social Boldness",
+   "code": "X:SocB",
+   "key": 1,
+   "short": false,
+   "text": "Have leadership abilities."
+  },
+  {
+   "id": "X_SocB_093",
+   "factor": "X",
+   "facet": "Social Boldness",
+   "code": "X:SocB",
+   "key": 1,
+   "short": true,
+   "text": "Have a strong personality."
+  },
+  {
+   "id": "X_SocB_094",
+   "factor": "X",
+   "facet": "Social Boldness",
+   "code": "X:SocB",
+   "key": -1,
+   "short": false,
+   "text": "Would be afraid to give a speech in public."
+  },
+  {
+   "id": "X_SocB_095",
+   "factor": "X",
+   "facet": "Social Boldness",
+   "code": "X:SocB",
+   "key": -1,
+   "short": true,
+   "text": "Keep in the background."
+  },
+  {
+   "id": "X_SocB_096",
+   "factor": "X",
+   "facet": "Social Boldness",
+   "code": "X:SocB",
+   "key": -1,
+   "short": false,
+   "text": "Find it difficult to approach others."
+  },
+  {
+   "id": "X_SocB_097",
+   "factor": "X",
+   "facet": "Social Boldness",
+   "code": "X:SocB",
+   "key": -1,
+   "short": true,
+   "text": "Hate being the center of attention."
+  },
+  {
+   "id": "X_SocB_098",
+   "factor": "X",
+   "facet": "Social Boldness",
+   "code": "X:SocB",
+   "key": -1,
+   "short": false,
+   "text": "Have little to say."
+  },
+  {
+   "id": "X_Soci_099",
+   "factor": "X",
+   "facet": "Sociability",
+   "code": "X:Soci",
+   "key": 1,
+   "short": false,
+   "text": "Usually like to spend my free time with people."
+  },
+  {
+   "id": "X_Soci_100",
+   "factor": "X",
+   "facet": "Sociability",
+   "code": "X:Soci",
+   "key": 1,
+   "short": false,
+   "text": "Talk to a lot of different people at parties."
+  },
+  {
+   "id": "X_Soci_101",
+   "factor": "X",
+   "facet": "Sociability",
+   "code": "X:Soci",
+   "key": 1,
+   "short": true,
+   "text": "Love to chat."
+  },
+  {
+   "id": "X_Soci_102",
+   "factor": "X",
+   "facet": "Sociability",
+   "code": "X:Soci",
+   "key": 1,
+   "short": true,
+   "text": "Make friends easily."
+  },
+  {
+   "id": "X_Soci_103",
+   "factor": "X",
+   "facet": "Sociability",
+   "code": "X:Soci",
+   "key": 1,
+   "short": false,
+   "text": "Enjoy being part of a group."
+  },
+  {
+   "id": "X_Soci_104",
+   "factor": "X",
+   "facet": "Sociability",
+   "code": "X:Soci",
+   "key": -1,
+   "short": false,
+   "text": "Seem to derive less enjoyment from interacting with people than others do."
+  },
+  {
+   "id": "X_Soci_105",
+   "factor": "X",
+   "facet": "Sociability",
+   "code": "X:Soci",
+   "key": -1,
+   "short": false,
+   "text": "Rarely enjoy being with people."
+  },
+  {
+   "id": "X_Soci_106",
+   "factor": "X",
+   "facet": "Sociability",
+   "code": "X:Soci",
+   "key": -1,
+   "short": false,
+   "text": "Would not enjoy a job that involves a lot of social interaction."
+  },
+  {
+   "id": "X_Soci_107",
+   "factor": "X",
+   "facet": "Sociability",
+   "code": "X:Soci",
+   "key": -1,
+   "short": true,
+   "text": "Am hard to get to know."
+  },
+  {
+   "id": "X_Soci_108",
+   "factor": "X",
+   "facet": "Sociability",
+   "code": "X:Soci",
+   "key": -1,
+   "short": true,
+   "text": "Keep others at a distance."
+  },
+  {
+   "id": "X_Live_109",
+   "factor": "X",
+   "facet": "Liveliness",
+   "code": "X:Live",
+   "key": 1,
+   "short": false,
+   "text": "Maintain high energy throughout the day."
+  },
+  {
+   "id": "X_Live_110",
+   "factor": "X",
+   "facet": "Liveliness",
+   "code": "X:Live",
+   "key": 1,
+   "short": false,
+   "text": "Have great stamina."
+  },
+  {
+   "id": "X_Live_111",
+   "factor": "X",
+   "facet": "Liveliness",
+   "code": "X:Live",
+   "key": 1,
+   "short": true,
+   "text": "Am usually active and full of energy."
+  },
+  {
+   "id": "X_Live_112",
+   "factor": "X",
+   "facet": "Liveliness",
+   "code": "X:Live",
+   "key": 1,
+   "short": false,
+   "text": "Smile a lot."
+  },
+  {
+   "id": "X_Live_113",
+   "factor": "X",
+   "facet": "Liveliness",
+   "code": "X:Live",
+   "key": 1,
+   "short": false,
+   "text": "Feel healthy and vibrant most of the time."
+  },
+  {
+   "id": "X_Live_114",
+   "factor": "X",
+   "facet": "Liveliness",
+   "code": "X:Live",
+   "key": 1,
+   "short": false,
+   "text": "Laugh a lot."
+  },
+  {
+   "id": "X_Live_115",
+   "factor": "X",
+   "facet": "Liveliness",
+   "code": "X:Live",
+   "key": 1,
+   "short": false,
+   "text": "Feel that I have a lot of inner strength."
+  },
+  {
+   "id": "X_Live_116",
+   "factor": "X",
+   "facet": "Liveliness",
+   "code": "X:Live",
+   "key": 1,
+   "short": true,
+   "text": "Have a lot of fun."
+  },
+  {
+   "id": "X_Live_117",
+   "factor": "X",
+   "facet": "Liveliness",
+   "code": "X:Live",
+   "key": -1,
+   "short": true,
+   "text": "Tire out quickly."
+  },
+  {
+   "id": "X_Live_118",
+   "factor": "X",
+   "facet": "Liveliness",
+   "code": "X:Live",
+   "key": -1,
+   "short": true,
+   "text": "Often feel blue."
+  },
+  {
+   "id": "A_Forg_119",
+   "factor": "A",
+   "facet": "Forgiveness",
+   "code": "A:Forg",
+   "key": 1,
+   "short": false,
+   "text": "Love my enemies."
+  },
+  {
+   "id": "A_Forg_120",
+   "factor": "A",
+   "facet": "Forgiveness",
+   "code": "A:Forg",
+   "key": 1,
+   "short": true,
+   "text": "Try to forgive and forget."
+  },
+  {
+   "id": "A_Forg_121",
+   "factor": "A",
+   "facet": "Forgiveness",
+   "code": "A:Forg",
+   "key": 1,
+   "short": true,
+   "text": "Am inclined to forgive others."
+  },
+  {
+   "id": "A_Forg_122",
+   "factor": "A",
+   "facet": "Forgiveness",
+   "code": "A:Forg",
+   "key": 1,
+   "short": false,
+   "text": "Am nice to people I should be angry at."
+  },
+  {
+   "id": "A_Forg_123",
+   "factor": "A",
+   "facet": "Forgiveness",
+   "code": "A:Forg",
+   "key": -1,
+   "short": false,
+   "text": "Find it hard to forgive others."
+  },
+  {
+   "id": "A_Forg_124",
+   "factor": "A",
+   "facet": "Forgiveness",
+   "code": "A:Forg",
+   "key": -1,
+   "short": true,
+   "text": "Hold a grudge."
+  },
+  {
+   "id": "A_Forg_125",
+   "factor": "A",
+   "facet": "Forgiveness",
+   "code": "A:Forg",
+   "key": -1,
+   "short": true,
+   "text": "Get back at people who insult me."
+  },
+  {
+   "id": "A_Forg_126",
+   "factor": "A",
+   "facet": "Forgiveness",
+   "code": "A:Forg",
+   "key": -1,
+   "short": false,
+   "text": "Get even with others."
+  },
+  {
+   "id": "A_Forg_127",
+   "factor": "A",
+   "facet": "Forgiveness",
+   "code": "A:Forg",
+   "key": -1,
+   "short": false,
+   "text": "Distrust people."
+  },
+  {
+   "id": "A_Forg_128",
+   "factor": "A",
+   "facet": "Forgiveness",
+   "code": "A:Forg",
+   "key": -1,
+   "short": false,
+   "text": "Feel that most people can't be trusted."
+  },
+  {
+   "id": "A_Gent_129",
+   "factor": "A",
+   "facet": "Gentleness",
+   "code": "A:Gent",
+   "key": 1,
+   "short": true,
+   "text": "Rarely complain."
+  },
+  {
+   "id": "A_Gent_130",
+   "factor": "A",
+   "facet": "Gentleness",
+   "code": "A:Gent",
+   "key": 1,
+   "short": false,
+   "text": "Take things as they come."
+  },
+  {
+   "id": "A_Gent_131",
+   "factor": "A",
+   "facet": "Gentleness",
+   "code": "A:Gent",
+   "key": 1,
+   "short": true,
+   "text": "Accept people as they are."
+  },
+  {
+   "id": "A_Gent_132",
+   "factor": "A",
+   "facet": "Gentleness",
+   "code": "A:Gent",
+   "key": 1,
+   "short": false,
+   "text": "Have a good word for everyone."
+  },
+  {
+   "id": "A_Gent_133",
+   "factor": "A",
+   "facet": "Gentleness",
+   "code": "A:Gent",
+   "key": -1,
+   "short": false,
+   "text": "Become frustrated and angry with people when they don't live up to my expectations."
+  },
+  {
+   "id": "A_Gent_134",
+   "factor": "A",
+   "facet": "Gentleness",
+   "code": "A:Gent",
+   "key": -1,
+   "short": false,
+   "text": "Am quick to judge others."
+  },
+  {
+   "id": "A_Gent_135",
+   "factor": "A",
+   "facet": "Gentleness",
+   "code": "A:Gent",
+   "key": -1,
+   "short": false,
+   "text": "Find fault with everything."
+  },
+  {
+   "id": "A_Gent_136",
+   "factor": "A",
+   "facet": "Gentleness",
+   "code": "A:Gent",
+   "key": -1,
+   "short": false,
+   "text": "Speak ill of others."
+  },
+  {
+   "id": "A_Gent_137",
+   "factor": "A",
+   "facet": "Gentleness",
+   "code": "A:Gent",
+   "key": -1,
+   "short": true,
+   "text": "Have a sharp tongue."
+  },
+  {
+   "id": "A_Gent_138",
+   "factor": "A",
+   "facet": "Gentleness",
+   "code": "A:Gent",
+   "key": -1,
+   "short": true,
+   "text": "Criticize others' shortcomings."
+  },
+  {
+   "id": "A_Flex_139",
+   "factor": "A",
+   "facet": "Flexibility",
+   "code": "A:Flex",
+   "key": 1,
+   "short": true,
+   "text": "Adjust easily."
+  },
+  {
+   "id": "A_Flex_140",
+   "factor": "A",
+   "facet": "Flexibility",
+   "code": "A:Flex",
+   "key": 1,
+   "short": true,
+   "text": "Am good at taking advice."
+  },
+  {
+   "id": "A_Flex_141",
+   "factor": "A",
+   "facet": "Flexibility",
+   "code": "A:Flex",
+   "key": -1,
+   "short": false,
+   "text": "When interacting with a group of people, am often bothered by at least one of them."
+  },
+  {
+   "id": "A_Flex_142",
+   "factor": "A",
+   "facet": "Flexibility",
+   "code": "A:Flex",
+   "key": -1,
+   "short": true,
+   "text": "React strongly to criticism."
+  },
+  {
+   "id": "A_Flex_143",
+   "factor": "A",
+   "facet": "Flexibility",
+   "code": "A:Flex",
+   "key": -1,
+   "short": false,
+   "text": "Get upset if others change the way that I have arranged things."
+  },
+  {
+   "id": "A_Flex_144",
+   "factor": "A",
+   "facet": "Flexibility",
+   "code": "A:Flex",
+   "key": -1,
+   "short": false,
+   "text": "Am hard to convince."
+  },
+  {
+   "id": "A_Flex_145",
+   "factor": "A",
+   "facet": "Flexibility",
+   "code": "A:Flex",
+   "key": -1,
+   "short": false,
+   "text": "Am annoyed by others' mistakes."
+  },
+  {
+   "id": "A_Flex_146",
+   "factor": "A",
+   "facet": "Flexibility",
+   "code": "A:Flex",
+   "key": -1,
+   "short": true,
+   "text": "Can't stand being contradicted."
+  },
+  {
+   "id": "A_Flex_147",
+   "factor": "A",
+   "facet": "Flexibility",
+   "code": "A:Flex",
+   "key": -1,
+   "short": false,
+   "text": "Am hard to satisfy."
+  },
+  {
+   "id": "A_Flex_148",
+   "factor": "A",
+   "facet": "Flexibility",
+   "code": "A:Flex",
+   "key": -1,
+   "short": false,
+   "text": "Am hard to reason with."
+  },
+  {
+   "id": "A_Pati_149",
+   "factor": "A",
+   "facet": "Patience",
+   "code": "A:Pati",
+   "key": 1,
+   "short": false,
+   "text": "Find that it takes a lot to make me feel angry at someone."
+  },
+  {
+   "id": "A_Pati_150",
+   "factor": "A",
+   "facet": "Patience",
+   "code": "A:Pati",
+   "key": 1,
+   "short": false,
+   "text": "Rarely feel angry with people."
+  },
+  {
+   "id": "A_Pati_151",
+   "factor": "A",
+   "facet": "Patience",
+   "code": "A:Pati",
+   "key": 1,
+   "short": true,
+   "text": "Am usually a patient person."
+  },
+  {
+   "id": "A_Pati_152",
+   "factor": "A",
+   "facet": "Patience",
+   "code": "A:Pati",
+   "key": 1,
+   "short": true,
+   "text": "Rarely get irritated."
+  },
+  {
+   "id": "A_Pati_153",
+   "factor": "A",
+   "facet": "Patience",
+   "code": "A:Pati",
+   "key": 1,
+   "short": false,
+   "text": "Seldom get mad."
+  },
+  {
+   "id": "A_Pati_154",
+   "factor": "A",
+   "facet": "Patience",
+   "code": "A:Pati",
+   "key": -1,
+   "short": true,
+   "text": "Am easily annoyed."
+  },
+  {
+   "id": "A_Pati_155",
+   "factor": "A",
+   "facet": "Patience",
+   "code": "A:Pati",
+   "key": -1,
+   "short": false,
+   "text": "Get angry easily."
+  },
+  {
+   "id": "A_Pati_156",
+   "factor": "A",
+   "facet": "Patience",
+   "code": "A:Pati",
+   "key": -1,
+   "short": false,
+   "text": "Get irritated easily."
+  },
+  {
+   "id": "A_Pati_157",
+   "factor": "A",
+   "facet": "Patience",
+   "code": "A:Pati",
+   "key": -1,
+   "short": true,
+   "text": "Lose my temper."
+  },
+  {
+   "id": "A_Pati_158",
+   "factor": "A",
+   "facet": "Patience",
+   "code": "A:Pati",
+   "key": -1,
+   "short": false,
+   "text": "Get upset easily."
+  },
+  {
+   "id": "C_Orga_159",
+   "factor": "C",
+   "facet": "Organization",
+   "code": "C:Orga",
+   "key": 1,
+   "short": false,
+   "text": "Keep things tidy."
+  },
+  {
+   "id": "C_Orga_160",
+   "factor": "C",
+   "facet": "Organization",
+   "code": "C:Orga",
+   "key": 1,
+   "short": false,
+   "text": "Get chores done right away."
+  },
+  {
+   "id": "C_Orga_161",
+   "factor": "C",
+   "facet": "Organization",
+   "code": "C:Orga",
+   "key": 1,
+   "short": true,
+   "text": "Like order."
+  },
+  {
+   "id": "C_Orga_162",
+   "factor": "C",
+   "facet": "Organization",
+   "code": "C:Orga",
+   "key": 1,
+   "short": false,
+   "text": "Like to tidy up."
+  },
+  {
+   "id": "C_Orga_163",
+   "factor": "C",
+   "facet": "Organization",
+   "code": "C:Orga",
+   "key": 1,
+   "short": true,
+   "text": "Want everything to be \"just right.\""
+  },
+  {
+   "id": "C_Orga_164",
+   "factor": "C",
+   "facet": "Organization",
+   "code": "C:Orga",
+   "key": -1,
+   "short": false,
+   "text": "Leave a mess in my room."
+  },
+  {
+   "id": "C_Orga_165",
+   "factor": "C",
+   "facet": "Organization",
+   "code": "C:Orga",
+   "key": -1,
+   "short": false,
+   "text": "Leave my belongings around."
+  },
+  {
+   "id": "C_Orga_166",
+   "factor": "C",
+   "facet": "Organization",
+   "code": "C:Orga",
+   "key": -1,
+   "short": true,
+   "text": "Don't finish the things that I start."
+  },
+  {
+   "id": "C_Orga_167",
+   "factor": "C",
+   "facet": "Organization",
+   "code": "C:Orga",
+   "key": -1,
+   "short": false,
+   "text": "Often forget to put things back in their proper place."
+  },
+  {
+   "id": "C_Orga_168",
+   "factor": "C",
+   "facet": "Organization",
+   "code": "C:Orga",
+   "key": -1,
+   "short": true,
+   "text": "Am not bothered by disorder."
+  },
+  {
+   "id": "C_Dili_169",
+   "factor": "C",
+   "facet": "Diligence",
+   "code": "C:Dili",
+   "key": 1,
+   "short": false,
+   "text": "Push myself very hard to succeed."
+  },
+  {
+   "id": "C_Dili_170",
+   "factor": "C",
+   "facet": "Diligence",
+   "code": "C:Dili",
+   "key": 1,
+   "short": true,
+   "text": "Get started quickly on doing a job."
+  },
+  {
+   "id": "C_Dili_171",
+   "factor": "C",
+   "facet": "Diligence",
+   "code": "C:Dili",
+   "key": 1,
+   "short": false,
+   "text": "Am exacting in my work."
+  },
+  {
+   "id": "C_Dili_172",
+   "factor": "C",
+   "facet": "Diligence",
+   "code": "C:Dili",
+   "key": 1,
+   "short": true,
+   "text": "Work hard."
+  },
+  {
+   "id": "C_Dili_173",
+   "factor": "C",
+   "facet": "Diligence",
+   "code": "C:Dili",
+   "key": 1,
+   "short": false,
+   "text": "Complete tasks successfully."
+  },
+  {
+   "id": "C_Dili_174",
+   "factor": "C",
+   "facet": "Diligence",
+   "code": "C:Dili",
+   "key": -1,
+   "short": true,
+   "text": "Do just enough work to get by."
+  },
+  {
+   "id": "C_Dili_175",
+   "factor": "C",
+   "facet": "Diligence",
+   "code": "C:Dili",
+   "key": -1,
+   "short": false,
+   "text": "Stop when work becomes too difficult."
+  },
+  {
+   "id": "C_Dili_176",
+   "factor": "C",
+   "facet": "Diligence",
+   "code": "C:Dili",
+   "key": -1,
+   "short": false,
+   "text": "Do too little work."
+  },
+  {
+   "id": "C_Dili_177",
+   "factor": "C",
+   "facet": "Diligence",
+   "code": "C:Dili",
+   "key": -1,
+   "short": true,
+   "text": "Hang around doing nothing."
+  },
+  {
+   "id": "C_Dili_178",
+   "factor": "C",
+   "facet": "Diligence",
+   "code": "C:Dili",
+   "key": -1,
+   "short": false,
+   "text": "Quickly lose interest in the tasks I start."
+  },
+  {
+   "id": "C_Perf_179",
+   "factor": "C",
+   "facet": "Perfectionism",
+   "code": "C:Perf",
+   "key": 1,
+   "short": false,
+   "text": "Pay attention to details."
+  },
+  {
+   "id": "C_Perf_180",
+   "factor": "C",
+   "facet": "Perfectionism",
+   "code": "C:Perf",
+   "key": 1,
+   "short": true,
+   "text": "Continue until everything is perfect."
+  },
+  {
+   "id": "C_Perf_181",
+   "factor": "C",
+   "facet": "Perfectionism",
+   "code": "C:Perf",
+   "key": 1,
+   "short": false,
+   "text": "Have an eye for detail."
+  },
+  {
+   "id": "C_Perf_182",
+   "factor": "C",
+   "facet": "Perfectionism",
+   "code": "C:Perf",
+   "key": 1,
+   "short": false,
+   "text": "Want every detail taken care of."
+  },
+  {
+   "id": "C_Perf_183",
+   "factor": "C",
+   "facet": "Perfectionism",
+   "code": "C:Perf",
+   "key": 1,
+   "short": false,
+   "text": "Dislike imperfect work."
+  },
+  {
+   "id": "C_Perf_184",
+   "factor": "C",
+   "facet": "Perfectionism",
+   "code": "C:Perf",
+   "key": 1,
+   "short": false,
+   "text": "Want everything to add up perfectly."
+  },
+  {
+   "id": "C_Perf_185",
+   "factor": "C",
+   "facet": "Perfectionism",
+   "code": "C:Perf",
+   "key": 1,
+   "short": true,
+   "text": "Detect mistakes."
+  },
+  {
+   "id": "C_Perf_186",
+   "factor": "C",
+   "facet": "Perfectionism",
+   "code": "C:Perf",
+   "key": 1,
+   "short": false,
+   "text": "Demand quality."
+  },
+  {
+   "id": "C_Perf_187",
+   "factor": "C",
+   "facet": "Perfectionism",
+   "code": "C:Perf",
+   "key": -1,
+   "short": true,
+   "text": "Pay too little attention to details."
+  },
+  {
+   "id": "C_Perf_188",
+   "factor": "C",
+   "facet": "Perfectionism",
+   "code": "C:Perf",
+   "key": -1,
+   "short": true,
+   "text": "Prefer to just let things happen."
+  },
+  {
+   "id": "C_Prud_189",
+   "factor": "C",
+   "facet": "Prudence",
+   "code": "C:Prud",
+   "key": 1,
+   "short": true,
+   "text": "Avoid mistakes."
+  },
+  {
+   "id": "C_Prud_190",
+   "factor": "C",
+   "facet": "Prudence",
+   "code": "C:Prud",
+   "key": 1,
+   "short": true,
+   "text": "Make plans and stick to them."
+  },
+  {
+   "id": "C_Prud_191",
+   "factor": "C",
+   "facet": "Prudence",
+   "code": "C:Prud",
+   "key": 1,
+   "short": false,
+   "text": "Do things according to a plan."
+  },
+  {
+   "id": "C_Prud_192",
+   "factor": "C",
+   "facet": "Prudence",
+   "code": "C:Prud",
+   "key": -1,
+   "short": true,
+   "text": "Jump into things without thinking."
+  },
+  {
+   "id": "C_Prud_193",
+   "factor": "C",
+   "facet": "Prudence",
+   "code": "C:Prud",
+   "key": -1,
+   "short": false,
+   "text": "Do things without thinking of the consequences."
+  },
+  {
+   "id": "C_Prud_194",
+   "factor": "C",
+   "facet": "Prudence",
+   "code": "C:Prud",
+   "key": -1,
+   "short": false,
+   "text": "Make rash decisions."
+  },
+  {
+   "id": "C_Prud_195",
+   "factor": "C",
+   "facet": "Prudence",
+   "code": "C:Prud",
+   "key": -1,
+   "short": true,
+   "text": "Act impulsively when something is bothering me."
+  },
+  {
+   "id": "C_Prud_196",
+   "factor": "C",
+   "facet": "Prudence",
+   "code": "C:Prud",
+   "key": -1,
+   "short": false,
+   "text": "Make careless mistakes."
+  },
+  {
+   "id": "C_Prud_197",
+   "factor": "C",
+   "facet": "Prudence",
+   "code": "C:Prud",
+   "key": -1,
+   "short": false,
+   "text": "Don't know why I do some of the things I do."
+  },
+  {
+   "id": "C_Prud_198",
+   "factor": "C",
+   "facet": "Prudence",
+   "code": "C:Prud",
+   "key": -1,
+   "short": false,
+   "text": "Make a fool of myself."
+  },
+  {
+   "id": "O_AesA_199",
+   "factor": "O",
+   "facet": "Aesthetic Appreciation",
+   "code": "O:AesA",
+   "key": 1,
+   "short": false,
+   "text": "Believe in the importance of art."
+  },
+  {
+   "id": "O_AesA_200",
+   "factor": "O",
+   "facet": "Aesthetic Appreciation",
+   "code": "O:AesA",
+   "key": 1,
+   "short": true,
+   "text": "Get deeply immersed in music."
+  },
+  {
+   "id": "O_AesA_201",
+   "factor": "O",
+   "facet": "Aesthetic Appreciation",
+   "code": "O:AesA",
+   "key": 1,
+   "short": true,
+   "text": "See beauty in things that others might not notice."
+  },
+  {
+   "id": "O_AesA_202",
+   "factor": "O",
+   "facet": "Aesthetic Appreciation",
+   "code": "O:AesA",
+   "key": 1,
+   "short": false,
+   "text": "Enjoy feeling \"close to the earth.\""
+  },
+  {
+   "id": "O_AesA_203",
+   "factor": "O",
+   "facet": "Aesthetic Appreciation",
+   "code": "O:AesA",
+   "key": 1,
+   "short": false,
+   "text": "Have read the great literary classics."
+  },
+  {
+   "id": "O_AesA_204",
+   "factor": "O",
+   "facet": "Aesthetic Appreciation",
+   "code": "O:AesA",
+   "key": -1,
+   "short": true,
+   "text": "Do not like art."
+  },
+  {
+   "id": "O_AesA_205",
+   "factor": "O",
+   "facet": "Aesthetic Appreciation",
+   "code": "O:AesA",
+   "key": -1,
+   "short": false,
+   "text": "Seldom notice the emotional aspects of paintings and pictures."
+  },
+  {
+   "id": "O_AesA_206",
+   "factor": "O",
+   "facet": "Aesthetic Appreciation",
+   "code": "O:AesA",
+   "key": -1,
+   "short": false,
+   "text": "Do not like poetry."
+  },
+  {
+   "id": "O_AesA_207",
+   "factor": "O",
+   "facet": "Aesthetic Appreciation",
+   "code": "O:AesA",
+   "key": -1,
+   "short": false,
+   "text": "Do not like concerts."
+  },
+  {
+   "id": "O_AesA_208",
+   "factor": "O",
+   "facet": "Aesthetic Appreciation",
+   "code": "O:AesA",
+   "key": -1,
+   "short": true,
+   "text": "Do not enjoy watching dance performances."
+  },
+  {
+   "id": "O_Inqu_209",
+   "factor": "O",
+   "facet": "Inquisitiveness",
+   "code": "O:Inqu",
+   "key": 1,
+   "short": true,
+   "text": "Am interested in science."
+  },
+  {
+   "id": "O_Inqu_210",
+   "factor": "O",
+   "facet": "Inquisitiveness",
+   "code": "O:Inqu",
+   "key": 1,
+   "short": true,
+   "text": "Would love to explore strange places."
+  },
+  {
+   "id": "O_Inqu_211",
+   "factor": "O",
+   "facet": "Inquisitiveness",
+   "code": "O:Inqu",
+   "key": 1,
+   "short": false,
+   "text": "Enjoy intellectual games."
+  },
+  {
+   "id": "O_Inqu_212",
+   "factor": "O",
+   "facet": "Inquisitiveness",
+   "code": "O:Inqu",
+   "key": 1,
+   "short": false,
+   "text": "Love to read challenging material."
+  },
+  {
+   "id": "O_Inqu_213",
+   "factor": "O",
+   "facet": "Inquisitiveness",
+   "code": "O:Inqu",
+   "key": 1,
+   "short": false,
+   "text": "Find political discussions interesting."
+  },
+  {
+   "id": "O_Inqu_214",
+   "factor": "O",
+   "facet": "Inquisitiveness",
+   "code": "O:Inqu",
+   "key": 1,
+   "short": false,
+   "text": "Have a rich vocabulary."
+  },
+  {
+   "id": "O_Inqu_215",
+   "factor": "O",
+   "facet": "Inquisitiveness",
+   "code": "O:Inqu",
+   "key": -1,
+   "short": false,
+   "text": "Don't know much about history."
+  },
+  {
+   "id": "O_Inqu_216",
+   "factor": "O",
+   "facet": "Inquisitiveness",
+   "code": "O:Inqu",
+   "key": -1,
+   "short": true,
+   "text": "Avoid difficult reading material."
+  },
+  {
+   "id": "O_Inqu_217",
+   "factor": "O",
+   "facet": "Inquisitiveness",
+   "code": "O:Inqu",
+   "key": -1,
+   "short": false,
+   "text": "Don't bother worrying about political and social problems."
+  },
+  {
+   "id": "O_Inqu_218",
+   "factor": "O",
+   "facet": "Inquisitiveness",
+   "code": "O:Inqu",
+   "key": -1,
+   "short": true,
+   "text": "Will not probe deeply into a subject."
+  },
+  {
+   "id": "O_Crea_219",
+   "factor": "O",
+   "facet": "Creativity",
+   "code": "O:Crea",
+   "key": 1,
+   "short": true,
+   "text": "Have a vivid imagination."
+  },
+  {
+   "id": "O_Crea_220",
+   "factor": "O",
+   "facet": "Creativity",
+   "code": "O:Crea",
+   "key": 1,
+   "short": false,
+   "text": "Come up with something new."
+  },
+  {
+   "id": "O_Crea_221",
+   "factor": "O",
+   "facet": "Creativity",
+   "code": "O:Crea",
+   "key": 1,
+   "short": false,
+   "text": "Carry the conversation to a higher level."
+  },
+  {
+   "id": "O_Crea_222",
+   "factor": "O",
+   "facet": "Creativity",
+   "code": "O:Crea",
+   "key": 1,
+   "short": true,
+   "text": "Am full of ideas."
+  },
+  {
+   "id": "O_Crea_223",
+   "factor": "O",
+   "facet": "Creativity",
+   "code": "O:Crea",
+   "key": 1,
+   "short": false,
+   "text": "Love to think up new ways of doing things."
+  },
+  {
+   "id": "O_Crea_224",
+   "factor": "O",
+   "facet": "Creativity",
+   "code": "O:Crea",
+   "key": 1,
+   "short": false,
+   "text": "Have excellent ideas."
+  },
+  {
+   "id": "O_Crea_225",
+   "factor": "O",
+   "facet": "Creativity",
+   "code": "O:Crea",
+   "key": -1,
+   "short": true,
+   "text": "Do not have a good imagination."
+  },
+  {
+   "id": "O_Crea_226",
+   "factor": "O",
+   "facet": "Creativity",
+   "code": "O:Crea",
+   "key": -1,
+   "short": false,
+   "text": "Have difficulty imagining things."
+  },
+  {
+   "id": "O_Crea_227",
+   "factor": "O",
+   "facet": "Creativity",
+   "code": "O:Crea",
+   "key": -1,
+   "short": false,
+   "text": "Have trouble guessing how others will react."
+  },
+  {
+   "id": "O_Crea_228",
+   "factor": "O",
+   "facet": "Creativity",
+   "code": "O:Crea",
+   "key": -1,
+   "short": true,
+   "text": "Seldom experience sudden intuitive insights."
+  },
+  {
+   "id": "O_Unco_229",
+   "factor": "O",
+   "facet": "Unconventionality",
+   "code": "O:Unco",
+   "key": 1,
+   "short": true,
+   "text": "Am considered to be kind of eccentric."
+  },
+  {
+   "id": "O_Unco_230",
+   "factor": "O",
+   "facet": "Unconventionality",
+   "code": "O:Unco",
+   "key": 1,
+   "short": false,
+   "text": "Know that my ideas sometimes surprise people."
+  },
+  {
+   "id": "O_Unco_231",
+   "factor": "O",
+   "facet": "Unconventionality",
+   "code": "O:Unco",
+   "key": 1,
+   "short": true,
+   "text": "Do things that others find strange."
+  },
+  {
+   "id": "O_Unco_232",
+   "factor": "O",
+   "facet": "Unconventionality",
+   "code": "O:Unco",
+   "key": 1,
+   "short": false,
+   "text": "Rebel against authority."
+  },
+  {
+   "id": "O_Unco_233",
+   "factor": "O",
+   "facet": "Unconventionality",
+   "code": "O:Unco",
+   "key": 1,
+   "short": false,
+   "text": "Swim against the current."
+  },
+  {
+   "id": "O_Unco_234",
+   "factor": "O",
+   "facet": "Unconventionality",
+   "code": "O:Unco",
+   "key": -1,
+   "short": true,
+   "text": "Would hate to be considered odd or strange."
+  },
+  {
+   "id": "O_Unco_235",
+   "factor": "O",
+   "facet": "Unconventionality",
+   "code": "O:Unco",
+   "key": -1,
+   "short": false,
+   "text": "Enjoy being thought of as a normal \"mainstream\" person."
+  },
+  {
+   "id": "O_Unco_236",
+   "factor": "O",
+   "facet": "Unconventionality",
+   "code": "O:Unco",
+   "key": -1,
+   "short": true,
+   "text": "Like to be viewed as proper and conventional."
+  },
+  {
+   "id": "O_Unco_237",
+   "factor": "O",
+   "facet": "Unconventionality",
+   "code": "O:Unco",
+   "key": -1,
+   "short": false,
+   "text": "Like to be thought of as a normal kind of person."
+  }
+ ]
+}

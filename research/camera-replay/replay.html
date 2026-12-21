@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loopy camera replay</title>
+<style>
+:root{color-scheme:dark;font:16px/1.45 "DM Sans",system-ui,sans-serif;background:#141817;color:#f1f4ef}
+body{margin:24px auto;max-width:1420px;padding:0 22px}h1{font-size:1.7rem}h2{font-size:1.05rem}
+section,.controls{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}article{flex:1 1 350px;min-width:0}
+canvas{display:block;width:100%;background:#080909}button,select,input{accent-color:#93d7ba;font:inherit}
+button,select{background:#25312c;color:inherit;border:1px solid #667c70;padding:.3em .6em;border-radius:5px}
+input[type=range]{flex:1;min-width:150px}label{display:inline-flex;align-items:center;gap:.4em}
+output,small{font-variant-numeric:tabular-nums;color:#b3c8bd}p{margin:.6rem 0}
+</style>
+<h1>Loopy camera replay</h1>
+<div class="controls"><label>Scene <select id="scene"></select></label><label>Layout <select id="seed"></select></label>
+<label><input type="checkbox" id="mask"> Mug mask</label><label><input type="checkbox" id="holes"> Missing room coverage</label>
+<label><input type="checkbox" id="pose" checked> Head pose</label></div>
+<section id="panels"></section>
+<p class="controls"><button id="prev" aria-label="Previous frame">←</button><button id="play">Play</button>
+<button id="next" aria-label="Next frame">→</button><input type="range" aria-label="Frame" id="bar" min="0" value="0"><output id="clock"></output></p>
+<p id="status" role="status"></p>
+<script>
+const $ = id => document.getElementById(id), names = ['left','return','right'];
+const params = new URLSearchParams(location.search);
+let manifest, episode, folder, serial=0, generation=0, timer=null;
+const panels=[];
+function select(values, initial) {
+  const el=document.createElement('select');
+  values.forEach(v=>el.add(new Option(v,v))); if(values.includes(initial)) el.value=initial;
+  return el;
+}
+function populate(el, values) {
+  el.replaceChildren(...values.map(v=>new Option(v,v)));
+}
+function panel(index){
+  const el=document.createElement('article'); $('panels').append(el);
+  const title=document.createElement('h2');title.textContent=index?'Comparison':'Reference';el.append(title);
+  const variant=select(['stationary','shift_left','shift_right'],index?(params.get('variant')||'shift_right'):'stationary');
+  variant.setAttribute('aria-label',title.textContent+' target movement');el.append(variant);
+  const cmd=[];
+  const requested=(index?(params.get('actions')||'return.right'):'return').split('.');
+  for(let i=0;i<3;i++){
+    const act=select(['—',...names],requested[i]||'—');act.setAttribute('aria-label',title.textContent+' look '+(i+1));el.append(' ',act);cmd.push(act);
+  }
+  const canvas=document.createElement('canvas');canvas.width=640;canvas.height=360;el.append(canvas);
+  const caption=document.createElement('small');el.append(caption);
+  const p={variant,cmd,canvas,caption,ids:[],stages:[]}; panels.push(p);
+  [variant,...cmd].forEach(control=>control.onchange=()=>rebuild(false));
+}
+async function get(url) {const res=await fetch(url);if(!res.ok)throw Error(url+' '+res.status);return res.json();}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play';}
+function rebuild(reset){
+  if(!episode)return;
+  stop();
+  for(const p of panels){
+    p.ids=[...episode.prefix];p.stages=p.ids.map(()=>'look away');let at='away';
+    for(const control of p.cmd){
+      const a=control.value;if(a==='—')break;if(a===at)continue;
+      const clip=episode.edges[p.variant.value][at+'/'+a].slice(1);p.ids.push(...clip);p.stages.push(...clip.map(()=>a));at=a;
+    }
+  }
+  $('bar').max=Math.max(...panels.map(p=>p.ids.length))-1;
+  if(reset)$('bar').value=0; draw();
+}
+const cache=new Map();
+function load(url){if(cache.has(url))return cache.get(url);const img=new Image();img.src=url;
+  const pending=img.decode().then(()=>img);cache.set(url,pending);if(cache.size>96)cache.delete(cache.keys().next().value);return pending;}
+async function draw(){
+  if(!episode)return;
+  const rev=++serial,t=Number($('bar').value);$('clock').value=(t*.08).toFixed(2)+' s · frame '+t;
+  try {
+    await Promise.all(panels.map(async p=>{
+      const i=Math.min(t,p.ids.length-1),id=p.ids[i],f=episode.frames[id],base=folder+'/'+String(id).padStart(4,'0');
+      const [rgb,flags]=await Promise.all([load(base+'.jpg'),$('mask').checked||$('holes').checked?load(base+'-mask.png'):null]);
+      if(serial!==rev)return;
+      const ctx=p.canvas.getContext('2d',{willReadFrequently:true});
+      if(flags){
+        ctx.drawImage(flags,0,0);const bytes=ctx.getImageData(0,0,640,360).data;
+        ctx.drawImage(rgb,0,0);const out=ctx.getImageData(0,0,640,360);
+        for(let j=0;j<bytes.length;j+=4){const v=bytes[j];
+          if($('holes').checked&&!(v&1)){out.data[j]=150;out.data[j+2]=138;}
+          if($('mask').checked&&(v&2)){out.data[j+1]=220;}}
+        ctx.putImageData(out,0,0);
+      }else ctx.drawImage(rgb,0,0);
+      const q=f.pose; p.caption.textContent=p.stages[i]+' · '+(100*f.coverage).toFixed(0)+'% coverage'+
+        ($('pose').checked?' · yaw '+q.yaw.toFixed(1)+'°, pitch '+q.pitch.toFixed(1)+'°, roll '+q.roll.toFixed(1)+'°':'')+
+        (i<t?' · held at last frame':'');
+    }));
+  }catch(e){if(rev===serial){stop();$('status').textContent=e.message;}}
+}
+async function openLayout(){
+  const token=++generation;stop();serial++;episode=null;cache.clear();
+  folder=$('scene').value+'-'+$('seed').value.padStart(2,'0');
+  try{const result=await get(folder+'/episode.json');if(token!==generation)return;episode=result;
+    $('status').textContent=episode.split.replace('_',' ')+' · paired clips share their first '+episode.prefix.length+' frames'; rebuild(true);}
+  catch(e){if(token===generation)$('status').textContent=e.message;}
+}
+function step(delta){$('bar').value=Math.min(+$('bar').max,Math.max(0,+$('bar').value+delta));draw();}
+$('prev').onclick=()=>{stop();step(-1)};$('next').onclick=()=>{stop();step(1)};
+$('bar').oninput=()=>{stop();draw()};['mask','holes','pose'].forEach(id=>$(id).onchange=draw);
+$('play').onclick=()=>{if(timer){stop();return;}if(+$('bar').value>=+$('bar').max)$('bar').value=0;
+  $('play').textContent='Pause';timer=setInterval(()=>{if(+$('bar').value>=+$('bar').max){stop();return;}step(1)},80);};
+(async()=>{manifest=await get('dataset.json');populate($('scene'),manifest.scenes);populate($('seed'),manifest.seeds);
+  if(manifest.scenes.includes(params.get('scene')))$('scene').value=params.get('scene');
+  if(params.has('seed')&&manifest.seeds.includes(Number(params.get('seed'))))$('seed').value=String(Number(params.get('seed')));
+  panel(0);panel(1);$('scene').onchange=$('seed').onchange=openLayout;await openLayout();})().catch(e=>$('status').textContent=e.message);
+</script></html>

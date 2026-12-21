@@ -1,0 +1,3 @@
+[submodule "vendor/pollen-robotics/reachy_mini"]
+	path = vendor/pollen-robotics/reachy_mini
+	url = https://github.com/pollen-robotics/reachy_mini.git

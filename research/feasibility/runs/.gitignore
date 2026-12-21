@@ -1,0 +1,16 @@
+# Run outputs: JSON/JSONL/Markdown evidence may be committed after review.
+# Raw household media never is: sessions record it under ~/loopy-data/sessions/ instead.
+*.wav
+*.flac
+*.mp3
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.jpg
+*.jpeg
+*.png
+*.npy
+*.npz
+# app-trace events carry transcript text (record-everything policy); the session folder keeps them.
+*-app-trace/app_events.jsonl

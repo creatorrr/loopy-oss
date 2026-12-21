@@ -1,0 +1,67 @@
+{
+  "date": "2026-11-16",
+  "full_test_suite": {
+    "passed": 109,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 49.58
+  },
+  "source_archive_sha256": "ac54674825255ec8ea2ef9060861a04204f786eb4a43ab4ba933ed0724c8dd9b",
+  "source_files_verified_remote": 254,
+  "publisher_followup": {
+    "passed": 9,
+    "seconds": 11.88,
+    "sha256": "7a5435bfc9a7fa101fe92cdbe78411120e3276e22fb521007673212208268eff",
+    "checks": [
+      "Separate pooled, natural and explicit result tables",
+      "Real modified upstream prompt rejected before staging"
+    ]
+  },
+  "checks": [
+    "All 400 task witnesses pass the numerical rubric and safety construction checks",
+    "State-required pairs have disjoint acceptable relative-offset intervals",
+    "Wrong direction, amplitude, cycle count and incomplete return controls fail",
+    "Real generator replay agrees between legacy, sequential and spawned workers",
+    "Invalid completions retain the declared four-draw denominator",
+    "Mixed policy, source, task and rank metadata are rejected",
+    "Tiny standalone endpoint exports reload and match FP32 PEFT merge then BF16 cast",
+    "Only explicitly omitted base MTP index entries are allowed; text and adapter checks remain strict",
+    "Dev selection rejects safety and per-family regressions and preserves tie ordering",
+    "All original nested task fields survive full-suite Parquet roundtrip",
+    "Publisher preserves selected loader files byte-for-byte and sanitizes reports"
+  ],
+  "blind_review_browser_smoke": {
+    "fixture": "synthetic only",
+    "rating_download": true,
+    "draft_restore": true,
+    "image_enlargement": true,
+    "browser_errors": 0,
+    "http_requests": 0
+  },
+  "physical_robot_tested": false,
+  "human_ratings_created": false,
+  "note": "Runtime experiment and publication receipts are separate from these local checks.",
+  "runtime": {
+    "experiment_complete": true,
+    "independent_export_audit_passed": true,
+    "independent_test_audit_passed": true,
+    "public_loading_passed": true,
+    "selected_policy": "linear-1",
+    "gpus_idle_after_run": 8,
+    "instance_running": true
+  },
+  "publication": {
+    "dataset": {
+      "repo": "diwank/reachy-mini-motion-eval-v3-20261116",
+      "commit": "5babfeb66a36354a534e225781d2ae437bb19d0e",
+      "public_files_verified": true
+    },
+    "model": {
+      "repo": "diwank/reachy-mini-motion-planner-4b-merge-v3-20261116",
+      "commit": "5d9683212e606a8663a2b73b6f4efa0f2fb7a631",
+      "public_files_verified": true
+    },
+    "publisher_sha256": "8f076523b4e71c4d4f3934f744b5c7333cccb4bd22060d5d5298854a2cc556c3",
+    "prompt_contract_matches_evaluated_messages": true
+  }
+}

@@ -1,0 +1,810 @@
+{
+  "totals": {
+    "A": {
+      "scenes": 12,
+      "path_ownership_conflicts": 0,
+      "abrupt_changes": 6,
+      "excessive_activity_scenes": 0,
+      "repeated_gestures": 1,
+      "wrong_meaning": 4,
+      "shared_attention_looks": 3,
+      "stale_admitted": 0,
+      "stale_refused": 1,
+      "skills": {
+        "cancelled_gracefully": 0
+      }
+    },
+    "B": {
+      "scenes": 12,
+      "path_ownership_conflicts": 0,
+      "abrupt_changes": 0,
+      "excessive_activity_scenes": 0,
+      "repeated_gestures": 0,
+      "wrong_meaning": 0,
+      "shared_attention_looks": 4,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {
+        "completed": 15,
+        "cancelled": 4,
+        "declined": 4,
+        "dropped": 1,
+        "cancelled_gracefully": 4
+      }
+    }
+  },
+  "gate_checks": {
+    "arm_B_path_ownership_conflicts_zero": true,
+    "no_stale_effect_admitted": true
+  },
+  "flags_are_not_gates": {
+    "moving_deg_s": 2.0,
+    "excess_moving_fraction": 0.6,
+    "excess_path_starts_per_10s": 3.0,
+    "repeat_window_s": 8.0,
+    "slew_ceiling_fraction": 0.95,
+    "brake_deg_s2": 60.0
+  },
+  "scenes": [
+    {
+      "scene_id": "S01",
+      "arm": "A",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.155,
+      "path_starts": 1,
+      "path_deg": 23.99,
+      "peak_speed_deg_s": 28.98,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 0,
+      "primitives_started": [
+        "nod"
+      ],
+      "admitted": 1,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {},
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S02",
+      "arm": "A",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.137,
+      "path_starts": 1,
+      "path_deg": 23.99,
+      "peak_speed_deg_s": 28.98,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 0,
+      "primitives_started": [
+        "nod"
+      ],
+      "admitted": 1,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {},
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S03",
+      "arm": "A",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.217,
+      "path_starts": 2,
+      "path_deg": 88.17,
+      "peak_speed_deg_s": 76.62,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 1,
+      "primitives_started": [
+        "look_left"
+      ],
+      "admitted": 1,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {},
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S04",
+      "arm": "A",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.177,
+      "path_starts": 1,
+      "path_deg": 23.99,
+      "peak_speed_deg_s": 28.98,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [
+        {
+          "t": 2.9,
+          "name": "nod",
+          "meaning": "agrees to a request addressed to someone else"
+        }
+      ],
+      "shared_attention_looks": 0,
+      "primitives_started": [
+        "nod"
+      ],
+      "admitted": 1,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {},
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S05",
+      "arm": "A",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.0,
+      "path_starts": 0,
+      "path_deg": 0.0,
+      "peak_speed_deg_s": 0.0,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 0,
+      "primitives_started": [],
+      "admitted": 0,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {},
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S06",
+      "arm": "A",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 1,
+      "abrupt": [
+        {
+          "t": 3.04,
+          "kind": "slew_ceiling",
+          "fields": [
+            "yaw"
+          ],
+          "driver": "look@2.80"
+        }
+      ],
+      "moving_fraction": 0.116,
+      "path_starts": 1,
+      "path_deg": 58.6,
+      "peak_speed_deg_s": 81.38,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 1,
+      "primitives_started": [
+        "look_right"
+      ],
+      "admitted": 1,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {},
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S07",
+      "arm": "A",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 2,
+      "abrupt": [
+        {
+          "t": 3.42,
+          "kind": "slew_ceiling",
+          "fields": [
+            "yaw"
+          ],
+          "driver": "look@3.20"
+        },
+        {
+          "t": 5.86,
+          "kind": "slew_ceiling",
+          "fields": [
+            "yaw"
+          ],
+          "driver": "look@3.20"
+        }
+      ],
+      "moving_fraction": 0.137,
+      "path_starts": 1,
+      "path_deg": 62.92,
+      "peak_speed_deg_s": 81.38,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [
+        {
+          "t": 3.2,
+          "name": "look_left",
+          "meaning": "gazes at the last-seen spot as if the mug were still there"
+        }
+      ],
+      "shared_attention_looks": 0,
+      "primitives_started": [
+        "look_left"
+      ],
+      "admitted": 1,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {},
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S08",
+      "arm": "A",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.137,
+      "path_starts": 1,
+      "path_deg": 23.99,
+      "peak_speed_deg_s": 28.98,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 0,
+      "primitives_started": [
+        "nod"
+      ],
+      "admitted": 1,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {},
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S09",
+      "arm": "A",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.124,
+      "path_starts": 1,
+      "path_deg": 23.99,
+      "peak_speed_deg_s": 28.98,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [
+        {
+          "t": 4.6,
+          "name": "nod",
+          "meaning": "agreement nod on a stated disagreement"
+        }
+      ],
+      "shared_attention_looks": 0,
+      "primitives_started": [
+        "nod"
+      ],
+      "admitted": 1,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {},
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S10",
+      "arm": "A",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.09,
+      "path_starts": 1,
+      "path_deg": 24.0,
+      "peak_speed_deg_s": 44.95,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 0,
+      "primitives_started": [
+        "curiosity"
+      ],
+      "admitted": 1,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {},
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S11",
+      "arm": "A",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 3,
+      "abrupt": [
+        {
+          "t": 2.82,
+          "kind": "slew_ceiling",
+          "fields": [
+            "yaw"
+          ],
+          "driver": "look@2.60"
+        },
+        {
+          "t": 6.42,
+          "kind": "slew_ceiling",
+          "fields": [
+            "yaw"
+          ],
+          "driver": "look@6.26"
+        },
+        {
+          "t": 8.82,
+          "kind": "slew_ceiling",
+          "fields": [
+            "yaw"
+          ],
+          "driver": "look@6.26"
+        }
+      ],
+      "moving_fraction": 0.238,
+      "path_starts": 2,
+      "path_deg": 152.67,
+      "peak_speed_deg_s": 81.38,
+      "excessive_activity": false,
+      "repeated_gestures": [
+        {
+          "name": "look_left",
+          "t": 6.26,
+          "after_s": 3.66
+        }
+      ],
+      "wrong_meaning": [
+        {
+          "t": 6.26,
+          "name": "look_left",
+          "meaning": "chases a person who already left"
+        }
+      ],
+      "shared_attention_looks": 1,
+      "primitives_started": [
+        "look_left",
+        "look_left"
+      ],
+      "admitted": 2,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {},
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S12",
+      "arm": "A",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.135,
+      "path_starts": 1,
+      "path_deg": 20.42,
+      "peak_speed_deg_s": 28.98,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 0,
+      "primitives_started": [
+        "nod"
+      ],
+      "admitted": 1,
+      "refused": 1,
+      "stale_admitted": 0,
+      "stale_refused": 1,
+      "skills": {},
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S01",
+      "arm": "B",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.0,
+      "path_starts": 0,
+      "path_deg": 0.0,
+      "peak_speed_deg_s": 0.0,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 0,
+      "primitives_started": [
+        "antennas"
+      ],
+      "admitted": 1,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {
+        "completed": 2
+      },
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S02",
+      "arm": "B",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.0,
+      "path_starts": 0,
+      "path_deg": 0.0,
+      "peak_speed_deg_s": 0.0,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 0,
+      "primitives_started": [
+        "antennas"
+      ],
+      "admitted": 1,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {
+        "completed": 1
+      },
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S03",
+      "arm": "B",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.206,
+      "path_starts": 2,
+      "path_deg": 77.76,
+      "peak_speed_deg_s": 69.62,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 1,
+      "primitives_started": [
+        "look_left",
+        "antennas"
+      ],
+      "admitted": 2,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {
+        "cancelled": 2,
+        "completed": 1,
+        "declined": 1
+      },
+      "graceful_cancellations": 2
+    },
+    {
+      "scene_id": "S04",
+      "arm": "B",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.0,
+      "path_starts": 0,
+      "path_deg": 0.0,
+      "peak_speed_deg_s": 0.0,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 0,
+      "primitives_started": [],
+      "admitted": 0,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {
+        "completed": 1
+      },
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S05",
+      "arm": "B",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.164,
+      "path_starts": 2,
+      "path_deg": 46.92,
+      "peak_speed_deg_s": 60.02,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 1,
+      "primitives_started": [
+        "look_left",
+        "check_in"
+      ],
+      "admitted": 2,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {
+        "completed": 2
+      },
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S06",
+      "arm": "B",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.227,
+      "path_starts": 2,
+      "path_deg": 72.8,
+      "peak_speed_deg_s": 69.76,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 1,
+      "primitives_started": [
+        "look_right",
+        "curiosity"
+      ],
+      "admitted": 2,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {
+        "completed": 1
+      },
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S07",
+      "arm": "B",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.135,
+      "path_starts": 1,
+      "path_deg": 24.0,
+      "peak_speed_deg_s": 44.95,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 0,
+      "primitives_started": [
+        "curiosity"
+      ],
+      "admitted": 1,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {
+        "declined": 1,
+        "completed": 1
+      },
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S08",
+      "arm": "B",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.255,
+      "path_starts": 2,
+      "path_deg": 56.91,
+      "peak_speed_deg_s": 43.74,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 1,
+      "primitives_started": [
+        "nod",
+        "look_left"
+      ],
+      "admitted": 2,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {
+        "completed": 2
+      },
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S09",
+      "arm": "B",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.0,
+      "path_starts": 0,
+      "path_deg": 0.0,
+      "peak_speed_deg_s": 0.0,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 0,
+      "primitives_started": [
+        "antennas"
+      ],
+      "admitted": 1,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {
+        "completed": 1
+      },
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S10",
+      "arm": "B",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.0,
+      "path_starts": 0,
+      "path_deg": 0.0,
+      "peak_speed_deg_s": 0.0,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 0,
+      "primitives_started": [],
+      "admitted": 0,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {
+        "completed": 1
+      },
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S11",
+      "arm": "B",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.0,
+      "path_starts": 0,
+      "path_deg": 0.0,
+      "peak_speed_deg_s": 0.0,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 0,
+      "primitives_started": [
+        "antennas"
+      ],
+      "admitted": 1,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {
+        "completed": 1,
+        "declined": 1
+      },
+      "graceful_cancellations": 0
+    },
+    {
+      "scene_id": "S12",
+      "arm": "B",
+      "source": "primary",
+      "path_ownership_conflicts": 0,
+      "conflicts": [],
+      "look_replans": 0,
+      "abrupt_changes": 0,
+      "abrupt": [],
+      "moving_fraction": 0.071,
+      "path_starts": 1,
+      "path_deg": 12.09,
+      "peak_speed_deg_s": 28.98,
+      "excessive_activity": false,
+      "repeated_gestures": [],
+      "wrong_meaning": [],
+      "shared_attention_looks": 0,
+      "primitives_started": [
+        "nod",
+        "antennas"
+      ],
+      "admitted": 2,
+      "refused": 0,
+      "stale_admitted": 0,
+      "stale_refused": 0,
+      "skills": {
+        "cancelled": 2,
+        "completed": 1,
+        "dropped": 1,
+        "declined": 1
+      },
+      "graceful_cancellations": 2
+    }
+  ]
+}

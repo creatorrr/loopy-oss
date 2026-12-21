@@ -1,0 +1,13 @@
+# Wave timing and hand visibility
+
+Keep the v53 body controller fixed. Use the cleaned v55 subject splits and the selected recorded-footage reader as the baseline. A cue is a request for a single wave back.
+
+1. Reserve the first uninterrupted Reachy desk recording for a final comparison. Use a separate take for fitting. Mix broad and finger waves, hand raises held still, stopping, reaching, touching the face and ordinary idle motion. Vary hands, distance and position. Include moving-camera footage when available. Record camera pixels and timestamps locally. Mark each wave's first recognizable movement and last visible wave frame by reviewing the video. Prompt times only indicate the requested activity.
+2. Diagnose localization on a small panel of public smartphone misses plus raised-hand controls. Visually annotate the moving or raised hand in original frames at sampled keyframes, interpolate the crop centers and rerun the existing landmark detector and frozen reader. Compare usable evidence, hits and false replies on exactly the same clips. Corrected boxes use future information and measure a diagnostic upper bound for crop proposals.
+3. Visually label recognizable intervals in disjoint public training, validation and repeat-test participants. Compare clip supervision with an event-timed objective using the same underlying features. Ignore uncertain onset frames during training. Reward timely detections and count early, duplicate and control replies. Select thresholds on validation participants under a common false-reply budget. Report per-source coverage, event recall, median and 90th percentile delay on hits, and false replies per minute. Keep the full public control set in the evaluation. Use the desk test only after selecting models.
+
+Record the comparisons and limitations before choosing between hand localization, temporal learning and a body-controller change.
+
+## Desk comparison frozen before the recording
+
+Compare v55 at its saved threshold against the timed reader with seed 255. The two timed readers tied on validation event recall and false replies. Seed 255 had the lower 90th percentile delay. For one adaptation comparison, fit the same timed reader and seed with the second take added, calibrate on the public validation split, then open the first take for scoring. Count each recognizable wave once, allow two ticks (0.25 s) after the last labeled movement, and count unmatched or repeated replies. Four consecutive below-threshold scores re-arm all readers. The full continuous desk take supplies the denominator for false replies per recorded minute. Desk video remains local.

@@ -1,0 +1,25 @@
+{
+  "provider": "gpt",
+  "voice": "marin",
+  "round": "gpt-human1",
+  "user_feedback": {
+    "nod": "too subtle or did not happen; uncertain",
+    "barge_in": "keeps talking while user speaks, although it hears the interruption",
+    "naturalness": "fairly natural"
+  },
+  "observations": {
+    "motion_queued": 0,
+    "hosted_search_calls": 1,
+    "playback_interrupts": 0,
+    "max_playback_lead_ms": 1896.0,
+    "speech_rebuffers": 0,
+    "counted_audio_drops": 0,
+    "sdk_output_overruns": 0,
+    "normal_timed_completion": true
+  },
+  "limits": [
+    "No queued motion request; reason upstream of physical motion is unproven.",
+    "Buffered speech may contribute to talk-over; acoustic stop latency was not measured in this human round.",
+    "No explicit acceptance of recall, search correctness, visual honesty or absence of cutoffs."
+  ]
+}

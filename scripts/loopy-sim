@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# Run the pinned SDK and Loopy natively so they share the Mac's media devices.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ $(uname -s) != Darwin ]]; then
+    if command -v mac >/dev/null && [[ -d /opt/orbstack-guest ]]; then
+        if [[ $# == 1 && ( $1 == daemon || $1 == viewer ) ]]; then
+            exec mac open -a Terminal "scripts/loopy-sim-$1.command"
+        fi
+        exec mac bash scripts/loopy-sim "$@"
+    fi
+    echo "Use --mode simulator with a local SDK daemon on Linux. This launcher targets macOS." >&2
+    exit 2
+fi
+
+sim_dir="${XDG_DATA_HOME:-$HOME/.local/share}/loopy"
+sim_bin="$sim_dir/simulator-venv/bin"
+control="/private/tmp/loopy-$(id -u)/simulator.sock"
+action=${1:-help}
+if (($#)); then shift; fi
+case "$action" in
+    setup)
+        UV_PROJECT_ENVIRONMENT="$sim_dir/simulator-venv" uv sync --locked --python 3.12 --no-dev --extra lab --extra wake --extra hud
+        if [[ ! -x "$sim_dir/simulator-face-venv/bin/python" ]]; then
+            uv venv --python 3.12 "$sim_dir/simulator-face-venv"
+        fi
+        (
+            cd coordinator
+            if [[ ! -x node_modules/.bin/tsc ]]; then pnpm install --frozen-lockfile; fi
+            ./node_modules/.bin/tsc -p tsconfig.json
+        )
+        exec uv pip install --python "$sim_dir/simulator-face-venv/bin/python" -r tools/dev/face-requirements.txt
+        ;;
+    setup-body-policy)
+        policy_dir="$HOME/loopy-body-gym"
+        if [[ ! -x "$policy_dir/env/bin/python" ]]; then
+            uv venv --python 3.12 "$policy_dir/env"
+        fi
+        uv pip install --python "$policy_dir/env/bin/python" 'torch==2.15.0' 'torchvision==0.29.0' \
+            'transformers==5.23.0' peft Pillow librosa soundfile python-dotenv onnxruntime scikit-learn joblib
+        case "${1:-e2b}" in
+            e2b) models=(google/gemma-4-E2B-it) ;;
+            e4b) models=(google/gemma-4-E4B-it) ;;
+            e4b-speech) models=(google/gemma-4-E4B-it openai/whisper-base.en) ;;
+            12b) models=(google/gemma-4-12B-it) ;;
+            26b-a4b)
+                models=(openai/whisper-base.en)
+                echo "Set LOOPY_GYM_PACKED_BASE to the exported 26B-A4B expert weights when launching the worker." >&2
+                ;;
+            *) echo "Usage: scripts/loopy-sim setup-body-policy [e2b|e4b|e4b-speech|12b|26b-a4b]" >&2; exit 2 ;;
+        esac
+        PYTHONPATH="$PWD/research/body-gym" exec "$policy_dir/env/bin/python" -c '
+import sys
+from body_gym.backbones import weights
+for model in sys.argv[1:]:
+    weights(model, download=True)
+' "${models[@]}"
+        ;;
+    setup-room)
+        exec npm ci --prefix research/camera-replay/atlas-view
+        ;;
+    setup-gestures)
+        uv venv --allow-existing --python 3.12 "$sim_dir/gesture-venv"
+        exec uv pip install --python "$sim_dir/gesture-venv/bin/python" git+https://github.com/creatorrr/reachy-motion-generator.git@ac7fce7192b77686bd4ed0038f7d4a369fc926a1
+        ;;
+    daemon)
+        if [[ $# -gt 0 && ( $# != 1 || $1 != --no-media ) ]]; then
+            echo "Usage: scripts/loopy-sim daemon [--no-media]" >&2
+            exit 2
+        fi
+        exec "$sim_bin/reachy-mini-daemon" "$@" --mockup-sim --fastapi-host 127.0.0.1 --no-wake-up-on-start
+        ;;
+    app)
+        # A shared Mac simulator environment may be installed from another worktree.
+        export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
+        export LOOPY_GESTURE_PYTHON="$sim_dir/gesture-venv/bin/python"
+        export REACHY_FACE_PYTHON="${REACHY_FACE_PYTHON:-$sim_dir/simulator-face-venv/bin/python}"
+        exec "$sim_bin/loopy-app" --coordination-socket "${control%.sock}-coord.sock" "$@" --run --mode simulator --socket "$control"
+        ;;
+    viewer)
+        exec "$sim_bin/mjpython" tools/diagnostics/sim_viewer.py
+        ;;
+    status|wake|sleep|interrupt|er-prompt)
+        exec "$sim_bin/loopy-ctl" --socket "$control" "$action" "$@"
+        ;;
+    *)
+        echo "Usage: scripts/loopy-sim {setup|setup-room|setup-gestures|setup-body-policy|daemon|app [loopy-app options]|viewer|status|wake|sleep|interrupt|er-prompt TEXT}" >&2
+        exit 2
+        ;;
+esac

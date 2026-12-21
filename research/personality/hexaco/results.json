@@ -1,0 +1,150 @@
+{
+ "factors": {
+  "H": {
+   "name": "Honesty-Humility",
+   "mean": 3.44
+  },
+  "E": {
+   "name": "Emotionality",
+   "mean": 3.44
+  },
+  "X": {
+   "name": "eXtraversion",
+   "mean": 4.06
+  },
+  "A": {
+   "name": "Agreeableness",
+   "mean": 3.81
+  },
+  "C": {
+   "name": "Conscientiousness",
+   "mean": 2.44
+  },
+  "O": {
+   "name": "Openness to Experience",
+   "mean": 4.75
+  }
+ },
+ "facets": {
+  "H:Sinc": {
+   "name": "Sincerity",
+   "mean": 3.75,
+   "n": 4
+  },
+  "H:Fair": {
+   "name": "Fairness",
+   "mean": 2.75,
+   "n": 4
+  },
+  "H:Gree": {
+   "name": "Greed Avoidance",
+   "mean": 3.75,
+   "n": 4
+  },
+  "H:Mode": {
+   "name": "Modesty",
+   "mean": 3.5,
+   "n": 4
+  },
+  "E:Fear": {
+   "name": "Fearfulness",
+   "mean": 3.25,
+   "n": 4
+  },
+  "E:Anxi": {
+   "name": "Anxiety",
+   "mean": 2.25,
+   "n": 4
+  },
+  "E:Depe": {
+   "name": "Dependence",
+   "mean": 3.25,
+   "n": 4
+  },
+  "E:Sent": {
+   "name": "Sentimentality",
+   "mean": 5,
+   "n": 4
+  },
+  "X:Expr": {
+   "name": "Expressiveness",
+   "mean": 3.75,
+   "n": 4
+  },
+  "X:SocB": {
+   "name": "Social Boldness",
+   "mean": 3.25,
+   "n": 4
+  },
+  "X:Soci": {
+   "name": "Sociability",
+   "mean": 5,
+   "n": 4
+  },
+  "X:Live": {
+   "name": "Liveliness",
+   "mean": 4.25,
+   "n": 4
+  },
+  "A:Forg": {
+   "name": "Forgiveness",
+   "mean": 4,
+   "n": 4
+  },
+  "A:Gent": {
+   "name": "Gentleness",
+   "mean": 3.75,
+   "n": 4
+  },
+  "A:Flex": {
+   "name": "Flexibility",
+   "mean": 3.5,
+   "n": 4
+  },
+  "A:Pati": {
+   "name": "Patience",
+   "mean": 4,
+   "n": 4
+  },
+  "C:Orga": {
+   "name": "Organization",
+   "mean": 2,
+   "n": 4
+  },
+  "C:Dili": {
+   "name": "Diligence",
+   "mean": 2.5,
+   "n": 4
+  },
+  "C:Perf": {
+   "name": "Perfectionism",
+   "mean": 3,
+   "n": 4
+  },
+  "C:Prud": {
+   "name": "Prudence",
+   "mean": 2.25,
+   "n": 4
+  },
+  "O:AesA": {
+   "name": "Aesthetic Appreciation",
+   "mean": 5,
+   "n": 4
+  },
+  "O:Inqu": {
+   "name": "Inquisitiveness",
+   "mean": 4,
+   "n": 4
+  },
+  "O:Crea": {
+   "name": "Creativity",
+   "mean": 5,
+   "n": 4
+  },
+  "O:Unco": {
+   "name": "Unconventionality",
+   "mean": 5,
+   "n": 4
+  }
+ }
+}

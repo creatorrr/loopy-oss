@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loopy in motion</title>
+<style>
+:root{color-scheme:dark;--ink:#f2f7f7;--mute:#a7b7bf;--accent:#96f0c3;--line:#293e46;--pad:clamp(14px,4vw,56px)}
+*{box-sizing:border-box}
+body{background:#0d171b;color:var(--ink);font:15px/1.52 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0}
+main{max-width:1460px;margin:auto;padding:clamp(18px,4vh,48px) var(--pad)}
+header,.meta,footer{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header{margin-bottom:26px} h1{font-size:clamp(25px,3.3vw,40px);font-weight:570;letter-spacing:-.035em;margin:0;line-height:1.2}
+h1 span, a, time{color:var(--accent)}
+small{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--mute)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+nav button, .meta button{font-size:14px;padding:7px 14px;border-radius:20px;border:1px solid var(--line)}
+nav button[aria-pressed=true]{background:var(--accent);color:#0a2821;border-color:transparent;font-weight:530}
+button:hover{background:#1c3137}
+:focus-visible{outline:2px solid #e8ffe7;outline-offset:3px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,25%);gap:clamp(20px,2vw,36px);align-items:start}
+video{display:block;width:100%;background:#0b1216;border-radius:12px;aspect-ratio:1008/492}
+p,footer{color:var(--mute)} #intro{margin:15px 0 20px}
+.meta{margin-top:14px;font-size:14px}.meta button{display:flex;align-items:center;gap:6px}.meta a{font-size:13px}
+aside small{display:block;margin:0 0 10px}
+#scenes{display:grid;gap:1px;background:var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#scenes button{text-align:left;display:grid;grid-template-columns:46px 1fr;align-items:baseline;line-height:1.35;font-size:14px;background:#0d171b;padding:13px 9px}
+#scenes button:hover{background:#182e36}
+#scenes button[aria-current=true]{background:#203738;box-shadow:inset 3px 0 var(--accent)}
+time{font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#note{font-size:clamp(16px,1.6vw,21px);line-height:1.42;color:var(--ink);margin:16px 0 0;max-width:65ch;min-height:2.9em}
+footer{font-size:13px;border-top:1px solid var(--line);margin-top:22px;padding:17px 0 0;flex-wrap:wrap}a{text-underline-offset:3px}
+@media(max-width:830px){.layout{display:block}header{margin-bottom:18px}aside{margin-top:22px}nav button{padding:6px 11px;font-size:13px}#intro{min-height:3.1em;font-size:14px;margin:10px 0}#note{min-height:3em}#scenes button{padding:11px 8px}header small{font-size:10px;text-align:right;max-width:112px}footer{margin-top:18px}}
+@media(max-width:440px){nav{display:grid;grid-template-columns:repeat(4,max-content);gap:4px;justify-content:space-between}nav button{padding:7px 8px;font-size:12px}}
+@media(max-width:354px){nav{grid-template-columns:repeat(2,1fr)}}
+</style>
+<main>
+<header><h1><span>Loopy</span> in motion</h1><small>Stage C &nbsp; / &nbsp; Simulator</small></header>
+<nav id="films" aria-label="Comparisons"></nav>
+<p id="intro"></p>
+<div class="layout">
+<section aria-label="Motion comparison">
+<video id="player" playsinline controls preload="auto" aria-label="Side by side comparison"></video>
+<div class="meta"><button type="button" id="repeat">↺ &nbsp;Replay scene</button><a id="open" href="speech.mp4">Open MP4</a></div>
+<p id="note"></p>
+</section>
+<aside><small>Jump to a scene</small><div id="scenes"></div></aside></div>
+<footer><span>MuJoCo simulation with generated speech and scripted camera input.</span><span id="length"></span></footer>
+</main>
+<script>
+const films=[{"file": "speech.mp4", "label": "Speech", "intro": "Playful on the left, Stage C on the right. Listen to both endings of the trip.", "chapters": [{"scene": 1, "title": "What happened to my shadow?", "start_s": 0.0, "duration_s": 4.08, "note": "Only the new controller acts out the question."}, {"scene": 2, "title": "The repaired telescope", "start_s": 4.08, "duration_s": 4.76, "note": "Both celebrate. The new gesture starts a little earlier."}, {"scene": 3, "title": "Found the key!", "start_s": 8.84, "duration_s": 4.52, "note": "A pause, then a double take when the key becomes a spoon."}, {"scene": 4, "title": "Can we leave early?", "start_s": 13.36, "duration_s": 5.4, "note": "Watch the pilot’s question turn into Loopy’s own answer."}, {"scene": 5, "title": "The trip is over  /  First ending", "start_s": 18.76, "duration_s": 6.92, "note": "Listen for the word that changes the second gesture."}, {"scene": 6, "title": "The trip is over  /  Second ending", "start_s": 25.68, "duration_s": 6.56, "note": "Same opening. Compare the ears and the dip at the end."}, {"scene": 7, "title": "The towels are in the top drawer.", "start_s": 32.24, "duration_s": 3.28, "note": "Both keep still during the directions."}, {"scene": 8, "title": "An empty nest", "start_s": 35.52, "duration_s": 6.08, "note": "The bow comes just after the quiet final word."}, {"scene": 9, "title": "Take the first left", "start_s": 41.6, "duration_s": 5.72, "note": "The second look survived the Mac timing test. The first beat sometimes disappeared."}]}, {"file": "mirror.mp4", "label": "Mirroring", "intro": "Current reflex on the left, learned timing on the right. Silent, with a scripted camera signal.", "chapters": [{"scene": 1, "title": "A quick answer", "start_s": 0.0, "duration_s": 5.36, "note": "The new response starts while the face is still tilted."}, {"scene": 2, "title": "The face disappears", "start_s": 5.36, "duration_s": 4.72, "note": "Watch the release when the face drops out of view."}, {"scene": 3, "title": "Moving closer", "start_s": 10.08, "duration_s": 4.84, "note": "The lean is small. Use the gauge to check the timing."}, {"scene": 4, "title": "Moving back", "start_s": 14.92, "duration_s": 4.2, "note": "The face moves back. Watch when each robot follows."}, {"scene": 5, "title": "A tilt at low frame rate", "start_s": 19.12, "duration_s": 5.36, "note": "Fewer exposures give the tracker less time to respond."}, {"scene": 6, "title": "One answer to a held tilt", "start_s": 24.48, "duration_s": 7.4, "note": "One answer while the head stays tilted."}, {"scene": 7, "title": "A false start", "start_s": 31.88, "duration_s": 5.12, "note": "A small fidget fools the new controller."}, {"scene": 8, "title": "A small, repeated bob", "start_s": 37.0, "duration_s": 4.48, "note": "Both ignore the repeated bob."}]}, {"file": "four.mp4", "label": "Original four", "intro": "The Playful version you liked is on the left. These four scenes were kept out of training.", "chapters": [{"scene": 1, "title": "Upside down", "start_s": 0.0, "duration_s": 6.48, "note": "The correction already worked. Both do the same double take."}, {"scene": 2, "title": "Cello", "start_s": 6.48, "duration_s": 10.08, "note": "The new response starts at 4.68 s in the simulation, down from 6.60 s."}, {"scene": 3, "title": "Local library", "start_s": 16.56, "duration_s": 8.88, "note": "One reads as a direct question. The other plays a guest asking it."}, {"scene": 4, "title": "Stained glass", "start_s": 25.44, "duration_s": 8.84, "note": "Both versions give the same single nod."}]}, {"file": "endings.mp4", "label": "New lines", "intro": "Six scenes from the final check, including a miss and a false reaction. Playful on the left, Stage C on the right.", "chapters": [{"scene": 1, "title": "Cinnamon rolls  /  First ending", "start_s": 0.0, "duration_s": 6.92, "note": "The baker’s words are followed by Loopy’s own delight."}, {"scene": 2, "title": "Cinnamon rolls  /  Second ending", "start_s": 6.92, "duration_s": 6.56, "note": "The second word choice changes the expression after the quote."}, {"scene": 3, "title": "The host is happy", "start_s": 13.48, "duration_s": 4.04, "note": "A happy host. Loopy can play that part and stop."}, {"scene": 4, "title": "One word from the director", "start_s": 17.52, "duration_s": 4.2, "note": "Missed cue. Both stay still on “wonderful”."}, {"scene": 5, "title": "The actors are sad", "start_s": 21.72, "duration_s": 6.32, "note": "False reaction. The sadness belongs to the actors."}, {"scene": 6, "title": "The last word", "start_s": 28.04, "duration_s": 4.04, "note": "The word “happy” is mentioned. No extra celebration."}]}];
+const el=id=>document.getElementById(id), video=el("player");
+let film, selected=0;
+const format=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
+function mark(i){
+ selected=i;
+ Array.from(el("scenes").children).forEach((b,n)=>b.setAttribute("aria-current",String(n===i)));
+ el("note").textContent=film.chapters[i].note;
+}
+function jump(i){
+ video.currentTime=film.chapters[i].start_s;
+ mark(i);
+ video.play().catch(e=>{if(e.name!=="AbortError")el("note").textContent="Use the video controls to start playback."});
+}
+function choose(i){
+ video.pause();
+ film=films[i];
+ Array.from(el("films").children).forEach((b,n)=>b.setAttribute("aria-pressed",String(i===n)));
+ el("intro").textContent=film.intro;
+ el("open").href=film.file;
+ el("scenes").replaceChildren(...film.chapters.map((c,n)=>{
+  const b=document.createElement("button"), stamp=document.createElement("time");
+  stamp.textContent=format(c.start_s);b.append(stamp,document.createTextNode(c.title));
+  b.onclick=()=>jump(n);return b;
+ }));
+ const last=film.chapters.at(-1);
+ el("length").textContent=film.chapters.length+" scenes  ·  "+format(last.start_s+last.duration_s);
+ video.src=film.file;
+ mark(0);
+}
+films.forEach((f,n)=>{const b=document.createElement("button");b.textContent=f.label;b.onclick=()=>choose(n);el("films").append(b)});
+video.ontimeupdate=()=>{let n=film.chapters.findLastIndex(c=>c.start_s<=video.currentTime+0.001);if(n>=0&&n!==selected)mark(n)};
+el("repeat").onclick=()=>jump(selected);
+choose(0);
+</script>
+</html>

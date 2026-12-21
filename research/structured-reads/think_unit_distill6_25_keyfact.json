@@ -1,0 +1,343 @@
+{
+ "suite": "unit",
+ "budget": 25,
+ "seed": "Short on time. The key fact that decides each answer: ",
+ "rows": [
+  {
+   "suite": "unit",
+   "item": "3 kilometers vs 2 miles",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.7888,
+   "confidence": 0.4784,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.6252,
+   "label_mass": 0.9917,
+   "wall_ms": 1185.3,
+   "prefill_ms": 108.8,
+   "forward_ms": [
+    113.0
+   ],
+   "prompt_tokens": 162,
+   "prefix_reused_tokens": 137,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 1067,
+   "thought": "Short on time. The key fact that decides each answer: 3 kilometers ≈ 1.864 miles, so 3 km is smaller than 2 miles.\n\nThe only"
+  },
+  {
+   "suite": "unit",
+   "item": "1 kilogram vs 1000 grams",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9994,
+   "confidence": 0.9948,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.3362,
+   "label_mass": 0.9042,
+   "wall_ms": 1039.2,
+   "prefill_ms": 39.9,
+   "forward_ms": [
+    43.6
+   ],
+   "prompt_tokens": 135,
+   "prefix_reused_tokens": 133,
+   "think_tokens": 18,
+   "closed_itself": true,
+   "think_ms": 993,
+   "thought": "Short on time. The key fact that decides each answer: 1 kg = 1000 g, so the quantities are equal.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "5 feet vs 1 meter",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.9937,
+   "confidence": 0.9632,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1924,
+   "label_mass": 0.9682,
+   "wall_ms": 1173.7,
+   "prefill_ms": 42.9,
+   "forward_ms": [
+    47.7
+   ],
+   "prompt_tokens": 139,
+   "prefix_reused_tokens": 137,
+   "think_tokens": 25,
+   "closed_itself": true,
+   "think_ms": 1124,
+   "thought": "Short on time. The key fact that decides each answer: 5 feet ≈ 1.52 meters, so the first is larger than the second.\n\nA: first\n"
+  },
+  {
+   "suite": "unit",
+   "item": "90 minutes vs 1.5 hours",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9963,
+   "confidence": 0.9761,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.3984,
+   "label_mass": 0.8874,
+   "wall_ms": 1275.8,
+   "prefill_ms": 115.8,
+   "forward_ms": [
+    122.3
+   ],
+   "prompt_tokens": 165,
+   "prefix_reused_tokens": 140,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 1151,
+   "thought": "Short on time. The key fact that decides each answer: 90 minutes and 1.5 hours are the same duration.\n\nLet me verify: 1.5 hours ="
+  },
+  {
+   "suite": "unit",
+   "item": "2 liters vs 1 US gallon",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.973,
+   "confidence": 0.8784,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.8329,
+   "label_mass": 0.8254,
+   "wall_ms": 1345.9,
+   "prefill_ms": 114.8,
+   "forward_ms": [
+    120.0
+   ],
+   "prompt_tokens": 163,
+   "prefix_reused_tokens": 138,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 1221,
+   "thought": "Short on time. The key fact that decides each answer: 2 liters ≈ 0.528 gallons, so 2 liters < 1 gallon. The larger quantity is the"
+  },
+  {
+   "suite": "unit",
+   "item": "100 centimeters vs 1 yard",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.9945,
+   "confidence": 0.9661,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0878,
+   "label_mass": 0.9923,
+   "wall_ms": 1352.3,
+   "prefill_ms": 113.3,
+   "forward_ms": [
+    118.3
+   ],
+   "prompt_tokens": 165,
+   "prefix_reused_tokens": 140,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 1229,
+   "thought": "Short on time. The key fact that decides each answer: 1 yard = 36 inches = 30.48 cm, so 100 cm is larger."
+  },
+  {
+   "suite": "unit",
+   "item": "1 pound vs 500 grams",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.5432,
+   "confidence": 0.3115,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.8065,
+   "label_mass": 0.9917,
+   "wall_ms": 1225.4,
+   "prefill_ms": 108.5,
+   "forward_ms": [
+    114.6
+   ],
+   "prompt_tokens": 164,
+   "prefix_reused_tokens": 139,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 1107,
+   "thought": "Short on time. The key fact that decides each answer: 1 pound ≈ 453.592 grams.\n\n1 pound vs 500 grams: 4"
+  },
+  {
+   "suite": "unit",
+   "item": "60 seconds vs 1 minute",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9996,
+   "confidence": 0.9963,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.3112,
+   "label_mass": 0.9138,
+   "wall_ms": 966.5,
+   "prefill_ms": 42.9,
+   "forward_ms": [
+    47.0
+   ],
+   "prompt_tokens": 130,
+   "prefix_reused_tokens": 128,
+   "think_tokens": 15,
+   "closed_itself": true,
+   "think_ms": 915,
+   "thought": "Short on time. The key fact that decides each answer: 1 minute = 60 seconds, so they are equal.\n"
+  },
+  {
+   "suite": "unit",
+   "item": "10 inches vs 30 centimeters",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.9686,
+   "confidence": 0.8562,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.2132,
+   "label_mass": 0.9914,
+   "wall_ms": 1228.5,
+   "prefill_ms": 110.1,
+   "forward_ms": [
+    114.4
+   ],
+   "prompt_tokens": 165,
+   "prefix_reused_tokens": 140,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 1110,
+   "thought": "Short on time. The key fact that decides each answer: 30 cm equals 11.81 inches, so 30 cm is longer than 10 inches."
+  },
+  {
+   "suite": "unit",
+   "item": "1 metric ton vs 900 kilograms",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.993,
+   "confidence": 0.9603,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0845,
+   "label_mass": 0.994,
+   "wall_ms": 1112.4,
+   "prefill_ms": 115.9,
+   "forward_ms": [
+    120.7
+   ],
+   "prompt_tokens": 165,
+   "prefix_reused_tokens": 140,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 989,
+   "thought": "Short on time. The key fact that decides each answer: 1 metric ton is 1000 kilograms, which is larger than 900 kilograms.\n\nThe question is"
+  },
+  {
+   "suite": "unit",
+   "item": "2 weeks vs 10 days",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.9627,
+   "confidence": 0.8402,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.2808,
+   "label_mass": 0.9801,
+   "wall_ms": 1253.6,
+   "prefill_ms": 108.9,
+   "forward_ms": [
+    113.0
+   ],
+   "prompt_tokens": 163,
+   "prefix_reused_tokens": 138,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 1137,
+   "thought": "Short on time. The key fact that decides each answer: 10 days vs 2 weeks.\n2 weeks = 14 days.\nSo:\n- larger: "
+  },
+  {
+   "suite": "unit",
+   "item": "32 degrees Fahrenheit vs 0 degrees Celsius",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9923,
+   "confidence": 0.9549,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.4783,
+   "label_mass": 0.855,
+   "wall_ms": 1318.8,
+   "prefill_ms": 127.7,
+   "forward_ms": [
+    133.6
+   ],
+   "prompt_tokens": 165,
+   "prefix_reused_tokens": 140,
+   "think_tokens": 25,
+   "closed_itself": false,
+   "think_ms": 1179,
+   "thought": "Short on time. The key fact that decides each answer: 32°F and 0°C are exactly the same temperature.\n\nQuestion 1:\n32°F = 0"
+  }
+ ]
+}

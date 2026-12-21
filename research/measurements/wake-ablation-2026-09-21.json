@@ -1,0 +1,211 @@
+{
+  "date": "2026-09-21",
+  "status": "complete",
+  "app_id": "ap-OTIOjy7VkskQ5uJtBB1NiB",
+  "job_id": "811b63f4596d41e5a2046fdf791d8295",
+  "spec_sha256": "202fd1bf9f016fc23b4bdb61861955a2ce9741c317feb35fd6eac8047bf488f3",
+  "source_hashes": {
+    "scripts/loopy_wake_ablation.py": "71942eee21cd3e8cc56e00779adfdeac0fabf84aafb7c7b1231489086d2325c6",
+    "scripts/loopy_wake_modal.py": "2ef63470ea7e333fa2231dc5caf25cc85be5e27def8eba3e01c81ee4a43c4278",
+    "scripts/loopy_wake_parallel.py": "94b603342be1a2d2e876b41ff66ace693fc40cc498085ad49ef07eeceb8de46c",
+    "scripts/loopy_wake_stream_training.py": "3cb171f974b810228d78ca232d43ff523acf82c484d6c911cfc5c98b6e662398",
+    "scripts/loopy_wake_training_resume.py": "1d5dbc584cee89205bfa99b3e18c3c45ede5fc37599be45a8810b51afa9191e6"
+  },
+  "validation_manifest_sha256": "ffb3e8a1c7c4c6631165b366ea6b83f6544b6ff3366d4a385933c5097eb7c924",
+  "threshold": 0.5,
+  "training_originals_per_arm": 4000,
+  "seed": 20260921,
+  "arms": {
+    "control": {
+      "completed_steps": 24000,
+      "model_sha256": "2f689f81d0d0069166e66f17d46cc206be0f1ca140769ad63720f0d8f49d784c",
+      "replay_report_sha256": "cb5a6996d059ae4c304822369515cf8bd69ccd8e0e78faba4e1a88dffd59ae4f",
+      "groups": {
+        "hexgrad/kokoro-82m": {
+          "targets": 18,
+          "target_hits": 18,
+          "confusers": 30,
+          "confuser_hits": 12
+        },
+        "minimax/speech-2.8-turbo": {
+          "targets": 18,
+          "target_hits": 15,
+          "confusers": 30,
+          "confuser_hits": 16
+        },
+        "qwen/qwen-audio-3.0-tts-flash": {
+          "targets": 6,
+          "target_hits": 6,
+          "confusers": 10,
+          "confuser_hits": 6
+        }
+      },
+      "target_clips": 42,
+      "target_hits": 39,
+      "confuser_clips": 70,
+      "confuser_hits": 34,
+      "proxy_metrics": {
+        "aut": 0.00951592964680291,
+        "fpph": 0.0,
+        "recall": 0.35533333333333333,
+        "accuracy": 0.6776666666666666,
+        "threshold": 0.5,
+        "optimal_threshold": 0.3,
+        "optimal_recall": 0.6169333333333333,
+        "optimal_fpph": 0.03863987635239567,
+        "n_positive": 15000,
+        "n_negative": 46584,
+        "validation_hours": 25.88
+      },
+      "parity": {
+        "compared_hops": 39,
+        "maximum_score_difference": 0.0,
+        "passed": true,
+        "step_p95_ms": 16.88375790254213,
+        "step_mean_ms": 9.790651655521287,
+        "physical_acceptance": false
+      },
+      "exploratory": {
+        "clip_max_auc": 0.8755102040816326,
+        "positive_score_range": [
+          0.37747400999069214,
+          0.7132693529129028
+        ],
+        "negative_score_range": [
+          0.04178041219711304,
+          0.6777511835098267
+        ],
+        "note": "Post-hoc development diagnostic, not acceptance or a selected threshold."
+      }
+    },
+    "independent": {
+      "completed_steps": 24000,
+      "model_sha256": "83d585dee1ea592b3ff325af1958e3546346d494d5a50ac6c8f3d091de8b0ff6",
+      "replay_report_sha256": "e1e1dc82140cd847bfb5ac9256aa70bff7dc74b140e7fea6e1ca2cd59eac803b",
+      "groups": {
+        "hexgrad/kokoro-82m": {
+          "targets": 18,
+          "target_hits": 16,
+          "confusers": 30,
+          "confuser_hits": 5
+        },
+        "minimax/speech-2.8-turbo": {
+          "targets": 18,
+          "target_hits": 15,
+          "confusers": 30,
+          "confuser_hits": 10
+        },
+        "qwen/qwen-audio-3.0-tts-flash": {
+          "targets": 6,
+          "target_hits": 6,
+          "confusers": 10,
+          "confuser_hits": 3
+        }
+      },
+      "target_clips": 42,
+      "target_hits": 37,
+      "confuser_clips": 70,
+      "confuser_hits": 18,
+      "proxy_metrics": {
+        "aut": 0.024559129744118155,
+        "fpph": 0.0,
+        "recall": 0.24073333333333333,
+        "accuracy": 0.6203666666666666,
+        "threshold": 0.5,
+        "optimal_threshold": 0.02,
+        "optimal_recall": 0.909,
+        "optimal_fpph": 90.14683153013911,
+        "n_positive": 15000,
+        "n_negative": 46584,
+        "validation_hours": 25.88
+      },
+      "parity": {
+        "compared_hops": 39,
+        "maximum_score_difference": 0.0,
+        "passed": true,
+        "step_p95_ms": 16.907859652565094,
+        "step_mean_ms": 9.81903334445633,
+        "physical_acceptance": false
+      },
+      "exploratory": {
+        "clip_max_auc": 0.9377551020408164,
+        "positive_score_range": [
+          0.42156460881233215,
+          0.6609265208244324
+        ],
+        "negative_score_range": [
+          0.07604673504829407,
+          0.5819453597068787
+        ],
+        "note": "Post-hoc development diagnostic, not acceptance or a selected threshold."
+      }
+    },
+    "causal": {
+      "completed_steps": 24000,
+      "model_sha256": "57ed9f13fc566e2452d8cc28f38eb1d6645d90044186d480f21b4e1dcd1c2095",
+      "replay_report_sha256": "a9c9f19e1dd75cff56e76632f8b8d267b96274f1ec4d3a18b76d629dfa331469",
+      "groups": {
+        "hexgrad/kokoro-82m": {
+          "targets": 18,
+          "target_hits": 0,
+          "confusers": 30,
+          "confuser_hits": 0
+        },
+        "minimax/speech-2.8-turbo": {
+          "targets": 18,
+          "target_hits": 0,
+          "confusers": 30,
+          "confuser_hits": 0
+        },
+        "qwen/qwen-audio-3.0-tts-flash": {
+          "targets": 6,
+          "target_hits": 0,
+          "confusers": 10,
+          "confuser_hits": 0
+        }
+      },
+      "target_clips": 42,
+      "target_hits": 0,
+      "confuser_clips": 70,
+      "confuser_hits": 0,
+      "proxy_metrics": {
+        "aut": 0.05567214136470319,
+        "fpph": 0.0,
+        "recall": 6.666666666666667e-05,
+        "accuracy": 0.5000333333333333,
+        "threshold": 0.5,
+        "optimal_threshold": 0.02,
+        "optimal_recall": 0.8259333333333333,
+        "optimal_fpph": 142.38794435857807,
+        "n_positive": 15000,
+        "n_negative": 46584,
+        "validation_hours": 25.88
+      },
+      "parity": {
+        "compared_hops": 39,
+        "maximum_score_difference": 0.0,
+        "passed": true,
+        "step_p95_ms": 10.883833447587676,
+        "step_mean_ms": 6.484873078079545,
+        "physical_acceptance": false
+      },
+      "exploratory": {
+        "clip_max_auc": 0.9772108843537415,
+        "positive_score_range": [
+          0.13467085361480713,
+          0.46334153413772583
+        ],
+        "negative_score_range": [
+          0.013393014669418335,
+          0.34503668546676636
+        ],
+        "note": "Post-hoc development diagnostic, not acceptance or a selected threshold."
+      }
+    }
+  },
+  "physical_acceptance": false,
+  "pronunciation_review": "pending",
+  "no_human_audio": true,
+  "reservation_usd": 11.31,
+  "actual_billing": "not_reconciled"
+}

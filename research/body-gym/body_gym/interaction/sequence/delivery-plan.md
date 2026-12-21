@@ -1,0 +1,5 @@
+# Checking visible timing
+
+The first render showed a laugh beginning near the end of the next sentence. For the first correct, admitted semantic movement in each response, measure the time of the first three consecutive 50 Hz samples at least 3° from the handoff in any head axis or 10° in an antenna. Use the full MuJoCo trace and stop at the next accepted proposal. Inspect baseline and styled takes together. This threshold measures movement. It does not assert what a human sees.
+
+On the directly timed sentences, the landmark is the last word before the author's bar, recorded at audio synthesis. Report the elapsed time from this landmark to admission and to visible travel. Also report how often the first travel falls after the speech audio, using the end of the last sample above 0.005 absolute amplitude as a proxy. The Gemini playback has no word landmark labels. Report time from the start and relative to the end of speech separately. For yes and no also score the existing nod and shake rule on the entire trajectory, including unlabelled attempts. Report quiet movements, rejections, missing cases and separate controls. No device pooling.

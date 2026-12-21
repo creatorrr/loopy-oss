@@ -1,0 +1,343 @@
+{
+ "suite": "unit",
+ "budget": 50,
+ "seed": "",
+ "rows": [
+  {
+   "suite": "unit",
+   "item": "3 kilometers vs 2 miles",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "first",
+   "ok": false,
+   "p_want": 0.3457,
+   "confidence": 0.4028,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.6898,
+   "label_mass": 0.9939,
+   "wall_ms": 8456.3,
+   "prefill_ms": 513.5,
+   "forward_ms": [
+    520.7
+   ],
+   "prompt_tokens": 212,
+   "prefix_reused_tokens": 187,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6539,
+   "thought": "We need answer user's fixed question. User provided {\"first\": \"3 kilometers\", \"second\": \"2 miles\"}. Question larger: Which quantity is larger? A first B second C equal. Need compare 3 km vs 2 miles."
+  },
+  {
+   "suite": "unit",
+   "item": "1 kilogram vs 1000 grams",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9999,
+   "confidence": 0.9992,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0098,
+   "label_mass": 0.9989,
+   "wall_ms": 6652.6,
+   "prefill_ms": 536.8,
+   "forward_ms": [
+    542.7
+   ],
+   "prompt_tokens": 215,
+   "prefix_reused_tokens": 190,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6104,
+   "thought": "We need answer user's fixed question. User provided {\"first\": \"1 kilogram\", \"second\": \"1000 grams\"}. Question larger: Which quantity is larger? Allowed A first, B second, C equal. Need reply one line"
+  },
+  {
+   "suite": "unit",
+   "item": "5 feet vs 1 meter",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.9636,
+   "confidence": 0.8503,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.1751,
+   "label_mass": 0.9986,
+   "wall_ms": 6706.9,
+   "prefill_ms": 537.4,
+   "forward_ms": [
+    546.3
+   ],
+   "prompt_tokens": 211,
+   "prefix_reused_tokens": 187,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6155,
+   "thought": "We need answer user's fixed question. User: {\"first\": \"5 feet\", \"second\": \"1 meter\"} Question larger: Which quantity is larger? A first B second C equal. Need compare 5 feet vs 1 meter. "
+  },
+  {
+   "suite": "unit",
+   "item": "90 minutes vs 1.5 hours",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9996,
+   "confidence": 0.9965,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0083,
+   "label_mass": 0.9995,
+   "wall_ms": 6691.0,
+   "prefill_ms": 545.8,
+   "forward_ms": [
+    553.0
+   ],
+   "prompt_tokens": 215,
+   "prefix_reused_tokens": 190,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6128,
+   "thought": "We need answer user's fixed question. User provided state: {\"first\": \"90 minutes\", \"second\": \"1.5 hours\"}. Question larger: Which quantity is larger? A first B second C equal. Need reply one line:"
+  },
+  {
+   "suite": "unit",
+   "item": "2 liters vs 1 US gallon",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.7536,
+   "confidence": 0.4665,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.6063,
+   "label_mass": 0.9968,
+   "wall_ms": 6771.3,
+   "prefill_ms": 544.2,
+   "forward_ms": [
+    554.0
+   ],
+   "prompt_tokens": 213,
+   "prefix_reused_tokens": 188,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6210,
+   "thought": "We need answer user's fixed question. User: {\"first\": \"2 liters\", \"second\": \"1 US gallon\"} Question larger: Which quantity is larger? A first B second C equal. Need reply one line id: label. Need compare"
+  },
+  {
+   "suite": "unit",
+   "item": "100 centimeters vs 1 yard",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "second",
+   "ok": false,
+   "p_want": 0.1225,
+   "confidence": 0.5854,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.4729,
+   "label_mass": 0.9975,
+   "wall_ms": 6692.3,
+   "prefill_ms": 532.5,
+   "forward_ms": [
+    538.8
+   ],
+   "prompt_tokens": 215,
+   "prefix_reused_tokens": 190,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6145,
+   "thought": "We need answer user's fixed question. User provided {\"first\": \"100 centimeters\", \"second\": \"1 yard\"} and question larger: Which quantity is larger? allowed A first B second C equal. Need reply one line \"id"
+  },
+  {
+   "suite": "unit",
+   "item": "1 pound vs 500 grams",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "first",
+   "ok": false,
+   "p_want": 0.0446,
+   "confidence": 0.8083,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.2136,
+   "label_mass": 0.9997,
+   "wall_ms": 6695.9,
+   "prefill_ms": 528.0,
+   "forward_ms": [
+    537.1
+   ],
+   "prompt_tokens": 214,
+   "prefix_reused_tokens": 189,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6152,
+   "thought": "We need answer user's fixed question. User: {\"first\": \"1 pound\", \"second\": \"500 grams\"} Question larger: Which quantity is larger? A first B second C equal. Need reply one line \"id: label\"."
+  },
+  {
+   "suite": "unit",
+   "item": "60 seconds vs 1 minute",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 0.9998,
+   "confidence": 0.9978,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0062,
+   "label_mass": 0.9996,
+   "wall_ms": 6711.6,
+   "prefill_ms": 544.0,
+   "forward_ms": [
+    553.2
+   ],
+   "prompt_tokens": 213,
+   "prefix_reused_tokens": 188,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6151,
+   "thought": "We need answer user's fixed question. User provided {\"first\": \"60 seconds\", \"second\": \"1 minute\"}. Question larger: Which quantity is larger? A first B second C equal. Need reply one line id: label. Need"
+  },
+  {
+   "suite": "unit",
+   "item": "10 inches vs 30 centimeters",
+   "question": "larger",
+   "want": [
+    "second"
+   ],
+   "got": "second",
+   "ok": true,
+   "p_want": 0.8001,
+   "confidence": 0.4994,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.7246,
+   "label_mass": 0.9507,
+   "wall_ms": 6737.8,
+   "prefill_ms": 551.2,
+   "forward_ms": [
+    558.3
+   ],
+   "prompt_tokens": 215,
+   "prefix_reused_tokens": 190,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6173,
+   "thought": "We need answer user's fixed question. User: {\"first\": \"10 inches\", \"second\": \"30 centimeters\"}. Question larger: Which quantity is larger? A first B second C equal. Need compare 10 inches vs"
+  },
+  {
+   "suite": "unit",
+   "item": "1 metric ton vs 900 kilograms",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.9965,
+   "confidence": 0.9777,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0277,
+   "label_mass": 0.9997,
+   "wall_ms": 6802.7,
+   "prefill_ms": 552.1,
+   "forward_ms": [
+    558.2
+   ],
+   "prompt_tokens": 215,
+   "prefix_reused_tokens": 190,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6237,
+   "thought": "We need answer user's fixed question. User provided JSON: {\"first\": \"1 metric ton\", \"second\": \"900 kilograms\"}. Question larger: Which quantity is larger? A first B second C equal. Need reply one line:"
+  },
+  {
+   "suite": "unit",
+   "item": "2 weeks vs 10 days",
+   "question": "larger",
+   "want": [
+    "first"
+   ],
+   "got": "first",
+   "ok": true,
+   "p_want": 0.762,
+   "confidence": 0.383,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.6905,
+   "label_mass": 0.9981,
+   "wall_ms": 6700.1,
+   "prefill_ms": 527.4,
+   "forward_ms": [
+    533.6
+   ],
+   "prompt_tokens": 213,
+   "prefix_reused_tokens": 188,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6160,
+   "thought": "We need answer user's fixed question. User provided {\"first\": \"2 weeks\", \"second\": \"10 days\"}. Question larger: Which quantity is larger? A first, B second, C equal. Need reply one line id: label"
+  },
+  {
+   "suite": "unit",
+   "item": "32 degrees Fahrenheit vs 0 degrees Celsius",
+   "question": "larger",
+   "want": [
+    "equal"
+   ],
+   "got": "equal",
+   "ok": true,
+   "p_want": 1.0,
+   "confidence": 0.9997,
+   "reads": 1,
+   "agreement": 1.0,
+   "stderr": 0.0,
+   "h1": 0.0116,
+   "label_mass": 0.9986,
+   "wall_ms": 6730.9,
+   "prefill_ms": 546.8,
+   "forward_ms": [
+    556.1
+   ],
+   "prompt_tokens": 215,
+   "prefix_reused_tokens": 190,
+   "think_tokens": 50,
+   "closed_itself": false,
+   "think_ms": 6166,
+   "thought": "We need answer user's fixed question. Need compare 32 degrees Fahrenheit and 0 degrees Celsius. They are equal. Output id: label. Need likely id? The question says \"Question larger: Which quantity is larger?\" So line \"larg"
+  }
+ ]
+}
