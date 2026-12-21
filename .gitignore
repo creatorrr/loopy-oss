@@ -266,3 +266,6 @@ agents.local.md
 /loopy-demo*.html
 /.loopy-local/
 /_site/
+
+# Large optional training and reproduction downloads
+/downloads/

@@ -4,13 +4,15 @@
 
 Loopy talks, looks around, notices a head tilt and sometimes answers with one of its own. Ask it to nod twice, then ask for the same thing slower. Tell it a story about someone else's terrible day and watch whose feelings it acts out.
 
-[Watch four side-by-side experiments](https://creatorrr.github.io/loopy-oss/films/watch.html) · [Technical report](docs/report.md) · [Training cookbook](notebooks/README.md) · [Research archive](docs/archive.md)
+[Project site](https://creatorrr.github.io/loopy-oss/) · [Watch four side-by-side experiments](https://creatorrr.github.io/loopy-oss/films/watch.html) · [Technical report](docs/report.md) · [Training cookbook](notebooks/README.md) · [Research archive](docs/archive.md)
 
 This is a working companion for Reachy Mini Wireless and the laboratory we used to train it. We wanted to find out what a robot should remember about a shared experience, how those memories might change its reactions, and how late a gesture can arrive before it feels wrong.
 
 ## Try it without a robot
 
-Use Python 3.12 and [uv](https://docs.astral.sh/uv/). Start in a writable directory.
+[Open the MuJoCo desk replay in your browser](https://creatorrr.github.io/loopy-oss/desk.html). Drag the slider to see how the robot responds when its target changes.
+
+To run it locally, use Python 3.12 and [uv](https://docs.astral.sh/uv/). Start in a writable directory.
 
 ```sh
 git clone --recurse-submodules https://github.com/creatorrr/loopy-oss.git
@@ -39,6 +41,8 @@ GPT-Live 1.2 talks and sees. Chord keeps memory, handles corrections and delegat
 The featured profile pairs v62 with Stage C. The v62 Playful baseline is still available. Some of the nicest changes in simulation remain hard to establish in ordinary conversation. Our [comparison](research/body-gym/body_gym/interaction/acting/README.md) and [physical notes](research/measurements/stage-c-physical-2026-12-21.md) separate those results.
 
 ## Downloads
+
+For exact versions, sizes and verification commands, see the [v0.1.0 download guide](docs/artifacts.md).
 
 - [Controller](https://huggingface.co/diwank/loopy-controller) • 68 v62 components, Stage C add-ons and wake model
 - [Research checkpoints](https://huggingface.co/diwank/loopy-controller-research) • earlier systems, nine Stage C fits and replay inputs
