@@ -227,6 +227,8 @@ def test_recover_stuck_idle_gaze_then_fit_speech_without_losing_ears(start):
     "mode,checkpoint,changed",
     [
         ("auto", V62, True),
+        ("auto", Path("models/v62/checkpoint"), True),
+        ("auto", Path("models/v60/checkpoint"), False),
         ("auto", Path("older"), False),
         ("checkpoint", V62, False),
         ("playful", V62, True),
@@ -297,8 +299,9 @@ def test_play_settings_migrate_and_allow_rollback(tmp_path):
     settings = config.play_defaults()
     settings.pop("speech_gestures", None)
     assert config.validate(settings)["speech_gestures"] == "auto"
-    assert Path(settings["body_checkpoint"]).name == V62.name
+    assert Path(settings["body_checkpoint"]).parts[-2:] == ("v62", "checkpoint")
     settings["speech_gestures"] = "checkpoint"
+    settings["speech_director"] = None
     args = config.app_arguments(
         config.validate(settings), tmp_path / "ctl", tmp_path / "coord", tmp_path
     )

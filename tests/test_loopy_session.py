@@ -3,6 +3,7 @@ import asyncio
 import json
 import os
 import sqlite3
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -678,7 +679,20 @@ async def test_busy_manager_names_operation_and_never_saves_rejected_draft(paths
         manager.db.close()
 
 
-def test_play_profile_roundtrip(tmp_path):
+def test_play_without_optional_services(tmp_path, monkeypatch):
+    for key in ("LOOPY_ER_PAID_TIER", "LOOPY_MEMSTORE_TOKEN", "LOOPY_HARDWARE_ID"):
+        monkeypatch.setenv(key, "")
+    settings = config.play_defaults()
+    assert settings["er"] == settings["er_track"] == "off"
+    assert not settings["memstore"]
+    assert settings["hardware_id"] == "configure-your-reachy"
+    assert Path(settings["speech_director"]).name == "director.npz"
+    assert Path(settings["body_mirror_policy"]).name == "mirror.npz"
+
+
+def test_play_profile_roundtrip(tmp_path, monkeypatch):
+    monkeypatch.setenv("LOOPY_ER_PAID_TIER", "1")
+    monkeypatch.setenv("LOOPY_MEMSTORE_TOKEN", "test")
     s = config.play_defaults()
     args = config.app_arguments(s, tmp_path / 'control', tmp_path / 'coord', tmp_path)
     parsed = config.parser().parse_args(args)

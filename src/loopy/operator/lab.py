@@ -36,6 +36,14 @@ def download(with_base=False):
         staging = Path(tmp) / "models"
         snapshot_download(REPOSITORY, revision=REVISION, local_dir=staging)
         verify_models(staging)
+        if sys.platform == "darwin":
+            # Play keeps Hub access offline during conversation.
+            from reachy_mini.motion.recorded_move import preload_default_datasets
+
+            for library, path in preload_default_datasets().items():
+                if path is None:
+                    print(f"Could not cache {library}. Retry models download for recorded moves.",
+                          file=sys.stderr)
         if with_base:
             from body_gym.backbones import E4B, weights
 

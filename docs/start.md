@@ -14,7 +14,7 @@ cp -n .env.example .env
 scripts/loopy models download
 ```
 
-Setup builds the Node coordinator and creates separate host, face and Torch environments under your home directory. The body setup caches Gemma and Whisper. The controller command downloads the Loopy heads and wake assets into `~/.local/share/loopy/models` and checks the file hashes shipped with this checkout. In a standalone lab environment use `loopy models download --with-base` to get the base models as well. Only load trusted checkpoint files.
+Setup builds the Node coordinator and creates separate host, face and Torch environments under your home directory. The body setup caches Gemma and Whisper. On macOS, the controller download also caches Pollen’s emotion and dance libraries for offline playback. The controller command downloads the Loopy heads and wake assets into `~/.local/share/loopy/models` and checks the file hashes shipped with this checkout. In a standalone lab environment use `loopy models download --with-base` to get the base models as well. Only load trusted checkpoint files.
 
 Set the following values in the ignored `.env` **before first start**.
 

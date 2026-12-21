@@ -333,7 +333,10 @@ class BodyPolicy:
         self.conversation = getattr(worker, "uses_conversation", False)
         if speech_gestures == "auto":
             checkpoint = getattr(worker, "checkpoint", None)
-            v62 = checkpoint is not None and Path(checkpoint).name == "trial-v62-wave-visibility"
+            v62 = checkpoint is not None and (
+                Path(checkpoint).name == "trial-v62-wave-visibility"
+                or Path(checkpoint).parts[-2:] == ("v62", "checkpoint")
+            )
             speech_gestures = "playful" if v62 or getattr(worker,"speech_director",None) else "checkpoint"
         self.speech_gestures = speech_gestures
         self.playful_admissions = 0
