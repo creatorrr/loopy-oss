@@ -1,4 +1,4 @@
-"""Closed grammar shared by the two speech adapters for explicit single moves."""
+"""Legacy single-move grammar retained for offline comparisons."""
 import re
 
 _COUNTS = dict(zip("one two three four five six seven eight".split(), range(1, 9), strict=True))

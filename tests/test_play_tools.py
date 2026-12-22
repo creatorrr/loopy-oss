@@ -25,7 +25,7 @@ def test_voice_has_a_complete_character_and_only_enabled_tools():
     assert "Speak only English, to everyone" in voice
     assert "Use MemStore only on request" in voice
     assert "Skip the lookup commentary" in voice
-    for phrase in ("Diwank", "daydream", "MemStore", "Gemma", "fresh text", "web researcher", "go to sleep"):
+    for phrase in ("Loopy", "daydream", "MemStore", "Gemma", "fresh text", "web researcher", "go to sleep"):
         assert phrase in voice
     limited = play_instructions(GPTConfig(camera_enabled=False, motion_available=False), set())
     assert "MemStore" not in limited and "Gemma" not in limited
@@ -203,9 +203,11 @@ async def test_one_named_store_receipt_without_leaking_the_briefing_or_replaying
     async with rig(memstore=MemStore(call), extra_tools=runtime_tools(True, True)) as (provider, peer, outputs):
         assert "MemStore" in peer.session["instructions"]
         peer.user("Please save to MemStore: the boat is blue.")
-        await until(lambda: any("recorded" in e["content"] for e in peer.sent), timeout=2)
+        peer.function("memstore_record", 400, content="the boat is blue")
+        await until(lambda: any("recorded" in e.get("content", "") for e in peer.sent), timeout=2)
         peer.user("Ask MemStore about the boat.", 1000, 1600)
-        await until(lambda: any("blue boat" in e["content"] for e in peer.sent), timeout=2)
+        peer.function("memstore_recall", 1600, query="the boat")
+        await until(lambda: any("blue boat" in e.get("content", "") for e in peer.sent), timeout=2)
         messages = [e["content"] for e in peer.sent if e["type"] == "session.commentary.append"]
         assert len(messages) == 2
         assert not outputs.effects and "private" not in json.dumps(peer.sent)
@@ -221,7 +223,8 @@ async def test_store_timeout_never_retries_or_exposes_transport_details():
         raise TimeoutError("sensitive")
     async with rig(memstore=MemStore(call), extra_tools=runtime_tools(True, True)) as (_, peer, outputs):
         peer.user("Save to MemStore: bake bread.")
-        await until(lambda: any("save_unconfirmed" in e["content"] for e in peer.sent), timeout=2)
+        peer.function("memstore_record", 400, content="bake bread")
+        await until(lambda: any("save_unconfirmed" in e.get("content", "") for e in peer.sent), timeout=2)
         assert "sensitive" not in json.dumps(peer.sent)
         assert calls == ["checkin", "record"] and not outputs.effects
 
@@ -240,6 +243,7 @@ async def test_superseded_or_closed_lookup_cannot_speak():
             return {"answer": "obsolete"}
     async with rig(memstore=MemStore(call), extra_tools=runtime_tools(True, True)) as (provider, peer, _):
         peer.user("Ask MemStore about bicycles.")
+        peer.function("memstore_recall", 400, query="bicycles")
         await until(started.is_set, timeout=2)
         peer.user("Never mind.", 1000, 1600)
         await until(cancelled.is_set)
@@ -252,13 +256,15 @@ async def test_reading_uses_only_current_native_image_and_returns_evidence_once(
     async with rig(reader=lambda jpeg: seen.append(jpeg) or "BLUE RIVER 23") as (provider, peer, outputs):
         provider.observations.publish_video(b"native", captured_at=provider.clock(), live_jpeg=b"small")
         peer.user("Read my laptop screen.")
-        await until(lambda: any("BLUE RIVER" in e["content"] for e in peer.sent), timeout=2)
+        peer.function("read_text", 400)
+        await until(lambda: any("BLUE RIVER" in e.get("content", "") for e in peer.sent), timeout=2)
         assert seen == [b"native"] and not outputs.effects
         provider.observations.withdraw_camera()
         peer.user("Can you see it now?", 1000, 1600)
+        peer.function("read_text", 1600)
         await until(lambda: provider.media_status.get("read_text") == "camera_unavailable", timeout=2)
         assert seen == [b"native"]
-        assert sum("BLUE RIVER" in e["content"] for e in peer.sent) == 1
+        assert sum("BLUE RIVER" in e.get("content", "") for e in peer.sent) == 1
 
 
 async def test_withdrawing_camera_discards_a_reading_waiting_for_delivery():
@@ -266,6 +272,7 @@ async def test_withdrawing_camera_discards_a_reading_waiting_for_delivery():
         peer.congested = True
         provider.observations.publish_video(b"native")
         peer.user("Read the sign.")
+        peer.function("read_text", 400)
         await until(lambda: provider.media_status.get("read_text") == "visible_text", timeout=2)
         provider.observations.withdraw_camera()
         peer.congested = False
@@ -276,8 +283,9 @@ async def test_withdrawing_camera_discards_a_reading_waiting_for_delivery():
 async def test_unavailable_memstore_invites_a_reply_without_repeating_the_query():
     async with rig() as (_, peer, _):
         peer.user("Ask MemStore about balloons.")
-        await until(lambda: any(e["type"] == "session.commentary.append" and
-                                "unavailable" in e["content"] for e in peer.sent), timeout=2)
+        peer.function("memstore_recall", 400, query="balloons")
+        await until(lambda: peer.results, timeout=2)
+        assert peer.results[0]["status"] == "invalid_or_unavailable"
         assert "balloons" not in json.dumps(peer.sent)
 
 

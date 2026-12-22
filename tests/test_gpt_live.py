@@ -51,8 +51,20 @@ class FakePeer:
     def user(self, text, start=0, end=400):
         self.emit("input_transcript.delta", delta=text, start_ms=start, end_ms=end)
 
-    def hint(self, ident, offset=200):
-        self.emit("delegation.created", delegation=dict(id=ident, target="client"), offset_ms=offset)
+    def delegate(self, ident, offset):
+        self.emit("delegation.created", delegation=dict(id=ident, target="responses", response_id="r-"+ident),
+                  offset_ms=offset)
+
+    def function(self, name, offset, *, ident=None, call_id=None, **args):
+        ident = ident or str(self.serial + 1)
+        self.delegate(ident, offset)
+        item = dict(type="function_call", name=name, arguments=json.dumps(args), call_id=call_id or "c-"+ident)
+        self.events.put_nowait(dict(type="response.event", delegation_id=ident,
+                                    event=dict(type="response.output_item.done", item=item)))
+
+    @property
+    def results(self):
+        return [json.loads(e["item"]["output"]) for e in self.sent if e["type"] == "response.item.create"]
 
     async def audio(self):
         while True:
@@ -63,7 +75,7 @@ class FakePeer:
 
 
 @asynccontextmanager
-async def rig(**options):
+async def rig(*, recorded_moves=False, **options):
     peer = FakePeer()
 
     async def connect():
@@ -72,7 +84,8 @@ async def rig(**options):
     runtime = Supervisor(lambda: provider)
     outputs = Outputs(runtime)
     provider = GPTLiveProvider(runtime, outputs, ObservationHub(), connect,
-                               config=GPTConfig(gemma_body=True, conversational_body=True), **options)
+                               config=GPTConfig(gemma_body=True, conversational_body=True,
+                                                recorded_moves=recorded_moves), **options)
     try:
         runtime.wake()
         await runtime.wait_for(lambda s: s.state == State.ENGAGED)
@@ -185,43 +198,87 @@ async def test_paced_track_drains_startup_quiet_without_skipping_speech_or_seque
         assert provider.last_audio_sequence_sent == 56
 
 
-async def test_settled_commands_and_hints_have_one_owner():
+@pytest.mark.parametrize("words", ["Okay, go to sleep.", "No, go to sleep, like bye."])
+async def test_sleep_requires_function_even_with_an_exact_caption(words):
+    calls = []
+    def dispatch(name, args, ident):
+        calls.append((name, args, ident))
+        return {"accepted": True, "reason": "sleep_requested"}
+
+    async with rig(extra_tools=runtime_tools(False), on_tool=dispatch) as (provider, peer, outputs):
+        assert peer.session["delegation"]["type"] == "responses"
+        backend = peer.session["delegation"]["responses"]
+        assert backend["model"] == "gpt-6.2-astra"
+        assert backend["service_tier"] == "ultrafast" and backend["reasoning"]["effort"] == "medium"
+        assert "runtime_sleep" in provider.functions.validators
+        assert "background_task" not in provider.functions.validators
+        assert "background_task" not in peer.session["instructions"]
+        assert "runtime_sleep" in peer.session["instructions"]
+        peer.user(words)
+        await until(lambda: provider._decided_user)
+        assert not calls
+        peer.function("runtime_sleep", 400, ident="one")
+        peer.function("runtime_sleep", 400, ident="one")
+        peer.function("runtime_sleep", 400, ident="two")
+        await until(lambda: len(peer.results) == 2)
+        assert calls == [("runtime_sleep", {}, "c-one")]
+        assert [r["accepted"] for r in peer.results] == [True, False]
+        assert peer.sent[-1]["type"] == "response.create"
+        assert not outputs.effects
+
+
+async def test_native_sleep_closes_the_play_session_and_allows_a_new_wake(tmp_path):
+    from functools import partial
+
+    adapter = partial(GPTLiveProvider, extra_tools=runtime_tools(False))
+    async with live_host(tmp_path, transport=FakePeer, adapter=adapter, config=GPTConfig()) as session:
+        host, peer = session.host, session.sockets[0]
+        peer.user("Okay, time for a nap.")
+        peer.function("runtime_sleep", 400)
+        await until(lambda: host.runtime.snapshot.state == State.ASLEEP and host.runtime.snapshot.resources_closed)
+        assert peer.closed and peer.results[0]["result"] == "sleep_requested"
+        await host._wake_hit(None)
+        await until(lambda: host.runtime.snapshot.state == State.ENGAGED)
+        assert len(session.sockets) == 2 and not session.sockets[1].closed
+
+
+async def test_new_clause_withdraws_pending_sleep():
+    calls = []
+    async with rig(extra_tools=runtime_tools(False), on_tool=lambda *args: calls.append(args)) as (_, peer, _):
+        peer.user("Go to sleep.")
+        peer.function("runtime_sleep", 400)
+        peer.user("Actually, stay up.", 500, 1400)
+        await until(lambda: peer.results)
+        assert not calls and peer.results[0]["status"] == "superseded"
+
+
+async def test_no_caption_can_execute_a_command_or_authorize_an_unrelated_call():
     async with rig() as (provider, peer, outputs):
-        provider.observations.publish_video(b'camera', captured_at=provider.clock())
-        assert provider.capabilities.camera and provider.capabilities.motion
-        assert not provider.capabilities.object_looks
-        assert peer.session["delegation"]["type"] == "client"
-        peer.hint("early")
-        peer.user("Nod twice while saying yes")
-        peer.hint("early")
-        await until(lambda: outputs.effects, timeout=3)
-        peer.hint("late")
-        await until(lambda: len([e for e in peer.sent if e["delegation_id"] == "late"]) == 2)
-        assert len(outputs.effects) == 1
-        assert len([e for e in peer.sent if e["content"] == ""]) == 2
-        peer.user("Nod twice", 1000, 1150)
-        peer.user(". Don't, I was quoting someone.", 1151, 1350)
-        await asyncio.sleep(.7)
-        assert len(outputs.effects) == 1
-        peer.user("Nod twice", 1700, 1900)
-        await until(lambda: len(outputs.effects) == 2, timeout=3)
+        peer.user("Nod twice.", 100, 300)
+        peer.delegate("late", 300)
+        await until(lambda: provider._decided_user)
+        peer.user("No, never mind.", 600, 850)
+        peer.function("move", 300, ident="late", movement="nod")
+        peer.function("move", 850, movement="nod", cycles=42)
+        peer.function("dance", 850, routine="level_up")
+        await until(lambda: len(peer.results) == 3)
+        assert [r["status"] for r in peer.results] == ["superseded", "invalid_or_unavailable", "invalid_or_unavailable"]
+        assert not outputs.effects
+
+
+async def test_only_completed_current_function_can_move():
+    async with rig() as (provider, peer, outputs):
+        peer.function("move", 400, ident="cancelled", movement="shake")
+        peer.events.put_nowait(dict(type="response.event", delegation_id="cancelled",
+                                    event=dict(type="response.cancelled")))
+        peer.user("Could you do that thing again?")
+        peer.function("move", 400, movement="nod", cycles=2, speed="fast")
+        await until(lambda: outputs.effects)
+        assert len(outputs.effects) == 1 and len(peer.results) == 1
         provider.interrupt()
         peer.pcm.put_nowait(b"\xff\x01"*480)
         await until(lambda: peer.closed)
         assert not outputs.spoken
-
-
-async def test_hint_in_a_gap_has_no_claim_on_either_fragment():
-    async with rig() as (provider, peer, outputs):
-        peer.user("Nod", 100, 300)
-        peer.hint("gap", 450)
-        peer.user(" twice.", 600, 850)
-        peer.hint("words", 700)
-        await until(lambda: outputs.effects)
-        assert len(outputs.effects) == 1
-        assert [e["content"] for e in peer.sent if e["delegation_id"] == "gap"] == [""]
-        assert len([e for e in peer.sent if e["delegation_id"] == "words"]) == 2
-        await until(lambda: not provider.hints, timeout=2)
 
 
 async def test_spoken_research_revision_and_cancel_keep_one_task_identity():
@@ -234,13 +291,16 @@ async def test_spoken_research_revision_and_cancel_keep_one_task_identity():
     async with rig(on_tool=dispatch, extra_tools=runtime_tools(True),
                    task_status=lambda _: {"revision": 3}) as (provider, peer, outputs):
         peer.user("Look up the Orion Nebula.", 0, 500)
+        peer.function("background_task", 500, prompt="the Orion Nebula")
         await until(lambda: len(calls) == 1)
         task = calls[0][1]["task_id"]
         assert calls[0][1]["prompt"] == "the Orion Nebula"
         peer.user("Actually, research M31.", 800, 1200)
+        peer.function("revise_task", 1200, prompt="M31")
         await until(lambda: len(calls) == 2)
         assert calls[1][1] == {"prompt": "M31", "task_id": task, "expected_revision": 3}
         peer.user("Never mind.", 1500, 1800)
+        peer.function("cancel_task", 1800)
         await until(lambda: len(calls) == 3)
         assert calls[2][1] == {"task_id": task}
         assert [call[0] for call in calls] == ["background_task", "revise_task", "cancel_task"]
@@ -251,6 +311,7 @@ async def test_spoken_research_revision_and_cancel_keep_one_task_identity():
 async def test_disconnect_revokes_motion_and_pending_playback():
     async with rig() as (provider, peer, outputs):
         peer.user("Nod twice.", 100, 300)
+        peer.function("move", 300, movement="nod", cycles=2)
         await until(lambda: outputs.effects)
         outputs.gate.clear()
         peer.pcm.put_nowait(b"\xff\x01" * 480)
@@ -479,7 +540,7 @@ async def test_peer_closes_on_negotiation_failure(failure):
         if failure == "gpt_history_invalidated":
             provider.request_context_refresh()
             return session
-        return {**session, "delegation": {"type": "responses"}}
+        return {**session, "delegation": {"type": "client"}}
 
     peer.start = mismatch
     runtime = Supervisor(lambda: provider)
@@ -515,9 +576,11 @@ def test_fixed_webcam_tracks_one_bearing_until_loss():
 async def test_direction_correction_revokes_old_effect_and_fences_late_output():
     async with rig() as (provider, peer, outputs):
         peer.user("Turn right", 0, 300)
+        peer.function("move", 300, movement="look_right")
         await until(lambda: outputs.effects, timeout=3)
         old = outputs.effects[-1]
         peer.user("Actually, left.", 450, 750)
+        peer.function("move", 750, movement="look_left", correction=True)
         await until(lambda: len(outputs.effects) == 2, timeout=3)
         assert not provider.supervisor.permits(old)
         peer.emit("output_transcript.delta", delta="Right", start_ms=320, end_ms=420)
@@ -537,23 +600,26 @@ async def test_correction_fences_replayed_intervals_and_updates_what_again_repea
         original = outputs.body_tool
 
         def record(effect, args, **options):
-            instructions.append(args["instruction"])
+            instructions.append(args["movement"])
             return original(effect, args, **options)
 
         outputs.body_tool = record
         peer.user("Turn right.", 10, 320)
         if not together:
+            peer.function("move", 320, movement="look_right")
             await until(lambda: outputs.effects)
         peer.user(" Actually, left.", 340, 620)
-        expected = [] if together else ["Turn right."]
+        peer.function("move", 620, movement="look_left", correction=True)
+        expected = [] if together else ["look_right"]
         await until(lambda: len(instructions) == len(expected) + 1, timeout=2)
         peer.user("Turn right.", 10, 320)  # New event ID for an already settled span.
         await asyncio.sleep(.7)
-        assert instructions == expected + ["Turn left."]
+        assert instructions == expected + ["look_left"]
         assert provider.supervisor.permits(outputs.effects[-1])
         peer.user("Do that again.", 1000, 1250)
+        peer.function("move", 1250, movement="look_left")
         await until(lambda: len(instructions) == len(expected) + 2)
-        assert instructions[-1] == "Turn left."
+        assert instructions[-1] == "look_left"
 
 
 @pytest.mark.parametrize("interrupt", [False, True])
@@ -568,6 +634,7 @@ async def test_paired_speech_waits_only_for_caption_and_remains_revocable(interr
 
         outputs.body_tool = record
         peer.user("Nod twice while saying yes.", 0, 500)
+        peer.function("move", 500, movement="nod", paired=True, cycles=2)
         await until(lambda: "user" in provider.captions)
         turn = provider.captions['user'].reserved_turn
         assert turn
@@ -596,13 +663,16 @@ async def test_delayed_previous_reply_boundary_cannot_take_the_new_nod():
         provider._delta("model", dict(delta="Again?", start_ms=7600, end_ms=7800))
         previous = provider.captions["model"]
         provider._delta("user", dict(delta="Nod twice", start_ms=9000, end_ms=9200))
-        provider._settle("model", previous)
         provider._delta("user", dict(delta=" while saying yes.", start_ms=9400, end_ms=10600))
+        peer.function("move", 10600, movement="nod", paired=True, cycles=2)
+        await until(lambda: provider.captions["user"].reserved_turn)
+        provider._settle("model", previous)
         provider._delta("model", dict(delta="Yes.", start_ms=10400, end_ms=10800))
         current = provider.captions["model"].ident
         assert provider.captions["user"].reserved_turn == current
         assert marked.turns[current].expressed and not marked.turns[previous.ident].expressed
         provider._settle("user", provider.captions["user"])
+        provider._run_functions(provider.clock())
         assert len(outputs.effects) == 1
 
 
@@ -612,11 +682,13 @@ async def test_nod_reservation_stays_with_the_reply_that_started_before_settleme
     marked = MarkedPlayback(phrases=True)
     async with rig(mark=marked.mark, playback_words=marked.words) as (provider, peer, outputs):
         peer.user("Nod twice while saying yes", 0, 500)
+        peer.function("move", 500, movement="nod", paired=True, cycles=2)
         peer.emit("output_transcript.delta", delta="Yes.", start_ms=510, end_ms=700)
         await until(lambda: "model" in provider.captions)
         first = provider.captions["model"].ident
         await until(lambda: outputs.effects, timeout=2)
         assert marked.turns[first].expressed
+        await until(lambda: "model" not in provider.captions)
         peer.emit("output_transcript.delta", delta="Another reply.", start_ms=1900, end_ms=2200)
         await until(lambda: "model" in provider.captions)
         assert not marked.turns[provider.captions["model"].ident].expressed
@@ -628,17 +700,18 @@ def test_momentary_noise_label_is_never_a_license_for_ambiguous_or_persistent_ac
     a = SimpleNamespace(speaker='A', start=0., end=.96)
     b = SimpleNamespace(speaker='B', start=1.38, end=1.61)
     speakers = SimpleNamespace(spans=(a, b), identities=[])
-    assert _incidental_voice(speakers, "Wave goodbye.")
-    for text in ("Go to sleep.", "Remember my favorite color is red.", "Look up Jupiter.",
-                 "Stay still.", "Don't wave.", "What do I call my boat?"):
-        assert not _incidental_voice(speakers, text)
+    wave = ("direct_body", {"purpose": "request", "instruction": "Wave goodbye."})
+    assert _incidental_voice(speakers, wave)
+    for request in (("runtime_sleep", {}), ("remember", {}), ("background_task", {}),
+                    ("direct_body", {"purpose": "request", "hold_across_interruptions": True}), None):
+        assert not _incidental_voice(speakers, request)
     speakers.identities = [object()]
-    assert not _incidental_voice(speakers, "Wave goodbye.")
+    assert not _incidental_voice(speakers, wave)
     speakers.identities = []
     b.start, b.end = .89, 1.
-    assert not _incidental_voice(speakers, "Wave goodbye.")
+    assert not _incidental_voice(speakers, wave)
     b.start, b.end = 1., 1.8
-    assert not _incidental_voice(speakers, "Wave goodbye.")
+    assert not _incidental_voice(speakers, wave)
 
 
 @pytest.mark.parametrize("outcome", ["recover", "withdraw", "timeout"])
@@ -653,6 +726,7 @@ async def test_pending_research_waits_for_chord_and_discards_stale_requests(outc
     async with rig(on_tool=dispatch, extra_tools=runtime_tools(True, True),
                    coordination_ready=lambda: ready) as (provider, peer, _):
         peer.user("Please look up Neptune.")
+        peer.function("background_task", 400, prompt="Neptune")
         await until(lambda: provider._awaiting_coordination is not None)
         assert not calls
         if outcome == "withdraw":
@@ -660,7 +734,7 @@ async def test_pending_research_waits_for_chord_and_discards_stale_requests(outc
             await until(lambda: provider._awaiting_coordination is None)
         elif outcome == "timeout":
             provider._resume_request(provider.clock() + 5)
-            assert "coordinator_unavailable" in peer.sent[-1]["content"]
+            assert peer.results[-1]["status"] == "coordinator_unavailable"
         ready = True
         await until(lambda: provider._awaiting_coordination is None)
         provider._resume_request(provider.clock())
@@ -692,6 +766,9 @@ async def test_hold_release_demeanor_and_combined_gaze_use_the_local_body_path()
         for index, text in enumerate(("Keep still while you explain.", "Be more mischievous.",
                                       "You can move again.", "Look at me and tilt your head.")):
             peer.user(text, index * 1000, index * 1000 + 500)
+            name, args = [("body_action", dict(action="stop")), ("set_body_state", dict(affect="curious")),
+                          ("body_action", dict(action="release")), ("body_action", dict(action="face_tilt"))][index]
+            peer.function(name, index * 1000 + 500, **args)
             await until(lambda count=index + 1: len(settled) == count, timeout=2)
         assert [name for name, _ in calls] == ["direct_body", "set_body_state", "direct_body", "direct_body"]
         assert calls[0][1]["hold_across_interruptions"]
@@ -701,6 +778,7 @@ async def test_hold_release_demeanor_and_combined_gaze_use_the_local_body_path()
         assert all(settled[i]["body_claimed"] for i in (0, 2, 3))
         provider.face = lambda: Face(12, -4, provider.clock() - 1)
         peer.user("Look at me and tilt.", 5000, 5600)
+        peer.function("body_action", 5600, action="face_tilt")
         await until(lambda: len(settled) == 5, timeout=2)
         assert len(calls) == 4
 
@@ -756,15 +834,14 @@ async def test_followup_edits_only_the_last_accepted_motion():
         outputs.body_tool = record
         for i, words in enumerate(("Nod twice.", "Again, but slower.", "Now three times, bigger and faster.")):
             peer.user(words, i * 1000, i * 1000 + 400)
+            peer.function("move", i * 1000 + 400, movement="nod", cycles=[2, 2, 3][i],
+                          speed=["normal", "slow", "fast"][i], size=["normal", "normal", "large"][i])
             await until(lambda i=i: len(calls) > i)
         assert [(c['movement'], c['cycles'], c['size'], c['speed']) for c in calls] == [
             ('nod', 2, 'normal', 'normal'), ('nod', 2, 'normal', 'slow'), ('nod', 3, 'large', 'fast')]
-        assert not provider._request('Not faster.')
-        assert not provider._request('The other way.')
-        assert not provider._request('Again 42 times.')
-        peer.user("Tell me a joke.", 4100, 4610)
-        await until(lambda: provider.last_directive is None)
-        assert not provider._request('Again.')
+        peer.user("Again.", 4100, 4610)
+        await until(lambda: provider.settled_end["user"] == 4610)
+        assert len(calls) == 3
 
 
 def test_opposite_preserves_count_pace_and_endpoint():
@@ -859,20 +936,20 @@ async def test_last_save_correction_needs_a_matching_confirmed_receipt():
     async with rig(on_tool=dispatch, extra_tools=runtime_tools(False, True)) as (provider, peer, _):
         correction = "Correct my last saved memory to my boat is called Lime."
         peer.user("Remember that my boat is called Lemon.")
+        peer.function("remember", 400, content="my boat is called Lemon")
         await until(lambda: len(calls) == 1)
-        assert not provider._request(correction)
+        assert provider._last_save is None
         for key in ("unrelated", "my-save"):
             content = dict(request_id=key, operation="memory_add", status="committed", committed=True,
                            record={"id": "local-record-id"})
             assert provider.enqueue_context(json.dumps(content), provenance="memory_receipt:" + key)
             if key != "my-save":
-                assert not provider._request(correction)
-        assert not provider._request("Don't " + correction)
-        assert not provider._request("Actually I meant Lime.")
+                assert provider._last_save is None
         peer.user(correction, 800, 1200)
+        peer.function("correct_memory", 1200, correction="my boat is called Lime")
         await until(lambda: len(calls) == 2)
         assert calls[-1] == ("correct_memory", {"record_id": "local-record-id", "correction": "my boat is called Lime"})
-        assert not provider._request(correction)
+        assert provider._last_save is None
         assert "local-record-id" not in json.dumps(peer.sent)
 
 
@@ -900,3 +977,29 @@ async def test_late_memory_hydration_is_silent_deduplicated_and_obeys_invalidati
         provider._next_notebook = 0
         await asyncio.sleep(.08)
         assert len(updates()) == 1
+
+
+async def test_dance_caption_and_delegation_share_one_performance():
+    async with rig(recorded_moves=True) as (provider, peer, outputs):
+        calls = []
+        original = outputs.body_tool
+
+        def record(effect, args, **options):
+            calls.append(args["performance"])
+            return original(effect, args, **options)
+
+        outputs.body_tool = record
+        peer.user("Ooh, a little bit of a dance would be nice.")
+        peer.function("dance", 400, routine="torso_twist")
+        await until(lambda: len(calls) == 1)
+        peer.user("Do another one.", 6000, 6400)
+        peer.function("dance", 6400, routine="little_giant")
+        await until(lambda: len(calls) == 2)
+        peer.user("Again.", 12000, 12400)
+        peer.function("dance", 12400, routine="little_giant")
+        await until(lambda: len(calls) == 3)
+        assert calls == ["torso_twist", "little_giant", "little_giant"]
+        assert local_request("Like a torso twist.")[1]["performance"] == "torso_twist"
+        assert local_request("Can you do the Level Up dance?")[1]["performance"] == "level_up"
+        assert not local_request("It feels like you're not really able to dance.")
+        assert not local_request("Don't do another one.")

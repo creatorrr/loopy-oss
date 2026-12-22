@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import logging
 import math
 from dataclasses import dataclass
 
@@ -9,7 +11,9 @@ import numpy as np
 from reachy_mini.motion.recorded_move import RecordedMove, RecordedMoves
 from scipy.spatial.transform import Rotation
 
+from loopy.contracts.embodiment import DANCE_ROUTINES
 from loopy.motion.expression import CLAMP, FIELDS, SLEW, Offsets
+from loopy.paths import CHECKOUT_ROOT
 
 EMOTIONS_DATASET = "pollen-robotics/reachy-mini-emotions-library"
 DANCES_DATASET = "pollen-robotics/reachy-mini-dances-library"
@@ -79,6 +83,7 @@ MOVE_PALETTE: dict[str, tuple[MoveSpec, ...]] = {
 }
 
 DANCES: tuple[MoveSpec, ...] = (
+    *(MoveSpec("pollen_dance", name, keep_gaze=False, auto=False) for name in DANCE_ROUTINES),
     _d("chicken_peck"),
     _d("chin_lead"),
     _d("dizzy_spin"),
@@ -129,11 +134,21 @@ EXCLUDED = frozenset(
 )
 
 
-def load_libraries() -> dict[str, RecordedMoves]:
-    return {
-        "emotions": RecordedMoves(EMOTIONS_DATASET),
-        "dances": RecordedMoves(DANCES_DATASET),
-    }
+def bundled_dances() -> dict[str, RecordedMove]:
+    folder = CHECKOUT_ROOT / "assets/dances"
+    return {name: RecordedMove(json.loads((folder / f"{name}.json").read_text()))
+            for name in DANCE_ROUTINES}
+
+
+def load_libraries() -> dict[str, RecordedMoves | dict[str, RecordedMove]]:
+    # A missing optional Hub cache must not disable the bundled routines.
+    libraries: dict[str, RecordedMoves | dict[str, RecordedMove]] = {"pollen_dance": bundled_dances()}
+    for label, dataset in (("emotions", EMOTIONS_DATASET), ("dances", DANCES_DATASET)):
+        try:
+            libraries[label] = RecordedMoves(dataset)
+        except (OSError, ValueError) as exc:
+            logging.getLogger(__name__).warning("Unavailable move library %s (%s)", label, type(exc).__name__)
+    return libraries
 
 
 def pick_move(label: str, rng) -> MoveSpec | None:
@@ -248,7 +263,7 @@ class MoveTake:
         self._t0, self._R0, self._p0, self._ant0, self._body0 = _ref(move)
         self._t1 = move.timestamps[-1]
         # Hold the last frame (Loopy: end on stillness). Dances may return.
-        self.hold_end = spec.library != "dances"
+        self.hold_end = spec.library not in ("dances", "pollen_dance")
         self._fade_from: float | None = None
         self._fade_dur = 0.3
         self._fade_w0 = 1.0

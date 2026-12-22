@@ -162,7 +162,7 @@ async def test_setup_hints_english_transcription_with_the_names():
     async with rig() as (runtime, provider, socket, outputs, hub):
         setup = socket.sent[0]['setup']
         assert setup['inputAudioTranscription'] == {
-            'languageCodes': ['en-US'], 'customVocabulary': ['Loopy', 'Hey Loopy', 'Diwank']}
+            'languageCodes': ['en-US'], 'customVocabulary': ['Loopy', 'Hey Loopy']}
         assert setup['outputAudioTranscription'] == {}
         # The hint shapes only the transcript; the model's spoken language stays a prompt rule.
         assert 'English is your only fluent spoken language' in LIVE_VOICE_RULES
@@ -1543,7 +1543,7 @@ async def test_body_state_dispatch_matches_checkpoint_and_skips_activity_binding
     ("Can you tilt your head to your right and hold it there?", "tilt_right", 1, "normal", "normal", "hold"),
     ("Now turn your head all the way to your right and stay there.", "look_right", 1, "normal", "maximum", "hold"),
 ])
-async def test_settled_request_admits_once_even_when_the_deliberate_tool_is_late(
+async def test_settled_request_waits_for_the_deliberate_tool(
         words, movement, count, speed, size, endpoint):
     config = GeminiConfig(gemma_body=True, conversational_body=True)
     marks, events = [], []
@@ -1553,11 +1553,8 @@ async def test_settled_request_admits_once_even_when_the_deliberate_tool_is_late
         await until(lambda: provider._user_text == words)
         assert not outputs.effects
         socket.push({"serverContent": {"outputTranscription": {"text": "Okay."}}})
-        await until(lambda: len(outputs.effects) == 1)
-        user = [v for k, v in events if k == 'user_text' and not v['provisional']]
-        assert user[0]['body_claimed']
-        assert bool(marks) == (movement == 'nod')
-        assert provider._spoken_motion.movement == movement
+        await until(lambda: not provider._user_text)
+        assert not outputs.effects and not marks
         from loopy.contracts.spoken_motion import spoken_movement
         args = spoken_movement(words)
         assert tuple(args[k] for k in ('movement', 'cycles', 'speed', 'size', 'endpoint')) == (
@@ -1568,8 +1565,8 @@ async def test_settled_request_admits_once_even_when_the_deliberate_tool_is_late
         assert len(outputs.effects) == provider.metrics["motion_requests"] == 1
         assert provider._tool_responses['late']['response']['status'] == 'queued'
         socket.push({"serverContent": {"inputTranscription": {"text": words, "finished": True}}})
-        await until(lambda: len(outputs.effects) == 2)
-        assert outputs.effects[0].id != outputs.effects[1].id
+        await until(lambda: provider._user_number == 2)
+        assert len(outputs.effects) == 1
 
 
 async def test_deliberate_tool_before_completion_owns_its_motion():

@@ -1,4 +1,4 @@
-"""Local, closed grammar for settled user speech. Provider hints carry no authority."""
+"""Legacy grammar for offline comparisons. Play never imports this module."""
 import re
 
 from loopy.contracts.embodiment import PERFORMANCES
@@ -209,6 +209,25 @@ def programmer_feedback(text):
     return None
 
 
+def dance_request(command):
+    """Match one complete invitation, including conversational follow-ups."""
+    words = re.sub(r"^(?:o+h+|wow) ", "", command)
+    words = re.sub(r"^(?:do|perform|play|show me|show us|give me|give us|try) ", "", words)
+    words = re.sub(r"^(?:a little bit of |a bit of )?(?:a |the |your )?", "", words)
+    words = re.sub(r" (?:for me|for us|or something|would be nice|would be great|please)$", "", words)
+    if re.fullmatch(r"(?:dance (?:(?:like|with) )?(?:a )?)?(?:torso twist|twist)(?: dance)?", words):
+        return "torso_twist"
+    if words in ("twist your torso", "twist your body", "dance", "little dance", "pollen dance"):
+        return "torso_twist"
+    if words in ("little giant", "little giant dance", "bouncy dance", "happy dance"):
+        return "little_giant"
+    if words in ("level up", "level up dance", "robot dance", "robotic dance"):
+        return "level_up"
+    if words in ("funny dance", "silly dance"):
+        return "groovy_sway_and_roll"
+    return None
+
+
 def local_request(text, *, face=None, recorded_moves=True, recent_reading=False):
     if note := programmer_feedback(text):
         return "feedback", {"note": note}
@@ -253,8 +272,13 @@ def local_request(text, *, face=None, recorded_moves=True, recent_reading=False)
                     r"(?:me|my face)(?: properly| again| now)?", command):
         return "direct_body", dict(instruction="Find the speaker and resume face tracking.",
                                    purpose="release", focus="speaker")
+    routine = dance_request(command)
+    if routine and recorded_moves:
+        return "direct_body", dict(instruction=original, purpose="request", performance=routine)
+    if routine:
+        command = "wiggle twice"
     dance = re.fullmatch(r"(?:do|perform|play|show me|give me) (?:(?:the|a|your) )?(.+?)(?: dance| move)?", command)
-    if dance:
+    if dance and recorded_moves:
         name = dance[1].replace("-", " ").replace(" & ", " and ").replace(" ", "_")
         if name in PERFORMANCES:
             return "direct_body", dict(instruction=original, purpose="request", performance=name)
@@ -266,11 +290,6 @@ def local_request(text, *, face=None, recorded_moves=True, recent_reading=False)
                     r"a (?:sudden|funny|silly|crazy) (?:move|movement))"
                     r"(?:(?: like| or)? a (?:dance|wiggle))*(?: whatever)?(?: (?:like )?something crazy)?", command):
         command = "wiggle twice quickly"
-    if re.fullmatch(r"(?:do |perform |show me |give (?:me|us) )?(?:a |your )?(?:little |funny |happy |silly )?"
-                    r"dance(?: for (?:me|us)| or something)?", command):
-        if recorded_moves:
-            return "direct_body", dict(instruction="Dance.", purpose="request", performance="groovy_sway_and_roll")
-        command = "wiggle twice"
     if re.fullmatch(r"wave (?:goodbye|good-bye|good bye|bye|bye bye)", command):
         return "direct_body", dict(instruction="Wave goodbye.", purpose="request")
     if re.fullmatch(r"(?:wave(?: (?:hello|hi|back))?|give (?:me|us|them) a wave)"

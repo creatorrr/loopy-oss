@@ -1,16 +1,15 @@
-"""GPT-Live voice and vision for Play. Local observations authorize every effect."""
+"""GPT-Live voice and vision for Play. Only completed function calls request actions."""
 import asyncio
 import json
-import re
 from collections import deque
 from dataclasses import dataclass, field, replace
 from uuid import uuid4
 
 import numpy as np
 
-from loopy.contracts.spoken_motion import revise_movement
 from loopy.prompts.play import play_instructions
 from loopy.prompts.texts import GREETING
+from loopy.providers import gpt_tools
 from loopy.providers.gemini_contracts import ProviderFault, SessionRollover
 from loopy.providers.gemini_runtime import GeminiProvider, _Call
 from loopy.providers.gpt_context import (
@@ -22,16 +21,6 @@ from loopy.providers.gpt_context import (
     saved_report,
     saved_selection,
     sensor_report,
-)
-from loopy.providers.gpt_intent import (
-    corrected_turn,
-    directional_turn,
-    guarded,
-    local_request,
-    paired_speech,
-    programmer_feedback,
-    saved_correction,
-    screen_look,
 )
 from loopy.providers.rollups import RollupChange
 from loopy.runtime.runtime import Receipt, Scope, Source
@@ -130,18 +119,19 @@ class Caption:
     at: float
     text: str = ""
     truncated: bool = False
+    paired: bool = False
+    speakers: object = None
     reserved_turn: str | None = None
     settled: asyncio.Event = field(default_factory=asyncio.Event)
     intervals: list[tuple[int, int]] = field(default_factory=list)
 
 
-def _incidental_voice(speakers, text):
+def _incidental_voice(speakers, request):
     """Distinguish a short, separate noise label from overlapping voices.
 
     Only a single bounded body instruction can use this exception. Speaker
     identity, memory, research, sleep, and persistent holds never use it.
     """
-    request = local_request(text)
     if (not request or request[0] != 'direct_body' or request[1].get('purpose') != 'request'
             or request[1].get('hold_across_interruptions') or speakers.identities):
         return False
@@ -159,7 +149,7 @@ class GPTLiveProvider(GeminiProvider):
 
     def __init__(self, *args, face=lambda: None, mark=None, task_status=lambda _: None,
                  history_required=lambda: False, body_context=None, coordination_ready=lambda: True,
-                 memstore=None, reader=None, research_enabled=True, **kwargs):
+                 memstore=None, reader=None, object_tool=None, research_enabled=True, **kwargs):
         super().__init__(*args, **kwargs)
         self.face, self.mark = face, mark
         self.task_status = task_status
@@ -178,13 +168,11 @@ class GPTLiveProvider(GeminiProvider):
         self.research_enabled = research_enabled
         self._lookups = {}
         self._rollup_confirmation = None
-        self._reading_until = 0.
+        self.object_tool = object_tool
         self.media_status = dict(memstore_configured=memstore is not None, text_reader=self.reader is not None)
         self.captions = {}
         self.settled_end = {}
-        self.hints = {}
-        self.acknowledged_hints = set()
-        self.receipts = deque(maxlen=32)
+        self._result_events = deque(maxlen=256)
         self.seen = set()
         self.acks = {}
         self.tail = b""
@@ -193,8 +181,6 @@ class GPTLiveProvider(GeminiProvider):
         self._quiet_compacted = 0
         self._correction_end_ms = None
         self._reply_finished = False
-        self.last_motion = None
-        self.last_directive = None
         self.last_task = None
         self.camera_live = None
         self._next_stats = 0.0
@@ -238,20 +224,25 @@ class GPTLiveProvider(GeminiProvider):
         names = {t["name"] for t in self._extra_tools}
         if not self.research_enabled:
             names.discard("background_task")
-        instructions = play_instructions(self.config, names, memstore=self.memstore is not None,
-                                         workspace=bool(self.memstore and self.memstore.workspace_available),
-                                         reading=self.reader is not None)
         self._orientation_baseline = None
         initial = self._situation() if self._situation else None
         self._memory_enabled = "remember" in names
         if initial and self._memory_enabled:
             self._known_reports = saved_selection(initial.data().get("memory", {}))
         history, omitted = history_messages(self._history, initial, include_memory="remember" in names)
+        workspace = bool(self.memstore and self.memstore.workspace_available)
+        self.functions = gpt_tools.Functions(gpt_tools.catalog(
+            self.config, names, reader=self.reader is not None, objects=self.object_tool is not None,
+            memstore=self.memstore is not None, workspace=workspace))
+        instructions = play_instructions(self.config, names, memstore=self.memstore is not None,
+                                         workspace=workspace, reading=self.reader is not None,
+                                         functions=self.functions.validators)
         if omitted:
             instructions += " Earlier exchanges were omitted from the available history."
+        delegation = gpt_tools.delegation(self.functions.tools)
         session = dict(model=self.config.model, audio={"output": {"voice": "marin"}},
                        speech_eagerness=self.config.eagerness, store=False,
-                       delegation={"type": "client", "acknowledgement_delay_ms": 800},
+                       delegation=delegation,
                        input=history, instructions=instructions)
         self._ws = await self._open_transport()
         self._check_history()
@@ -259,12 +250,19 @@ class GPTLiveProvider(GeminiProvider):
         active = await self._ws.start(session, self._pull,
                                       self._snapshot if self.config.camera_enabled else None, self._frame)
         self.history_timings["setup_complete_at"] = self.clock()
+        expected = delegation["responses"]
         delegation = active.get("delegation") or {}
+        observed = delegation.get("responses") or {}
         if (active.get("model") != session["model"] or active.get("speech_eagerness") != self.config.eagerness
                 or active.get("audio", {}).get("output", {}).get("voice") != "marin"
-                or delegation.get("type") != "client" or delegation.get("acknowledgement_delay_ms", 800) != 800
+                or delegation.get("type") != "responses" or delegation.get("acknowledgement_delay_ms", 800) != 800
+                or any(observed.get(k) != expected[k] for k in ("model", "service_tier"))
+                or (observed.get("reasoning") or {}).get("effort") != expected["reasoning"]["effort"]
                 or active.get("store") is True):
             raise ProviderFault("gpt_session_settings_mismatch")
+        self.media_status.update(delegation=delegation["type"], tool_model=observed["model"],
+                                 tool_reasoning=observed["reasoning"]["effort"],
+                                 tool_service_tier=observed["service_tier"], tools=list(self.functions.validators))
         self._check_history()
         self._started_at = self.clock()
         self._ready = True
@@ -376,7 +374,7 @@ class GPTLiveProvider(GeminiProvider):
         # sensor threshold. Ordinary speech and ongoing replies go straight out.
         cap = self.captions.get("user")
         if (cap and cap.reserved_turn == packet.utterance and self._admitted_utterance != packet.utterance
-                and paired_speech(cap.text)):
+                and cap.paired):
             start = self.clock()
             try:
                 await asyncio.wait_for(cap.settled.wait(), 1.25)
@@ -469,6 +467,9 @@ class GPTLiveProvider(GeminiProvider):
                 self._abort("gpt_session_closed", recoverable=True)
             if kind == "error":
                 event = value.get("error", {}).get("client_event_id")
+                if event in self._result_events:
+                    self.metrics["tool_reply_errors"] = self.metrics.get("tool_reply_errors", 0) + 1
+                    continue
                 if self._orientation_result(event, False):
                     continue
                 provenance = self.acks.pop(event, None)
@@ -484,6 +485,12 @@ class GPTLiveProvider(GeminiProvider):
                     if provenance.startswith("movement:"):
                         self.media_status["movement_acks"] = self.media_status.get("movement_acks", 0) + 1
                     self._observe("context_ack", provenance=provenance)
+            elif kind == "response.event":
+                request = self.functions.receive(value)
+                if request:
+                    self._reserve_accent(self.functions.turn, request)
+                if len(self.functions.calls) >= self.config.max_call_ids:
+                    self._rollover("gpt_tool_ledger_full")
             elif kind in ("session.input_transcript.delta", "session.output_transcript.delta",
                           "session.delegation.created"):
                 ident = value["event_id"]
@@ -493,12 +500,7 @@ class GPTLiveProvider(GeminiProvider):
                     self._rollover("gpt_session_ledger_full")
                 self.seen.add(ident)
                 if kind == "session.delegation.created":
-                    hint = value["delegation"]
-                    if hint["target"] == "client" and hint["id"] not in self.acknowledged_hints:
-                        self.acknowledged_hints.add(hint["id"])
-                        self._append("thinking", "", hint["id"])
-                        self.hints[hint["id"]] = (value["offset_ms"], self.clock()+2)
-                        self._match()
+                    self.functions.created(value, self.supervisor.snapshot.scope, self.clock())
                 else:
                     self._delta("user" if ".input_" in kind else "model", value)
 
@@ -534,6 +536,8 @@ class GPTLiveProvider(GeminiProvider):
             else:
                 ident = f"{scope.epoch}:{scope.revision}:a:{self._utterance_number}"
             cap = self.captions[role] = Caption(scope, ident, value["start_ms"], value["end_ms"], self.clock())
+            if role == "user":
+                self.functions.user(cap)
         cap.at, cap.end = self.clock(), max(cap.end, value["end_ms"])
         cap.start = min(cap.start, value["start_ms"])
         cap.intervals.append((value["start_ms"], value["end_ms"]))
@@ -545,30 +549,17 @@ class GPTLiveProvider(GeminiProvider):
         if role == "user":
             if self._on_text:
                 self._on_text("user", value["delta"])
-            # Reserve the automatic yes accent during provisional recognition.
-            # Settlement still gates the deliberate directive, including late negation.
-            self._reserve_accent(cap, self._request(cap.text))
         if role == "model" and self.playback_words:
             self.playback_words(cap.ident, cap.text)
         self._publish(role, cap, provisional=True)
 
-    def _request(self, text, *, face=None):
-        if corrected := saved_correction(text):
-            if self._last_save and self.clock() - self._last_save[1] < 120:
-                return "correct_memory", {"record_id": self._last_save[0], "correction": corrected}
-            return None
-        if self.last_directive and self.clock() - self.last_directive[1] < 25 and not guarded(text):
-            if revised := revise_movement(text, self.last_directive[0]):
-                return "direct_body", revised
-        return local_request(text, face=face, recorded_moves=self.config.recorded_moves,
-                             recent_reading=self._reading_until > self.clock())
-
     def _reserve_accent(self, cap, request):
         if cap.reserved_turn or not request or request[0] != "direct_body":
             return
-        gesture = re.search(r"\b(nod|shake)\b", request[1]["instruction"], re.I)
-        if not gesture:
+        gesture = request[1].get("movement")
+        if gesture not in ("nod", "shake"):
             return
+        cap.paired = request[1].get("paired", False)
         # A previous reply can still be waiting for its quiet interval
         # when the next command arrives. Its audio cannot answer that
         # command. Reserve the next reply even before this one settles.
@@ -578,7 +569,7 @@ class GPTLiveProvider(GeminiProvider):
             number += 1
         cap.reserved_turn = f"{cap.scope.epoch}:{cap.scope.revision}:a:{number}"
         if self.mark:
-            self.mark(cap.reserved_turn, 0, gesture[1].lower())
+            self.mark(cap.reserved_turn, 0, gesture)
 
     def enqueue_context(self, text, **options):
         if not isinstance(text, str):
@@ -615,7 +606,7 @@ class GPTLiveProvider(GeminiProvider):
                       status="truncated" if cap.truncated else status)
         if role == "user":
             self._observe("user_text", user_id=self._user_number, user_utterance=cap.ident,
-                          body_claimed=claimed, **fields)
+                          body_claimed=claimed, tool_routed=True, **fields)
         else:
             self._observe("assistant_text", holding=False, **fields)
 
@@ -633,71 +624,61 @@ class GPTLiveProvider(GeminiProvider):
             self._utterance_number += 1
             self._reply_finished = True
             return
-        face = self.face()
-        if face and not 0 <= self.clock() - face.seen <= .45:
-            face = None
         diarization = self.observations.diarization
-        speakers = diarization.recent() if diarization is not None else None
-        ambiguous = speakers and len({s.speaker for s in speakers.spans}) > 1
-        if ((ambiguous and not _incidental_voice(speakers, cap.text)) or cap.truncated
-                or guarded(cap.text) and not programmer_feedback(cap.text)
-                and not re.fullmatch("never mind[.!?]?", cap.text.strip(), re.I)):
-            self.last_directive = self.last_motion = None
-            self._source("local_abstention", utterance=cap.ident,
-                         reason="multiple_voices" if ambiguous else "incomplete" if cap.truncated else "guarded")
-            self._publish(role, cap, provisional=False, claimed=True)
-            return
-        recent_turn = self.last_motion is not None and self.clock() - self.last_motion < 25
-        correction = corrected_turn(cap.text, recent_turn=recent_turn)
-        if correction:
-            self._yield_to_correction(cap)
-        request = self._request(correction or cap.text, face=face)
-        revised = re.fullmatch(r"actually[, ]+(?:research|look up) (.+)", cap.text.strip(), re.I)
-        if not correction and request and request[0] == "direct_body" and self.last_directive and re.match(
-                r"actually[, ]+", cap.text.strip(), re.I):
-            self._yield_to_correction(cap)
-        # A different subject, release, refusal or failed admission ends the
-        # referent. Never replay instructions, resolved faces, or old scopes.
-        self.last_directive = self.last_motion = None
-        if revised and self.last_task and not guarded(revised[1]):
-            parsed = local_request("research " + revised[1])
-            task = self.task_status(self.last_task)
-            if parsed and task and type(task.get("revision")) is int:
-                request = ("revise_task", {"prompt": parsed[1]["prompt"], "task_id": self.last_task,
-                                           "expected_revision": task["revision"]})
-        if self.last_task and re.fullmatch(r"(?:cancel (?:that|the research)|never mind)[.!?]?", cap.text.strip(), re.I):
-            request = ("cancel_task", {"task_id": self.last_task})
-        if screen_look(cap.text) or request and request[0] == "read_text":
-            self._reading_until = self.clock() + 40
-        elif request and request[0] != "direct_body":
-            self._reading_until = 0.
-        # A note or query may contain movement words. Never replay them
-        # as a second, independently inferred command through Gemma or ER.
-        self._publish(role, cap, provisional=False, claimed=bool(request))
+        cap.speakers = diarization.recent() if diarization is not None else None
         self._decided_user = cap.ident
-        if not request or not self.supervisor.is_current(cap.scope):
-            return
-        if request[0] in ("background_task", "revise_task", "recall_memory") and not self.coordination_ready():
-            # Chord qualifies its heartbeat for three seconds after a stall.
-            # Nothing has been submitted yet. Never retry an admitted task or
-            # defer a write, a cancellation, or a motor command.
-            self._awaiting_coordination = (cap, request, correction, self.clock() + 4)
-            self._append("thinking", encode(dict(action=request[0], status="awaiting local service")))
-            return
-        self._dispatch(cap, request, correction)
+        self._publish(role, cap, provisional=False, claimed=True)
+
+    def _reply_function(self, item, **result):
+        # The Live data channel routes results by call ID, not delegation ID.
+        output = dict(type="function_call_output", call_id=item["call_id"], output=encode(result))
+        for event in (dict(type="response.item.create", item=output), dict(type="response.create")):
+            ident = uuid4().hex
+            self._result_events.append(ident)
+            self._ws.send_event(dict(event, event_id=ident))
+        self.media_status.update(last_tool=item.get("name"), last_tool_status=result.get("status"),
+                                 function_calls=len(self.functions.calls))
+
+    def _run_functions(self, now):
+        for item, cap, request in self.functions.ready(now, self.supervisor.is_current):
+            if not cap or not self._lookup_current(cap):
+                self._reply_function(item, accepted=False, status="superseded")
+                continue
+            if not request:
+                self._reply_function(item, accepted=False, status="invalid_or_unavailable")
+                continue
+            speakers = cap.speakers
+            if (speakers and len({s.speaker for s in speakers.spans}) > 1
+                    and not _incidental_voice(speakers, request)):
+                self._reply_function(item, accepted=False, status="multiple_voices")
+                continue
+            name, args = request
+            group = "motion" if name in ("direct_body", "face_tilt", "find_object") else name
+            if group in self.functions.used or "runtime_sleep" in self.functions.used:
+                self._reply_function(item, accepted=False, status="already_handled")
+                continue
+            self.functions.used.add(group)
+            if name in ("background_task", "revise_task", "recall_memory") and not self.coordination_ready():
+                if self._awaiting_coordination:
+                    self._reply_function(item, accepted=False, status="busy")
+                else:
+                    self._awaiting_coordination = (cap, request, item, now + 4)
+                continue
+            self._dispatch(cap, request, item)
 
     def _resume_request(self, now):
         if self._awaiting_coordination is None:
             return
-        cap, request, correction, deadline = self._awaiting_coordination
-        if (cap.ident != self._user_utterance or not self.supervisor.is_current(cap.scope)
-                or self._context_refresh_requested or self.rollover_requested):
-            self._awaiting_coordination = None
-            return
-        if not self.coordination_ready() and now < deadline:
+        cap, request, item, deadline = self._awaiting_coordination
+        if not self._lookup_current(cap):
+            self._reply_function(item, accepted=False, status="superseded")
+        elif now >= deadline:
+            self._reply_function(item, accepted=False, status="coordinator_unavailable")
+        elif self.coordination_ready():
+            self._dispatch(cap, request, item)
+        else:
             return
         self._awaiting_coordination = None
-        self._dispatch(cap, request, correction, expired=now >= deadline)
 
     def _yield_to_correction(self, cap):
         self.supervisor.interrupt()
@@ -705,8 +686,6 @@ class GPTLiveProvider(GeminiProvider):
         self._observe("interrupted")
         self.interaction_status = "IDLE"
         self._last_remote_voice = -float("inf")
-        self.receipts.clear()
-        self.hints.clear()
         self._correction_end_ms = cap.end
         old_reply = self.captions.pop("model", None)
         if old_reply:
@@ -716,18 +695,42 @@ class GPTLiveProvider(GeminiProvider):
         self._append("instructions", "Yield immediately to the correction. Do not finish the superseded reply.")
         cap.scope = self.supervisor.snapshot.scope
 
-    def _dispatch(self, cap, request, correction, *, expired=False):
+    def _dispatch(self, cap, request, item):
         name, args = request
         if name == "background_task":
             args["task_id"] = f"research-{cap.scope.epoch}-{self._user_number}"
-        paired = bool(name == "direct_body" and args.get("movement") in ("nod", "shake")
-                      and cap.reserved_turn and paired_speech(cap.text))
+        elif name in ("revise_task", "cancel_task"):
+            if not self.last_task:
+                return self._reply_function(item, accepted=False, status="no_current_task")
+            args["task_id"] = self.last_task
+            if name == "revise_task":
+                task = self.task_status(self.last_task)
+                if not task or type(task.get("revision")) is not int:
+                    return self._reply_function(item, accepted=False, status="revision_unavailable")
+                args["expected_revision"] = task["revision"]
+        elif name == "correct_memory":
+            if not self._last_save or self.clock() - self._last_save[1] >= 120:
+                return self._reply_function(item, accepted=False, status="no_recent_save")
+            args["record_id"] = self._last_save[0]
+        elif name == "face_tilt":
+            face = self.face()
+            if not face or not 0 <= self.clock() - face.seen <= .45:
+                return self._reply_function(item, accepted=False, status="face_unavailable")
+            name = "direct_body"
+            args = dict(purpose="request", instruction=f"Look toward the selected face at yaw {face.yaw:.0f}, "
+                        f"pitch {face.pitch:.0f} degrees and tilt your head.")
+        if name == "direct_body":
+            if args.pop("correction", False):
+                self._yield_to_correction(cap)
+                cap.reserved_turn = None
+            self._reserve_accent(cap, (name, args))
+        paired = args.pop("paired", False) and bool(cap.reserved_turn)
         if name.startswith("memstore_") or name == "read_text":
             result = self._begin_lookup(cap, name, args)
-        elif expired:
-            result = {"accepted": False, "reason": "coordinator_unavailable"}
+        elif name == "find_object":
+            result = self.object_tool(cap.ident, **args)
         else:
-            result = self._tool_result(_Call(cap.ident, name, args, cap.scope,
+            result = self._tool_result(_Call(item["call_id"], name, args, cap.scope,
                                              playback_turn=cap.reserved_turn if paired else "", paired=paired))
         if name in ("direct_body", "set_body_state"):
             self._observe("body_tool_result", event_id=cap.ident, action=name,
@@ -740,21 +743,9 @@ class GPTLiveProvider(GeminiProvider):
             self.last_task = args["task_id"]
         if accepted and name == "cancel_task":
             self.last_task = None
-        if accepted and name == "direct_body":
-            if "movement" in args:
-                self.last_directive = (dict(args), self.clock())
-            self.last_motion = self.clock() if directional_turn(args["instruction"]) else None
-            self._reserve_accent(cap, request)
         self._source("tool_outcome", utterance=cap.ident, name=name, response=result)
-        receipt = json.dumps({"action": name, "status": result.get("status"),
-                              "accepted": accepted, "result": str(result.get("result", result.get("reason", "")))[:160]})
-        self.receipts.append((cap.intervals, receipt))
-        if not self._match():
-            self._append("thinking", receipt)
-        if not accepted and (name.startswith("memstore_") or name in ("read_text", "background_task", "revise_task")):
-            # Thinking alone cannot invite a reply to an unavailable lookup.
-            status = result.get("status") or ("coordinator_unavailable" if expired else "unavailable")
-            self._lookup_result(cap, name, dict(status=status))
+        self._reply_function(item, action=name, status=result.get("status") or ("accepted" if accepted else "rejected"),
+                             accepted=accepted, result=str(result.get("result", result.get("reason", "")))[:160])
 
     def _begin_lookup(self, cap, name, arguments):
         reading = name == "read_text"
@@ -839,21 +830,6 @@ class GPTLiveProvider(GeminiProvider):
                 await asyncio.sleep(.55)
         return dict(status="no_legible_text"), None
 
-    def _match(self):
-        matched = False
-        for ident, pending in tuple(self.hints.items()):
-            offset, expiry = pending
-            if expiry <= self.clock():
-                del self.hints[ident]
-                continue
-            matches = [receipt for intervals, receipt in self.receipts
-                       if any(start <= offset <= end for start, end in intervals)]
-            if len(matches) == 1:
-                self._append("thinking", matches[0], ident)
-                del self.hints[ident]
-                matched = True
-        return matched
-
     async def _updates(self):
         while self.ready:
             if self.rollover_requested:
@@ -870,17 +846,22 @@ class GPTLiveProvider(GeminiProvider):
                 # apart. Allow unfinished clauses more time on the ordered channel.
                 quiet = .6
                 if role == "user":
-                    if now - self._last_sent_voice < .6:
+                    # A finished function supplies a turn boundary even when
+                    # the transcription never receives final punctuation.
+                    ready = self.functions.has_call(cap)
+                    if now - self._last_sent_voice < (.3 if ready else .6):
                         continue
-                    if not cap.text.rstrip().endswith((".", "!", "?")):
+                    if ready:
+                        quiet = .25
+                    elif not cap.text.rstrip().endswith((".", "!", "?")):
                         quiet = 1.2
                 if now - cap.at >= quiet and self._current() and self.captions.get(role) is cap:
                     self._settle(role, cap)
             if self._reply_finished and not self.captions:
                 self._reply_finished = False
                 self._source("interaction_idle")
-            self._match()
             if self._current():
+                self._run_functions(now)
                 self._resume_request(now)
                 self._deliver_updates(now)
                 if now >= self._next_stats and hasattr(self._ws, "media_status"):

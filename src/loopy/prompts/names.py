@@ -89,6 +89,9 @@ MOVE_PALETTE = (
 )
 
 DANCES = (
+    "level_up",
+    "little_giant",
+    "torso_twist",
     "chicken_peck",
     "chin_lead",
     "dance1",

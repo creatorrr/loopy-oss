@@ -52,7 +52,7 @@
                      ┌───────────────────────────────┐
                      │ GPT-Live 1.2 · WebRTC         │
                      └───────────┬───────────────▲───┘
-                  speech, hints  │               │ observed outcomes
+                  speech, tools  │               │ observed outcomes
                                  ▼               │
   Chord memory &amp; research ◀── Python host ───────┤
                         ┌────────┴────────┐      │
@@ -67,10 +67,10 @@
                                  ▼
                     Reachy or simulated plant
 </code></pre>
-<p>GPT-Live supplies speech, visual interpretation, captions and hints that work should be delegated. The host decides what it can do. Chord handles durable activities and research. The local body worker consumes recent camera frames, poses, speaker activity, instructions and what is actually playing through the speaker. A deliberate request can take precedence over a learned suggestion.</p>
+<p>GPT-Live handles voice and vision. In current Play it delegates actions to GPT-6.2 Astra, which returns a function name and arguments. The Mac checks whether the request still belongs to the current turn and runs the function locally. Earlier trials used client delegation and a local transcript grammar. Chord handles durable activities and research. The local body worker consumes recent camera frames, poses, speaker activity, instructions and what is actually playing through the speaker. A deliberate request can take precedence over a learned suggestion.</p>
 <p>A request is a sequence of events. The model can propose an action. The controller can accept, adjust, supersede or refuse it. The writer may start sending targets. Feedback may show movement. A person may still see the wrong gesture. We keep those distinctions in recordings.</p>
 <p>Important movements generate short, numbered, silent context updates for Live. Deliberate starts wait for a successful write. Large incidental gestures also need observed motion. An end, interruption, timeout or error closes the action with a measured span when available. Ordinary swaying and gaze updates stay local. Otherwise a 50 Hz body could fill the conversation with details about itself.</p>
-<p><a href="https://github.com/creatorrr/loopy-oss/blob/main/docs/architecture.md">Architecture</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/src/loopy/motion/movement_events.py">Movement events</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/src/loopy/providers/gpt_intent.py">Transcript interpretation</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/research/chord-coordination.md">Coordination protocol</a></p>
+<p><a href="https://github.com/creatorrr/loopy-oss/blob/main/docs/architecture.md">Architecture</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/src/loopy/motion/movement_events.py">Movement events</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/src/loopy/providers/gpt_tools.py">Function tools</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/research/chord-coordination.md">Coordination protocol</a></p>
 <h2>2 · Listening from the other end of the room</h2>
 <p>We let Codex use the Mac as a test partner. Its speaker asked a question, Reachy's microphones heard it and the Mac listened to the reply. The room microphone could identify the robot’s output by matching a waveform. A side camera was an additional observer. A separate database kept test conversations out of personal memory.</p>
 <p>The room exposed mistakes hidden by a local audio callback. In three checks, the Mac microphone heard the word 409, 406 and 431 ms after the SDK playback estimate. Motion started 299, 205 and 322 ms <strong>early</strong> against the microphone. The direction of the error had reversed from the simulator. We changed scheduling only on the network playback route. A constant correction for every path would have moved the simulator in the wrong direction.</p>

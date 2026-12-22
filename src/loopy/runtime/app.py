@@ -468,6 +468,7 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
                 return host.on_tool(name, arguments, ident)
 
             local_options = dict(face=selected_face, task_status=task_status, body_context=host.live_body_context,
+                                 object_tool=getattr(getattr(host, "embodied", None), "find_object", None),
                                  memstore=store_client(memstore_token, workspace_token) if memstore_token else None,
                                  reader=text_reader, research_enabled="autonomy" in args.coordination_promote,
                                  coordination_ready=lambda: host.coordination is None or host.coordination.policy.healthy,
@@ -1097,7 +1098,7 @@ async def _run_connected(args, gesture_worker=None, body_worker=None):
                     inputs = "microphone audio and typed prompts" if args.er_arm == "audio" else "typed prompts"
                     LOG.info("Gemini Live disabled. Robotics ER accepts %s while awake.", inputs)
                 elif args.live_model == GPT_LIVE_MODEL:
-                    LOG.info("GPT-Live %s, Marin, eagerness %s, client delegation", args.mode, args.speech_eagerness)
+                    LOG.info("GPT-Live %s, Marin, eagerness %s, Responses delegation", args.mode, args.speech_eagerness)
                 elif args.video_format == "png":
                     from loopy.perception.video import (
                         LIVE_HEIGHT,
@@ -1154,7 +1155,7 @@ def provider_credentials(args, credential):
 def live_settings(args):
     if args.live_model == GPT_LIVE_MODEL:
         return dict(live_provider="openai", live_model=args.live_model, voice="marin",
-                    speech_eagerness=args.speech_eagerness, camera=not args.no_camera, delegation="client")
+                    speech_eagerness=args.speech_eagerness, camera=not args.no_camera, delegation="responses")
     return dict(live_provider=None if args.er_only or args.body_stub else "gemini",
                 vad_silence_ms=None if args.live_model == DUPLEX_MODEL else args.vad_silence_ms or "server_default")
 

@@ -50,7 +50,8 @@ def valid_move(args):
     )
 
 
-PERFORMANCES = ('chicken_peck', 'groovy_sway_and_roll', 'grid_snap', 'happy', 'laugh', 'surprised', 'proud')
+DANCE_ROUTINES = ("torso_twist", "little_giant", "level_up")
+PERFORMANCES = (*DANCE_ROUTINES, 'chicken_peck', 'groovy_sway_and_roll', 'grid_snap', 'happy', 'laugh', 'surprised', 'proud')
 MOVEMENTS = ("nod", "shake", "wiggle", "look_up", "look_down", "look_left", "look_right",
              "tilt_left", "tilt_right", "sleepy")
 

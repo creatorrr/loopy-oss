@@ -5,6 +5,7 @@ Copyright 2026 Diwank Singh Tomer and Loopy contributors. Original Loopy softwar
 | Material | Source and terms |
 |---|---|
 | Reachy Mini SDK, documentation and skill wrappers | [Pollen Robotics](https://github.com/pollen-robotics/reachy_mini/tree/v1.11.0), Apache-2.0. Vendored as a pinned submodule. Loopy adapts the SDK examples and documentation for this application. |
+| Dance excerpts | [Anne-Charlotte/pollen-dance](https://huggingface.co/datasets/Anne-Charlotte/pollen-dance), Apache-2.0. Three short, smoothed and rescaled trajectories. See [source cuts and changes](assets/dances/README.md). |
 | Robot motion demonstrations | [Reachy Mini emotions](https://huggingface.co/datasets/pollen-robotics/reachy-mini-emotions-library), Anne-Charlotte and Pollen Robotics. Source motions are sampled, retimed and projected to Loopy's trajectories. See the [experiment](research/body-gym/recorded-emotions.md) and per-file upstream inventory in the SFT release. |
 | Face detector | Google MediaPipe BlazeFace short range, bundled unchanged. [Source and checksum](assets/face/README.md). |
 | Base models | [Google Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it) and [OpenAI Whisper](https://github.com/openai/whisper) are downloaded separately. Adapter training and readouts are described in [Body Gym](research/body-gym/README.md). |

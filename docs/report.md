@@ -31,7 +31,7 @@ A conversation partner should be able to say “turn that way”, change their m
                      ┌───────────────────────────────┐
                      │ GPT-Live 1.2 · WebRTC         │
                      └───────────┬───────────────▲───┘
-                  speech, hints  │               │ observed outcomes
+                  speech, tools  │               │ observed outcomes
                                  ▼               │
   Chord memory & research ◀── Python host ───────┤
                         ┌────────┴────────┐      │
@@ -47,13 +47,13 @@ A conversation partner should be able to say “turn that way”, change their m
                     Reachy or simulated plant
 ```
 
-GPT-Live supplies speech, visual interpretation, captions and hints that work should be delegated. The host decides what it can do. Chord handles durable activities and research. The local body worker consumes recent camera frames, poses, speaker activity, instructions and what is actually playing through the speaker. A deliberate request can take precedence over a learned suggestion.
+GPT-Live handles voice and vision. In current Play it delegates actions to GPT-6.2 Astra, which returns a function name and arguments. The Mac checks whether the request still belongs to the current turn and runs the function locally. Earlier trials used client delegation and a local transcript grammar. Chord handles durable activities and research. The local body worker consumes recent camera frames, poses, speaker activity, instructions and what is actually playing through the speaker. A deliberate request can take precedence over a learned suggestion.
 
 A request is a sequence of events. The model can propose an action. The controller can accept, adjust, supersede or refuse it. The writer may start sending targets. Feedback may show movement. A person may still see the wrong gesture. We keep those distinctions in recordings.
 
 Important movements generate short, numbered, silent context updates for Live. Deliberate starts wait for a successful write. Large incidental gestures also need observed motion. An end, interruption, timeout or error closes the action with a measured span when available. Ordinary swaying and gaze updates stay local. Otherwise a 50 Hz body could fill the conversation with details about itself.
 
-[Architecture](architecture.md) · [Movement events](../src/loopy/motion/movement_events.py) · [Transcript interpretation](../src/loopy/providers/gpt_intent.py) · [Coordination protocol](../research/chord-coordination.md)
+[Architecture](architecture.md) · [Movement events](../src/loopy/motion/movement_events.py) · [Function tools](../src/loopy/providers/gpt_tools.py) · [Coordination protocol](../research/chord-coordination.md)
 
 ## 2 · Listening from the other end of the room
 

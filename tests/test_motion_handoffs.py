@@ -298,3 +298,19 @@ def test_a_look_without_an_embodied_owner_is_still_a_glance_that_yields_to_liste
     assert not motion.embodied_gaze() and not motion.expression._look.pinned
     motion.expression.hear_mic(motion.now, .2)
     assert motion.expression._look.return_to is None  # released: returning now
+
+
+@pytest.mark.parametrize("name", ["torso_twist", "little_giant", "level_up"])
+def test_bundled_dance_uses_writer_and_returns(name):
+    from loopy.motion.moves import bundled_dances
+
+    motion = settled(libraries={"pollen_dance": bundled_dances()})
+    start = motion.pose
+    assert motion.express(name) == f"Queued {name}."
+    path = advance(motion, 265)
+    assert motion.take is None
+    assert np.ptp([p.roll for p in path]) > 14
+    if name == "torso_twist":
+        assert np.ptp([p.body for p in path]) > 30
+    assert path[-1].body == pytest.approx(start.body, abs=1)
+    assert all(pose_clear(p.roll, p.pitch, p.yaw, p.body, p.x, p.y, p.z) for p in path)

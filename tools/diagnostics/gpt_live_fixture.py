@@ -91,6 +91,8 @@ class FixturePeer(LivePeer):
             @channel.on("message")
             def message(raw):
                 value = json.loads(raw)
+                if value["type"].startswith("response."):
+                    return
                 self.emit(value["type"].removeprefix("session.")+"ed", client_event_id=value["event_id"])
                 if value["type"] == "session.commentary.append" and ANSWER in value["content"]:
                     self.offered_answer = time.monotonic()
@@ -170,13 +172,18 @@ async def exercise(host, root, peer_factory, report, scene, packets):
     await until(lambda: peer.media["video"] > 0 and host.body_policy.ready(), 10)
     shutil.copyfile(root/"command.wav", root/"audio/mic/command.wav")
     # Time the reply from decoded microphone samples, independently of when
-    # the local parser settles or the body worker accepts a request.
+    # the caption settles or the body worker accepts a request.
     voiced = np.flatnonzero(np.abs(np.frombuffer(peer.clips[COMMAND], "<i2").astype(float)) > 500)
     await until(lambda: peer.command_audio_s >= (voiced[-1] - voiced[0] + 1) / 16000, 8)
     end = round((time.monotonic() - peer.origin) * 1000)
     peer.emit("input_transcript.delta", delta=COMMAND, start_ms=round((peer.command_start - peer.origin) * 1000),
               end_ms=end)
-    peer.emit("delegation.created", delegation={"id": "fixture-nod", "target": "client"}, offset_ms=end)
+    peer.emit("delegation.created", delegation=dict(id="fixture-nod", target="responses", response_id="r1"),
+              offset_ms=end)
+    call = dict(type="function_call", call_id="nod", name="move",
+                arguments=json.dumps(dict(movement="nod", cycles=2, paired=True)))
+    peer.remote_channel.send(json.dumps(dict(type="response.event", delegation_id="fixture-nod",
+        event=dict(type="response.output_item.done", item=call))))
     body = host.body_policy
     admitted = body.admitted
     request_start = None

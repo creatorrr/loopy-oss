@@ -5,7 +5,7 @@
 Loopy is a tabletop robot with a tilting, turning and shifting head, a rotating
 body, and two independent antennas. Its [character profile](../research/personality/hexaco/loopy-profile.md)
 guides its dry, independent, caring personality. Play uses **GPT-Live 1.2
-with Marin** for conversation and camera vision. The Mac handles delegation.
+with Marin** for conversation and camera vision. GPT-6.2 Astra selects functions and the Mac runs them.
 Chord runs background research and local MediaPipe handles continuous face following.
 
 `loopy-app` is the integrated runtime. It starts ASLEEP, opens the cloud
@@ -45,13 +45,18 @@ The camera needs to see the object to confirm it. A new request can interrupt
 the search. “Go to sleep” closes conversation and keeps local wake listening.
 Say “Hey Loopy” after rearming, or use `loopy wake`.
 
+Try “do a torso twist”, “do the Little Giant dance” or “do the Level Up dance”.
+Each [routine](../assets/dances/README.md) lasts five seconds and uses the torso,
+head and antennas. With GPT-Live, say “again” to repeat or “do another one”
+to switch routines. Recorded moves must be enabled.
+
 Ordinary play can be quick and expressive. Use “give me a big yes” or
 “shake your head like you mean it” to try a clear gesture. Leave room for
 the head, antennas and turning base. There is no need to use small movements
 to minimize wear. The controller still checks whether each pose fits.
 
 For requests such as “nod your head three times, slowly”, Play starts planning
-when the transcript settles. Try “do that again but faster” or “nod twice
+when the requested function reaches the host. Try “do that again but faster” or “nod twice
 while saying yes”. Loopy fits the movement to its current position. A big
 turn can move both the head and the torso. Deliberate actions and large
 gestures give the conversation model silent start and outcome updates.
@@ -189,6 +194,15 @@ GPT-Live needs `OPENAI_API_KEY`. Keep `GEMINI_API_KEY` or `GOOGLE_API_KEY`
 for visual grounding with Robotics ER. Play uses WebRTC, high speech eagerness
 and a soft-limited 8 dB boost on GPT playback. The Mac and robot volume
 settings stay unchanged.
+
+During Play, GPT-Live handles conversation and uses [Responses delegation](https://developers.openai.com/api/docs/guides/live-delegation?delegation-mode=responses)
+for actions. Your OpenAI project needs GPT-6.2 Astra with Ultrafast service.
+The delegate uses medium reasoning effort. Check `live_media` for the negotiated
+`tool_model`, `tool_reasoning` and `tool_service_tier`, then `last_tool` and
+`last_tool_status`. Backend usage is billed separately. A caption or a spoken
+promise alone cannot trigger sleep, movement, search or a memory operation.
+If a spoken sleep request fails, `loopy sleep` still works locally. “Hey Loopy”
+uses the local detector while the cloud session is closed.
 
 Try “Search the web for the latest news about Mars exploration.” Chord runs
 GPT-6.2 Astra at high reasoning effort and Ultrafast speed in the background.
@@ -389,7 +403,7 @@ scripts/loopy-sim app --live-model gpt-live-1.2 --speech-eagerness high \
 ```
 
 Check status in a second terminal. Expect `connection_mode=simulator`,
-`live_provider=openai`, Marin, and client delegation. Wake opens the peer.
+`live_provider=openai`, Marin, and Responses delegation. Wake opens the peer.
 While engaged, `live_media` reports outbound audio and video bytes.
 The Mac initiates WebRTC from local ICE candidates without waiting for
 a third-party STUN lookup. The trial network must allow outbound WebRTC.

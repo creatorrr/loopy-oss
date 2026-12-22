@@ -1105,6 +1105,10 @@ class Embodied:
                 canonical = f"{self._epoch}:t{self._transcript_count}"
                 self.counts["unattached_transcripts"] += 1
             self._live_map[live] = (canonical, ambiguous)  # confidence travels with every revision
+        if values.get("tool_routed") and self.config.transcript_source == "gpt_live":
+            # Keep the local onset association for a possible find_object call.
+            self._bound_bookkeeping()
+            return
         version = self._versions.get(canonical, 0) + 1
         self._versions[canonical] = version
         final = not values.get("provisional", False)
@@ -1213,14 +1217,34 @@ class Embodied:
                 note += "\nExpressive gesture playback is unavailable. Gaze is available."
         return note
 
-    def _transcript_request(self, transcript: Transcript, now: float, *, settled_user=False) -> None:
+    def find_object(self, live, subject, again=False, side=None):
+        """Use the current tool target with the same frame, echo and ownership checks as ER."""
+        if (not self._engaged() or self.config.mode != "on" or not self.config.find_again
+                or live not in self._live_map or not nameable(subject)):
+            return dict(accepted=False, status="target_unavailable")
+        canonical, ambiguous = self._live_map[live]
+        now = self.clock()
+        version = self._versions.get(canonical, 0) + 1
+        self._versions[canonical] = version
+        fact = self.rings.publish(Transcript(f"{canonical}:v{version}", self.config.transcript_source,
+                                             None, now, now + 30, canonical, live, version, subject, True, ambiguous))
+        accepted = self._transcript_request(fact, now, settled_user=True, target=(subject, again, side))
+        return dict(accepted=bool(accepted), status="queued" if accepted else "target_unavailable")
+
+    def _transcript_request(self, transcript: Transcript, now: float, *, settled_user=False, target=None):
         text = normalize_text(transcript.text)
         if self._requested.get(transcript.utterance, "\0") in (text, None):
             return  # already requested (a correction with new words gets a new request)
         obj = self._object
-        wanted = obj and obj.requested(text)
-        subject = gaze_subject(transcript.text) if settled_user and self.config.find_again else None
-        if settled_user and self.config.find_again:
+        if target:
+            subject, again, side_hint = target
+            wanted = obj and again and obj.subject(subject) & (obj.subject(obj.label) | obj.spoken_names)
+            if not wanted and not RememberedObject.subject(subject) - {"it", "same", "one", "that", "this"}:
+                return
+        else:
+            wanted = obj and obj.requested(text)
+            subject = gaze_subject(transcript.text) if settled_user and self.config.find_again else None
+        if not target and settled_user and self.config.find_again:
             # A greeting, filler or ordinary exchange used to make ER seed
             # a track on the speaker. That steals the local face/tilt loop.
             if not subject and not (wanted and re.search(r"\bwhere\b", text)):
@@ -1261,9 +1285,9 @@ class Embodied:
         # without borrowing either sound's direction or frames. Keep ambiguous
         # pronouns, echo, incomplete speech and conflicting speakers excluded.
         named_repeat = (settled_user and wanted and transcript.ambiguous
-                        and obj.direct_request(transcript.text)
-                        and re.search(r"\b(?:same|again|that)\b", text)
-                        and obj.request_words(text) & (obj.subject(obj.label) | obj.spoken_names)
+                        and (target or (obj.direct_request(transcript.text)
+                             and re.search(r"\b(?:same|again|that)\b", text)
+                             and obj.request_words(text) & (obj.subject(obj.label) | obj.spoken_names)))
                         and not any(u.echo and now - u.received_at <= 4 for u in self.rings.all("utterance")))
         # Energy bursts can split a long caption, too. A new concrete target
         # can use the fresh, bearing-free frames above, never an ambiguous
@@ -1290,8 +1314,10 @@ class Embodied:
                 # First check the live view. If it misses, look across the
                 # desk in a few distinct views, following any explicit hint.
                 home = self.motion.pose.yaw
-                side = re.search(r"\bturn (?:to )?(?:your )?(left|right)\b", text)
-                first = (1 if side[1] == 'left' else -1) if side else (1 if home <= 0 else -1)
+                if not target:
+                    side = re.search(r"\bturn (?:to )?(?:your )?(left|right)\b", text)
+                    side_hint = side[1] if side else None
+                first = (1 if side_hint == 'left' else -1) if side_hint else (1 if home <= 0 else -1)
                 views = deque(y for y in (first * 39., 0., -first * 39.) if abs(y - home) >= 15.)
                 self._search = Search(request.scope, now, now + .6, views, owner_request=request.id,
                                       live_utterance=transcript.live_utterance, subject=subject)
@@ -1305,7 +1331,7 @@ class Embodied:
                                 'Point at it if clearly visible, otherwise ack.'}
             # An explicit request for this known target assigns the gaze to ER.
             # A spoken answer can otherwise take longer than the entire search.
-            direct = obj.direct_request(transcript.text)
+            direct = bool(target) or obj.direct_request(transcript.text)
             self._search = Search(request.scope, now, now + .6, deque([0, 20, -20, 0]),
                                   owner_request=request.id if direct else None,
                                   live_utterance=transcript.live_utterance if direct and settled_user else None)
@@ -1319,6 +1345,7 @@ class Embodied:
         self._requested[transcript.utterance] = text
         self._newest_spoken = request.created_at
         self._set_pending(request, parts)
+        return True
 
     def operator_prompt(self, text: str) -> tuple[bool, str]:
         """Submit a typed user turn through the normal request ledger and tool gates."""

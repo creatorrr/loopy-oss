@@ -1505,7 +1505,9 @@ async def test_first_screen_request_releases_old_track_searches_and_requires_a_m
         cover_poses(host, now)
         fresh_frame(host, now)
         er.on_live("user_text", utterance="a", at=now[0], user_utterance="u:23", provisional=False,
-                   status="complete", body_claimed=False, text="Okay, can you try to find and look at the laptop screen?")
+                   status="complete", tool_routed=True, text="Okay, can you try to find and look at the laptop screen?")
+        assert er._track and host.runtime.permits(old.effect)
+        assert er.find_object("u:23", "the laptop screen")["accepted"]
         assert not er._track and not host.runtime.permits(old.effect)
         assert er.object_evidence() == {"label": "the laptop screen", "state": "searching"}
         proposal = dict(frame=er._pending[0].frames[-1].tag, label="person", x=300, y=400)
@@ -1639,7 +1641,8 @@ async def test_explicit_gpt_search_survives_energy_bursts_but_yields_on_first_ne
         decided[0] = False
         fresh_frame(host, now)
         er.on_live('user_text', utterance='new', user_utterance='gpt:2', at=now[0],
-                   body_claimed=False, text='Find the same seal pup again.', status='complete')
+                   tool_routed=True, text='Find the same seal pup again.', status='complete')
+        assert er.find_object("gpt:2", "seal pup", again=True)["accepted"]
         original = er._pending[0]
         assert er._search and er._search.live_utterance == 'gpt:2'
         await until(lambda: len(responses(server.wire)) == 2 and er.session.idle)

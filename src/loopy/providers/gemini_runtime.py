@@ -24,7 +24,6 @@ from websockets.exceptions import ConnectionClosed
 
 from loopy.contracts.embodiment import BODY_TOOLS, valid_body_args
 from loopy.contracts.observations import AudioObservation, ObservationHub
-from loopy.contracts.spoken_motion import spoken_movement
 from loopy.prompts import HoldingCounter, SessionCaps, compose_gemini
 from loopy.prompts.texts import GREETING
 from loopy.providers.gemini_contracts import (
@@ -82,17 +81,7 @@ class _Call:
     scope: Scope
     playback_turn: str = ""
     user_turn: str = ""
-    local: bool = False
     paired: bool = False
-
-
-@dataclass(frozen=True, slots=True)
-class _SpokenMotion:
-    user_turn: str
-    local: bool
-    movement: str | None
-    receipt: dict
-
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,7 +130,6 @@ class GeminiProvider:
         self._on_observation = on_observation
         self.playback_words = playback_words
         self._mark = mark
-        self._spoken_motion = None
         # Optional host-owned source capture. Unlike UI projections this sees
         # original transcript deltas, before the bounded display accumulators.
         self.continuity_listener = None
@@ -636,39 +624,14 @@ class GeminiProvider:
             self._greeting = (self.supervisor.snapshot.scope, now + 1, now + 4)
             self._send_ready.set()
 
-    def _admit_spoken_motion(self):
-        """One clear command can reach the writer before a delayed tool call."""
-        scope = self.supervisor.snapshot.scope
-        user = self._user_utterance
-        if (not self.config.gemma_body or not self.config.conversational_body
-                or self.config.er_gestures or self._closing
-                or user != f"{scope.epoch}:{scope.revision}:u:{self._user_number}"):
-            return False
-        if self._spoken_motion and self._spoken_motion.user_turn == user:
-            return True  # the provider's deliberate tool arrived first
-        args = spoken_movement(self._user_text)
-        if not args:
-            return False
-        turn = f"{scope.epoch}:{scope.revision}:a:{self._utterance_number}"
-        call = _Call(f"spoken-{user}", "direct_body", args, scope, turn, user, local=True)
-        result = self._tool_result(call)
-        if result.get("status") not in ("accepted", "queued"):
-            return False
-        self._observe("body_tool_result", event_id=f"{scope.epoch}:{call.ident}",
-                      action=call.name, result=result["result"], details=result)
-        self._source("tool_outcome", utterance=call.ident, name=call.name, response=result)
-        return True
-
-    def _finish_user_text(self, status="complete", *, admit_motion=False):
+    def _finish_user_text(self, status="complete"):
         if self._raw_user_open:
             self._source('transcript_final', role='user', utterance=self._user_utterance, status=status)
             self._raw_user_open = False
         if self._user_text or self._user_overflow:
-            claimed = (admit_motion and not self._user_overflow and status == "complete"
-                       and self._admit_spoken_motion())
             self._observe("user_text", text=self._user_text, user_id=self._user_number,
                           user_utterance=self._user_utterance, provisional=False,
-                          body_claimed=claimed,
+                          tool_routed=True,
                           status="truncated" if self._user_overflow else status)
         self._user_text = ""
         self._user_overflow = False
@@ -932,7 +895,7 @@ class GeminiProvider:
                     self._user_overflow = True
             if ((sc.get("inputTranscription") or {}).get("finished")
                     or sc.get("modelTurn") or sc.get("outputTranscription")):
-                self._finish_user_text(admit_motion=not discard_output and not sc.get("interrupted"))
+                self._finish_user_text()
             if self._on_text is not None or self._on_observation is not None or self.continuity_listener is not None or self.playback_words is not None:
                 value = (sc.get("outputTranscription") or {}).get("text")
                 if value and not discard_output and not sc.get('interrupted'):
@@ -1112,13 +1075,6 @@ class GeminiProvider:
             if call.name == "set_body_state" and (not caps.conversational_body or "activity_id" in call.args):
                 return reject("Demeanor updates require a conversational body and are independent of activities.")
             if call.name == "direct_body":
-                previous = self._spoken_motion
-                if (previous and call.user_turn == previous.user_turn and previous.local
-                        and (args.get("purpose", "request") == "request"
-                             or args.get("gesture") == previous.movement)):
-                    # This complete imperative was already admitted locally. A late
-                    # tool gets its original receipt, never another physical beat.
-                    return previous.receipt
                 if not caps.conversational_body and ("affect" not in args or set(args) - {"instruction", "affect"}):
                     return reject("This controller requires an instruction and affect.")
                 if args.get("purpose") == "speech_accent" and "word-timed speech gestures" not in caps.body_reactions:
@@ -1136,7 +1092,6 @@ class GeminiProvider:
             if (call.name == "direct_body" and call.user_turn and args.get("purpose", "request") == "request"
                     and result.get("status") in ("accepted", "queued")):
                 movement = args.get("movement")
-                self._spoken_motion = _SpokenMotion(call.user_turn, call.local, movement, result)
                 if self._mark and movement in ("nod", "shake"):
                     self._mark(call.playback_turn, 0, movement)
             if call.name != "set_body_state":

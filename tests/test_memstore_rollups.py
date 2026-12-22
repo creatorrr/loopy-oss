@@ -167,8 +167,9 @@ async def test_live_rollup_confirmation_is_one_shot_in_the_same_conversation(cas
             provider._delta("user", dict(delta=text, start_ms=start, end_ms=start + 400))
             provider._settle("user", provider.captions["user"])
         settle("Pause the rockets rollup.", 0)
-        await until(lambda: any("needs_confirmation" in e["content"] for e in peer.sent))
-        proposal = next(e for e in peer.sent if "needs_confirmation" in e["content"])
+        peer.function("memstore_rollups", 400, action="pause", topic="rockets")
+        await until(lambda: any("needs_confirmation" in e.get("content", "") for e in peer.sent))
+        proposal = next(e for e in peer.sent if "needs_confirmation" in e.get("content", ""))
         assert "private-id" not in json.dumps(peer.sent)
         if case == "late_ack":
             provider._delta("user", dict(delta="Confirm ", start_ms=500, end_ms=950))
@@ -181,8 +182,12 @@ async def test_live_rollup_confirmation_is_one_shot_in_the_same_conversation(cas
             scope, number, _, key, draft = provider._rollup_confirmation
             provider._rollup_confirmation = (scope, number, 0., key, draft)
         settle({"generic_yes": "Yes.", "late_ack": "rollup."}.get(case, "Confirm rollup."), 1000)
+        if case != "generic_yes":
+            peer.function("memstore_rollups", 1400, action="confirm")
+            await until(lambda: len(peer.results) == 2)
         await until(lambda: not provider._lookups)
         settle("Confirm rollup.", 1500)
+        peer.function("memstore_rollups", 1900, action="confirm")
         await asyncio.sleep(.01)
         assert len(store.calls) == (4 if case == "confirmed" else 2)
 

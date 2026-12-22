@@ -455,12 +455,12 @@ class LoopyHost:
 
     def observe_provider(self, kind, *, utterance, at, **values):
         if (kind in ("user_text", "assistant_text") and values.get("status", "complete") == "complete"
-                and not values.get("holding") and not values.get("body_claimed")):
+                and not values.get("holding") and (values.get("tool_routed") or not values.get("body_claimed"))):
             dialogue = getattr(self.body_policy, "observe_dialogue", None)
             if dialogue:
                 dialogue(kind, values.get("user_utterance", utterance), at, values.get("text"))
         if (kind == "user_text" and self.body_policy is not None
-                and not values.get("body_claimed")
+                and not values.get("body_claimed") and not values.get("tool_routed")
                 and values.get("provisional") is False and values.get("status") == "complete"):
             self.body_policy.offer_user_text(values.get("user_utterance"), values.get("text"), at)
         marked = getattr(self.body_policy, "marked_playback", None)

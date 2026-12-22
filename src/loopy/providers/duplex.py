@@ -448,7 +448,7 @@ class DuplexProvider(GeminiProvider):
         if status:
             kwargs["status"] = "truncated" if cap.truncated else status
         if cap.role == "user":
-            self._observe("user_text", user_id=cap.number, user_utterance=cap.utterance, **kwargs)
+            self._observe("user_text", tool_routed=True, user_id=cap.number, user_utterance=cap.utterance, **kwargs)
         else:
             self._observe("assistant_text", holding=False, **kwargs)
 

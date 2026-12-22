@@ -23,8 +23,12 @@ Start with `runtime/app.py` for composition, `runtime/host.py` for ownership,
 The latter shares session and playback machinery with `providers/gemini_runtime.py`.
 The coordinator groups protocol, memory, cognition and operator code under its source tree.
 
-`providers/gpt_intent.py` recognizes physical and memory requests on settled
-speech. `motion/dialogue.py` gives Gemma short conversational cues. The
+`providers/gpt_tools.py` advertises the host's available functions to GPT-6.2
+Astra through GPT-Live Responses delegation. Only a completed function call
+bound to the current speaker turn can authorize an action. The host checks
+arguments, scope and duplicate calls before dispatch. Captions supply context
+and timing. The legacy grammar in `providers/gpt_intent.py` is offline only.
+`motion/dialogue.py` gives Gemma short conversational cues. The
 writer records starts and outcomes in `motion/movement_events.py`. The host
 passes these to the current provider outside the motor loop. GPT receives
 silent context updates for meaningful motion, the current target, notebook
@@ -81,7 +85,7 @@ and audio loops, using the existing pre-WebRTC image. It opens no camera.
 Only the current turn can receive the result. Retrieved notes, rollups and
 camera text reach GPT-Live as evidence and cannot directly invoke actions.
 
-In Play a complete named look assigns the head to Robotics ER. ER sees the
+In Play a `find_object` call assigns the head to Robotics ER. ER sees the
 same camera image and aspect ratio as the local tracker. A proposed point
 needs the original tagged frame. A missing frame, a conflicting label or
 an incompatible color cannot start a track. Once the tracker has a live
