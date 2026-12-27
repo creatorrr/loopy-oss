@@ -131,7 +131,7 @@ class Diarization:
         return cls(host.hub, active=lambda: host.runtime.snapshot.state == 'engaged',
                    lifecycle=lambda: (host.runtime.snapshot.scope.epoch,
                                       host.runtime.snapshot.state == 'engaged'),
-                   echo=lambda: host.outputs.speech_audible, clock=host.clock, **kwargs)
+                   echo=lambda: host.outputs.speech_audible or getattr(host.audio, "sounding", lambda now: False)(host.clock()), clock=host.clock, **kwargs)
 
     def reset(self):
         self.generation += 1

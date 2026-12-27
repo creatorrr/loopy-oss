@@ -1,5 +1,6 @@
 """Align provider word updates with the audio bridge's estimated playback clock."""
 
+import math
 import re
 from collections import OrderedDict, deque
 from dataclasses import dataclass, field
@@ -175,6 +176,18 @@ class MarkedPlayback:
         if turn.words and turn.words[-1].start == start:
             since = turn.words[-1].since
         turn.words.append(_Words(audible_at, text, start, since, end))
+
+    def whole(self, key):
+        """All the words of this turn that are known, spoken already or not."""
+        turn = self.turns.get(key)
+        return turn.words[-1].text if turn and turn.words else ""
+
+    def unwritten(self, now, within=1.):
+        """Seconds for which a turn without any words has been heard, now or until no longer ago than ``within``. A sneeze may never get a word."""
+        stamp, samples, key, offset = next((c for c in reversed(self.chunks) if c[0] <= now), (-math.inf, 0, None, 0))
+        if now - stamp - samples / self.rate > within or key not in self.turns or self.turns[key].words:
+            return 0.
+        return offset / self.rate + min(samples / self.rate, now - stamp)
 
     def schedule(self, key, stamp, samples):
         if key and samples:

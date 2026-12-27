@@ -3,6 +3,9 @@
 import math
 from dataclasses import asdict, dataclass
 
+from loopy.contracts.own_sound import valid_sound
+from loopy.contracts.performance import read_performance
+
 HORIZONTAL_MAX = 70.0
 VERTICAL_MAX = 30.0
 MAX_QUEUE_MOVES = 8
@@ -52,8 +55,12 @@ def valid_move(args):
 
 DANCE_ROUTINES = ("torso_twist", "little_giant", "level_up")
 PERFORMANCES = (*DANCE_ROUTINES, 'chicken_peck', 'groovy_sway_and_roll', 'grid_snap', 'happy', 'laugh', 'surprised', 'proud')
+LOOK_AROUND = dict(part=("all", "left", "right"), also=("up", "down", "both"), pace=("slow", "normal", "quick"))
+MAX_TURN = 90  # degrees in one move
 MOVEMENTS = ("nod", "shake", "wiggle", "look_up", "look_down", "look_left", "look_right",
              "tilt_left", "tilt_right", "sleepy")
+# A body that runs PerformanceRun lists this among its reactions. Only then is perform offered.
+COMPOSES = "composed performances"
 
 
 def valid_body_args(name, args):
@@ -78,12 +85,32 @@ def valid_body_args(name, args):
             allowed.add('performance')
         if purpose == 'request' and 'movement' in args:
             allowed.update(('movement', 'cycles', 'speed', 'size', 'endpoint'))
+            if args['movement'].startswith('look_') and type(args.get('degrees')) in (int, float) and 1 <= args['degrees'] <= MAX_TURN:
+                allowed.add('degrees')
             count = args.get('cycles', 1)
             if (args['movement'] not in MOVEMENTS or type(count) is not int or not 1 <= count <= 8
                     or args.get('speed', 'normal') not in ('slow', 'normal', 'fast')
                     or args.get('size', 'normal') not in ('small', 'normal', 'large', 'maximum')
                     or args.get('endpoint', 'hold') not in ('return', 'hold')):
                 return False
+        if purpose == 'request' and 'perform' in args:
+            if args.keys() & {'movement', 'performance', 'hold_across_interruptions'}:
+                return False
+            try:
+                read_performance(args['perform'])
+            except ValueError:
+                return False
+            allowed.add('perform')
+        if purpose == 'request' and 'look_around' in args:
+            around = args['look_around']
+            if (args.keys() & {'movement', 'performance', 'perform', 'hold_across_interruptions', 'with_sound'} or not isinstance(around, dict)
+                    or any(value not in LOOK_AROUND.get(name, ()) for name, value in around.items())):
+                return False
+            allowed.add('look_around')
+        if purpose == "request" and "with_sound" in args and not args.get("hold_across_interruptions"):
+            if not valid_sound(args["with_sound"]):
+                return False
+            allowed.add("with_sound")
         if purpose == "speech_accent":
             allowed.update(("gesture", "phrase"))
             if (args.get("gesture") not in SPEECH_GESTURES or not isinstance(args.get("phrase"), str)

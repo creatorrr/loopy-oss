@@ -143,11 +143,15 @@ class ObservationHub:
         self._video_sequence = 0
         self.latest_video: VideoObservation | None = None
         self.camera_fault: str | None = None
+        self.voice_view = None
         self.hud_mode = 'off'
         self.hud_video: VideoObservation | None = None
         self.diarization = None
         self.hud_aliases = None
         self.live_video_mime = 'image/jpeg'
+        # A sharp picture for the voice model, with a strip that says where it was taken. It has this instead of the camera until then.
+        self.shown: VideoObservation | None = None
+        self.shown_until = math.inf
 
     def _stamp(self, captured_at, capture_provenance):
         received = _time(self.clock())
@@ -197,13 +201,20 @@ class ObservationHub:
         return frame
 
     def withdraw_camera(self, reason: str = "camera_unavailable") -> None:
-        self.latest_video = None
+        self.latest_video = self.shown = None
         self.hud_video = None
         self.camera_fault = reason
 
     def video_snapshot(self, *, max_age: float = 3.0) -> VideoObservation | None:
         frame = self.latest_video
         return frame if frame is not None and frame.fresh(self.clock(), max_age) else None
+
+    def voice_snapshot(self, *, max_age: float = 3.0) -> VideoObservation | None:
+        """What the voice model sees now: the camera, or the last sharp picture while Loopy looks around."""
+        frame = self.video_snapshot(max_age=max_age)
+        if self.shown is not None and self.clock() >= self.shown_until:
+            self.shown = None
+        return self.shown if frame is not None and self.shown is not None else frame
 
     def publish_hud(self, raw: VideoObservation, jpeg: bytes, context: str, *, png: bytes | None = None, live_jpeg: bytes | None = None,
                     live_context: str = '', camera_rect: tuple[int, int, int, int] | None = None,

@@ -34,9 +34,12 @@ def to_playback_rate(samples: np.ndarray, sr: int) -> np.ndarray:
 
 
 class SoundLibrary:
-    def __init__(self, root: Path | None = None):
-        self.root = Path(root) if root is not None else library_root()
-        self.entries = load_manifest(self.root)
+    def __init__(self, root: Path | None = None, *, relative_db: float | None = None, optional=False):
+        """``relative_db`` is for a library of her own voice, as in ``mix.clip_gain``."""
+        self.root, self.relative_db = Path(root) if root is not None else library_root(), relative_db
+        self.entries = [] if optional and not (self.root / "manifest.json").is_file() else load_manifest(self.root)
+        if optional:
+            self.entries = [e for e in self.entries if e["takes"] and all((self.root / t["ogg"]).is_file() for t in e["takes"])]
         self.by_name = {entry["name"]: entry for entry in self.entries}
         self._pcm: dict[str, np.ndarray] = {}
 
@@ -52,6 +55,7 @@ class SoundLibrary:
             primary=primary,
             hero=name in HERO,
             keep_lead_s=KEEP_LEAD_S.get(name, 0.0),
+            relative_db=self.relative_db,
         )
         self._pcm[ogg_name] = pcm
         return pcm

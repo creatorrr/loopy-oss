@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from pathlib import Path
 
+from loopy.paths import CHECKOUT_ROOT
 from loopy.sound.catalog import HERO
 from loopy.sound.gate import Gate
 from loopy.sound.library import SoundLibrary
@@ -14,6 +16,9 @@ _OK = "Sound queued."
 _INVALID = "Invalid sound request. Nothing played."
 _UNAVAILABLE = "Sound emoji are unavailable. Nothing played."
 _BUSY = "A sound is already queued."
+CHEERS = CHECKOUT_ROOT / "assets/sound/cheers"  # shouts of her own voice, for ``sound.cheers``
+BARE = .56  # how much softer one is that no music covers. As loud as in a song it makes people jump
+CHEER_DB = 3.0  # over ``SPEECH_REF_RMS``, which is about as loud as she really speaks: 0.17 on the robot on 26 December 2026
 
 
 class SoundPlayer:
@@ -30,6 +35,10 @@ class SoundPlayer:
         self.mixer = mixer or SidecarMixer()
         self._audio = None
         self._pending_commit = None
+        self.cheers = SoundLibrary(CHEERS, relative_db=CHEER_DB, optional=True)
+        if not self.cheers.entries:
+            logging.getLogger(__name__).info("Optional voice clips missing from %s. Dance cheers disabled.", CHEERS)
+        self._last = {}  # which take of each noise came last
         self.mixer.admitted_fn = self._admitted
 
     def _admitted(self, serial, now):
@@ -45,6 +54,7 @@ class SoundPlayer:
         self.mixer.notify = getattr(audio, "wake_playback", None)
         self.mixer.eligible_fn = getattr(audio, "sound_idle", None)
         self.mixer.valid_fn = getattr(audio, "sound_permitted", None)
+        self.mixer.lead_fn = getattr(audio, "sound_ahead", lambda: 0.0)
 
     def attached(self) -> bool:
         audio = self._audio
@@ -63,12 +73,30 @@ class SoundPlayer:
         audio = self._audio
         if audio is None:
             return bool(self.mixer.user_speaking)
+        if self.mixer.eligible_fn is not None:
+            return False  # which knows that too, and better
         expr = getattr(getattr(audio, "motion", None), "expression", None)
         if expr is not None:
             return expr.env.is_listening(time.monotonic())
         if getattr(audio, "speaker_voiced", False):
             return False
         return bool(getattr(audio, "mic_voiced", False))
+
+    @property
+    def free(self):
+        return self.attached() and self.mixer.snapshot()[0] == "idle"
+
+    def cheer(self, name, effect, *, at=None) -> bool:
+        """One of her own shouts, with its loud syllable at ``at``, a beat of the music, or now if there is none. Not what the model asks for, so its gate does not count it."""
+        if name not in self.cheers.by_name:
+            return False
+        takes = [t for t in self.cheers.by_name[name]["takes"] if t["ogg"] != self._last.get(name)] or self.cheers.by_name[name]["takes"]
+        take = self.gate.rng.choice(takes)
+        if self.gate.muted:
+            return False
+        pcm = self.cheers.prepared(take["ogg"], primary="joy", name=name) * (1. if at is not None else BARE)
+        self._last[name] = take["ogg"]
+        return self.mixer.offer(pcm, effect=effect, name=name, delay_s=0.0, at=at and at - take["accent"])
 
     def handle(self, args, *, now: float | None = None, user_speaking: bool | None = None, effect=None) -> str:
         if not isinstance(args, dict) or set(args) != {"sound", "about"}:

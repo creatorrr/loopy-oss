@@ -7,12 +7,13 @@ import sys
 from pathlib import Path
 
 import cv2
-import mediapipe as mp
 import numpy as np
 
 
 def eye_landmarks():
     """Return eye centers on one SDK-proposed face crop, in normalized crop coordinates."""
+    import mediapipe as mp
+
     with mp.solutions.face_mesh.FaceMesh(static_image_mode=True, max_num_faces=1,
                                           min_detection_confidence=.6) as mesh:
         print(json.dumps({"ready": mp.__version__}), flush=True)
@@ -32,6 +33,8 @@ def eye_landmarks():
 
 def pose_landmarks():
     """Track the nose, shoulders, elbows and wrists in the full camera image."""
+    import mediapipe as mp
+
     with mp.solutions.pose.Pose(static_image_mode=True, model_complexity=1,
                                 min_detection_confidence=.4) as pose:
         print(json.dumps({"ready": mp.__version__}), flush=True)
@@ -49,6 +52,8 @@ def pose_landmarks():
 
 
 def run():
+    import mediapipe as mp
+
     if mp.__version__ != "0.10.18":
         raise RuntimeError("This worker requires MediaPipe 0.10.18")
     cv2.setNumThreads(1)

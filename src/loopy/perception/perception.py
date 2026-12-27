@@ -67,6 +67,7 @@ class Perception:
         if mode not in ('off', 'preview', 'on'):
             raise ValueError('Invalid HUD mode')
         self.hub, self.motion, self.mode = hub, motion, mode
+        self.render_live = True
         self.er_dashboard = er_dashboard
         self.hub.hud_mode = mode
         self.calibration = calibration or HudCalibration()
@@ -125,7 +126,7 @@ class Perception:
 
     def status(self):
         return {'mode': self.mode, 'calibration': self.calibration.version,
-                'live_layout': 'dashboard-v3', 'live_size': [768, 768],
+                'live_layout': 'dashboard-v3' if self.render_live else None, 'live_size': [768, 768] if self.render_live else None,
                 'er_layout': 'er-motion' if self.er_dashboard else None,
                 'sound_direction':self.sound_direction,
                 'view_geometry': 'sdk' if self.camera_rays else 'unavailable',
@@ -280,6 +281,8 @@ class Perception:
                     self.latest = (item, tracks)
                     self.history_frames = history_frames
                     self.metrics['frames'] += 1
+                    if not self.render_live:
+                        continue
                     raw = self.hub.video_snapshot(max_age=.45)
                     if raw is None or raw.sequence == seen_video:
                         continue
@@ -362,6 +365,21 @@ class Perception:
                     client = None
         finally:
             await asyncio.to_thread(executor.shutdown, wait=True, cancel_futures=True)
+
+    def person_box(self, name):
+        """Where in the newest picture the one person of this name is, as the dashboard calls them, or None."""
+        if self.latest is None or self.clock() - self.latest[0][1] > 1.:
+            return None
+        wanted, labels = set(name.casefold().split()), dict(self.aliases.people)
+        found = [t.detection.box for t in self.latest[1] if t.detection.kind == 'person' and wanted and (
+            wanted <= set((t.identity or '').casefold().split()) or wanted == set(labels.get(t.id, '').casefold().split()))]
+        return found[0] if len(found) == 1 else None
+
+    def met(self):
+        """[(name, where in the newest picture, when the look was taken that told)] of everybody whose face has been recognised."""
+        if self.latest is None or self.clock() - self.latest[0][1] > 1.:
+            return []
+        return [(t.identity, t.detection.box, t.identity_at) for t in self.latest[1] if t.detection.kind == 'person' and t.identity]
 
     async def identities(self):
         from loopy.perception.identity import face_jpeg

@@ -3,6 +3,7 @@ name = "reachy"
 version = "0.1.0"
 description = "Loopy companion and embodied AI research for Reachy Mini"
 license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE.md"]
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -17,6 +18,7 @@ dependencies = [
     "websockets>=15",
     "numpy>=2",
     "opencv-python>=4.11",
+    "Pillow>=11",
     "scipy>=1.15",
     "cerebras-cloud-sdk>=1.91.0",
     "jsonschema>=4.23,<5",
@@ -25,10 +27,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-lab = ["gymnasium>=1.1,<2", "mujoco>=3.3,<4", "Pillow>=11"]
+lab = ["gymnasium>=1.1,<2", "mujoco>=3.3,<4"]
 notebooks = ["ipykernel", "nbclient", "nbformat", "jupyterlab"]
 wake = ["livekit-wakeword==0.2.1"]
-hud = ["Pillow>=11", "pydantic>=2", "huggingface-hub>=0.30"]
+hud = ["pydantic>=2", "huggingface-hub>=0.30"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -54,7 +56,7 @@ tinker = [
 ]
 
 [build-system]
-requires = ["setuptools>=75"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

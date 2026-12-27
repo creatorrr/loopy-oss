@@ -199,6 +199,7 @@ class FrameRef:
     pose_provenance: str | None
     received_at: float | None = None
     camera_rect: tuple[int, int, int, int] | None = None
+    part: tuple[int, float, float, float, float] | None = None  # of which frame it is a part, and left, top, width and height in it, 0 to 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -269,6 +270,7 @@ def jpeg_size(data: bytes) -> tuple[int, int] | None:
 # near-rectilinear, so the measured modes drop the distortion model).
 MEASURED_FOCAL_720P = (862.0, 868.0)
 CALIBRATION_MODES = ("sdk", "measured", "measured-pitch")
+ABOUT_M = .7  # how far away a thing is taken to be, since nobody knows
 
 
 class Calibration:
@@ -335,9 +337,54 @@ class Calibration:
         ray /= np.linalg.norm(ray)
         # Same result as the SDK's look_at_world_pose Euler angles for a
         # zero-roll aim, without its rotation-vector detour.
-        yaw = math.degrees(math.atan2(ray[1], ray[0]))
-        pitch = -math.degrees(math.asin(max(-1.0, min(1.0, ray[2]))))
-        return yaw, pitch
+        return _direction(ray)
+
+    # The camera swings with the head, so what is close shifts when the head turns: from straight ahead to looking at it (35 to 62
+    # degrees, poses of the real head) by 4.0 degrees in the median at .4 m, 2.3 at .7 m and 1.1 at 1.5 m. Taken for ``ABOUT_M`` away,
+    # 1.7, 0 and 1.2 of that are left. So a thing is remembered in the direction in which it is once the head looks at it.
+
+    def _camera(self, pose):
+        """Its turn, and where it is in metres."""
+        turn = Rotation.from_euler("xyz", pose[:3], degrees=True).as_matrix()
+        return turn @ self.T_head_cam[:3, :3], turn @ self.T_head_cam[:3, 3] + np.asarray(pose[6:9], float)
+
+    def turn(self, pose):
+        """From directions in the picture (right, down, away) to directions in the room (ahead, left, up)."""
+        return self._camera(pose)[0]
+
+    def settle(self, pose, yaw, pitch, metres=ABOUT_M):
+        """The direction that a thing has once the head looks at it, which from this pose was seen at ``yaw`` and ``pitch``."""
+        thing, there = self._camera(pose)[1] + metres * _ray(yaw, pitch), (yaw, pitch)
+        for _ in range(3):
+            there = _direction(thing - self._camera((0., there[1], there[0], 0., 0., 0., 0., 0., 0.))[1])
+        return there
+
+    def seen_from(self, pose, yaw, pitch, metres=ABOUT_M):
+        """The way back: in which direction the camera sees it from this pose."""
+        return _direction(self._camera((0., pitch, yaw, 0., 0., 0., 0., 0., 0.))[1] + metres * _ray(yaw, pitch) - self._camera(pose)[1])
+
+    def spot(self, pose, yaw, pitch, metres=ABOUT_M):
+        """(x, y) of that thing in a picture from this pose, as shares of its width and height. Outside of 0 to 1 it is out of view, and
+        None is behind the camera. Lens distortion is left out, which matters only near the edge."""
+        x, y, deep = _ray(*self.seen_from(pose, yaw, pitch, metres)) @ self._camera(pose)[0]
+        if deep < .05:
+            return None
+        return float(x / deep * self.K[0, 0] + self.K[0, 2]) / self.width, float(y / deep * self.K[1, 1] + self.K[1, 2]) / self.height
+
+    def beside(self, pose, yaw, pitch, metres=ABOUT_M):
+        """How far to the left and up of the direction of view that thing is, in degrees. It may be behind."""
+        x, y, deep = _ray(*self.seen_from(pose, yaw, pitch, metres)) @ self._camera(pose)[0]
+        return math.degrees(math.atan2(-x, deep)), math.degrees(math.atan2(-y, math.hypot(x, deep)))
+
+
+def _ray(yaw, pitch):
+    y, p = math.radians(yaw), math.radians(pitch)
+    return np.array([math.cos(p) * math.cos(y), math.cos(p) * math.sin(y), -math.sin(p)])
+
+
+def _direction(ray):
+    yaw = math.degrees(math.atan2(ray[1], ray[0]))
+    return yaw, -math.degrees(math.asin(max(-1.0, min(1.0, ray[2] / math.sqrt(ray @ ray)))))
 
 
 @dataclass(frozen=True, slots=True)
@@ -670,6 +717,9 @@ def camera_look_args(request: ErRequest, args: dict) -> dict | None:
     if not _finite(tag, args.get("x"), args.get("y")):
         return args
     ref = next((f for f in request.frames if f.tag == int(tag)), None)
+    if ref is not None and ref.part is not None:  # a closer look at a part of another frame, which is where the point belongs
+        whole, left, top, width, height = ref.part
+        return {**args, "frame": whole, "x": 1000 * left + args["x"] * width, "y": 1000 * top + args["y"] * height}
     if ref is None or ref.camera_rect is None:
         return args
     left, top, width, height = ref.camera_rect

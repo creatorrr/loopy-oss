@@ -4489,6 +4489,7 @@ dependencies = [
     { name = "numpy" },
     { name = "openai" },
     { name = "opencv-python" },
+    { name = "pillow" },
     { name = "pyobjc-framework-vision", marker = "sys_platform == 'darwin'" },
     { name = "python-dotenv" },
     { name = "reachy-mini", extra = ["all"] },
@@ -4500,13 +4501,11 @@ dependencies = [
 [package.optional-dependencies]
 hud = [
     { name = "huggingface-hub" },
-    { name = "pillow" },
     { name = "pydantic" },
 ]
 lab = [
     { name = "gymnasium" },
     { name = "mujoco" },
-    { name = "pillow" },
 ]
 notebooks = [
     { name = "ipykernel" },
@@ -4550,8 +4549,7 @@ requires-dist = [
     { name = "numpy", specifier = ">=2" },
     { name = "openai", specifier = ">=3.16.0,<4" },
     { name = "opencv-python", specifier = ">=4.11" },
-    { name = "pillow", marker = "extra == 'hud'", specifier = ">=11" },
-    { name = "pillow", marker = "extra == 'lab'", specifier = ">=11" },
+    { name = "pillow", specifier = ">=11" },
     { name = "pydantic", marker = "extra == 'hud'", specifier = ">=2" },
     { name = "pyobjc-framework-vision", marker = "sys_platform == 'darwin'", specifier = ">=11,<13" },
     { name = "python-dotenv", specifier = ">=1" },

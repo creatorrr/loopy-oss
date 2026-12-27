@@ -4,7 +4,7 @@ Independent of motion, attention, and the Gemini runtime modules. Wire with
 SessionCaps(sounds=True) and SoundPlayer.attach(audio).
 """
 
-from loopy.sound.catalog import BEAT, HERO, library_root, load_manifest, names
+from loopy.sound.catalog import BEAT, HERO, library_root, load_manifest
 from loopy.sound.gate import Gate
 from loopy.sound.library import SoundLibrary
 from loopy.sound.mix import SidecarMixer
@@ -21,7 +21,6 @@ __all__ = [
     "SoundPlayer",
     "library_root",
     "load_manifest",
-    "names",
     "prompt_block",
     "sound_function",
     "tool_line",

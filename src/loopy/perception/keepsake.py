@@ -1,0 +1,708 @@
+"""What the voice model should not have to remember by itself: who is here, and the things the talk was about.
+
+The voice model makes room in its own memory from time to time, and no picture survives that
+(research/gpt-live-1.2-rfc.md). So while Loopy is awake the app keeps one good picture of everybody it meets and of
+each thing that mattered, with what was said of them, and ``providers/gpt_keepsake.py`` gives them back.
+
+    keepsake.look(now, frame, faces)       one picture and the faces in it, about twice a second
+    keepsake.name(now, "Ada", x)           somebody said who that is
+    keepsake.keep(now, "pen cup", x, y)    a thing was chosen, shown or asked about
+    keepsake.found(now, "pen cup", yaw, pitch)   and there it is, for certain
+    keepsake.forget(now, "Ada")            and nothing is left of it
+    keepsake.at(now, yaw, pitch)           who is there, with name and picture, for whoever chooses a person
+    keepsake.named(now)                    or everybody here who has a name, and where their faces are
+    keepsake.place("cup")                  the thing that is meant, if anybody knows where it is
+    keepsake.marks(now, pose, calibration) names of people and things, and where they are in or beside a picture taken from this pose
+
+It recognises nobody. A name is here because somebody said it or the owner's enrolled gallery knows the face. It stays
+with whoever was in view without a break, or came back within ``AWAY_S`` to the same place in the same clothes. Whoever
+comes back later is somebody new, dressed like somebody known. All of it is in memory only, and gone two minutes after
+Loopy fell asleep or as soon as Play ends.
+
+A thing has a direction in the room, a small picture and how sure all that is. This is the only list of them. What moves or is
+held has a name and no direction. What is not where it was keeps its name as well, and where it was. What somebody has only ``told``
+of has a name, no direction and no picture, until Loopy sees it herself. When Loopy itself may have been
+moved, the directions known until then are in ``doubt``, and count again once somebody knows by how much it was turned.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import math
+import re
+import time
+import unicodedata
+from dataclasses import dataclass, field
+
+import cv2
+import numpy as np
+
+from loopy.perception.fusion import ABOUT_M
+from loopy.perception.hud_tracks import overlap
+from loopy.perception.views import Sight, thing, unlike, words_of
+
+LOG = logging.getLogger("loopy.keepsake")
+LOOK_S = .5
+HERE_S = 3.  # seen this lately is here. Detectors miss a face for a second or two
+BREAK_S = 1.5  # out of view for longer than this is a break
+AWAY_S = 40.  # as long as judgment.with_whom.Names waits for somebody
+BACK_S = 8.  # and whoever was gone this long is told of when they return
+ASLEEP_S = 120.  # after this long asleep all of it is gone. A lost connection is back sooner
+MET, AGAIN = 4, 2  # sightings make a person, and somebody known again. One may be a mistake
+PASSING_S = 6.  # so long somebody seen less often may come back into view
+THERE_DEG = 8.  # and a thing is taken for another one this near to it
+SAME_DEG = 12.  # one of the same name this near is the same one, a little beside where it was thought to be
+STILL_DEG, STILL_S = 4., 2.  # what has not gone farther than this for so long stands somewhere
+MISSED = 3  # looks at its place without it, and it is gone from there
+ROUGH, CERTAIN = .4, .95  # how sure a place is that the voice has given, and one that Robotics ER has pointed at
+THING_S, PERSON_S = 900., 8.  # after this long unseen a place is half as sure
+FAR_M = 100.  # people have the direction in which they were seen last, whatever the head did since
+SURELY, ANOTHER_DEG = .8, 6.  # as alike as that, and with the head turned otherwise by so much, its picture is taken anew. What is behind it has shifted
+SIGHT_DEG = 32.  # a thing is only compared when the head is turned within so much of where it was when its picture was taken
+NEAR_DEG, PLACE_DEG = 14., 20.  # nobody gets farther between two looks, and the same chair is within this
+ALIKE, UNLIKE = 20., 40.  # two views of the same clothes differ less than the first, in Lab, and never more than the second
+MOST, THINGS = 6, 12  # people, and things. The newest six of these are told of
+PORTRAIT, SNAP = (320, 400), (400, 300)  # width and height of a kept picture
+TOWN = re.compile(r"(?:(?:the|this|my|your|our) )?(?:town|city)|where (?:we|you) (?:are|live)")
+ROOM = re.compile(r"(?:(?:the|this|my|your|our) )?(?:room|(?:room )?pictures?(?: of (?:the|this|my|your|our) room)?)")
+COLOURS = {  # what a camera makes of them indoors, as red, green and blue
+    "black": (28, 28, 30), "dark grey": (75, 75, 78), "grey": (128, 128, 128), "light grey": (180, 180, 180), "white": (232, 232, 230),
+    "red": (180, 40, 45), "dark red": (100, 30, 38), "orange": (225, 125, 45), "brown": (105, 75, 50), "beige": (205, 180, 145),
+    "yellow": (220, 200, 65), "green": (65, 145, 75), "dark green": (38, 70, 58), "olive": (105, 105, 60), "blue-green": (45, 125, 125),
+    "dark blue-green": (42, 80, 88),
+    "light blue": (150, 185, 220), "blue": (50, 90, 175), "dark blue": (32, 42, 80), "purple": (105, 65, 140), "pink": (225, 150, 165)}
+
+
+def lab(rgb):
+    """Colours whose distances are about as large as they look."""
+    return cv2.cvtColor(np.float32(rgb).reshape(1, -1, 3) / 255, cv2.COLOR_RGB2LAB)[0]
+
+
+SHADES = dict(zip(COLOURS, lab(list(COLOURS.values())), strict=True))
+
+
+def plain(text, most):
+    """A name as somebody would write it, without anything that could look like more than a name."""
+    return " ".join(re.sub(r"[^\w\s'.,&-]|_", " ", str(text)).split())[:most].strip()
+
+
+def within(frame, x0, y0, x1, y1, size):
+    """Left, top, width and height of this part at the shape of ``size``, moved inside the picture where it sticks out."""
+    height, width = frame.shape[:2]
+    w = min(x1 - x0, width, height * size[0] / size[1])
+    h = w * size[1] / size[0]
+    return min(max((x0 + x1 - w) / 2, 0), width - w), min(max((y0 + y1 - h) / 2, 0), height - h), w, h
+
+
+def cut(frame, x0, y0, x1, y1, size):
+    x, y, w, h = within(frame, x0, y0, x1, y1, size)
+    part = frame[int(y):max(int(y) + 1, int(y + h)), int(x):max(int(x) + 1, int(x + w))]
+    return cv2.resize(part, size, interpolation=cv2.INTER_AREA if part.shape[1] > size[0] else cv2.INTER_LINEAR)
+
+
+def box_of(frame, face):
+    height, width = frame.shape[:2]
+    return face.x * width, face.y * height, face.width * width, face.height * height
+
+
+def clothes(frame, face):
+    """The colour below the chin in Lab, or None when the picture ends there."""
+    x, y, w, h = box_of(frame, face)
+    top, bottom = y + 1.6 * h, y + 2.6 * h
+    part = frame[max(0, int(top)):max(0, int(bottom)):4, max(0, int(x)):max(0, int(x + w)):4]
+    if top + .5 * h > frame.shape[0] or part.shape[1] < 4 or part.shape[0] < 4:
+        return None
+    return lab(np.median(part.reshape(-1, 3), 0)[::-1])[0]
+
+
+def differ(a, b):
+    return math.inf if a is None or b is None else float(np.linalg.norm(a - b))
+
+
+def worth(frame, face):
+    """How good a portrait this makes, 0 to 1: large, sharp, from the front and not cut off."""
+    x, y, w, h = box_of(frame, face)
+    part = frame[max(0, int(y)):max(0, int(y + h)), max(0, int(x)):max(0, int(x + w))]
+    if min(part.shape[:2]) < 24:
+        return 0.
+    grey = cv2.cvtColor(cv2.resize(part, (96, 96), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
+    crisp = min(1., cv2.Laplacian(grey, cv2.CV_32F).var() / 300)
+    even = float(np.corrcoef(grey.ravel(), grey[:, ::-1].ravel())[0, 1]) if grey.std() > 1 else 0.  # a face from the front is its own mirror image
+    whole = x > .3 * w and x + 1.3 * w < frame.shape[1] and y > .4 * h
+    return face.confidence * min(1., h / 150) * (.2 + .8 * crisp) * (.3 + .7 * max(0., even)) * (1. if whole else .6)
+
+
+@dataclass(eq=False)
+class Person:
+    born: float
+    seen: float
+    yaw: float
+    pitch: float
+    box: tuple = (0., 0., 1., 1.)  # of the face in the newest picture that shows it: left, top, right and bottom as shares
+    number: int = 0  # theirs for as long as they are kept, from their fourth sighting on
+    sightings: int = 1
+    name: str = ""
+    by: str = ""  # who the name is from: said, or the gallery
+    known_at: float = 0.  # when that was, or when they last came back
+    given_at: float = 0.  # when it was given, however often they came back since
+    picture: np.ndarray | None = None
+    worth: float = 0.
+    lately: list = field(default_factory=list)  # the last colours below the chin
+    start: tuple = ()  # where they were first seen
+    unkept: bool = False  # asked to be forgotten: only where they are and the colour that tells them from the next one
+
+    @property
+    def wears(self):
+        return np.median(self.lately, 0) if self.lately else None
+
+    @property
+    def x(self):
+        return (self.box[0] + self.box[2]) / 2
+
+    @property
+    def met(self):
+        return self.sightings >= MET and not self.unkept
+
+
+@dataclass(eq=False)
+class Thing:
+    name: str
+    at: float  # when it mattered last
+    picture: np.ndarray | None = None
+    yaw: float | None = None  # its direction once the head looks at it (``Calibration.settle``), or None: nobody knows, or it moves
+    pitch: float | None = None
+    seen: float = -math.inf  # when it was last seen there
+    sure: float = 0.  # that it was there then
+    was: tuple | None = None  # its direction before it was gone from there
+    names: frozenset = frozenset()  # other words for it
+    sight: Sight | None = None  # how it looks there
+    missed: int = 0  # looks at its place without it
+    doubt: bool = False  # Loopy may have been moved since
+    trail: list = field(default_factory=list)  # (when, yaw, pitch) while something follows it
+    told: object = None  # whoever says that it is there, a Person or True, as long as Loopy has not seen it
+
+    @property
+    def placed(self):
+        return self.yaw is not None and not self.doubt
+
+    @property
+    def words(self):
+        return words_of(self.name) | self.names
+
+    def called(self, words):
+        """How many of these words it goes by."""
+        return len(words & self.words)
+
+    def put(self, now, yaw, pitch, sure):
+        self.yaw, self.pitch, self.seen, self.sure, self.was, self.missed, self.doubt, self.told = float(yaw), float(pitch), now, sure, None, 0, False, None
+
+    def lose(self, was=True):
+        """It is not there any more. Its name stays."""
+        if self.yaw is not None:
+            self.was = (self.yaw, self.pitch) if was else None
+        self.yaw = self.pitch = self.sight = None
+        self.sure, self.missed, self.doubt = 0., 0, False
+
+
+@dataclass(frozen=True, slots=True)
+class Mark:
+    """A name for the picture, and where it belongs. Angles are from the direction of view, in degrees, ``aside`` positive to Loopy's left."""
+
+    name: str
+    kind: str  # person or thing
+    aside: float
+    up: float
+    x: float | None  # its place in the picture, as shares of the width and the height, or None when it is out of view
+    y: float | None
+    age: float  # seconds since it was last seen there
+    sure: float  # 0 to 1, less the longer ago that is
+    moves: bool = False  # a person, or a thing that only the voice has placed so far. What is known to move about has no mark
+    box: tuple | None = None  # left, top, right and bottom of a face or a thing that is in view
+
+    @property
+    def inside(self):
+        return self.x is not None
+
+
+class Keepsake:
+    """One store for the whole of Play. Used on the host's loop only."""
+
+    def __init__(self, gaze=None, forgotten=lambda: None):
+        """``gaze`` turns a place in the newest picture into (yaw, pitch) in the room, where the camera's place is known.
+        ``forgotten`` is called when somebody or something is to be forgotten, for others who keep pictures."""
+        self.gaze, self.forgotten, self.frame = gaze, forgotten, None  # and the newest picture itself
+        self.looked_at = -math.inf
+        self.serial = 0
+        self.people, self.things = [], []
+        self.unwanted = set()  # names of things that were to be forgotten. A search may still be following them
+        self.unsaid = set()  # and of people. The gallery still knows them, and gives them back only after somebody has said them again
+        self.revision = 0  # grows when something is forgotten, so that a picture card made before is not shown
+        self.back = []  # (person, seconds gone) of whoever returned and was not told of yet
+        self.mind = None  # a ``judgment.mind.LiveMind``, which knows what Loopy has been up to by itself
+        self.room = None  # a ``perception.room.Room``, the pictures of where she stands. They outlast a sleep and the end of Play
+        self.outside = None  # a ``providers.outside.Outside``, which knows the town if somebody has said it, for as long
+
+    def called(self, yaw, pitch):
+        """The name of a thing that somebody kept from about there, or nothing."""
+        near = [(gap, t.name) for t in self.things if t.placed and (gap := math.hypot(t.yaw - yaw, t.pitch - pitch)) < THERE_DEG]
+        return min(near)[1] if near else ""
+
+    def clear(self):
+        if self.people or self.things:
+            self.revision += 1
+        self.people, self.things, self.back, self.frame = [], [], [], None
+        self.unwanted.clear()
+        self.unsaid.clear()
+
+    # What is seen.
+
+    def look(self, now, frame, faces, names=()):
+        """Take in the faces of one picture. ``names`` are those the owner's gallery gives them, in the same order."""
+        self.looked_at = now
+        self.frame, free, taken = frame, [p for p in self.people if now - p.seen < BREAK_S], set()
+        colours = [clothes(frame, face) for face in faces]
+        pairs = sorted((math.hypot(p.yaw - f.yaw, p.pitch - f.pitch), i, k) for i, p in enumerate(free) for k, f in enumerate(faces))
+        who = {}
+        for off, i, k in pairs:
+            colour = differ(free[i].wears, colours[k])
+            if off < NEAR_DEG and i not in taken and k not in who and not UNLIKE < colour < math.inf:
+                taken.add(i)
+                who[k] = free[i]
+        for k, face in enumerate(faces):
+            p = who.get(k)
+            if p is None:
+                p = Person(now, now, face.yaw, face.pitch, start=(face.yaw, face.pitch))
+                self.people.append(p)
+            else:
+                p.sightings += 1
+            p.seen, p.yaw, p.pitch, p.box = now, face.yaw, face.pitch, (face.x, face.y, face.x + face.width, face.y + face.height)
+            if colours[k] is not None:
+                p.lately = [*p.lately[-8:], colours[k]]
+            who[k] = p
+            if k < len(names) and names[k] and p.unkept:  # so that is who they are, and nobody else either is to be told
+                self.unsaid.add(plain(names[k], 40).casefold())
+            elif k < len(names) and names[k] and not p.name and not self.find(names[k]) and plain(names[k], 40).casefold() not in self.unsaid:
+                p.name, p.by, p.known_at, p.given_at = plain(names[k], 40), "gallery", now, now
+        for k, face in enumerate(faces):
+            if not who[k].unkept:
+                self._portrait(who[k], frame, face, now)
+        self._reunite(now)
+        self.people = [p for p in self.people if now - p.seen < PASSING_S or p.sightings >= MET]
+        while len(self.people) > MOST:
+            self.people.remove(min(self.people, key=lambda p: (p.unkept or now - p.seen < HERE_S, bool(p.name), p.seen)))
+        for p in self.people:
+            if p.met and not p.number:
+                p.number = self.serial = self.serial + 1
+
+    def _portrait(self, p, frame, face, now):
+        value = worth(frame, face)
+        if p.picture is None or value > 1.1 * p.worth:
+            x, y, w, h = box_of(frame, face)
+            part = x - .7 * w, y - .6 * h, x + 1.7 * w, y + 2.4 * h
+            if not self._shows_unkept(now, frame, part, PORTRAIT):
+                p.picture, p.worth = cut(frame, *part, PORTRAIT), value
+
+    def _shows_unkept(self, now, frame, part, size):
+        """Whether the face of somebody who asked to be forgotten would be in this part of the newest picture."""
+        height, width = frame.shape[:2]
+        x0, y0, w, h = within(frame, *part, size)
+        return any(p.unkept and now - p.seen < HERE_S and overlap(p.box, (x0 / width, y0 / height, (x0 + w) / width, (y0 + h) / height)) > 0
+                   for p in self.people)
+
+    def _reunite(self, now):
+        """Whoever came into view and proves to be somebody who left it lately is that person again."""
+        for new in [p for p in self.people if p.seen == now and not p.name and p.sightings >= AGAIN]:
+            fits = [old for old in self.people if old is not new and self._same(old, new)]
+            known = [old for old in fits if old.sightings >= MET]
+            if not fits or len(known) > 1:  # it may be either of them
+                continue
+            old = known[0] if known else fits[0]
+            gone = new.born - old.seen
+            for p in [new, *(p for p in fits if p is not old)]:  # the others are glimpses in between
+                self.people.remove(p)
+                old.sightings += p.sightings
+                if p.worth > old.worth and not old.unkept:
+                    old.picture, old.worth = p.picture, p.worth
+            old.seen, old.yaw, old.pitch, old.box, old.lately, old.known_at = new.seen, new.yaw, new.pitch, new.box, new.lately, now
+            if gone >= BACK_S and old.met:
+                self.back = [*self.back, (old, gone)][-MOST:]
+
+    def _same(self, old, new):
+        near, colour = math.hypot(old.yaw - new.start[0], old.pitch - new.start[1]) < PLACE_DEG, differ(old.wears, new.wears)
+        if not old.seen < new.born:
+            return False
+        if old.unkept:  # rather one too many is not kept
+            return colour < ALIKE or near and colour == math.inf
+        return near and colour < ALIKE and new.born - old.seen < AWAY_S
+
+    # Who and what somebody means.
+
+    def here(self, now):
+        return sorted((p for p in self.people if now - p.seen < HERE_S and (p.sightings >= MET or p.unkept)), key=lambda p: p.x)
+
+    def at(self, now, yaw, pitch=0., reach=NEAR_DEG):
+        """The person there now, or None."""
+        near = [(abs(p.yaw - yaw) + .5 * abs(p.pitch - pitch), i, p) for i, p in enumerate(self.here(now)) if abs(p.yaw - yaw) < reach]
+        return min(near)[2] if near else None
+
+    def named(self, now):
+        """[(name, where in the newest picture, since when that is known)] of whoever is here and has a name."""
+        return [(p.name, p.box, p.known_at) for p in self.here(now) if p.name and now - p.seen < BREAK_S]
+
+    def numbered(self, now):
+        """[(number, where in the newest picture)] of whoever is here. It tells them apart by place and clothes, named or not."""
+        return [(p.number, p.box) for p in self.here(now) if p.number and now - p.seen < BREAK_S]
+
+    def hides(self, now, box, name=""):
+        """Whether whoever has their face there, or is called that, has asked to be forgotten. Then nobody is to say who that is, whatever
+        the gallery knows. The place alone is half a second old, so it does not hold for somebody who moves."""
+        return plain(name, 40).casefold() in self.unsaid or any(p.unkept and now - p.seen < HERE_S and overlap(p.box, box) > .5 for p in self.people)
+
+    def find(self, name):
+        """The person or thing of that name, or None."""
+        wanted = plain(name, 60).casefold()
+        return next((k for k in [*self.people, *reversed(self.things)] if wanted and k.name.casefold() == wanted), None)
+
+    def meant(self, now, x=None):
+        """The one person who can be meant, by where they are in the picture if several are there. Or why nobody can."""
+        here = self.here(now) or [p for p in self.people if p.met and now - p.seen < AWAY_S]
+        if not here:
+            return None, "nobody_in_view"
+        if len(here) > 1:
+            if x is None:
+                return None, "which_person"
+            here.sort(key=lambda p: abs(p.x - x))
+            if abs(here[0].x - x) > .2 or abs(here[1].x - x) - abs(here[0].x - x) < .1:
+                return None, "which_person"
+        return here[0], ""
+
+    # What is said.
+
+    def name(self, now, name, x=None):
+        """Somebody said who that is. Returns what became of it."""
+        name = plain(name, 40)
+        if not name:
+            return "invalid_name"
+        p, why = self.meant(now, x)
+        if p is None:
+            return why
+        known = next((k for k in self.people if k is not p and k.name.casefold() == name.casefold()), None)
+        if known is not None:  # who was just named has the name, and whoever is not here now was them before
+            known.name = known.by = ""
+            if now - known.seen > HERE_S:
+                self.people.remove(known)
+                p.born = min(p.born, known.born)
+        p.name, p.by, p.known_at, p.given_at, p.unkept = name, "said", now, now, False
+        self.unsaid.discard(name.casefold())
+        return "kept"
+
+    def keep(self, now, name, x=.5, y=.5, *, found=None, place=None, share=.36, told=False):
+        """A thing mattered. ``x`` and ``y`` say where it is in the newest picture, or in that of ``found``, which was taken
+        looking at ``place``. ``share`` is how much of its width to keep. The voice points roughly, so a place that is known better stays.
+        ``told`` is for what somebody only says is there, unless Loopy has seen it before."""
+        name, frame = plain(name, 60), self.frame if found is None else found
+        if not name or frame is None:
+            return "invalid_name" if not name else "camera_unavailable"
+        if found is None:
+            self.unwanted.discard(name.casefold())
+        elif name.casefold() in self.unwanted:
+            return "forgotten"
+        height, width = frame.shape[:2]
+        half, there = share * width / 2, place or (self.gaze(x, y) if self.gaze and found is None else None)
+        part = x * width - half, y * height - half, x * width + half, y * height + half
+        # Nobody has looked for faces in a picture of a search, so it is not kept once somebody has asked to be forgotten.
+        shy = self._shows_unkept(now, frame, part, SNAP) if found is None else any(p.unkept for p in self.people)
+        t = self.find(name)
+        if not isinstance(t, Thing):
+            t = Thing(name, now, told=told)
+        t.told = told and t.told and (self.meant(now)[0] or True)
+        self.things = ([k for k in self.things if k.name.casefold() != name.casefold()] + [t])[-THINGS:]
+        t.at, t.picture = now, None if shy or t.told else cut(frame, *part, SNAP)
+        if there is not None and not t.told and not (t.placed and t.sure > ROUGH):
+            t.put(now, *there, ROUGH)
+        return "kept"
+
+    def found(self, now, name, yaw, pitch, *, names=(), sure=CERTAIN, sight=None, picture=None, reach=SAME_DEG):
+        """There it is, as Robotics ER has pointed at it. ``names`` are other words for it, and within ``reach`` it is the one that is known already.
+        Returns the Thing, or None for what is to be forgotten."""
+        name = plain(name, 60)
+        if not name or name.casefold() in self.unwanted:
+            return None
+        noun, words = thing(name)
+        kind = [t for t in self.things if noun and t.called({noun})]
+        near = [(gap, i) for i, t in enumerate(kind) if t.placed and (gap := max(abs(t.yaw - yaw), abs(t.pitch - pitch))) <= reach
+                and (gap <= STILL_DEG or not unlike(words | set(names), t.words))]  # at the very same place it is the same, whatever its colour is called
+        lost = [t for t in kind if (not t.placed or t.sure <= ROUGH) and (words <= t.words or words_of(t.name) <= words or t.told and not unlike(words, t.words))]
+        t = kind[min(near)[1]] if near else lost[-1] if lost else Thing(name, now)
+        self.things = ([k for k in self.things if k is not t] + [t])[-THINGS:]
+        t.at, t.names = now, frozenset([*t.names, *words, *names][:12])
+        t.put(now, yaw, pitch, sure)
+        if any(p.unkept for p in self.people):  # nobody has looked for faces in these pictures
+            t.sight = None
+        else:
+            t.sight, t.picture = sight, t.picture if picture is None else picture
+        return t
+
+    def forget(self, now, name="", x=None):
+        """Drop a person or thing by name, whoever is speaking for ``me``, the pictures of the room, the town, or all of it for ``everything``."""
+        wanted, gone, erased = plain(name, 60).casefold(), [], True
+        if wanted in ("everything", "everyone", "everybody", "all"):
+            for p in self.people:
+                self._drop(p)
+            gone, self.things = self.things, []
+            if self.mind is not None:
+                self.mind.pastime.forget()
+            erased = all([store.forget() for store in (self.room, self.outside) if store is not None])
+        elif self.room is not None and ROOM.fullmatch(wanted):
+            erased = self.room.forget()
+        elif self.outside is not None and TOWN.fullmatch(wanted):
+            erased = self.outside.forget()
+        elif found := self.find(wanted):
+            if isinstance(found, Thing):
+                self.things.remove(found)
+                gone = [found]
+            else:
+                self._drop(found)
+        elif wanted in ("me", "my face", "us", "this person", ""):
+            p, why = self.meant(now, x)
+            if p is None:
+                return why
+            self._drop(p)
+        elif wanted in ("that", "it", "this", "that thing") and self.things:
+            gone = [self.things.pop()]
+        else:
+            return "not_found"
+        self.unwanted |= {t.name.casefold() for t in gone}
+        self.revision += 1
+        self.forgotten()
+        return "forgotten" if erased else "still_on_disk"
+
+    def _drop(self, p):
+        """They may still be sitting there, and the next look must not keep them again. Whoever was dressed like them at
+        another time may have been them as well."""
+        for q in [k for k in self.people if k is p or abs(k.seen - p.seen) > HERE_S and differ(k.wears, p.wears) < ALIKE]:
+            self.unsaid |= {q.name.casefold()} - {""}
+            q.name, q.by, q.unkept = "", "", True
+        for k in [*self.people, *self.things]:  # they may be in the pictures of others as well
+            k.picture = None
+        for t in self.things:
+            t.sight = None
+        for q in self.people:
+            q.worth = 0.
+        if self.room is not None:
+            self.room.without_pictures()
+        self.back = [row for row in self.back if not row[0].unkept]
+
+    # Where things are.
+
+    def place(self, label, side=0, degrees=None, but=None):
+        """The thing by that name whose place is known, or None. Of two of a kind, the one on the side that was named, 1 for the left and -1
+        for the right, about so many degrees away. Then the one that is described better, and the one that was seen last. One of another colour
+        is another one, and ``but`` is the direction of one that is not meant."""
+        noun, words = thing(label)
+        known = [t for t in self.things if noun and t.placed and t.called({noun}) and not unlike(words, t.words)
+                 and (but is None or max(abs(t.yaw - but[0]), abs(t.pitch - but[1])) > STILL_DEG)
+                 and (not side or (side * t.yaw > -5 if degrees is None else abs(t.yaw - side * degrees) < 25))]
+        return max(known, key=lambda t: (t.called(words), t.seen), default=None)
+
+    def follow(self, now, t, yaw, pitch):
+        """Something keeps an eye on this thing, and has it there now. What moves, because somebody carries it, has no place until it stands somewhere."""
+        t.trail = [row for row in t.trail if now - row[0] <= STILL_S] + [(now, yaw, pitch)]
+        if max(max(row[k] for row in t.trail) - min(row[k] for row in t.trail) for k in (1, 2)) > STILL_DEG:
+            t.lose(was=False)
+        elif t.placed or now - t.trail[0][0] > .8 * STILL_S:
+            t.put(now, yaw, pitch, CERTAIN)
+
+    def compare(self, pose, picture, calibration):
+        """Look at every thing that should be in this picture, ``views.small`` of one taken with the head at rest. Changes nothing, so it may run
+        in another thread. Returns what ``compared`` wants."""
+        seen = []
+        for t in tuple(self.things):
+            sight, yaw, pitch = t.sight, t.yaw, t.pitch
+            if sight is None or yaw is None or t.doubt or sight.pose is None or abs(sight.pose[2] - pose[2]) > SIGHT_DEG:
+                continue
+            spot = calibration.spot(pose, yaw, pitch)
+            if spot is None or not (.06 < spot[0] < .94 and .08 < spot[1] < .92):
+                continue
+            there, x, y, alike = sight.find(picture, *spot)
+            if there is not None:
+                place = calibration.settle(pose, *calibration.gaze(pose, 1000 * y, 1000 * x)) if there else None
+                turned = there and alike > SURELY and abs(sight.pose[2] - pose[2]) > ANOTHER_DEG
+                seen.append((t, sight, place, sight.at(picture, x, y, pose) if turned else sight))
+        return seen
+
+    def compared(self, now, seen):
+        for t, sight, place, newest in seen:
+            if t.sight is not sight or t.doubt:  # meanwhile somebody has found out more
+                continue
+            if place is not None:
+                t.put(now, *place, max(t.sure, CERTAIN))
+                t.sight = newest
+            else:
+                t.missed += 1
+                if t.missed >= MISSED:
+                    t.lose()
+
+    def uncertain(self, since=math.inf):
+        """Loopy may have been moved. What was seen after ``since`` is where it is."""
+        for t in self.things:
+            if t.seen < since:
+                t.doubt, t.trail = t.yaw is not None, []
+
+    def turned(self, by):
+        """It was turned by so many degrees to its left, or not at all, so what was in doubt is by as much farther to its right. Whoever turns
+        it may have put it down elsewhere as well, and then close things are not quite there. So that is a rough guess until they are seen."""
+        for t in self.things:
+            if t.doubt:
+                t.yaw, t.doubt = (t.yaw - by + 180) % 360 - 180, False
+                t.sure = min(t.sure, ROUGH) if by else t.sure
+                if t.sight is not None:
+                    t.sight.pose = (*t.sight.pose[:2], t.sight.pose[2] - by, *t.sight.pose[3:])
+
+    def let_go(self):
+        """It stands somewhere else. Things keep their names."""
+        for t in self.things:
+            if t.doubt:
+                t.lose(was=False)
+
+    def marks(self, now, pose, calibration):
+        """A ``Mark`` for everybody whose name is known and everything whose place is, for a picture taken at ``now`` from this pose of the head."""
+        rows = [(p.name, "person", p.yaw, p.pitch, FAR_M, p.seen, .5 ** ((now - p.seen) / PERSON_S), True, p.box) for p in self.people if p.name and p.met]
+        rows += [(t.name, "thing", t.yaw, t.pitch, ABOUT_M, t.seen, t.sure * .5 ** ((now - t.seen) / THING_S), t.sure <= ROUGH, t.sight and t.sight.box)
+                 for t in self.things if t.placed]
+        out = []
+        for name, kind, yaw, pitch, metres, seen, sure, moves, box in rows:
+            spot = calibration.spot(pose, yaw, pitch, metres)
+            inside = spot is not None and 0 <= spot[0] <= 1 and 0 <= spot[1] <= 1
+            x, y = spot if inside else (None, None)
+            half = ((box[2] - box[0]) / 2, (box[3] - box[1]) / 2) if inside and box else None
+            out.append(Mark(name, kind, *calibration.beside(pose, yaw, pitch, metres), x, y, max(0., now - seen), max(0., min(1., sure)), moves,
+                            half and (x - half[0], y - half[1], x + half[0], y + half[1])))
+        return out
+
+    # What is given back.
+
+    def notes(self, now):
+        """A line for each of them, whoever is here first."""
+        people = sorted((p for p in self.people if p.met), key=lambda p: (now - p.seen >= HERE_S, p.number))
+        return [self.line(p, now) for p in people] + [
+            f"Thing: {t.name}{self._whereabouts(t)}. Kept {ago(now - t.at)}." if not t.told else
+            f"{getattr(t.told, 'name', '') or 'Somebody'} spoke of this, and you have not seen it: {t.name}. {ago(now - t.at).capitalize()}." for t in self.things[-MOST:]] + [
+            f"You, by yourself: {what}, {ago(gone)}." for gone, what in (self.mind.lately(now) if self.mind is not None else ())]
+
+    def line(self, p, now):
+        name = f"{p.name}, {'as somebody here said' if p.by == 'said' else 'whose face you know from before'}" if p.name else self._like(p)
+        there = f"here now, {side(p.yaw)}" if now - p.seen < HERE_S else f"last seen {ago(now - p.seen)}, {side(p.yaw)}"
+        wears = f"{colour(p.wears).capitalize()} top, " if p.wears is not None else ""
+        return f"Person {p.number}: {name}. {wears}{there}. Met {ago(now - p.born)}."
+
+    def _whereabouts(self, t):
+        if t.was:
+            return f", was {side(t.was[0])} and is not there any more"
+        return f", {side(t.yaw)}" if t.placed else ""
+
+    def _like(self, p):
+        """Clothes are no name, but they are worth a question."""
+        like = [k.name for k in self.people if k.name and k is not p and differ(k.wears, p.wears) < ALIKE and k.seen < p.born]
+        return f"No name given, dressed like {like[0]} was, so ask" if len(like) == 1 else "No name given"
+
+    def card(self, now, size=(1280, 720)):
+        """A picture for the camera's place that cannot be taken for a view of the room, as JPEG, or None with nothing to show."""
+        people = sorted((p for p in self.people if p.met), key=lambda p: (now - p.seen >= HERE_S, p.number))
+        rows = [[(p.picture, f"{p.number} {p.name or 'no name given'}") for p in people if p.picture is not None],
+                [(t.picture, t.name) for t in self.things if t.picture is not None][-MOST:]]
+        if not any(rows):
+            return None
+        sheet = np.full((720, 1280, 3), (225, 240, 245), np.uint8)
+        cv2.rectangle(sheet, (8, 8), (1271, 711), (60, 60, 60), 6)
+        write(sheet, "APP NOTES, NOT THE CAMERA. SEEN EARLIER.", 40, 62, 1.35, 3)
+        y, tall = 88, 250 if all(rows) else 560
+        for row, shape in zip(rows, (PORTRAIT, SNAP), strict=True):
+            wide = min(round(tall * shape[0] / shape[1]), 1200 // max(len(row), 1) - 16)
+            high = round(wide * shape[1] / shape[0])
+            for i, (picture, name) in enumerate(row):
+                x = 40 + i * (wide + 16)
+                sheet[y:y + high, x:x + wide] = cv2.resize(picture, (wide, high), interpolation=cv2.INTER_AREA)
+                write(sheet, name, x, y + high + 30, .8, 2, wide)
+            y += high + 56 if row else 0
+        if (sheet.shape[1], sheet.shape[0]) != tuple(size):
+            sheet = cv2.resize(sheet, tuple(size), interpolation=cv2.INTER_AREA)
+        ok, data = cv2.imencode(".jpg", sheet, [cv2.IMWRITE_JPEG_QUALITY, 92])
+        return data.tobytes() if ok else None
+
+    def status(self):
+        """Counts for the operator. No name, colour or picture: this is written down."""
+        met = [p for p in self.people if p.met]
+        return dict(people=len(met), named=sum(bool(p.name) for p in met), things=len(self.things),
+                    unkept=sum(p.unkept for p in self.people), forgotten=self.revision)
+
+
+def write(sheet, text, x, y, scale, thick, wide=None):
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()  # the letters there are to draw with
+    while wide and len(text) > 3 and cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, thick)[0][0] > wide:
+        text = text[:-1]
+    cv2.putText(sheet, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, scale, (30, 30, 30), thick, cv2.LINE_AA)
+
+
+def colour(value):
+    return min(SHADES, key=lambda name: differ(SHADES[name], value))
+
+
+def side(yaw):
+    """Where that is for Loopy, whose left is positive."""
+    if abs(yaw) < 12:
+        return "in front of you"
+    return f"{'a little' if abs(yaw) < 35 else 'far'} to your {'left' if yaw > 0 else 'right'}"
+
+
+def ago(seconds):
+    if seconds < 45:
+        return "just now"
+    return f"{round(seconds / 60)} min ago" if seconds < 3300 else f"{seconds / 3600:.0f} h ago"
+
+
+def gaze_through(calibration, hub):
+    """Where in the room a place in the newest picture is, or None without a camera whose place is known."""
+    def gaze(x, y):
+        if getattr(hub, "voice_view", None):
+            return hub.voice_view.point(x, y)
+        view = hub.video_snapshot(max_age=1.)
+        return None if view is None or view.pose is None or len(view.pose.values) != 9 else calibration.gaze(view.pose.values, y * 1000, x * 1000)
+    return gaze if calibration is not None else None
+
+
+def gallery_names(perception, faces):
+    """What the owner's enrolled gallery calls each of these faces, empty for whoever is not in it."""
+    known = [t for t in (perception.latest or ((), ()))[1] if t.identity] if perception is not None else ()
+    return [next((t.identity for t in known if overlap(t.detection.box, (f.x, f.y, f.x + f.width, f.y + f.height)) > .5), "") for f in faces]
+
+
+async def attend(keepsake, tracker, motion, awake, *, names=lambda faces: (), found=lambda: None, clock=time.monotonic):
+    """Look at the newest faces while Loopy is awake. ``tracker`` is the face tracker, the only one who detects them.
+
+    ``found`` returns what a search found last, as an ``er.RememberedObject``. A connection that breaks off and is
+    opened again finds everything as it was. Whatever fails here ends the keeping and nothing else.
+    """
+    last, thing, awake_at = None, None, clock()
+    try:
+        while True:
+            await asyncio.sleep(LOOK_S)
+            now = clock()
+            if not awake():
+                if now - awake_at > ASLEEP_S:
+                    keepsake.clear()
+                    thing = found()
+                continue
+            awake_at, snapshot, seen = now, tracker.get_snapshot(detected=True), motion.observation
+            if snapshot is not None and seen is not None and snapshot.sequence == seen.sequence != last:
+                last = seen.sequence
+                keepsake.look(now, snapshot.frame, seen.candidates, names(seen.candidates))
+            if (target := found()) is not None and target is not thing:
+                thing = target
+                frame = await asyncio.to_thread(cv2.imdecode, np.frombuffer(target.image, np.uint8), cv2.IMREAD_COLOR)
+                keepsake.keep(now, target.label, target.x / 1000, target.y / 1000, found=frame, place=(target.yaw, target.pitch))
+    except Exception as exc:
+        LOG.error("The voice has to do without the app's notes on people (%s)", type(exc).__name__)
+        keepsake.clear()
+        await asyncio.Future()

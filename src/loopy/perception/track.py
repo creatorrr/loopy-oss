@@ -33,12 +33,13 @@ _HUES = {"red": (0, 11), "orange": (15, 9), "yellow": (29, 9), "green": (59, 24)
          "blue": (111, 20), "purple": (139, 16), "pink": (164, 15)}
 
 
-def color_point(jpeg: bytes, label: str, x: float, y: float) -> tuple[float, float] | None:
+def color_point(jpeg: bytes, label: str, x: float, y: float, *, dim: bool = False) -> tuple[float, float] | None:
     """Check one proposed seed against its camera frame, never search the room by color.
 
     Keep the proposed point when plausible. Recover a near miss only for
     one compact patch of the named hue close to the proposal. A contradiction
     cannot start or confirm a track, even if the background has good texture.
+    With ``dim`` the light may be low: then a red cup is as dark as a black one is by day.
     """
     subject = re.split(r"\b(?:with|on|by|in|near|under|behind|next|beside)\b", label.lower(), maxsplit=1)[0]
     colors = _HUES.keys() & set(re.findall(r"[a-z]+", subject))
@@ -54,7 +55,8 @@ def color_point(jpeg: bytes, label: str, x: float, y: float) -> tuple[float, flo
     hue, tolerance = _HUES[colors.pop()]
     h, s, v = cv2.split(cv2.cvtColor(image, cv2.COLOR_BGR2HSV))
     delta = np.abs(h.astype(np.int16) - hue)
-    mask = ((np.minimum(delta, 180 - delta) <= tolerance) & (s >= 65) & (v >= 50)).astype(np.uint8)
+    lit = min(50., max(12., np.percentile(v, 90) / 3)) if dim else 50
+    mask = ((np.minimum(delta, 180 - delta) <= tolerance) & (s >= 65) & (v >= lit)).astype(np.uint8)
     _, _, stats, centers = cv2.connectedComponentsWithStats(mask)
     nearby = []
     for (left, top, w, h, area), (cx, cy) in zip(stats[1:], centers[1:], strict=True):
