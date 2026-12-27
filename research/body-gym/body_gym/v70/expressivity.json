@@ -1,0 +1,149 @@
+[
+ {
+  "at": "2026-12-25 06:12",
+  "stage": "rules",
+  "what": "Hand-written rules before mood shapes them",
+  "score": {
+   "gestures_in_use": 31.1146,
+   "bits_from_event": 3.7157,
+   "bits_from_mood": 0.038,
+   "same_in_every_mood": 0.8182,
+   "never_varies": 0.8962,
+   "never_taught": [
+    "caught",
+    "daydream",
+    "doze",
+    "forgive",
+    "relief",
+    "scan",
+    "sneeze",
+    "take_bow",
+    "wake_start"
+   ]
+  }
+ },
+ {
+  "at": "2026-12-25 06:12",
+  "stage": "movement",
+  "what": "Motion engine before the taste fixes",
+  "score": {
+   "gesture": 0.8333,
+   "weakest_ten": 0.475,
+   "hard_to_read": {
+    "tilt": 0.0,
+    "daydream": 0.38,
+    "perk_up": 0.38,
+    "startle": 0.38,
+    "wiggle": 0.38,
+    "bounce": 0.62,
+    "ear_flick": 0.62,
+    "flinch": 0.62,
+    "wake_start": 0.62,
+    "copy_head": 0.75
+   },
+   "confused": [
+    "tilt looks like think (5)",
+    "perk_up looks like bounce (4)",
+    "startle looks like flinch (4)",
+    "wiggle looks like daydream (3)",
+    "bounce looks like wiggle (2)",
+    "groove looks like headbang (2)",
+    "check_in looks like lean_in (1)",
+    "tilt looks like greet (1)"
+   ],
+   "mood": 0.9336,
+   "size": 0.6719,
+   "speed": 0.8021
+  }
+ },
+ {
+  "at": "2026-12-25 06:13",
+  "stage": "network",
+  "what": "Practice network without Gemma, 3,096 early scenes",
+  "score": {
+   "moments": 3480,
+   "kept": 0.2495,
+   "mood_kept": 0.2944,
+   "accepted": 0.5557,
+   "started_in_time": 0.3966
+  }
+ },
+ {
+  "at": "2026-12-25 03:48",
+  "stage": "rules",
+  "what": "Feelings, manner and second beats",
+  "score": {
+   "changed_by_mood_or_past": 0.9859,
+   "contexts_that_change_it": 0.4309,
+   "changed_by_past": 0.9859,
+   "changes_the_gesture": 0.8732,
+   "same_in_every_mood": 0.0563,
+   "gestures_in_use": 31.6816,
+   "bits_from_event": 3.6763,
+   "bits_from_mood": 0.2158,
+   "never_varies": 0.2048,
+   "never_taught": [],
+   "same_whatever_happens": [
+    "speech/scold"
+   ]
+  }
+ },
+ {
+  "at": "2026-12-25 11:53",
+  "stage": "network",
+  "what": "Copy of the starting rules, 3,000 families, no reader",
+  "score": {
+   "moments": 5497,
+   "kept": 0.7142,
+   "mood_kept": 0.6856,
+   "accepted": 0.8523,
+   "started_in_time": 0.6294
+  }
+ },
+ {
+  "at": "2026-12-25 11:53",
+  "stage": "movement",
+  "what": "Joined: new bank, borrowed poses take on the mood",
+  "score": {
+   "gesture": 0.8958,
+   "weakest_ten": 0.7,
+   "hard_to_read": {
+    "daydream": 0.5,
+    "side_eye": 0.5,
+    "agree_big": 0.75,
+    "bounce": 0.75,
+    "bow": 0.75,
+    "check_in": 0.75,
+    "conducted": 0.75,
+    "droop": 0.75,
+    "groove": 0.75,
+    "grumble": 0.75
+   },
+   "confused": [
+    "daydream looks like copy_head (2)",
+    "groove looks like headbang (2)",
+    "check_in looks like glance (2)",
+    "droop looks like sulk (2)",
+    "bow looks like doze (2)",
+    "relief looks like startle (2)",
+    "conducted looks like shy (2)",
+    "startle looks like inspect (1)"
+   ],
+   "mood": 0.7617,
+   "size": 0.6198,
+   "speed": 0.7188
+  }
+ },
+ {
+  "at": "2026-12-25 11:53",
+  "stage": "network",
+  "what": "Copy of the new rules, 1,010 families, no reader",
+  "score": {
+   "moments": 4037,
+   "kept": 0.4559,
+   "mood_kept": 0.457,
+   "accepted": 0.7003,
+   "started_in_time": 0.4266
+  }
+ }
+]
