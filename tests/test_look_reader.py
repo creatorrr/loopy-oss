@@ -274,7 +274,8 @@ def test_two_who_wave_have_a_wave_each_whatever_the_pictures_say():
     cues = [c for c in told((.4, waving, {}), (.4, waving, dict(wave=.95)))[-1] if c.kind == "wave"]
     assert sorted((c.about, c.sure) for c in cues) == [("p1", .95), ("p2", .7)] and all(c.age > .5 for c in cues)
     clapping = [somebody(who, side, .8, claps=4) for who, side in (("p1", 4.), ("p2", -20.))]
-    assert [c.kind for c in told((.4, clapping, dict(clap=.95)))[-1]] == ["clap"]  # applause is one thing
+    applause, = told((.4, clapping, dict(clap=.95)))[-1]
+    assert (applause.kind, applause.sure) == ("clap", .95)
 
 
 def test_who_does_it_does_not_change_while_it_goes_on():
