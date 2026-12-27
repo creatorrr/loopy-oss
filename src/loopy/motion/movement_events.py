@@ -1,12 +1,14 @@
 """Report salient, finite actions from the existing writer. No device access."""
 from __future__ import annotations
 
+import re
 from collections import Counter, deque
 from dataclasses import astuple, dataclass
 from math import isfinite
 
 import numpy as np
 
+from loopy.contracts.performance import MOODS, SKILLS
 from loopy.runtime.runtime import Scope
 
 # A continuous gaze follower, idle offsets and speech emphasis never propose
@@ -14,6 +16,41 @@ from loopy.runtime.runtime import Scope
 AXES = ("roll", "pitch", "yaw", "torso", "right antenna", "left antenna", "forward", "sideways", "height")
 LARGE = np.array([12, 14, 24, 24, 40, 40, .009, .009, .009])
 DETECTABLE = np.array([2, 2, 2, 2, 4, 4, .002, .002, .002])
+
+# Labels for ordinary attention and idle life would only be chatter.
+ORDINARY = frozenset({"look", "follow", "listen", "settle", "still", "hold"})
+LABEL_GAP_S = 1.5
+LABEL_OLD_S = 5.  # the same thing done again after so long is news, or nobody would know that it goes on
+LABEL_SCALE = .5  # a small gesture with something new to say still counts as noticeable
+
+
+@dataclass(frozen=True, slots=True)
+class Label:
+    """What the body model says it is doing. Its guess, never evidence that anything moved."""
+    skill: str
+    about: str = ""
+    mood: str = ""
+    note: str = ""
+
+    def event(self):
+        fields = dict(doing=self.skill, about=self.about, mood=self.mood, note=self.note)
+        return {name: value for name, value in fields.items() if value}
+
+
+def _plain(text):
+    """Model text goes to another model. Keep at most six ordinary words on one short line."""
+    if not isinstance(text, str):
+        return ""
+    clean = " ".join(re.sub(r"[^A-Za-zÀ-ɏ0-9 ,'’-]+", " ", text[:200]).split()[:6])
+    return (clean if len(clean) <= 48 else clean[:48].rpartition(" ")[0]).strip(" ,'’-")
+
+
+def read_label(raw):
+    """Accept {skill, about, mood, note} from a body model. None unless it names a known skill."""
+    if not isinstance(raw, dict) or raw.get("skill") not in SKILLS:
+        return None
+    mood = raw.get("mood")
+    return Label(raw["skill"], _plain(raw.get("about")), mood if mood in MOODS else "", _plain(raw.get("note")))
 
 
 @dataclass(eq=False, slots=True)
@@ -33,22 +70,29 @@ class Movement:
     observations: int = 0
     ranges: tuple | None = None
     first_change_at: float | None = None
+    intent: Label | None = None
+    requested: bool = False
+    exact: bool = False  # a turn by so many degrees. How far it went is measured and told once the head has come to rest
+    holds: bool = False  # it ends in a pose that stays. The motors get there a third of a second after its last sample
 
     @property
     def end(self):
         return self.start + self.duration
 
 
-def movement_for_plan(scope, start, samples, origin, *, source, request=None, gesture=None, directed=False):
+def movement_for_plan(scope, start, samples, origin, *, source, request=None, gesture=None, directed=False,
+                      intent=None):
+    """``intent`` is the body model's own unchecked label for this plan."""
     if not samples:
         return None
+    intent = read_label(intent)
     # Report the principal axis for incidental motion. For a deliberate
     # gesture measure its actual axis, not the torso's preparatory turn.
     points = np.array([astuple(origin)] + [astuple(p) for p in samples])
     fractions = np.ptp(points, axis=0) / LARGE
     axis = int(fractions.argmax())
     intentional = bool(directed or request or gesture or source == "hand_wave")
-    if not intentional and fractions[axis] < 1:
+    if not intentional and fractions[axis] < (LABEL_SCALE if intent and intent.skill not in ORDINARY else 1):
         return None
     label = str(gesture or source)
     if request and request["movement"] != "wave":
@@ -60,7 +104,8 @@ def movement_for_plan(scope, start, samples, origin, *, source, request=None, ge
         axis = 1 if gesture == "nod" else 2
     elif not gesture and source != "hand_wave":
         label = AXES[axis] + " gesture"
-    return Movement(scope, label, source, start, (len(samples)-1) / 50, axis, incidental=not intentional)
+    return Movement(scope, label, source, start, (len(samples)-1) / 50, axis, incidental=not intentional,
+                    intent=intent, requested=bool(directed or request), exact=bool(request and request.get("degrees")))
 
 
 class MovementEvents:
@@ -76,6 +121,16 @@ class MovementEvents:
         self.last_measurement = None
         self.read_pose = None
         self.next_measurement = 0.
+        self.last_label = None  # (epoch, label) System 2 was last given
+        self.labelled_at = float("-inf")
+
+    def _news(self, move, now):
+        """The label to attach to this start, or None when System 2 has it or it would be chatter."""
+        if move.intent is None or self.last_label == (move.scope.epoch, move.intent) and now - self.labelled_at < LABEL_OLD_S:
+            return None
+        if not move.requested and (move.intent.skill in ORDINARY or now - self.labelled_at < LABEL_GAP_S):
+            return None
+        return move.intent
 
     def _emit(self, move, phase, now, reason=None):
         if move.terminal:
@@ -96,6 +151,9 @@ class MovementEvents:
         event = dict(id=move.number, movement=move.label, phase=phase, source=move.source)
         if phase == "start":
             event.update(expected_s=round(max(0., move.end - now), 2))
+            if label := self._news(move, now):
+                event.update(label.event())
+                self.last_label, self.labelled_at = (move.scope.epoch, label), now
         else:
             move.terminal = True
             if self.active is move:
@@ -104,7 +162,9 @@ class MovementEvents:
                 self.waiting = None
             if reason:
                 event["reason"] = reason[:120]
-            if move.axis is not None and move.observations >= 2:
+            if (move.exact or move.holds) and phase == "end":
+                event["observation"] = "still settling" + ", the degrees follow" * move.exact
+            elif move.axis is not None and move.observations >= 2:
                 i = move.axis
                 span = move.maximum - move.minimum
                 unit = "deg" if i < 6 else "mm"
@@ -169,8 +229,10 @@ class MovementEvents:
             if (move.first_change_at is None and now >= move.start and move.observations >= 2
                     and move.maximum - move.minimum >= DETECTABLE[move.axis] * .5):
                 move.first_change_at = now
-            if move.incidental and not move.number and move.maximum - move.minimum >= LARGE[move.axis]:
-                self._emit(move, "start", now)
+            if move.incidental and not move.number:
+                need = LARGE[move.axis] * (LABEL_SCALE if self._news(move, now) else 1)
+                if move.maximum - move.minimum >= need:
+                    self._emit(move, "start", now)
 
     def written(self, move, now):
         """Called only after set_target returned. Never a claim of physical arrival."""
@@ -220,6 +282,8 @@ class MovementEvents:
             owner, expiry, event = self.pending[0]
             if epoch != owner or expiry <= now:
                 self.counts["expired"] += 1
+                if "doing" in event:
+                    self.last_label = None  # never delivered, so the same label is still news
             elif getattr(provider, "movement_updates", False):
                 # Use the provider's existing admission and data channel. A
                 # congested queue retries the same event before later ones.

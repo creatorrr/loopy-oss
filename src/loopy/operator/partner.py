@@ -596,6 +596,7 @@ async def check(args, paths):
         private = Paths()
         if args.mode == 'voice':
             settings = settings | dict(body_controller='classic', body_checkpoint=None, speech_director=None, motion=False,
+                                       body_motion='plans',
                                        body_face_follow=False, body_idle_motion=False, body_assist='off', body_mirror_tilt=None,
                                        body_mirror_distance=False, body_mirror_policy=None, body_hud=False, body_camera_fps=None,
                                        recorded_moves=False, er='off', er_track='off', autonomy=False)

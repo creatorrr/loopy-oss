@@ -70,6 +70,7 @@ class SessionCaps:
     gemma_body: bool = False
     conversational_body: bool = False
     body_reactions: tuple[str, ...] = ()
+    performance_cues: tuple[str, ...] = ()  # what a composed performance may wait for
 
 
 @dataclass(frozen=True, slots=True)

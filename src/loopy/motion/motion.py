@@ -148,6 +148,10 @@ _SHELL_KEYS = ("roll", "pitch", "yaw", "body", "x", "y", "z")
 # the rest. Every other command, wake and sleep included, keeps the head off the rim.
 SEATING_PHASES = frozenset({"tuck", "asleep"})
 LOG = logging.getLogger("reachy.motion")
+# With ``Motion.halfway``: a step is worked out within LEAD_S as a rule, so what it makes can go out on time that long after
+# its moment, the pose halfway first and the step itself 10 ms later. Two targets are never closer than GAP_S.
+STEP_S, LEAD_S, GAP_S = .02, .005, .005
+SET_OFF_S = .6  # a routine that stood still for a stop that was none takes so long to get going again
 
 
 def head_error_deg(commanded: Pose, head: dict) -> float:
@@ -207,6 +211,7 @@ class Motion:
         libraries=None,
         body_assist=False,
         reach_model=None,
+        halfway=False,
     ):
         self.enabled = enabled
         self.tracking = track
@@ -256,6 +261,12 @@ class Motion:
         self.reach = WriterCheck(reach_model)
         self.assist = BodyAssist()
         self._body_history: deque[tuple[float, float]] = deque(maxlen=64)  # (t, commanded body), S4
+        # The last commands, whoever made them: (when, pose in FIELDS order). What stops the body or takes it over goes by this.
+        self.written: deque[tuple[float, tuple]] = deque(maxlen=32)
+        # Whether the pose between two steps goes out as well (``run``), and the pose that is going out or went out last. None
+        # when the robot need not have it any more.
+        self.halfway = halfway
+        self.sent: Pose | None = None
         self._lagged_body: float | None = None  # the body as commanded BODY_LAG_S ago, while it differs
         if self.body_assist:
             self.expression.yaw_limit = GAZE_YAW_MAX
@@ -280,6 +291,7 @@ class Motion:
         self._local_tracking = track
         self._braking = False
         self._pending_head: Intent | None = None
+        self._waited = None  # when a record last stood still because somebody may have said stop, and how far from its way the body rested
         self._embodied_gaze: tuple[Effect, float] | None = None
         # Object track: latest absolute target from the local tracker, pursued
         # by its own bounded follower while the embodied lease holds.
@@ -357,6 +369,11 @@ class Motion:
         u = (now-self._view_started)/view_duration(self._view_plan.origin, self._view_hold)
         target = view_blend(self._view_plan.origin, self._view_hold, view_ease(u))
         return target
+
+    def at_rest(self) -> bool:
+        """The last command moved neither the head nor the torso noticeably."""
+        v = self.vel
+        return max(abs(v.roll), abs(v.pitch), abs(v.yaw), abs(v.body), *(1000 * abs(m) for m in (v.x, v.y, v.z))) < 1.
 
     def _permits(self, effect: Effect | None) -> bool:
         return self.effect_permitted(effect) if self.effect_permitted else effect is None
@@ -474,7 +491,9 @@ class Motion:
         self._embodied_gaze = None
         self._tracking_object = False
         self._track_target = None
-        self._braking = self.body.state == BodyState.AWAKE and not self.expression.head_is_still
+        # The stream stops the body itself, whoever moved it: sooner, and checked against the shell.
+        self._braking = (self.body.state == BodyState.AWAKE and not self.expression.head_is_still
+                         and not getattr(self.body_policy, "stops_itself", False))
         if self.body.state != BodyState.AWAKE:
             self.expression.release_look(self.now, return_to=False)
 
@@ -552,11 +571,15 @@ class Motion:
     def wake_body(self, rates: dict | None = None) -> bool:
         """Lift out of the shell to the awake pose. ``rates`` (deg/s, m/s) slow it (default SLEW)."""
         if not self.enabled:
+            if self.body.before == BodyState.AWAKE:
+                self.body.before = BodyState.WAKING  # a new day, and it begins with the lift once the body can move
             return False
         changed = self.body.request(True, self.now, self.pose, rates or SLEW)
         if changed:
             self.reset_view()
             self.revoke_outputs()
+            if self.body_policy is not None:
+                self.body_policy.wake()
         return changed
 
     def wind_down(self, rates: dict | None = None) -> bool:
@@ -594,6 +617,8 @@ class Motion:
         self.vel = Pose()
         self.assist.reset()
         self._body_history.clear()
+        self.written.clear()
+        self.written.append((self.now, tuple(getattr(measured, f) for f in FIELDS)))  # the stream goes on from here, a stop too
         self.omega_held = 0.0
         self.omega_until = 0.0
         self.body_speed_held = 0.0
@@ -615,6 +640,21 @@ class Motion:
             # Held where it is. The first move (wake's lift, or sleep's centring) may only
             # widen the gap: Motion.step's escape rule, not "keep going".
             self._note_unclear({key: getattr(measured, key) for key in _SHELL_KEYS}, "reseed")
+
+    def take_up(self, awake: bool, near: bool) -> str:
+        """After a verified recovery, from the pose just measured. ``near`` is whether the body is where it was sent last.
+
+        Whoever was awake and still is up has no need to rise: the stream goes on from there like after anything else that has
+        moved the body, from rest and with nothing that was asked for before. Whoever is to sleep and was not lying yet lies down.
+        Everything else lifts or stays as ever.
+        """
+        before, streams = self.body.before, getattr(self.body_policy, "streaming", False)
+        if awake and near and streams and self.enabled and before == BodyState.AWAKE and self.unclear_start is None:
+            self.body.go_on()
+            return "go_on"
+        if awake:
+            return "wake_lift" if self.wake_body() else "hold"
+        return "lie_down" if streams and before not in (None, BodyState.ASLEEP) and self.wind_down() else "hold"
 
     def _note_unclear(self, pose: dict, reason: str) -> None:
         """Latch (and log once per episode) a start too close to the shell."""
@@ -941,6 +981,35 @@ class Motion:
         self._take_origin = None
         self._transfer_base(owner)
 
+    def _wait(self, now, dt):
+        """Whatever is played from a record stands still, because somebody may have said stop. No time passes for it."""
+        self._waited = now, None
+        self._movement_frame = getattr(self.body_policy, "movement", None)
+        if self.take is not None:
+            self.take.start += dt
+            if self._take_movement is not None:
+                self._take_movement.duration += dt
+            self._movement_frame = self._take_movement
+        if self._pending_head is not None:
+            self._pending_head = replace(self._pending_head, created=self._pending_head.created + dt)
+        self.body_policy.wait(dt)
+
+    def _set_off_again(self, target, now, dt):
+        """Nobody had said stop. The record goes on from where the body has come to rest, slowly at first."""
+        since, off = self._waited
+        share = (now - since) / SET_OFF_S
+        if share >= 1 or self.take is None and not self.body_policy.samples or self._braking:
+            self._waited = None
+            return target
+        rest = 1 - share * share * (3 - 2 * share)
+        if off is None:
+            off = tuple(getattr(self.pose, f) - getattr(target, f) for f in FIELDS)
+            self._waited = since, off
+        if self.take is not None:
+            self.take.start += rest * dt
+        self.body_policy.wait(rest * dt)
+        return Pose(*(getattr(target, f) + rest * x for f, x in zip(FIELDS, off, strict=True)))
+
     def _start_brake(self) -> None:
         self._preempt_take(self.now)
         self.expression.hold_head()
@@ -1107,6 +1176,8 @@ class Motion:
             # An embodied look holds its target for its whole ttl, not a glance.
             expr.look(item.value, item.pitch, now, item.ttl, pinned=embodied)
             if embodied:
+                if getattr(self.body_policy, "streaming", False):  # a look right after a track is no part of it, or the head would stay where that ended
+                    self._tracking_object, self._track_target = False, None
                 self._embodied_gaze = (item.effect, now + item.ttl + self.EMBODIED_SETTLE_S)
         elif item.action == "track_at":
             # Carried by the tracking path of compose(); face tracking waits.
@@ -1159,11 +1230,14 @@ class Motion:
         self.now = now
         dt = min(max(dt, 0), 0.04)
         body_target = self.body.target(now, self.pose)
+        doubt = body_target is None and getattr(self.body_policy, "in_doubt", False)
+        if doubt:
+            self._wait(now, dt)
         if body_target is not None:
-            self._pending_head = None
+            self._pending_head = self._waited = None
             self.tracking_relief = None
             self._braking = False  # Lifecycle/fault holding always takes precedence.
-        elif self._braking and self.expression.head_is_still:
+        elif self._braking and self.expression.head_is_still and not doubt:
             self._braking = False
             self.expression.hold_head()
             if self._view_hold is not None and self._view_started is None:
@@ -1224,7 +1298,8 @@ class Motion:
             self.face = self.attention.step(
                 self.observation, now,
                 searching=self.expression.searching,
-                can_correct=(
+                # The stream reads bearings from the exposure's own pose, so its moves blur none.
+                can_correct=getattr(self.body_policy, "streaming", False) or (
                     attention_allowed
                     and (max(abs(self.vel.yaw), abs(self.vel.pitch), abs(self.vel.roll))
                          < self.gaze_follower.max_speed + 2)
@@ -1322,8 +1397,8 @@ class Motion:
             target = body_target
         elif self.tracking_relief is not None:
             target = self.tracking_relief
-        elif self._braking:
-            target = self._brake_target(dt)
+        elif self._braking or doubt:
+            target = self.body_policy.brake(now) if getattr(self.body_policy, "stops_itself", False) else self._brake_target(dt)
         elif self.generating is not None and self._permits(self.generating):
             target = self._authored_pose()
         elif self._view_hold is not None:
@@ -1345,6 +1420,8 @@ class Motion:
             target = Pose(yaw=look.yaw, pitch=look.pitch,
                           body=approach(self.pose.body, heading, SLEW['body'] * dt),
                           right=self.pose.right, left=self.pose.left)
+            if not self._tracking_object and getattr(self.body_policy, "streaming", False):
+                target = self.body_policy.lend(now, self.pose, self.expression.gaze_destination)
         elif self.body_policy is not None and self.take is None:
             target = self.body_policy.sample(now, self.pose)
             if (getattr(self.body_policy, "movement", None) is not None and self.body_policy.active()
@@ -1469,6 +1546,8 @@ class Motion:
                 composed = False
         if self.idle_motion is not None and not idle_applied:
             self.idle_motion.reset()
+        if self._waited is not None and not doubt:
+            target = self._set_off_again(target, now, dt)
         goals = {}
         for field in Pose.__dataclass_fields__:
             goal = getattr(target, field)
@@ -1557,6 +1636,7 @@ class Motion:
                 self._view_started = None
         check.commit({key: values[key] for key in _SHELL_KEYS}, now)
         self._body_history.append((now, self.pose.body))
+        self.written.append((now, tuple(values.values())))
         if dt > 0:
             self.vel = Pose(
                 *((getattr(self.pose, f) - getattr(previous, f)) / dt for f in FIELDS)
@@ -1646,35 +1726,38 @@ class Motion:
         return history[-1][1]
 
     async def run(self, mini):
-        from reachy_mini.utils import create_head_pose
+        """The only writer: a step every 20 ms, sent at once.
 
-        previous = time.monotonic()
+        The robot takes the newest target 50 times a second by a clock of its own and smooths nothing, so a target that comes a
+        little early or late is skipped or held twice, and that is seen as a tremor. With ``halfway`` the steps keep to an even
+        clock, and between two of them the pose halfway goes out too. Then something new arrives every 10 ms.
+        """
+        previous = clock = time.monotonic()
+        self.sent = None
         while True:
             now = time.monotonic()
             if getattr(mini, 'pause_motion', False):
-                previous = now
+                previous = clock = now
+                self.sent = None
                 await asyncio.sleep(.02)
                 continue
+            before = self.pose
             p = self.step(now, now - previous)
             previous = now
-            if self.enabled:
-                try:
-                    mini.set_target(
-                        head=create_head_pose(
-                            x=p.x,
-                            y=p.y,
-                            z=p.z,
-                            roll=p.roll,
-                            pitch=p.pitch,
-                            yaw=p.yaw,
-                            degrees=True,
-                        ),
-                        body_yaw=math.radians(p.body),
-                        antennas=np.deg2rad([p.right, p.left]),
-                    )
-                except Exception as exc:
-                    self.movements.fail("motor writer failed (" + type(exc).__name__ + ")", time.monotonic())
-                    raise
+            if self.halfway:
+                if now - clock > STEP_S / 2:
+                    clock = now  # held up for that long, the clock goes on from here. It never catches up
+                # Only from a pose that the robot has: not after a rest, a lost link or a new start from where the body was measured.
+                middle = self._between(before, p) if before is self.sent and self.enabled else None
+                due = clock + LEAD_S + STEP_S / 2
+                if middle is not None:
+                    await _until(clock + LEAD_S)
+                    if time.monotonic() + GAP_S < due and self._may_send(mini, p):
+                        self._send(mini, middle)
+                        due = max(due, time.monotonic() + GAP_S)
+                await _until(due)
+            if self._may_send(mini, p):
+                self._send(mini, p)
                 self.movements.written(self._movement_frame, now)
                 if self._finished_gesture:
                     if self.gesture_listener and self._permits(self._finished_gesture):
@@ -1686,9 +1769,60 @@ class Motion:
                     if self._permits(effect) and self.target_listener is not None:
                         self.target_listener(effect, now)
                     self._started_effects.pop(ident, None)
+            else:
+                self.sent = None
             self.ticks += 1
             # Never issue two writes back-to-back after a slow SDK call.
-            await asyncio.sleep(max(.01, 0.02 - (time.monotonic() - now)))
+            if self.halfway:
+                clock += STEP_S
+                if time.monotonic() > clock:
+                    clock = time.monotonic() + GAP_S
+                await _until(clock)
+            else:
+                await asyncio.sleep(max(.01, 0.02 - (time.monotonic() - now)))
+
+    def _may_send(self, mini, p: Pose) -> bool:
+        """Whether this step still counts. While it waited for its moment the motors may have been taken away, or the body
+        taken up anew from where it was measured."""
+        return self.enabled and self.pose is p and not getattr(mini, 'pause_motion', False)
+
+    def _between(self, a: Pose, b: Pose) -> Pose | None:
+        """The pose halfway from one step to the next, or None when there is no way to go or the shell is in it.
+
+        Half the way in half the time is no faster than the step, and every limit on an axis or between two holds. The room
+        above the shell need not: there may be less in the middle than at both ends. Then the step goes out by itself.
+        """
+        if a == b:
+            return None
+        middle = Pose(*((getattr(a, f) + getattr(b, f)) / 2 for f in FIELDS))
+        first, gap, last = (self.reach.escape_gap({k: getattr(p, k) for k in _SHELL_KEYS}) for p in (a, middle, b))
+        return middle if gap >= min(CLEARANCE_MM, first, last) - self.reach.escape_noise else None
+
+    def _send(self, mini, p: Pose) -> None:
+        from reachy_mini.utils import create_head_pose
+
+        self.sent = p
+        try:
+            mini.set_target(
+                head=create_head_pose(
+                    x=p.x,
+                    y=p.y,
+                    z=p.z,
+                    roll=p.roll,
+                    pitch=p.pitch,
+                    yaw=p.yaw,
+                    degrees=True,
+                ),
+                body_yaw=math.radians(p.body),
+                antennas=np.deg2rad([p.right, p.left]),
+            )
+        except Exception as exc:
+            self.movements.fail("motor writer failed (" + type(exc).__name__ + ")", time.monotonic())
+            raise
+
+
+async def _until(at: float) -> None:
+    await asyncio.sleep(max(0., at - time.monotonic()))
 
 
 def pose_from_measurement(matrix, state: dict) -> Pose:
@@ -1777,10 +1911,14 @@ class FaceTracker:
             raise
         except Exception:
             self.fault = "face_detector_failed"
-            motion.tracking = motion.expression.tracking = False
-            motion._local_tracking = False
+            # The stream's own eyes find faces without this detector, so whether to follow them stays as it was asked.
+            eyes = getattr(getattr(getattr(motion, "body_policy", None), "stream", None), "eyes", None)
+            if eyes is None:
+                motion.tracking = motion.expression.tracking = False
+                motion._local_tracking = False
             logging.getLogger("reachy.attention").warning(
-                "Face detector unavailable; local tracking disabled until app restart"
+                "Face detector unavailable; %s until app restart",
+                "local tracking disabled" if eyes is None else "only the live eyes find faces"
             )
         finally:
             self._detecting = False

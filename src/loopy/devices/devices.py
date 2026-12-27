@@ -202,8 +202,14 @@ async def camera_capture(media, hub, motion, *, attention=None, room_camera=None
             next_recovery = received + 3
             sequence += 1
             frame.flags.writeable = False
+            exposure = (received, pose.values) if pose else None
             if attention is not None:
-                if pose is None and getattr(motion, "face_yaw_feedback", None) is not None:
+                if pose is None and getattr(body_policy, "streaming", False):
+                    # The stream turns while it watches, so use where the head was at the exposure, or do without.
+                    exposure = body_policy.exposure(received, frame)
+                    if (there := exposure[1]) is not None:
+                        attention.offer_frame(frame, received_at=received, sequence=sequence, pose=there)
+                elif pose is None and getattr(motion, "face_yaw_feedback", None) is not None:
                     # Project the face with measured orientation. Keep the simultaneous
                     # writer yaw to tell a settled pointing error from a move in flight.
                     attention.offer_frame(frame, received_at=received, sequence=sequence,
@@ -214,13 +220,27 @@ async def camera_capture(media, hub, motion, *, attention=None, room_camera=None
                     attention.offer_frame(frame, received_at=received, sequence=sequence, pose=pose.values)
             if body_policy is not None:
                 body_policy.offer_frame(frame, received, pose)
+                eyes = getattr(getattr(body_policy, "stream", None), "eyes", None)
+                if eyes is not None and body_policy.ready():
+                    # Asked again, since it has just noted where the head is now.
+                    at, there = exposure = exposure if pose else body_policy.exposure(received, frame)
+                    if there is not None:
+                        eyes.offer_frame(frame, received_at=received, sequence=sequence, pose=there, taken_at=at)
             for consumer in consumers:
                 consumer.offer_frame(frame, received_at=received, sequence=sequence)
             # Only awake, high-detail Play needs the second sample each second.
             # The detector, ER and the local reader still share one camera.
             latest = hub.latest_video
             detailed = high_detail()
-            if video_enabled and (latest is None or received - latest.captured_at >= (.5 if detailed else 1)):
+            publish = video_enabled and (latest is None or received - latest.captured_at >= (.5 if detailed else 1))
+            if video_enabled and getattr(hub, "voice_view", None) and getattr(body_policy, "streaming", False):
+                exposure = exposure or body_policy.exposure(received, frame)
+                if pose and pose.provenance == "exposure_synchronized" or (
+                        not pose and body_policy.camera_lag and body_policy.measured_poses
+                        and body_policy.measured_poses[-1][0] >= exposure[0]):
+                    # Submit the clean encode before preparing any labels on the host loop.
+                    asyncio.get_running_loop().call_soon(hub.voice_view.offer, frame, sequence, received, exposure, publish)
+            if publish:
                 def encode(frame=frame, detailed=detailed):
                     height, width = frame.shape[:2]
                     # Keep native pixels if the source provides them. Never

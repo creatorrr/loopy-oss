@@ -25,11 +25,11 @@ def verify_models(folder: Path) -> None:
 
 
 def download(with_base=False):
-    from huggingface_hub import snapshot_download
-
     # A failed transfer must not replace a working installation.
     import shutil
     import tempfile
+
+    from huggingface_hub import snapshot_download
 
     MODEL_HOME.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=MODEL_HOME.parent) as tmp:

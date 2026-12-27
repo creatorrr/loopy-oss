@@ -3,17 +3,20 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import gc
 import http.client
 import json
 import logging
 import math
 import os
+import secrets
 import signal
 import time
 import urllib.error
-from contextlib import nullcontext
+from contextlib import AsyncExitStack, nullcontext
 from pathlib import Path
 
+from loopy.contracts.wall import pretend
 from loopy.devices.health import verify_mockup
 from loopy.paths import CHECKOUT_ROOT
 from loopy.providers.gemini_contracts import DUPLEX_MODEL
@@ -405,6 +408,8 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
         from loopy.providers.duplex import DuplexProvider, LiveSocket
         provider_class = DuplexProvider
 
+    run = secrets.token_hex(8)
+
     async def open_transport():
         if gpt:
             return LivePeer(key)
@@ -433,8 +438,9 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
                       gemma_body=getattr(args, "body_controller", "classic") == "gemma",
                       conversational_body=getattr(getattr(host, "body_policy", None), "conversation", False))
         if gpt:
-            config = config_class(**shared, eagerness=args.speech_eagerness,
-                                  er_looks=args.er == "on" and args.er_track == "on",
+            config = config_class(**shared, eagerness=args.speech_eagerness, character=args.character,
+                                  talk=(run, host.wakes),
+                                  er_looks=args.er == "on" and args.er_track == "on", cards=getattr(args, "keepsake", "on") == "on",
                                   recorded_moves=bool(getattr(getattr(host, 'motion', None), 'libraries', None)))
         else:
             config = config_class(**shared, voice="Fola" if duplex else "Laomedeia",
@@ -469,8 +475,12 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
 
             local_options = dict(face=selected_face, task_status=task_status, body_context=host.live_body_context,
                                  object_tool=getattr(getattr(host, "embodied", None), "find_object", None),
+                                 people_tool=lambda: getattr(getattr(host, "body_policy", None), "people_tool", None),
+                                 lookout=getattr(getattr(host, "body_policy", None), "lookout", None),
+                                 judging=lambda: getattr(getattr(host, "body_policy", None), "judging", None),
                                  memstore=store_client(memstore_token, workspace_token) if memstore_token else None,
-                                 reader=text_reader, research_enabled="autonomy" in args.coordination_promote,
+                                 reader=text_reader, keepsake=getattr(host, "keepsake", None), talk=getattr(host, "talk", None), outside=getattr(host, "outside", None),
+                                 research_enabled="autonomy" in args.coordination_promote,
                                  coordination_ready=lambda: host.coordination is None or host.coordination.policy.healthy,
                                  history_required=lambda: bool(host.continuity and host.continuity.cursor))
         return provider_class(host.runtime, host.outputs, host.hub, open_transport, config=config,
@@ -487,6 +497,23 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
                               context_sources=lambda: (set(host.coordination._provider_sources)
                                                        if host.coordination else set()))
     return build
+
+
+def world_outside(args, host, key):
+    """What looks things up for the voice. Whom the owner has enrolled and what is in the notebook stays here as much as whoever has been met."""
+    from loopy.providers.gpt_tools import OUTSIDE
+    from loopy.providers.outside import Outside, household, private_place
+
+    kinds = OUTSIDE - {"weather", "news"} if args.web == "search" else OUTSIDE
+
+    def private():
+        faces = getattr(getattr(host, "identity_reader", None), "gallery", None)
+        voices = getattr(getattr(getattr(host, "diarization", None), "voice", None), "gallery", None)
+        notebook = host.coordination._cognition.get("memories", ()) if host.coordination else ()
+        return household(getattr(host, "keepsake", None), host.talk, (*getattr(faces, "people", ()), *getattr(voices, "profiles", ())), [str(m.get("text", "")) for m in notebook])
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # or every address it asks stands in the log, and with it whose weather that was
+    LOG.info("The world outside: %s, place %s, at most $%.2f a day", ", ".join(sorted(kinds)), "given" if args.place not in ("auto", "off") else args.place, args.web_budget_usd)
+    return Outside(key, place=args.place, folder=None if args.mode == "simulator" else private_place(), keeps=args.keepsake != "off", limit=args.web_budget_usd, private=private, kinds=kinds)
 
 
 def er_transport(key: str):
@@ -552,6 +579,7 @@ def pointer_client(args, credential):
 def embodied_factory(args, key: str, calibration, *, clock=time.monotonic, tracker=None, pointer=None,
                      gesture_worker=None, read_state=None):
     from loopy.providers.er import Embodied, ErConfig, Trace
+    from loopy.providers.er_glance import Glances
 
     track = getattr(args, "er_track", "off") == "on"
     find_again = track and getattr(args, 'body_controller', '') == 'gemma'
@@ -588,6 +616,7 @@ def embodied_factory(args, key: str, calibration, *, clock=time.monotonic, track
                         and host.provider.decision_complete(utterance),
                         audible=lambda: host.outputs.speech_audible or host.outputs.speech_pending,
                         tracker=tracker, pointer=pointer if pointing else None,
+                        glances=Glances(key) if getattr(args, "body_motion", "") == "stream" else None,
                         pointer_trace=Trace(pointer_trace_path(args), clock=clock) if pointing else None)
         if config.gestures:
             from loopy.motion.generated import GeneratedGestures
@@ -635,6 +664,23 @@ async def tracker_service(tracker):
         await asyncio.Future()
     finally:
         await asyncio.to_thread(tracker.close)
+
+
+async def feel_moved(lookout, mini, *, interval=.03):
+    """Pass on what the robot's motion sensor says. The SDK has the last reading, so this asks nothing of the network. A Lite has none."""
+    misses, began, felt = 0, lookout.clock(), False  # felt: whether it has said anything yet, or that has been noted
+    while misses < 20:  # an optional service that ends must not stop the app
+        await asyncio.sleep(interval if not misses else 1.)
+        try:
+            lookout.feel(lookout.clock(), reading := mini.imu)
+            misses = 0
+            if not felt and (reading is not None or lookout.clock() - began > 10):
+                felt = True
+                LOG.info("The motion sensor tells when Loopy is moved" if reading is not None else "No motion sensor: only the pictures tell when Loopy has been moved")
+        except (AssertionError, AttributeError, ValueError, RuntimeError, OSError) as exc:  # the link is away, or this SDK has no sensor
+            misses, last = misses + 1, exc
+    LOG.warning("Nobody feels any more whether Loopy is moved (%s)", type(last).__name__)
+    await asyncio.Future()
 
 
 async def direction_watch(host, robot_host: str, *, interval=.1, sim_read=None):
@@ -758,6 +804,13 @@ async def run_connected(args: argparse.Namespace):
 
 
 async def _run_connected(args, gesture_worker=None, body_worker=None):
+    """What is put on ``owned`` is closed even if the rest of the setup fails."""
+    pretend(args.pretend_time)
+    async with AsyncExitStack() as owned:
+        return await _run_owned(args, owned, gesture_worker, body_worker)
+
+
+async def _run_owned(args, owned, gesture_worker, body_worker):
     # All credential loading, SDK imports and local hardware I/O stay behind run.
     from dotenv import dotenv_values
     from reachy_mini import ReachyMini
@@ -849,7 +902,7 @@ async def _run_connected(args, gesture_worker=None, body_worker=None):
                             enabled=not args.no_motion and state.get("control_mode") == "enabled",
                             track=not args.no_face_tracking, sway=False, libraries={},
                             body_assist=args.body_assist == "on" and args.body_controller != "gemma",
-                            reach_model=args.reach_model)
+                            reach_model=args.reach_model, halfway=args.body_motion == "stream")
             if motion.body_assist:
                 LOG.info("Body assist on: the body turns up to 45 deg toward wide gaze targets")
             if getattr(args, 'recorded_moves', False):
@@ -968,12 +1021,50 @@ async def _run_connected(args, gesture_worker=None, body_worker=None):
                     joints, antennas = mini.get_current_joint_positions()
                     return pose_from_measurement(matrix, {"body_yaw":joints[0], "antennas_position":list(antennas)})
                 motion.movements.read_pose = read_pose
+                fixes = args.body_fixes or args.body_motion == "stream"
                 body_policy = host.body_policy = motion.body_policy = BodyPolicy(
                     host, body_worker, read_pose, hud=args.body_hud,
                     speech_gestures=args.speech_gestures,
-                    camera_geometry=room_calibration if simulator else camera_calibration(mini),
+                    # Two pictures are compared after undoing the head's turn. The SDK's focal
+                    # lengths undo 25-35% too little, and a still room then looks alive.
+                    camera_geometry=(room_calibration if simulator else camera_calibration(mini, "measured") if fixes
+                                     else camera_calibration(mini)),
                     camera_fps=args.body_camera_fps,
+                    camera_lag=args.body_camera_lag if fixes and not simulator else 0., fixes=fixes,
                 )
+                if args.body_motion == "stream":
+                    from loopy.contracts.playback_words import MarkedPlayback
+                    from loopy.motion.bank import Bank
+                    from loopy.motion.stream_body import StreamBody
+                    from loopy.runtime.senses import open_senses
+                    bank = args.motion_bank or ROOT / "research/body-gym/body_gym/v70/starter_bank.npz"
+                    body_policy.marked_playback = body_policy.marked_playback or MarkedPlayback()
+                    wireless = args.mode == "network"
+                    if wireless and args.quick_ears == "auto":
+                        from loopy.devices.quick_media import BodySound
+                        audio.body_sound = BodySound(lambda: getattr(mini.media.audio, "_pipeline_record", None))
+                    if wireless and args.quick_pictures:
+                        from loopy.devices.quick_media import quicken
+                        await quicken(mini.media)
+                    senses = await owned.enter_async_context(open_senses(
+                        simulated=simulator, calibration=room_calibration, camera=not args.no_camera,
+                        lines=args.line_reader and (args.line_reader.expanduser(), args.line_reader_python.expanduser()),
+                        words=args.quick_words and args.quick_words.expanduser(),
+                        looks=args.look_reader and (args.look_reader.expanduser(), args.look_reader_python.expanduser()),
+                        sound=audio.body_sound))
+                    body_policy.stream = StreamBody(body_policy, motion, await asyncio.to_thread(Bank, bank.expanduser()), **senses,
+                                                      wants_a_please=args.character == "new")
+                    if not args.no_camera:
+                        from loopy.runtime.lookout import Lookout
+                        body_policy.lookout = Lookout(host, body_policy)
+                        if host.embodied is not None:
+                            host.embodied.lookout = body_policy.lookout
+                    # The ears take what is played out of the room, so they must also know what was cut.
+                    audio.room_listener, audio.interrupt_listener = body_policy.offer_room, body_policy.interrupt_playback
+                    LOG.info("Body motion: stream, with clips from %s, eyes %s, line reader %s, quick words %s, look reader %s, quick ears %s", bank,
+                             *("on" if x else "off" for x in (senses["eyes"], args.line_reader, args.quick_words, args.look_reader, audio.body_sound)))
+                    gc.collect()  # what is here stays, and to look through it again would hold the body up for 40 ms or more
+                    gc.freeze()
                 if body_policy.conversation:
                     audio.speech_listener = body_policy.offer_playback
                     audio.interrupt_listener = body_policy.interrupt_playback
@@ -1031,6 +1122,15 @@ async def _run_connected(args, gesture_worker=None, body_worker=None):
                 host.diarization = Diarization.for_host(host, mode=args.diarization,
                     python=args.diarization_python, model=args.diarization_model, voice=voice)
                 services['diarization'] = host.diarization.run
+            if args.live_model == GPT_LIVE_MODEL and args.talk_notes == "on":
+                from loopy.providers.talk_notes import SmallModel, TalkNotes, write_down
+                host.talk = TalkNotes()
+                services["talk-notes"] = lambda: write_down(host.talk, SmallModel(key))
+            from loopy.providers.outside import Saved, private_place
+            if args.web in ("on", "search"):
+                host.outside = world_outside(args, host, key)
+                owned.push_async_callback(host.outside.close)
+            streaming_voice = args.body_motion == "stream" and args.live_model == GPT_LIVE_MODEL and not args.no_camera
             if args.hud != 'off':
                 from loopy.perception.hud import HudCalibration
                 from loopy.perception.perception import Perception, optional_service
@@ -1039,6 +1139,7 @@ async def _run_connected(args, gesture_worker=None, body_worker=None):
                     from loopy.perception.identity import Gallery, IdentityReader
                     reader = IdentityReader(decision_client(args, 'identity', credential),
                                             Gallery.load(args.identity_gallery, repo=ROOT))
+                    host.identity_reader = reader
                 perception = Perception.for_host(host, mode=args.hud,
                     er_dashboard=host.embodied is not None and host.embodied.config.dashboard,
                     sound_direction=args.hud_sound_direction,
@@ -1046,6 +1147,9 @@ async def _run_connected(args, gesture_worker=None, body_worker=None):
                     calibration=HudCalibration.load(args.hud_calibration, args.hardware_id),
                     attention=attention, identity_reader=reader,
                     fibo_url=args.hud_fibo_url, fibo_harness=args.hud_fibo_harness)
+                if streaming_voice and not perception.er_dashboard and args.hud != "preview":
+                    perception.render_live = False
+                    host.hub.hud_mode = "off"
                 host.perception = perception
                 host.hub.live_video_mime = 'image/jpeg' if args.er_only else 'image/' + args.video_format
                 services['perception'] = lambda: optional_service(perception, 'worker', perception.run)
@@ -1059,12 +1163,44 @@ async def _run_connected(args, gesture_worker=None, body_worker=None):
                     IdentityReader,
                     IdentityTrial,
                 )
-                identity = IdentityTrial(attention, motion, host.runtime,
-                    IdentityReader(decision_client(args, 'identity', credential), Gallery.load(args.identity_gallery, repo=ROOT)),
+                host.identity_reader = IdentityReader(decision_client(args, 'identity', credential), Gallery.load(args.identity_gallery, repo=ROOT))
+                identity = IdentityTrial(attention, motion, host.runtime, host.identity_reader,
                     trace=Trace(args.identity_trace))
                 services["identity-trial"] = identity.run
             if attention is not None:
                 services["attention"] = lambda: attention.run_offered(mini, motion)
+                if args.live_model == GPT_LIVE_MODEL and args.keepsake != "off" and not args.no_camera:
+                    from loopy.perception.keepsake import (
+                        Keepsake,
+                        attend,
+                        gallery_names,
+                        gaze_through,
+                    )
+
+                    def forgotten():
+                        """What others keep for a search are whole pictures of the room, with whoever is in it. The body keeps the names."""
+                        if host.embodied is not None:
+                            host.embodied._object = None
+                        if (lookout := getattr(body_policy, "lookout", None)) is not None:
+                            lookout.forget()
+                        if (stream := getattr(body_policy, "stream", None)) is not None:
+                            stream.forget_names()
+                    lookout = getattr(body_policy, "lookout", None)
+                    host.keepsake = Keepsake(gaze_through(lookout.calibration if lookout else attention.calibration, host.hub), forgotten)
+                    host.keepsake.outside = getattr(host, "outside", None) or Saved(None if simulator else private_place())
+                    if lookout is not None:
+                        lookout.keepsake = host.keepsake  # one list of things and places
+                        from loopy.perception.room import Room, private_place
+                        host.keepsake.room = Room(args.room_file or (None if simulator else private_place()), keeps=args.keepsake == "on")
+                        if args.keepsake == "on":
+                            lookout.remember()
+                            owned.callback(lookout.keep, now=True, wait=True)
+                    if (stream := getattr(body_policy, "stream", None)) is not None and (mind := stream.senses[3]) is not None:
+                        host.keepsake.mind, mind.thing_at = mind, host.keepsake.called
+                    services["keepsake"] = lambda: attend(
+                        host.keepsake, attention, motion, lambda: host.runtime.snapshot.state in ("opening", "engaged"),
+                        names=lambda faces: gallery_names(perception, faces),
+                        found=lambda: None if lookout else getattr(host.embodied, "_object", None))  # a search with a lookout tells the keepsake itself
             if (embodied is not None or perception is not None or (body_worker and body_worker.uses_direction)) and not args.no_er_direction:
                 sim_read = None
                 if args.sim_audio_dir:
@@ -1074,6 +1210,14 @@ async def _run_connected(args, gesture_worker=None, body_worker=None):
                 services["er-direction"] = lambda: direction_watch(host, args.host, sim_read=sim_read)
             if tracker is not None:
                 services["er-tracker"] = lambda: tracker_service(tracker)
+            lookout = getattr(body_policy, "lookout", None)
+            if lookout is not None and not simulator:
+                services["balance"] = lambda: feel_moved(lookout, mini)
+            if streaming_voice and args.voice_view != "off":
+                from loopy.perception.voice_view import VoiceView
+                camera = room_calibration if simulator else camera_calibration(mini, "measured")
+                host.hub.voice_view = VoiceView(host, camera, args.voice_view).start()
+                owned.push_async_callback(asyncio.to_thread, host.hub.voice_view.close)
             if not args.no_camera or attention is not None or args.behavior_vision or perception is not None:
                 services["camera"] = lambda: camera_capture(
                     mini.media, host.hub, motion, attention=attention, room_camera=room_camera,
@@ -1081,7 +1225,7 @@ async def _run_connected(args, gesture_worker=None, body_worker=None):
                     high_detail=lambda: high_detail and host.runtime.snapshot.state == "engaged",
                     **({"body_policy": body_policy} if body_policy is not None else {}),
                     video_enabled=not args.no_camera or args.behavior_vision or perception is not None,
-                    consumers=tuple(c for c in (tracker, perception) if c is not None),
+                    consumers=tuple(c for c in (tracker, perception, lookout) if c is not None),
                     video_format=None if args.er_only else args.video_format,
                 )
             stop = asyncio.Event()
@@ -1098,7 +1242,7 @@ async def _run_connected(args, gesture_worker=None, body_worker=None):
                     inputs = "microphone audio and typed prompts" if args.er_arm == "audio" else "typed prompts"
                     LOG.info("Gemini Live disabled. Robotics ER accepts %s while awake.", inputs)
                 elif args.live_model == GPT_LIVE_MODEL:
-                    LOG.info("GPT-Live %s, Marin, eagerness %s, Responses delegation", args.mode, args.speech_eagerness)
+                    LOG.info("GPT-Live %s, Marin, the %s character, eagerness %s, Responses delegation", args.mode, args.character, args.speech_eagerness)
                 elif args.video_format == "png":
                     from loopy.perception.video import (
                         LIVE_HEIGHT,
@@ -1154,7 +1298,7 @@ def provider_credentials(args, credential):
 
 def live_settings(args):
     if args.live_model == GPT_LIVE_MODEL:
-        return dict(live_provider="openai", live_model=args.live_model, voice="marin",
+        return dict(live_provider="openai", live_model=args.live_model, voice="marin", character=args.character,
                     speech_eagerness=args.speech_eagerness, camera=not args.no_camera, delegation="responses")
     return dict(live_provider=None if args.er_only or args.body_stub else "gemini",
                 vad_silence_ms=None if args.live_model == DUPLEX_MODEL else args.vad_silence_ms or "server_default")
@@ -1183,7 +1327,7 @@ def main(argv: list[str] | None = None) -> int:
                           "live_history_mode": "off" if args.er_only else args.live_history_mode,
                           "next": "Use --run to start asleep; then loopy-ctl wake."}, indent=2))
         return 0
-    logging.basicConfig(level=logging.INFO, format="%(name)s: %(message)s")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s")
     logging.getLogger("websockets").setLevel(logging.CRITICAL)
     if args.live_model == GPT_LIVE_MODEL:
         # ICE candidate-pair logs include private addresses and ports.

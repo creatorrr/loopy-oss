@@ -15,10 +15,13 @@ Streams (all times host ``time.monotonic()`` seconds unless named ``*_ms``):
   mic_16k.wav + mic_16k.jsonl        the canonical 20 ms frames the app used (wake, Gemini, ER)
   speaker.wav + speaker.jsonl        every buffer pushed to the SDK speaker, silence included
   camera/NNNNNN.jpg + camera.jsonl   every full-resolution frame offered to face tracking (FaceTracker.FPS)
+  voice_frames/NNNNNN.jpg + .jsonl   GPT-Live's video with marks as submitted, before H.264. Without marks it is cloud_frames
   cloud_frames/NNNNNN.jpg + .jsonl   the 1 fps 640 px frames published to cloud consumers, with pose
   ws/<conn>.jsonl (+ .wav, images)   every Gemini Live / Robotics ER websocket message, both ways;
                                      audio and images are extracted and replaced by file pointers
   targets.jsonl                      every set_target call (head 4x4, antennas, body yaw)
+  directions.jsonl                   every answer of the microphone array that reached the body, old ones too:
+                                     degrees from the head, positive left, and its flag
   wake_scores.jsonl                  every 80 ms wake score (None during warm-up)
   er_gate.jsonl                      ER pose-history speed checks (window, coverage, result) and any
                                      pose sample the history refused, with the value types
@@ -51,10 +54,12 @@ TARGETS = (
     ("loopy.motion.motion", "FaceTracker", "offer_frame", "_camera"),  # the camera reader's full-rate consumer
     ("loopy.contracts.observations", "ObservationHub", "publish_video", "_cloud_frame"),
     ("loopy.contracts.observations", "ObservationHub", "publish_hud", "_hud_frame"),
+    ("loopy.providers.gpt_media", "CameraTrack", "submitted", "_voice_frame"),
     ("loopy.perception.diarization", "Diarization", "accept", "_diarization"),
     ("websockets.asyncio.connection", "Connection", "send", "_ws_out"),
     ("websockets.asyncio.connection", "Connection", "recv", "_ws_in"),
     ("reachy_mini", "ReachyMini", "set_target", "_target"),
+    ("loopy.motion.body_policy", "BodyPolicy", "offer_direction", "_direction"),
     ("loopy.behavior.wake", "LivekitDetector", "feed_scores", "_wake"),
     # ER's quiet-head gate inputs: why looks become untrusted_geometry (2026-09-27: 7/8 with a still head)
     ("loopy.perception.fusion", "PoseHistory", "sample", "_pose_sample"),
@@ -183,7 +188,7 @@ class SessionRecorder:
             self.failures[name] = self.failures.get(name, 0) + 1
 
     def _put(self, kind: str, *payload) -> None:
-        if kind == "camera" and self._queue.qsize() > self.camera_backlog:
+        if kind in ("camera", "voice_frame") and self._queue.qsize() > self.camera_backlog:
             self.dropped[kind] = self.dropped.get(kind, 0) + 1  # never let frames starve audio
             return
         try:
@@ -214,6 +219,11 @@ class SessionRecorder:
         frame = args[1] if len(args) > 1 else kwargs.get("value", kwargs.get("frame"))
         # The reader marks each frame read-only and never reuses it: a reference is safe.
         self._put("camera", frame, kwargs.get("received_at"), kwargs.get("sequence"))
+
+    def _voice_frame(self, args, kwargs, result):
+        track, frame, pixels, view = args
+        if view is not None and frame.context != "card":  # without marks it is the picture in cloud_frames, and the room of another day is in no recording
+            self._put("voice_frame", frame, pixels, view, track.sent_at)
 
     def _cloud_frame(self, args, kwargs, frame) -> None:
         self._put("cloud_frame", frame)
@@ -253,6 +263,9 @@ class SessionRecorder:
         values = dict(zip(names, args[1:], strict=False)) | {k: kwargs[k] for k in names if k in kwargs}
         self._put("target", {k: (np.asarray(v).tolist() if v is not None and not isinstance(v, float) else v)
                              for k, v in values.items()})
+
+    def _direction(self, args, kwargs, result) -> None:
+        self._put("direction", dict(zip(("bearing", "speech"), args[1:], strict=False)) | kwargs)
 
     def _wake(self, args, kwargs, frames) -> None:
         self._put("wake", tuple((f.end_sample, f.score) for f in frames or ()))
@@ -344,6 +357,16 @@ class SessionRecorder:
         self._jsonl("camera.jsonl", {"t": t, "received_at": received, "sequence": sequence, "file": name,
                                      "shape": list(frame.shape)})
 
+    def _write_voice_frame(self, t, frame, pixels, view, sent_at):
+        import cv2
+        name = f"voice_frames/{self.counts.get('voice_frame', 0) + 1:06d}.jpg"
+        (self.out / "voice_frames").mkdir(exist_ok=True)
+        if not cv2.imwrite(str(self.out / name), pixels, [cv2.IMWRITE_JPEG_QUALITY, 95]):
+            raise RuntimeError("Voice JPEG encoding failed")
+        self._jsonl("voice_frames.jsonl", dict(t=t, submitted=sent_at, file=name, sequence=frame.sequence,
+                    source_sequence=frame.source_sequence, captured_at=frame.captured_at, size=list(pixels.shape[1::-1]),
+                    view=view))
+
     def _write_cloud_frame(self, t, frame) -> None:
         name = f"cloud_frames/{frame.sequence:06d}.jpg"
         (self.out / name).write_bytes(frame.jpeg)
@@ -356,6 +379,9 @@ class SessionRecorder:
 
     def _write_target(self, t, values) -> None:
         self._jsonl("targets.jsonl", {"t": t, **values})
+
+    def _write_direction(self, t, row) -> None:
+        self._jsonl("directions.jsonl", {"t": t, **row})
 
     def _write_gate(self, t, row) -> None:
         self._jsonl("er_gate.jsonl", {"t": t, **row})

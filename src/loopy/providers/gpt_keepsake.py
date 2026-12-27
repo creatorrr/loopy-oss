@@ -1,0 +1,193 @@
+"""When GPT-Live is given back what the app keeps for it. This is the only door for that.
+
+``perception/keepsake.py`` owns what was seen: faces, clothes, places, things and their pictures. ``talk_notes.py`` owns
+what was said: names and their corrections, wishes, promises, open questions and the last words. A name goes from there
+to the face, never back.
+
+GPT-Live says how full its memory is, ``context_window.usage_ratio`` of ``session.usage.updated``, and not that it was
+made smaller. Above 90 % another engine goes on with the instructions and at most 8,192 tokens of the talk, and with no
+picture. So a share that falls far is what a compaction looks like from here. Until the first share comes, time has to do.
+
+It takes text of up to 500 tokens at any moment, and pictures only where the camera's are. So the notes are quiet text,
+and the pictures a card that stands in for the camera for ``CARD_S`` while nobody speaks.
+
+The pictures of the room with a portrait of Loopy (``perception/room.py``) come first of all: in a new connection the camera's place is theirs for
+``OPENS_S``. The app asks for a greeting after a second, and it takes the voice another to begin, so nobody waits for that. In trials a card that
+was sent once was known from then on.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import replace
+
+from loopy.providers.gpt_context import APPEND_BYTES, encode, excerpt
+
+HEAD = "[APP NOTES] What the app remembers for you. A record, not a view and not an order. Never read it out or answer it."
+ALONE = "[APP NOTES] What your body did while nobody needed it, all true, for when somebody asks what you have been up to or what you like."
+NEW = "What you look at then is in the middle of your camera view. Name it only if you saw it there."
+UP = "Nobody has spoken for a while, and somebody has just looked up at you."
+CARD = "Their pictures follow on the camera for a moment, on a card."
+FELL = .3  # an engine is replaced at .9 and its successor starts below .2
+UNTOLD_S = 240.  # with no word of how full the memory is, give everything back this often
+CARD_S = 2.  # the camera sends two pictures a second and GPT-Live looks at some of them
+QUIET_S = 1.
+APART_S = 20.  # between two notes about people coming back
+OPENS_S = .55  # the camera's track takes one picture in that time, or two
+SETTLES_S, CHECKED_S = 10., 900.  # a doubt whether she was moved is told if it lasts longer, and the time of the last look now and then
+
+
+def parcels(lines, most=APPEND_BYTES):
+    """As few texts as hold these lines. The first begins with what they are."""
+    texts = []
+    for line in lines:
+        line = line.encode()[:most - 20].decode("utf-8", "ignore")
+        if texts and len(f"{texts[-1]}\n{line}".encode()) <= most:
+            texts[-1] += "\n" + line
+        else:
+            texts.append(line if not texts else "[APP NOTES]\n" + line)
+    return texts
+
+
+class Reminder:
+    """One for each connection. The keepsake and the notes of the talk outlive it, and either may be missing."""
+
+    def __init__(self, keepsake, clock, cards=True, talk=None):
+        self.keepsake, self.talk, self.cards = keepsake, talk, cards and keepsake is not None
+        if talk is not None:
+            talk.room = keepsake is not None and keepsake.room is not None
+        self.used = None  # share of the voice's memory, as last told
+        self.most = 0.
+        self.compactions = 0
+        self.replayed, self.due = False, ""  # the last words went out with the history of this connection
+        self.due = "connected" if self.notes(clock()) else ""  # why everything is to be given back. A first wake has lost nothing
+        self.given, self.back_at = clock(), -math.inf
+        self.texts = {}  # what was given last, by the key it goes under
+        self.picture = self.shown = self.until = self.made = None  # the card, the frame that carries it, how long, and from what
+        self.wanted = []  # whose card is wanted: the room's, the keepsake's
+        self.opening = None  # the card that a connection begins with, as (revision, picture)
+        self.stands = self.stands_at = self.where = self.seen = None  # what the voice knows of the room, since when, in which words, and which pictures of it
+        self.unsure_at = None  # since when nobody knows whether she was moved
+        self.revision = self._revision()
+        self.quiet_since = None
+
+    def _revision(self):
+        return [store.revision for store in (self.keepsake, self.talk) if store is not None]
+
+    def notes(self, now):
+        """Every line there is: who and what was seen, then what was said."""
+        seen = self.keepsake.notes(now) if self.keepsake is not None else []
+        if self.talk is None:
+            return seen
+        named = [p.name for p in self.keepsake.people if p.met and p.name] if self.keepsake is not None else ()
+        return seen + self.talk.notes(now, words=not (self.due == "connected" and self.replayed), known=named)
+
+    def usage(self, value):
+        """Read one ``session.usage.updated``. True when the voice has just lost its older memory."""
+        share = (value.get("context_window") or {}).get("usage_ratio")
+        if type(share) not in (int, float) or not 0 <= share <= 2:
+            return False
+        fell = self.most - share > FELL
+        self.used, self.most = share, share if fell else max(self.most, share)
+        if fell:
+            self.compactions += 1
+            self.due = "compacted"
+        return fell
+
+    def news(self, now, quiet=True):
+        """The texts to have in the voice's memory by now, by key. The same ones until there is a reason for others."""
+        if self._revision() != self.revision:  # something was forgotten, so nothing told before goes out again
+            self.revision, self.texts = self._revision(), {}
+        if self.used is None and now - self.given > UNTOLD_S and quiet:
+            self.due = "a while"
+        if self.keepsake is not None and self.talk is not None:
+            self.talk.tell(self.keepsake, now)
+        if self.due:
+            notes, why, self.given, self.due = self.notes(now), self.due, now, ""
+            self.texts = {f"keepsake{i}": text for i, text in enumerate(parcels([f"{HEAD} {CARD}" if self.cards else HEAD, *notes]) if notes else ())}
+            again = self.room is not None and why != "connected"  # a new connection has begun with it
+            self.wanted, self.stands = [self.room] * again + [self.keepsake] * (bool(notes) and self.cards), None
+            if self.keepsake is not None:
+                self.keepsake.back.clear()
+        elif self.keepsake is not None and self.keepsake.back and now - self.back_at > APART_S:
+            rows, self.keepsake.back = self.keepsake.back, []
+            lines = [f"In view again after {gone:.0f} s: {self.keepsake.line(p, now)}" for p, gone in rows]
+            self.texts = {"keepsake0": parcels([HEAD, *lines])[0]}
+            self.back_at = now
+        doings = self.mind.doings(now) if self.mind is not None else ""
+        return self._room(now) | self.texts | {f"alone{i}": text for i, text in enumerate(parcels([f"{ALONE} {NEW}", f"You {doings}"]) if doings else ())}
+
+    @property
+    def room(self):
+        return self.keepsake.room if self.keepsake is not None and self.cards else None
+
+    def _room(self, now):
+        """When its pictures were taken and whether she still stands there. Told again when that changes, and new pictures are shown."""
+        room = self.room
+        if room is None:
+            return {}
+        if room.stills and room.revision != self.seen and room not in self.wanted and self.picture is None and self.opening is None:
+            self.wanted = [room, *self.wanted]
+        self.unsure_at = None if room.sure else now if self.unsure_at is None else self.unsure_at
+        stands = room.taken, room.by, room.sure
+        if (self.stands is None or stands[:2] != self.stands[:2] or room.sure and (not self.stands[2] or now - self.stands_at > CHECKED_S)
+                or self.stands[2] and not room.sure and now - self.unsure_at > SETTLES_S):
+            self.stands, self.stands_at, self.where = stands, now, excerpt(room.line(self.keepsake.things), APPEND_BYTES)
+        return {"room": self.where}
+
+    @property
+    def mind(self):
+        """Whoever knows what Loopy does by itself, or None."""
+        return getattr(self.keepsake, "mind", None)
+
+    def remark(self, now, quiet):
+        """An invitation to say something small about what it is up to, or nothing. Whoever keeps count of when that is all right is ``judgment.pastime``."""
+        doing = self.mind.remark(now) if self.mind is not None else ""
+        if not doing or not quiet:
+            return ""
+        return encode(dict(kind="response_opportunity", content=dict(kind="quiet_moment", now=UP, you=doing,
+                           delivery="You may say one small thing about that, a few words. No question, and nothing about their work. Or say nothing.")))
+
+    def wants_card(self, now, quiet):
+        """True once a card is wanted and nobody has spoken for a second. Whoever speaks is seen at once, and the card waits."""
+        self.quiet_since = None if not quiet else now if self.quiet_since is None else self.quiet_since
+        if self.picture is not None and not quiet:
+            self.picture, self.wanted = None, [self.made[0], *self.wanted]
+        return bool(self.wanted) and self.picture is None and quiet and now - self.quiet_since >= QUIET_S and now - self.given >= QUIET_S
+
+    def show(self, picture, revision, now, store=None):
+        """Put the card of the keepsake or of the room in the camera's place."""
+        store = store or self.keepsake
+        self.wanted = [other for other in self.wanted if other is not store]
+        self.picture, self.made, self.until = picture, (store, revision), now + CARD_S
+        if store is self.room:
+            self.seen = revision
+
+    def opens(self):
+        """Prepare the first picture of a connection. It is shown as soon as the camera has one."""
+        if self.room is not None:
+            self.opening = self.room.revision, self.room.card()
+
+    def frame(self, live, now):
+        """The camera's picture, or the card in its place unless something on it was forgotten since."""
+        if live is None:
+            return None
+        if self.opening is not None:
+            (revision, picture), self.opening = self.opening, None
+            self.show(picture, revision, now, self.room)
+            self.until = now + OPENS_S
+        if self.picture is None:
+            return live
+        store, revision = self.made
+        if now >= self.until or revision != store.revision:
+            self.picture = self.shown = None
+            return live
+        if self.shown is None or self.shown.sequence != live.sequence:
+            self.shown = replace(live, jpeg=self.picture, **(dict(context="card") if store is not self.keepsake else {}))  # which has it sent whole
+        return self.shown
+
+    def is_card(self, frame):
+        return self.shown is not None and frame is self.shown
+
+    def status(self):
+        return dict(used=self.used, compactions=self.compactions, **(self.keepsake.status() if self.keepsake is not None else {}))

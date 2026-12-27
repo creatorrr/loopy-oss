@@ -19,6 +19,8 @@ from loopy.motion.expression import CLAMP, SLEW
 from loopy.motion.pose_goals import FPS, MAX_SECONDS, PoseGoals
 from loopy.motion.view import PATH_AXES, safe_pose
 
+TORSO_TICKS = 13  # the head must also clear a torso still 0.26 s behind its command
+
 
 class GestureWorker:
     def __init__(self, root, *, pose_goals=False):
@@ -133,12 +135,26 @@ def prepare_clip(data, origin, check, scale=1., schedule=()):
     return RecordedRequest(move, spec, 1.)
 
 
-def validate_path(samples, origin, check, expected):
+def torso_history(motion):
+    """The torso as this writer commanded it over the last 0.26 s, oldest first. None if unrecorded."""
+    recorded = getattr(motion, "_body_at", None)
+    return recorded and [recorded(motion.now - (TORSO_TICKS - i) / 50, motion.pose.body) for i in range(TORSO_TICKS)]
+
+
+def validate_path(samples, origin, check, expected, torso=None):
+    """Raise unless every sample clears the shell, the slew limits and the linkage.
+
+    ``torso`` is the commanded body yaw of the ticks before the first sample, oldest
+    first. It defaults to the check's own history, else to a torso at rest at ``origin``.
+    """
     from reachy_mini.kinematics.analytical_kinematics import AnalyticalKinematics
 
     ik = AnalyticalKinematics(automatic_body_yaw=False)
     previous = origin
-    lag = [origin.body] * 13
+    if torso is None:
+        torso = getattr(check, "torso", None) or [origin.body]
+    lag = list(torso)[-TORSO_TICKS:]
+    lag = lag[:1] * (TORSO_TICKS - len(lag)) + lag
     matrix = np.eye(4)
     start = check.now
     for tick, p in enumerate(samples):
@@ -146,7 +162,7 @@ def validate_path(samples, origin, check, expected):
         if tick in expected and any(abs(getattr(p, k) - expected[tick][k]) > (
                 .0005 if k in ("x", "y", "z") else .5) for k in CLAMP):
             raise ValueError("pose_goal_missed")
-        if any(not math.isfinite(getattr(p, k)) or abs(getattr(p, k)) > limit + 1e-12
+        if any(not math.isfinite(getattr(p, k)) or abs(getattr(p, k)) > max(limit, abs(getattr(origin, k))) + 1e-12
                or abs(getattr(p, k) - getattr(previous, k)) > SLEW[k] / 50 + 1e-6
                for k, limit in CLAMP.items()):
             raise ValueError("pose_or_rate_limit")
@@ -164,9 +180,12 @@ def validate_path(samples, origin, check, expected):
         previous = p
 
 
-def rehearsal_check(check):
+def rehearsal_check(check, torso=None):
+    """A private copy of the writer's shell check, with its recent torso history if given."""
     rehearsal = copy.copy(check)
     rehearsal.servo = copy.deepcopy(check.servo)
+    if torso is not None:
+        rehearsal.torso = list(torso)
     return rehearsal
 
 
@@ -175,7 +194,8 @@ def limit_goal_speed(goals, origin):
     previous = origin
     steps = []
     for waypoint, (_, _, _, target) in zip(goals.waypoints, goals.schedule(origin), strict=True):
-        if any(abs(target[k]) > CLAMP[k] + 1e-12 for k in CLAMP):
+        # A look around or a followed object may have left the head farther aside. It may stay there.
+        if any(abs(target[k]) > max(CLAMP[k], abs(origin[k])) + 1e-12 for k in CLAMP):
             raise ValueError("pose_or_rate_limit")
         # The steepest 50 Hz step is adjacent to the midpoint of the cosine ease.
         travel = waypoint.travel

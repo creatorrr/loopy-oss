@@ -30,6 +30,34 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--body-face-follow", action="store_true", help="Let fresh local face detections guide idle Gemma gaze")
     p.add_argument("--body-idle-motion", action="store_true",
                    help="Add inward glances, small torso swivels and paired antenna sway during idle Gemma gaze")
+    p.add_argument("--voice-view", choices=("off", "line", "rear", "front", "rear-motion", "front-motion"), default="rear-motion",
+                   help="Marks on GPT-Live's camera with the streaming body. The little figure can stay or appear only for motion")
+    p.add_argument("--body-motion", choices=("plans", "stream"), default="plans",
+                   help="Who moves the body between requests. Plans plays the checkpoint's own gestures as today. "
+                        "Stream runs the v70 motion engine and composed performances")
+    p.add_argument("--body-fixes", action="store_true",
+                   help="Repair four faults of --body-motion plans: the pose of a picture is that of its exposure, a lost Gemma "
+                        "worker is restarted, paths allow for a turning torso, and the checkpoint may choose its speech gestures. "
+                        "Stream always has them")
+    p.add_argument("--motion-bank", type=Path,
+                   help="Motion clips for --body-motion stream, an NPZ with its JSON beside it. Default the starter bank")
+    p.add_argument("--line-reader", type=Path,
+                   help="Folder of the small model that tells Loopy's body what a line is for, such as a joke or bad news. "
+                        "For --body-motion stream")
+    p.add_argument("--line-reader-python", type=Path, help="Python with torch and transformers for --line-reader")
+    p.add_argument("--look-reader", type=Path,
+                   help="Folder of the small model that tells Loopy's body what only pictures show, such as that somebody "
+                        "pets her or points. For --body-motion stream on a Mac")
+    p.add_argument("--look-reader-python", type=Path, help="Python with mlx-vlm for --look-reader")
+    p.add_argument("--quick-words", type=Path,
+                   help="Python with mlx-audio that writes down what people say on this Mac, for Loopy's body alone and a second "
+                        "before the conversation has it. Its model lies in models beside its environment. For --body-motion stream")
+    p.add_argument("--quick-ears", choices=("auto", "off"), default="auto",
+                   help="Auto lets the body of --body-motion stream hear the wireless robot a quarter of a second sooner than the "
+                        "conversation does, which stays as it is. Where that way fails the body hears with the conversation again")
+    p.add_argument("--quick-pictures", action="store_true",
+                   help="Do not hold the wireless robot's pictures back, for anybody. For --body-motion stream. How late they then "
+                        "are has not been measured, so --body-camera-lag has to be found again")
     p.add_argument("--head-tracking-watchdog", choices=("stop", "monitor"), default="stop",
                    help="Action on sustained commanded-to-measured head error")
     p.add_argument("--body-checkpoint", type=Path, help="Extracted Gemma body adapter directory")
@@ -43,6 +71,11 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--sim-room", type=Path, help="Simulator camera input: local room directory, room.json or .spz file")
     p.add_argument("--sim-room-toys", type=Path, help="Animate tabletop cars from a local scenario JSON in the simulator room")
     p.add_argument("--sim-audio-dir", type=Path, help="Read microphone WAVs from DIR/mic and write simulated speaker audio to DIR/speaker.wav")
+    p.add_argument("--body-camera-lag", type=float, default=.36,
+                   help="With --body-fixes or stream, seconds from exposure to receipt on the wireless robot, 0 to 0.6. "
+                        "Refitted while Loopy moves. 0 trusts the pose at receipt")
+    p.add_argument("--pretend-time", default="", metavar="MOMENT", help="Simulator wall clock at startup, e.g. 2026-12-26T23:58, "
+                   "with an optional multiplier such as x10")
     p.add_argument("--host", default=None, help="Network host; local and simulator modes use 127.0.0.1")
     p.add_argument("--hardware-id", default="configure-your-reachy")
     p.add_argument("--socket", type=Path)
@@ -68,6 +101,8 @@ def parser() -> argparse.ArgumentParser:
                         "research/measurements/reach-refined-2026-09-28.md)")
     p.add_argument("--speech-eagerness", choices=("low", "medium", "high"),
                    help="GPT-Live reply timing (default high)")
+    p.add_argument("--character", choices=("classic", "new"), default="classic",
+                   help="Who Loopy is with GPT-Live, for comparison")
     p.add_argument("--live-model", choices=(*LIVE_MODELS, GPT_LIVE_MODEL), default=MODEL,
                    help="Live voice model used for the conversation")
     p.add_argument("--thinking-level", choices=("LOW", "MEDIUM", "HIGH"), default="LOW",
@@ -116,6 +151,12 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument('--identity-provider', choices=('local', 'openai', 'celeris'), default='local',
                    help='Local Qwen, OpenAI Decisions, or Celeris celeris-1-decision for enrolled-face comparisons')
     p.add_argument("--identity-trace", type=Path)
+    p.add_argument("--keepsake", choices=("on", "text", "off"), default="on",
+                   help="Keep a picture of each person and thing in memory while Loopy is awake and remind GPT-Live of them when "
+                        "its own memory was made smaller. text sends no pictures. With --body-motion stream, on also keeps pictures of the "
+                        "room without the people in it, on this computer only and beyond the end of Play")
+    p.add_argument("--room-file", type=Path, help="Where the pictures of the room are kept. By default in ~/.local/share/loopy/room, and "
+                                                  "in the simulator nowhere")
     p.add_argument("--hud", choices=("off", "preview", "on"), default="off",
                    help="Perception annotations: local preview or upstream delivery")
     p.add_argument("--hud-calibration", type=Path, help="Robot-specific HUD calibration JSON")
@@ -123,6 +164,15 @@ def parser() -> argparse.ArgumentParser:
                    help="Show experimental sound direction on the HUD and Pi; calibration is still required")
     p.add_argument("--hud-fibo-url", default="http://127.0.0.1:8092", help="Local FIBO detection service")
     p.add_argument("--hud-fibo-harness", type=Path, help="Pinned FIBO harness directory")
+    p.add_argument("--talk-notes", choices=("on", "off"), default="on",
+                   help="Keep short notes of the talk in memory and give them to GPT-Live when its own memory was made smaller. "
+                        "GPT-6 Luna writes them from the transcript")
+    p.add_argument("--web", choices=("auto", "on", "search", "off"), default="auto",
+                   help="Let GPT-Live look things up, tell the weather and the news, and know its town, all within seconds. "
+                        "auto does that with --body-motion stream, and search is without the weather and the news. It takes the place of Background research in the conversation")
+    p.add_argument("--web-budget-usd", type=float, default=1., help="What a day of that may cost. A look on the web is a little over a cent")
+    p.add_argument("--place", default="auto", help="The town Loopy is in, as in \"Lisbon\" or \"Paris, Texas\". auto goes by what people have said, and else "
+                                                   "asks a public service once per wake, when it is needed, which town the network's address belongs to. off never asks")
     p.add_argument("--diarization", choices=("off", "preview", "on"), default="off",
                    help="Anonymous speakers: local preview or timestamped upstream context")
     p.add_argument("--diarization-python", type=Path, default=ROOT / '.venv-diarization/bin/python',
@@ -208,8 +258,20 @@ def validate_args(args: argparse.Namespace) -> None:
         raise ValueError("--body-checkpoint requires --body-controller gemma")
     if args.speech_director and (args.body_controller != "gemma" or args.speech_gestures == "checkpoint"):
         raise ValueError("--speech-director needs Gemma with playful or auto speech gestures")
+    if args.body_motion == "stream" and args.body_controller != "gemma":
+        raise ValueError("--body-motion stream requires --body-controller gemma")
+    if args.line_reader is not None and (args.body_motion != "stream" or args.line_reader_python is None):
+        raise ValueError("--line-reader needs --body-motion stream and --line-reader-python")
+    if args.look_reader is not None and (args.body_motion != "stream" or args.look_reader_python is None):
+        raise ValueError("--look-reader needs --body-motion stream and --look-reader-python")
+    if args.quick_words is not None and args.body_motion != "stream":
+        raise ValueError("--quick-words needs --body-motion stream")
+    if args.quick_pictures and args.body_motion != "stream":
+        raise ValueError("--quick-pictures needs --body-motion stream")
     if args.body_camera_fps is not None and args.body_controller != "gemma":
         raise ValueError("--body-camera-fps requires --body-controller gemma")
+    if not 0 <= args.body_camera_lag <= .6:
+        raise ValueError("--body-camera-lag must be 0 to 0.6 seconds")
     if args.body_hud and args.body_controller != "gemma":
         raise ValueError("--body-hud requires --body-controller gemma")
     if args.body_stub_voice and not args.body_stub:
@@ -262,6 +324,16 @@ def validate_args(args: argparse.Namespace) -> None:
         args.vad_silence_ms = 0
         args.include_thoughts = "off"
         args.playback_reserve_ms = 250
+    if args.web == "auto":
+        args.web = "on" if args.body_motion == "stream" and args.live_model == GPT_LIVE_MODEL else "off"
+    if args.web != "off" and args.live_model != GPT_LIVE_MODEL:
+        raise ValueError("--web requires GPT-Live")
+    if not math.isfinite(args.web_budget_usd) or not 0 < args.web_budget_usd <= 50:
+        raise ValueError("--web-budget-usd must be above 0 and at most 50")
+    if not args.place.strip() or len(args.place) > 80:
+        raise ValueError("--place is auto, off or a town")
+    if args.pretend_time and args.mode != "simulator":
+        raise ValueError("--pretend-time requires --mode simulator")
     if args.sim_room and args.mode != "simulator":
         raise ValueError("--sim-room requires --mode simulator")
     if args.sim_room_toys and not args.sim_room:
@@ -364,6 +436,8 @@ def validate_args(args: argparse.Namespace) -> None:
             raise ValueError("--pointer-budget-usd must be above 0 and at most 50")
     if args.mode in ("local", "simulator") and args.host not in (None, "127.0.0.1", "localhost"):
         raise ValueError("Local and simulator modes require a loopback host")
-    args.host = "127.0.0.1" if args.mode in ("local", "simulator") else args.host or "reachy-mini.local"
+    if args.mode == "network" and args.run and (not args.host or args.host == "configure-your-reachy.invalid"):
+        raise ValueError("Network operation requires an explicit --host or configured LOOPY_HOST")
+    args.host = "127.0.0.1" if args.mode in ("local", "simulator") else args.host or "configure-your-reachy.invalid"
     if not args.hardware_id or any(c in args.host for c in "/\\\r\n\x00"):
         raise ValueError("Invalid hardware identity or host")

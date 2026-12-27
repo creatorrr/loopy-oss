@@ -1,6 +1,7 @@
 """WebRTC media tracks backed exclusively by the host observation and playback paths."""
 import asyncio
 import json
+import re
 import time
 from fractions import Fraction
 
@@ -19,6 +20,9 @@ from aiortc import (
 from aiortc.mediastreams import MediaStreamError
 
 from loopy.providers.gemini_contracts import ProviderFault
+
+AGAIN_S = .5
+WHOLE_S = 5.  # how often the voice gets a sharp picture while it is only watching
 
 
 def playback_pcm(samples):
@@ -68,30 +72,58 @@ class MicrophoneTrack(AudioStreamTrack):
 
 
 class CameraTrack(VideoStreamTrack):
-    def __init__(self, snapshot, on_frame):
+    """``glances`` sends most pictures at half their size. GPT-Live hands up to eight of the last ones to the backend with every request,
+    where a whole one costs about a thousand tokens. It still sees who is there, and one from a look around is always whole."""
+
+    def __init__(self, snapshot, on_frame, *, glances=False, view=None):
         super().__init__()
-        self.snapshot, self.on_frame = snapshot, on_frame
+        self.snapshot, self.on_frame, self.glances = snapshot, on_frame, glances
+        self.view = view
+        self.whole_at = float("-inf")
         self.sequence = 0
-        self.origin = time.monotonic()
+        self.origin = self.sent_at = time.monotonic()
 
     async def recv(self):
         while self.readyState == "live":
             observation = self.snapshot()
-            if observation and observation.sequence > self.sequence:
+            # The service only samples the video, so a picture from a look around goes out until the next takes its place.
+            again = observation and observation.context and time.monotonic() - self.sent_at >= AGAIN_S
+            if observation and (observation.sequence > self.sequence or again):
                 self.sequence = observation.sequence
+                glance = self.glances and not observation.context and time.monotonic() - self.whole_at < WHOLE_S
                 pixels = await asyncio.to_thread(cv2.imdecode, np.frombuffer(observation.jpeg, np.uint8),
-                                                 cv2.IMREAD_COLOR)
+                                                 cv2.IMREAD_REDUCED_COLOR_2 if glance else cv2.IMREAD_COLOR)
                 if pixels is not None and self.snapshot() is observation:
+                    details = None
+                    if self.view:
+                        pixels, details = self.view.take(observation, pixels, glance)
+                        details = dict(details, version=1, mode=self.view.mode, size=list(pixels.shape[1::-1]))
                     frame = av.VideoFrame.from_ndarray(pixels, format="bgr24")
                     frame.pts = round((time.monotonic() - self.origin) * 90000)
                     frame.time_base = Fraction(1, 90000)
-                    self.on_frame(observation)
+                    self.sent_at = time.monotonic()
+                    self.whole_at = self.whole_at if glance or observation.context == "card" else self.sent_at  # after a card the camera's is still to come
+                    self.submitted(observation, pixels, details)
                     return frame
             await asyncio.sleep(.025)
         raise MediaStreamError
 
+    def submitted(self, observation, pixels, details):
+        if details is None:
+            self.on_frame(observation)
+        else:
+            self.on_frame(observation, view=details)
+
+
+# The server repeats the whole session, instructions and functions, in one message, and closes the connection if that is larger than what the offer
+# says we take. aiortc says 65,536 bytes, although it takes any size. Her instructions alone have about 50,000.
+LARGEST = 256_000
+
 
 class LivePeer:
+    view = None
+    glances = False  # see CameraTrack
+
     def __init__(self, key, *, configuration=None):
         self.key = key
         # This client initiates checks to the service's public candidate.
@@ -112,7 +144,7 @@ class LivePeer:
         def message(value):
             if self.closed:
                 return
-            if isinstance(value, str) and len(value) <= 256_000 and not self.events.full():
+            if isinstance(value, str) and len(value) <= LARGEST and not self.events.full():
                 self.events.put_nowait(value)
             else:
                 self.fail("gpt_event_overload")
@@ -140,7 +172,7 @@ class LivePeer:
         self.tracks.append(audio)
         self.pc.addTransceiver(audio, direction="sendrecv")
         if snapshot is not None:
-            camera = CameraTrack(snapshot, on_frame)
+            camera = CameraTrack(snapshot, on_frame, glances=self.glances, view=self.view)
             self.tracks.append(camera)
             transceiver = self.pc.addTransceiver(camera, direction="sendonly")
             codecs = [c for c in RTCRtpSender.getCapabilities("video").codecs if c.mimeType == "video/H264"]
@@ -149,7 +181,7 @@ class LivePeer:
             transceiver.setCodecPreferences(codecs)
         await self.pc.setLocalDescription(await self.pc.createOffer())
         self.stage = "exchanging_sdp"
-        answer = await self.exchange(session, self.pc.localDescription.sdp)
+        answer = await self.exchange(session, re.sub(r"(?m)^a=max-message-size:\d+", f"a=max-message-size:{LARGEST}", self.pc.localDescription.sdp))
         self.stage = "applying_answer"
         await self.pc.setRemoteDescription(RTCSessionDescription(answer, "answer"))
         if any(t.currentDirection != t.direction for t in self.pc.getTransceivers()):

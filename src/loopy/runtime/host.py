@@ -70,6 +70,8 @@ class LoopyHost:
         self.history_selector = history_selector
         self.history_media_root = history_media_root
         self.continuity = self.history_manifest = None
+        self.talk = None  # the notes of the talk, for a voice model that forgets
+        self.wakes = 0  # a connection that is lost and made again belongs to the same one
         self._history_task = None
         self._history_hold = False
         self._history_pending = None
@@ -355,6 +357,7 @@ class LoopyHost:
                            er_gestures=self.er_owns_gestures, gemma_body=self.body_policy is not None,
                            conversational_body=getattr(self.body_policy, "conversation", False),
                            body_reactions=getattr(self.body_policy, "reactions", ()),
+                           performance_cues=getattr(self.body_policy, "performance_cues", ()),
                            tracking=bool(self.outputs.motion_ready and self.attention is not None
                                          and self.attention.available),
                            recorded_moves=bool(getattr(self.motion, 'libraries', None)),
@@ -406,7 +409,9 @@ class LoopyHost:
                 "gemini_live_enabled": self._factory is not None and getattr(self, "live_settings", {}).get("live_provider") != "openai",
                 "live_media": getattr(self.provider, "media_status", None),
                 "live_history": self.history_status(),
+                "talk_notes": self.talk.status() if self.talk else None,
                 "camera_fault": self.hub.camera_fault,
+                "voice_view": self.hub.voice_view.status() if self.hub.voice_view else {"mode": "off"},
                 "perception": self.perception.status() if getattr(self, 'perception', None) else None,
                 "diarization": self.diarization.status() if getattr(self, 'diarization', None) else None,
                 "cloud_close_phase": getattr(self.provider, "close_phase", None),
@@ -459,6 +464,12 @@ class LoopyHost:
             dialogue = getattr(self.body_policy, "observe_dialogue", None)
             if dialogue:
                 dialogue(kind, values.get("user_utterance", utterance), at, values.get("text"))
+        if (lookout := getattr(self.body_policy, "lookout", None)) is not None:
+            lookout.heard(kind, values.get("text"))
+        if self.talk is not None and kind in ("user_text", "assistant_text") and not values.get("provisional"):
+            self._write_talk(kind == "assistant_text", utterance, at, values)
+        if kind == "user_text" and (words := getattr(self.body_policy, "offer_words", None)) is not None:
+            words(values.get("user_utterance"), values.get("text"), at)
         if (kind == "user_text" and self.body_policy is not None
                 and not values.get("body_claimed") and not values.get("tool_routed")
                 and values.get("provisional") is False and values.get("status") == "complete"):
@@ -496,6 +507,18 @@ class LoopyHost:
                 behavior.opportunity("listening", ident, ttl=2.)
         else:
             behavior.trace.emit(kind, utterance=utterance, at=at, **values)
+
+    def _write_talk(self, own, utterance, at, values):
+        from loopy.providers.talk_notes import LOOPY, speaker
+        voices = None if own or self.hub.diarization is None else self.hub.diarization.recent()
+        self.withdraw_talk(self.talk.hear(at, utterance, LOOPY if own else speaker(voices), values.get("text", ""),
+                                          cut=own and values.get("status") != "complete"))
+
+    def withdraw_talk(self, utterances):
+        """What somebody asked to forget must not come back with the history of the next connection either."""
+        if utterances and self.continuity is not None:
+            self.continuity.invalidate([e["event_id"] for e in self.continuity.events if e["utterance"] in utterances])
+            self.history_manifest = None
 
     def _playback_event(self, utterance, at, duration):
         schedule = getattr(self.body_policy, "schedule_reply", None)
@@ -566,11 +589,13 @@ class LoopyHost:
                         delivery['recorded'] = True
         elif kind == 'interaction_idle':
             recorder.close_interaction(epoch=provider_epoch)
+        elif kind == 'forgotten':
+            self.withdraw_talk(values['utterances'])
         elif kind == 'delivered_frame':
             frame = values['frame']
             recorder.offer_media(values['data'], captured_at=frame.captured_at,
                                  mime_type=values['mime_type'], frame_id=frame.sequence,
-                                 model_delivered=True, epoch=provider_epoch)
+                                 model_delivered=not values.get("view") or "clean" in values["view"], epoch=provider_epoch)
         elif kind in ('tool_outcome', 'local_abstention'):
             recorder.record(kind, epoch=provider_epoch, utterance=utterance,
                             source_at=at, payload=values, lineage=self._activity_sources())
@@ -597,6 +622,8 @@ class LoopyHost:
                                  if e['kind'] not in ('invalidation', 'conversation_end'))
             self.continuity.invalidate(withdrawn)
             self.history_manifest = None
+            if self.talk is not None:
+                self.talk.withdraw({e["utterance"] for e in self.continuity.events if e["event_id"] in withdrawn} - {""})
 
     def _settle_history_delivery(self):
         if self.continuity is None or self.provider is None:
@@ -872,6 +899,7 @@ class LoopyHost:
         previous_continuation = self.provider_continuation
         if before.state not in (State.OPENING, State.ENGAGED):
             self.provider_continuation = continuation
+        self.wakes += before.state == State.ASLEEP  # first, because waking makes the provider, and that asks
         receipt = self.runtime.wake()
         if not receipt.accepted:
             self.provider_continuation = previous_continuation
@@ -1308,6 +1336,8 @@ class LoopyHost:
             self._clear_input()
             if self.embodied is not None:
                 self.embodied.stop("robot_unavailable")
+            if self.runtime.snapshot.desired_awake:
+                self.motion.body.before = None  # nobody has told her to sleep, so once it is back she is held as she is
             self.runtime.sleep()
             self.last_notice = "robot_unavailable; cloud_closed; motion_off; wake_paused"
 

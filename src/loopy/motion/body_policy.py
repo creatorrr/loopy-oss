@@ -11,27 +11,42 @@ import os
 import struct
 import sys
 import sysconfig
-from collections import OrderedDict, deque
+import traceback
+from collections import Counter, OrderedDict, deque
+from contextlib import suppress
 from dataclasses import asdict, astuple
 from pathlib import Path
 
 import numpy as np
 from scipy.signal import resample_poly
 
-from loopy.contracts.embodiment import BODY_MODES, WAVE_VARIANTS
+from loopy.contracts.embodiment import BODY_MODES, COMPOSES, WAVE_VARIANTS
 from loopy.contracts.listening_turn import ListeningTurn
+from loopy.contracts.own_sound import SOUND_WAIT_S, VOICE, OwnSound, WaitingMove, noise
+from loopy.contracts.performance import read_performance
 from loopy.contracts.sound_direction import MAX_DIRECTION_AGE_S, direction_features
-from loopy.motion.body import Pose
+from loopy.motion.body import BodyState, Pose
 from loopy.motion.dialogue import Dialogue
+from loopy.motion.look_around import Turn
 from loopy.motion.movement_events import movement_for_plan
 from loopy.motion.pose_goals import ConversationalGoals, PoseGoals
 from loopy.motion.speech_motion import ACCENTS, QUOTED, RESPONSES
+from loopy.motion.stream_body import read_reaction
 from loopy.paths import CHECKOUT_ROOT
 from loopy.perception.attention import Attention, Face, Visibility
+from loopy.perception.track import LagEstimator, small_gray
+from loopy.runtime.runtime import Source, State
 
+LOG = logging.getLogger("loopy.body_policy")
 PROMPT = "You are Loopy. You are curious, observant and playful. Listen before you respond. Use your head, body and antennas to carry out the latest instruction."
 PLAYFUL = "You are Loopy. Be playful and a little shy. Notice with one antenna first, then gently lean in. Let uncertainty linger."
 ATTEND = "Attend to the conversation and the room."
+RESTART_DELAYS = (2., 10., 30.)  # seconds before each attempt to bring a lost worker back
+SPOKEN_HOLD_S = 20.  # "hold still" lasts this long when nobody says anything else
+# The lag estimate and uneven receipt leave a few hundredths of a second of error. Above
+# this head speed that shifts a still room enough between two pictures to pass for an object.
+STEADY_HEAD_DPS = 15.
+KNOWN_S = .25  # between two readings farther apart than this the head may have been anywhere
 SPOKEN_WAVES = {
     "wave goodbye": "goodbye wave", "wave": "wave", "wave hello": "greeting wave",
     "wave back": "return wave", "give me a wave": "wave",
@@ -163,6 +178,10 @@ def checked_performance(decoded, measured, commanded, check, gesture, accompany=
     return decoded, False
 
 
+class WorkerFailed(RuntimeError):
+    """The model process died or broke its protocol. The rest of the body still works."""
+
+
 class PolicyWorker:
     """One inference in flight over private pipes. The SDK process never imports Torch."""
 
@@ -176,12 +195,14 @@ class PolicyWorker:
         spec = self.checkpoint / "backbone.json"
         config = json.loads(spec.read_text()) if spec.is_file() else {}
         self.uses_conversation = bool(config.get("conversation"))
+        self.speech_gestures = config.get("speech_gestures")
         self.uses_words = (self.checkpoint / "playback-words.json").is_file()
         self.uses_visual_interest = (self.checkpoint / "visual-interest.pt").is_file()
         self.uses_listener_tone = (self.checkpoint / "listener-tone.pt").is_file()
         self.uses_room_impact = (self.checkpoint / "impact-temporal.pt").is_file()
         self.uses_celebration = (self.checkpoint / "speech-celebration.npz").is_file()
         self.uses_phrases = self.uses_words and bool(config.get("speech_phrases"))
+        self.uses_reactions = bool(config.get("reactions"))  # answers with a Reaction for the stream
         clock_path = self.checkpoint / "speech-clock.json"
         self.speech_clock = (
             json.loads(clock_path.read_bytes())
@@ -315,12 +336,32 @@ class PolicyWorker:
                 await self.process.wait()
 
 
+def resolve_speech_gestures(worker, declares=True):
+    """What ``auto`` means for this checkpoint. v62 predates the field and is known by its folder. Without the fixes
+    the field is not asked."""
+    if getattr(worker, "speech_director", None):
+        return "playful"
+    declared = getattr(worker, "speech_gestures", None) if declares else None
+    if declared not in (None, "playful", "checkpoint"):
+        raise ValueError("backbone.json speech_gestures must be playful or checkpoint")
+    checkpoint = Path(getattr(worker, "checkpoint", None) or "")
+    v62 = checkpoint.name == "trial-v62-wave-visibility" or checkpoint.parts[-2:] == ("v62", "checkpoint")
+    return declared or ("playful" if v62 else "checkpoint")
+
+
 class BodyPolicy:
     def __init__(self, host, worker, read_pose, *, hud=False, camera_geometry=None, camera_fps=None,
-                 speech_gestures="checkpoint"):
+                 speech_gestures="checkpoint", camera_lag=0., fixes=False):
+        """``fixes`` turns on four repairs of the plans that the stream always has: pictures carry the pose of their
+        exposure, a lost worker is brought back, paths are rehearsed against where the torso has been, and a checkpoint
+        may say which speech gestures it wants."""
         self.host, self.worker, self.read_pose = host, worker, read_pose
+        self.stream = None  # a StreamBody plays everything but named movements when set
+        self.lookout = None  # what looks around for it, remembers the pictures and tells System 2
+        self.fixed_plans = fixes
         self.movements = getattr(getattr(host, "motion", None), "movements", None)
         self.visual_camera = None
+        self.camera_geometry = camera_geometry  # a ``fusion.Calibration``, for the lookout
         if camera_geometry is not None:
             scale = np.diag([320 / camera_geometry.width, 180 / camera_geometry.height, 1])
             self.visual_camera = {
@@ -331,14 +372,8 @@ class BodyPolicy:
         self.hud_decisions = 0
         self.celebration_bursts = [0, 0, 0]
         self.conversation = getattr(worker, "uses_conversation", False)
-        if speech_gestures == "auto":
-            checkpoint = getattr(worker, "checkpoint", None)
-            v62 = checkpoint is not None and (
-                Path(checkpoint).name == "trial-v62-wave-visibility"
-                or Path(checkpoint).parts[-2:] == ("v62", "checkpoint")
-            )
-            speech_gestures = "playful" if v62 or getattr(worker,"speech_director",None) else "checkpoint"
-        self.speech_gestures = speech_gestures
+        self.speech_gestures = resolve_speech_gestures(worker, fixes) if speech_gestures == "auto" else speech_gestures
+        LOG.info("Speech gestures: %s", self.speech_gestures)
         self.playful_admissions = 0
         # A short accent can start and finish between two status snapshots.
         # Keep its decision separate from evidence of actual movement.
@@ -351,6 +386,14 @@ class BodyPolicy:
         if self.camera_fps not in (1, 4):
             raise ValueError("body camera rate must be 1 or 4 fps")
         self.frames = deque(maxlen=5 * self.camera_fps + 1 if self.conversation else 18)
+        # Exposure to receipt, refitted from the head's own motion. Zero means pictures
+        # arrive with the pose at receipt, as in a simulator without a room camera.
+        self.camera_lag = LagEstimator(camera_lag, window=480, bounds=(.15, .6),
+                                       lags=np.arange(.14, .62, .02)) if camera_lag and fixes else None
+        self.lag_fitted_at = float("-inf")
+        self.measured_poses = deque(maxlen=720)  # (receipt time, pose) at camera rate
+        self.glimpse = None  # a few pixels of the last picture, and where the head was
+        self.unsteady_views = 0
         self.audio = deque(maxlen=256)
         self.playback = deque(maxlen=256)
         self.goal_type = ConversationalGoals if self.conversation else PoseGoals
@@ -359,7 +402,13 @@ class BodyPolicy:
         self.decisions = self.admitted = self.continued = self.discarded = (
             self.rejected
         ) = 0
-        self.error = None
+        self.discard_reasons = Counter()
+        self.inference_s = deque(maxlen=240)
+        self.error = None  # The host withdraws all motion when this is set. A lost worker does not set it.
+        self.worker_state = "running"  # or restarting, failed
+        self.worker_fault = self.last_decision_fault = self._restarting = None
+        self.worker_restarts = self.decision_faults = 0
+        self.worker_ready_at = float("-inf")
         self.room_onsets = self.room_responses = 0
         self.tracker_updates = 0
         self.last_plan_source = self.last_rejected_source = None
@@ -387,6 +436,8 @@ class BodyPolicy:
         self.reset()
 
     def reset(self, *, interrupted_scope=None):
+        if self.stream is not None:
+            self.stream.end(self.host.clock(), "interrupted")
         if reader := getattr(self.worker, "wave_camera", None):
             reader.reset()
         # A requested pause in autonomous activity can outlast a speech turn. All
@@ -397,6 +448,12 @@ class BodyPolicy:
             and interrupted_scope.revision > self.scope.revision
             and self.hold_until > self.host.clock()
         )
+        if self.stream is not None and self.hold_until > self.host.clock():
+            if self.host.outputs.motion_ready:
+                keep_still |= self.spoken_hold  # whoever said it has not gone, though System 2 may just be replaced
+            elif (snapshot := self.host.runtime.snapshot).state == State.ENGAGED:
+                # The link to the body is lost, or she rises after that. Whoever asked for it still wants it.
+                keep_still, interrupted_scope = True, snapshot.scope
         self.scope = interrupted_scope if keep_still else None
         if not keep_still:
             self.hold_until = 0.0
@@ -447,8 +504,69 @@ class BodyPolicy:
         if tracker is not None:
             tracker.reset()
 
+    def wake(self):
+        """The body begins to rise. Its live senses start anew."""
+        if self.stream is not None:
+            self.stream.wake(self.host.clock())
+        if self.lookout is not None:
+            self.lookout.anew(wakes=True)
+
+    @property
+    def fixes(self):
+        return self.fixed_plans or self.stream is not None
+
+    @property
+    def streaming(self):
+        """The stream drives the body. After repeated faults the plans below take over again."""
+        return self.stream is not None and self.stream.fault is None
+
+    @property
+    def stops_itself(self):
+        """Whether the stream brings the body to rest, whoever moved it last. It knows what the writer sent."""
+        return self.streaming and self.host.motion._view_hold is None
+
+    @property
+    def cut_off(self):
+        """The link to the body was lost while Loopy was awake and is being looked after. She hears on, so that a song
+        goes on for her, and a stop said meanwhile counts once she can move."""
+        motion = self.host.motion
+        return (self.streaming and not self.error and not motion.enabled and self.host.runtime.snapshot.state == State.ENGAGED
+                and motion.body.state == BodyState.HELD and motion.body.before == BodyState.AWAKE)
+
+    @property
+    def in_doubt(self):
+        """Somebody may have said stop. Whatever moves the body stands still until that is known, and nobody is told."""
+        return self.streaming and self.stream.doubt is not None
+
+    def wait(self, seconds):
+        """A planned movement stands still for so long, and what is told of it goes on."""
+        self.started += seconds
+        if self.movement is not None:
+            self.movement.duration += seconds
+
+    def brake(self, now):
+        """This tick of coming to rest, before the writer gives the body to somebody else."""
+        return self.stream.brake(now)
+
+    def lend(self, now, pose, there):
+        """This tick on the way to ``there``, (yaw, pitch), for Robotics ER, or at rest where it has got to once that is None."""
+        return self.stream.lend(now, pose, *(there or self.stream.lent or (pose.yaw, pose.pitch)))
+
+    def revoke(self, ident):
+        """The request with this id was taken back, perhaps long after its turn."""
+        if isinstance(self.pending_cue, WaitingMove) and self.pending_cue.effect.id == ident:
+            self.pending_cue = None
+        if self.stream is not None:
+            self.stream.revoke(ident, self.host.clock())
+
+    @property
+    def performance_cues(self):
+        return self.stream.cues if self.streaming else ()
+
     @property
     def reactions(self):
+        if self.streaming:
+            return (COMPOSES,)
         features = (("uses_phrases", "word-timed speech gestures"), ("uses_listener_tone", "listening to vocal tone"),
                     ("uses_room_impact", "reacting to abrupt room sounds"), ("uses_visual_interest", "attention to scene motion"),
                     ("uses_direction", "orienting toward a recent sound bearing"))
@@ -459,6 +577,10 @@ class BodyPolicy:
         self.demeanor = ("calm", DEMEANOR["calm"])
         self.affect, self.modes = self.demeanor
         self.joy_onset = float("-inf")
+        if self.stream is not None:
+            self.stream.forget(self.host.clock())
+        if self.lookout is not None:
+            self.lookout.anew()
 
     def set_state(self, args):
         if not self.conversation or not self.ready():
@@ -478,8 +600,39 @@ class BodyPolicy:
         return {"status": "set", "result": "Demeanor updated for this wake cycle.", "affect": affect,
                 **dict(zip(BODY_MODES, modes, strict=True))}
 
+    def wait_for_sound(self, effect, args, name, start):
+        """Keep a movement back until Loopy's own voice makes the sound it belongs to, or does not in time. Then call ``start``."""
+        now = self.host.clock()
+        if not self.ready():
+            raise ValueError("Gemma body controller unavailable")
+        if self.stream.overruled(args):
+            raise ValueError("Somebody has just told Loopy to stop, after this was asked for")
+        if "perform" in args:  # what cannot be played is refused now, while it can still be repaired
+            self.stream.check(read_performance(args["perform"]))
+        self.pending_cue = WaitingMove(effect, OwnSound(name, self.marked_playback, now), start, now + SOUND_WAIT_S)
+        about = "your voice" if name.casefold() == VOICE else f"your {name}" if noise(name) else f"your words '{name}'"
+        return {"status": "accepted", "result": f"Ready. The body begins with {about}, or in {SOUND_WAIT_S:g} s without it.",
+                "physical_completion": "unconfirmed"}
+
+    def _await_sound(self, now):
+        """Asked on every tick and with every sound. The movement begins between two ticks and not in the middle of one."""
+        waiting = self.pending_cue
+        if not isinstance(waiting, WaitingMove) or waiting.called:
+            return
+        if not self.ready() or not self.host.runtime.is_current(waiting.effect.scope):
+            self.pending_cue = None
+        elif waiting.due(now):
+            waiting.called = True
+            asyncio.get_running_loop().call_soon(self._begin_waiting, waiting)
+
+    def _begin_waiting(self, waiting):
+        if self.pending_cue is waiting:  # nobody has said stop or asked for something else since
+            self.pending_cue = None
+            waiting.start()
+
     def speech_cue(self, effect, args, turn):
-        if not self.ready() or not getattr(self.worker, "uses_phrases", False) or not turn:
+        if (not self.ready() or self.worker_state != "running" or not getattr(self.worker, "uses_phrases", False)
+                or not turn or self.streaming):
             raise ValueError("Word-timed speech accents unavailable")
         key = (turn, self.marked_playback.cue_phrase(turn, args["phrase"]), args["gesture"])
         if key in self.cue_receipts:
@@ -502,7 +655,8 @@ class BodyPolicy:
                 or (self.effect is not None and self.purpose == "request" and self.active()))
 
     def advance_cue(self, now):
-        if self.pending_cue is None:
+        self._await_sound(now)
+        if self.pending_cue is None or isinstance(self.pending_cue, WaitingMove):
             return
         effect, args, turn = self.pending_cue
         if (not self.ready() or not self.host.runtime.is_current(effect.scope)
@@ -525,6 +679,8 @@ class BodyPolicy:
         if not self.ready():
             raise ValueError("Gemma body controller unavailable")
         purpose = args.get("purpose", "request")
+        if purpose in ("request", "release"):
+            self.heed_stop(args)
         if purpose == "release":
             self.hold_until, self.spoken_hold = 0.0, False
             self.pending_cue = self.pending_user_text = None
@@ -533,11 +689,35 @@ class BodyPolicy:
             if args.get("focus") == "speaker":
                 self.scope = effect.scope
                 self.speaker_target = self._speaker_target(self.host.clock())
+                if self.stream is not None:
+                    self.stream.call()
                 return {"status": "released", "result": "Seeking the speaker. Wait for a visible face.",
                         "physical_completion": "unconfirmed"}
             return {"status": "released", "result": "Resumed autonomous attention.", "physical_completion": "unconfirmed"}
         if purpose != "request" and self.request_owns_body():
             raise ValueError("A requested movement has priority")
+        plan = None
+        if "perform" in args:
+            if not self.streaming:
+                raise ValueError("Composed performances unavailable")
+            plan = read_performance(args["perform"])
+            self.stream.check(plan)
+            self.stream.rule(plan.rules, effect.id, self.host.clock())
+            if not plan.steps:
+                return {"status": "set", "result": "Standing reactions updated.", "physical_completion": "unconfirmed"}
+        around = args.get("look_around")
+        if around is not None and (not self.streaming or self.lookout is None):
+            raise ValueError("Loopy cannot look around here")
+        phrase = args["instruction"].strip().casefold().rstrip(".!")
+        named = (phrase in SPOKEN_WAVES or args.get("movement") or args.get("hold_across_interruptions")
+                 or plan is not None or around is not None)
+        if self.worker_state != "running" and not named:
+            raise ValueError("Only named movements, looks and holds work while Gemma is unavailable")
+        if self.streaming and not named and not getattr(self.worker, "uses_reactions", False):
+            raise ValueError("This body needs a named movement, or perform for anything freer")
+        if self.stream is not None and args.get("hold_across_interruptions") and not args.get("movement"):
+            self.stream.rule((), None, self.host.clock())  # told to stop
+            self.host.motion._pending_head = None  # nor does a routine begin that waits for the body to come to rest
         self.pending_cue = self.active_cue = None
         self.speaker_target = None
         self.purpose = purpose
@@ -547,7 +727,8 @@ class BodyPolicy:
             raise ValueError("holding across interruptions requires a conversational checkpoint")
         self.hold_until = effect.expires_at if args.get("hold_across_interruptions") else 0.0
         self.spoken_hold = False
-        self.pending_user_text = None
+        if self.stream is None:  # what was said before this may still turn out to be a stop, and then it counts
+            self.pending_user_text = None
         self.scope = effect.scope
         self.effect, self.instruction, self.affect = (
             effect,
@@ -565,17 +746,22 @@ class BodyPolicy:
         # listening even if nothing else is said for the whole request lease.
         self.single_gesture = None
         if purpose == "request" and not self.hold_until and not args.get("movement"):
-            phrase = self.instruction.casefold().rstrip(".!")
             if phrase in SPOKEN_WAVES:
                 # A spoken wave, like a counted nod, works when Gemma is busy.
                 # Replies to a visible hand wave stay learned.
                 self.single_gesture = SPOKEN_WAVES[phrase]
                 args = dict(args, movement="wave")
-            elif phrase == "show how you feel with your head and antennas":
+            elif phrase == "show how you feel with your head and antennas" and not self.streaming:
                 self.single_gesture = "expressive reaction"
         self.directive_pose = None
         self.directive_started = None
         self.clear_plan()
+        if plan is not None:
+            self.stream.perform(plan, effect, self.issued)
+        elif around is not None:
+            self.stream.look_around(self.lookout.sweep(around), effect, self.issued)
+        elif self.stream is not None and self.stream.run is not None:
+            self.stream.end(self.issued, "a new request")
         if args.get('movement') and purpose == 'request':
             self.precise_request = dict(args)
             self.paired_turn = paired_turn
@@ -590,7 +776,9 @@ class BodyPolicy:
         self.decision_requested.set()
         return {
             "status": "accepted",
-            "result": ("Movement accepted for local planning." if self.precise_request else
+            "result": ("Performance started. Movement updates follow each step." if plan is not None else
+                       "Looking around. Each picture says where it was taken, and a receipt says what was covered." if around is not None else
+                       "Movement accepted for local planning." if self.precise_request else
                        "Body instruction accepted for local inference."),
             "physical_completion": "unconfirmed",
         }
@@ -614,8 +802,89 @@ class BodyPolicy:
         self.affect, self.modes = self.demeanor
         self.issued = self.host.clock()
 
+    @property
+    def people_tool(self):
+        """``follow`` while the body can carry it out. The fixed plans have no choice of a person."""
+        return self.follow if self.streaming and self.stream.mind is not None else None
+
+    @property
+    def judging(self):
+        """The judgment that body and voice share, or None with the fixed plans."""
+        return self.stream.judging if self.streaming else None
+
+    def follow(self, who, name="", for_s=None):
+        """Somebody chooses whom Loopy looks at, follows and keeps company with. It is no movement with an end, so it takes the head from
+        a hold, a look or an object that is being followed, but a performance goes on."""
+        if not self.ready() or self.people_tool is None:
+            return dict(status="unavailable", result="Loopy cannot follow anybody now.")
+        if who != "by_itself" and self.stream.overruled({}):
+            return dict(status="rejected", result="Somebody has just told Loopy to stop, after this was asked for.")
+        chosen, words = self.stream.follow(who, name, for_s)
+        if chosen and who != "by_itself" and self.stream.run is None:
+            self.scope, self.hold_until, self.spoken_hold = self.host.runtime.snapshot.scope, 0., False
+            self.pending_cue = None
+            self.resume_attention()
+            self._take_back_the_gaze()
+        return dict(status="set" if chosen else "rejected", result=words + ".")
+
+    def _take_back_the_gaze(self):
+        """From Robotics ER, and from what it still works out, which was asked for before."""
+        for lease, _ in tuple(self.host.motion._effects.values()):
+            if lease.source == Source.EMBODIED:
+                self.host.runtime.revoke_effect(lease.id)
+        self.host.outputs.last_primary_motion_at = self.host.clock()
+
+    def busy(self):
+        """Whether something that somebody asked for is going on: a request, what a standing rule has begun, a routine, or a look that Robotics ER leads."""
+        motion = self.host.motion
+        still = self.hold_until > self.host.clock() and self.precise_request is None
+        return (self.stream.run is not None or self.effect is not None and not still
+                or isinstance(self.pending_cue, WaitingMove)
+                or getattr(getattr(self.host, "embodied", None), "seeking", False)
+                or motion.take is not None or motion._pending_head is not None or motion.embodied_gaze())
+
+    def keep_still(self, at):
+        """Somebody in the room says so: the ordinary stop, from the next tick on, whatever is going on and whoever asked for it.
+
+        The hold is theirs and not System 2's, so whoever says that Loopy may move again ends it.
+        """
+        host, now = self.host, self.host.clock()
+        self.resume_attention()
+        self.pending_cue = None
+        self.scope, self.spoken_hold, self.hold_until = host.runtime.snapshot.scope, True, at + SPOKEN_HOLD_S
+        self.instruction = "Hold your head still."
+        self.stream.rule((), None, now)
+        if self.stream.run is not None:
+            self.stream.end(now, "told to stop")
+        host.motion._pending_head = None
+        host.motion._preempt_take(host.motion.now)
+        self._take_back_the_gaze()
+        self.decision_requested.set()
+
+    def heed_stop(self, args):
+        """Refuse a request that was made before somebody said stop and only arrives now, a dance routine as well."""
+        if self.stream is not None and self.stream.overruled(args):
+            raise ValueError("Somebody has just told Loopy to stop, after this was asked for")
+
+    def let_go(self):
+        """End a spoken hold. One that System 2 asked for is not for anybody else to end."""
+        if self.spoken_hold:
+            self.hold_until, self.spoken_hold = 0., False
+            self.resume_attention()
+            self.decision_requested.set()
+
+    @property
+    def performing(self):
+        """A performance goes on by itself, so what becomes of the model or of one decision does not touch it."""
+        return self.stream is not None and self.stream.run is not None
+
     def ready(self):
         return self.host.outputs.motion_ready and not self.error
+
+    def offer_words(self, utterance, text, at):
+        """What somebody has said so far, again with every new word."""
+        if self.stream is not None and isinstance(text, str) and (self.ready() or self.cut_off):
+            self.stream.offer_words(utterance, text, at)
 
     def offer_user_text(self, utterance, text, at):
         if not getattr(self.worker, "uses_spoken_control", False) or not self.ready():
@@ -641,20 +910,23 @@ class BodyPolicy:
     async def _read_user_text(self):
         request = self.pending_user_text
         scope, _, text, at = request
-        if (self.effect is not None or (self.hold_until and not self.spoken_hold)
-                or not 0 <= self.host.clock() - at < 2.0):
+        # With the stream a stop is obeyed whatever is going on, as ``keep_still`` can end all of it.
+        taken = self.stream is None and (self.effect is not None or self.hold_until and not self.spoken_hold)
+        if taken or not 0 <= self.host.clock() - at < 2.0:
             self.pending_user_text = None
             return
-        result = await self.worker.classify_user(text)
+        result = await self._ask_worker(self.worker.classify_user(text))
         now = self.host.clock()
         if request is not self.pending_user_text:
             return
         self.pending_user_text = None
-        if (result not in ("hold", "release", "none") or self.effect is not None
+        if (result not in ("hold", "release", "none") or self.stream is None and self.effect is not None
                 or not self.host.runtime.is_current(scope) or not self.ready() or not 0 <= now - at < 2.0):
             return
         applied = result == "hold" or (result == "release" and self.spoken_hold)
-        if applied:
+        if applied and self.stream is not None:
+            self.keep_still(at) if result == "hold" else self.let_go()
+        elif applied:
             self.spoken_hold = result == "hold"
             self.hold_until = at + 20.0 if self.spoken_hold else 0.0
             self.scope, self.issued = scope, now
@@ -667,6 +939,10 @@ class BodyPolicy:
             return
         if (reader := getattr(self.worker, "wave_camera", None)) and self.active():
             reader.offer(frame, stamp)
+        if pose is None and self.fixes:
+            if self.stream is None or not self.measured_poses or stamp > self.measured_poses[-1][0] + .01:
+                self.measured_poses.append((stamp, astuple(self.read_pose())))
+            self._fit_camera_lag(frame, stamp)
         period = 1 / self.camera_fps
         if self.frames:
             elapsed = stamp - self.frames[-1][0]
@@ -677,7 +953,8 @@ class BodyPolicy:
                 return
         import cv2
 
-        values = pose.values if pose is not None else astuple(self.read_pose())
+        values = (pose.values if pose is not None else self.pose_at_exposure(stamp) if self.fixes
+                  else astuple(self.read_pose()))
         rgb = cv2.cvtColor(
             cv2.resize(frame, (320, 180), interpolation=cv2.INTER_AREA),
             cv2.COLOR_BGR2RGB,
@@ -695,6 +972,78 @@ class BodyPolicy:
             slots = max(1, math.floor((stamp - self.next_camera_at) / period) + 1)
             self.next_camera_at += slots * period
         self.last_seen[np.digitize(values[2], [-14, -5, 5, 14])] = stamp
+
+    def _fit_camera_lag(self, frame, stamp):
+        """Match the picture's own shifts to the measured head motion every two seconds."""
+        if self.camera_lag is None:
+            return
+        self.camera_lag.observe(stamp, small_gray(frame, 160))
+        if stamp - self.lag_fitted_at >= 2.:
+            self.lag_fitted_at = stamp
+            times, yaw, pitch = np.array([(t, p[2], p[1]) for t, p in self.measured_poses]).T
+            self.camera_lag.fit(times, yaw, pitch)
+
+    def offer_room(self, samples, audible_at, rate):
+        """Everything the speaker plays, sound effects too, so that the ears can take it out of the room."""
+        if self.stream is not None and self.stream.ears is not None:
+            self.stream.ears.played(samples, audible_at, rate)
+        if self.stream is not None and self.stream.words is not None:
+            self.stream.words.played(samples, audible_at, rate)
+
+    def pose_at_exposure(self, received):
+        """Where the head was when a picture received now was taken, not where it is now."""
+        rows = self.measured_poses
+        if not rows or received - rows[-1][0] > .5:  # just woken
+            return astuple(self.read_pose())
+        at = received - (self.camera_lag.value if self.camera_lag else 0.)
+        after = next((i for i, (t, _) in enumerate(rows) if t >= at), len(rows) - 1)
+        (t0, before), (t1, later) = rows[max(0, after - 1)], rows[after]
+        share = min(1., max(0., (at - t0) / (t1 - t0))) if t1 > t0 else 1.
+        return tuple(a + (b - a) * share for a, b in zip(before, later, strict=True))
+
+    def note_pose(self, now):
+        """The stream reads the head on its own tick as well, so a gap in the video is none in what is known of the head."""
+        if not self.measured_poses or now - self.measured_poses[-1][0] >= .06:
+            with suppress(AssertionError, ValueError, RuntimeError, OSError):  # no reading is better than a wrong one
+                self.measured_poses.append((now, astuple(self.read_pose())))
+
+    def exposure(self, received, frame=None):
+        """When a picture received then was taken, and the head's pose at that moment, or None when nobody can say.
+
+        Such a picture tells nothing about the room: whatever Loopy's head did would pass for somebody moving. The same
+        is true of ``frame`` when it shows what the last one showed although the head has turned since.
+        """
+        at, after = received - (self.camera_lag.value if self.camera_lag else 0.), None
+        for t, pose in reversed(self.measured_poses):
+            if t <= at:
+                break
+            after = t, pose
+        else:
+            return at, None
+        if (after[0] if after else at) - t >= KNOWN_S:
+            return at, None
+        if after:
+            share = (at - t) / (after[0] - t)
+            pose = tuple(a + (b - a) * share for a, b in zip(pose, after[1], strict=True))
+        if frame is not None:
+            few = frame[::16, ::16]
+            if self.glimpse is None or not np.array_equal(few, self.glimpse[0]):
+                self.glimpse = few.copy(), pose
+            elif max(abs(a - b) for a, b in zip(pose[:3], self.glimpse[1][:3], strict=True)) > 1.:
+                return at, None
+        return at, pose
+
+    def steady_view(self):
+        """Whether the head was slow enough over the last three exposures to compare them."""
+        if self.camera_lag is None:
+            return True
+        first, last = (self.frames[i][0] - self.camera_lag.value for i in (-min(3, len(self.frames)), -1))
+        rows = [(t, p[1], p[2]) for t, p in self.measured_poses if first - .1 <= t <= last + .1]
+        if len(rows) < 2 or rows[0][0] > first:
+            return False
+        steps = np.diff(np.array(rows), axis=0)
+        # A camera stall also leaves the pose between two readings unknown.
+        return steps[:, 0].max() < .25 and (np.abs(steps[:, 1:]).max(1) / steps[:, 0]).max() <= STEADY_HEAD_DPS
 
     def observe_dialogue(self, kind, utterance, at, text):
         if not self.conversation or not self.ready() or not text:
@@ -721,6 +1070,10 @@ class BodyPolicy:
         # The conversation model already knows its words. Only report a
         # lasting demeanor change, never each affect inferred from a phrase.
         state = dict(body="attending")
+        if self.people_tool is not None and (company := self.stream.mind.company_for_system_2()):
+            state["company"] = company
+        if self.stream is not None and (figure := self.stream.figure(now)):
+            state["dancing"] = figure
         if self.explicit_demeanor:
             state["affect"] = self.demeanor[0]
         if self.spoken_hold or self.hold_until > now:
@@ -733,7 +1086,7 @@ class BodyPolicy:
                 state["body"] = ("holding target" if now >= self.started + len(self.samples) / 50
                                  else "movement scheduled")
         elif self.effect is not None:
-            state["body"] = "directed"
+            state["body"] = "directed" if self.stream is None or self.stream.run is None else "performing"
         return state
 
     def schedule_reply(self, turn, audible_at):
@@ -757,6 +1110,10 @@ class BodyPolicy:
             self.resume_attention()
         self.dialogue = Dialogue()
         self.last_playback_cut = now
+        if self.stream is not None and self.stream.ears is not None:
+            self.stream.ears.hush(now)
+        if self.stream is not None and self.stream.words is not None:
+            self.stream.words.hush(now)
         if self.marked_playback is not None:
             self.marked_playback.interrupt(now)
         if self.speech_performance is not None:
@@ -780,7 +1137,8 @@ class BodyPolicy:
     def offer_direction(self, bearing, speech):
         now = self.host.clock()
         self.direction = (bearing, speech, now)
-        if direction_features(bearing, speech, 0)[1]:
+        mine = self.stream is not None and self.stream.offer_direction(bearing, speech, now)
+        if direction_features(bearing, speech, 0)[1] and not mine:
             heading = self.read_pose().yaw + bearing
             self.voice_headings.append((now, heading))
             if not getattr(self.worker, "uses_listener_tone", False):
@@ -793,6 +1151,14 @@ class BodyPolicy:
                     self.decision_requested.set()
 
     def offer_audio(self, obs):
+        self._await_sound(self.host.clock())  # also while something else than the stream moves the body
+        hears = self.stream is not None and (self.ready() or self.cut_off)  # never while it sleeps
+        if hears:
+            self.stream.listen(self.host.clock())  # also while something else than the stream moves the body
+        if hears and self.stream.ears is not None and obs.pcm:
+            self.stream.ears.hear(obs.pcm, obs.captured_at)
+        if hears and self.stream.words is not None and obs.pcm:
+            self.stream.words.hear(obs.pcm, obs.captured_at)
         if self.ready():
             if self.last_seq is not None and self.last_seq + 1 != obs.sequence:
                 self.audio.clear()
@@ -890,7 +1256,10 @@ class BodyPolicy:
                     self.directive_pose = tuple(observation["state"])
                 observation["directive_pose"] = self.directive_pose
             if self.visual_camera is not None:
-                observation["visual_camera"] = self.visual_camera
+                if self.steady_view():
+                    observation["visual_camera"] = self.visual_camera
+                else:
+                    self.unsteady_views += 1
                 if self.visual_owned and self.samples:
                     observation["visual_settled_for"] = (
                         now - self.started - (len(self.samples) - 1) / 50
@@ -1036,6 +1405,7 @@ class BodyPolicy:
     def clear_plan(self):
         self.movement = None
         self.precise_request = None
+        self.turn = None  # the turn by so many degrees that is under way
         self.paired_turn = self.waiting_samples = None
         self.measuring_cue = None
         self.room_impact_owned = False
@@ -1053,6 +1423,7 @@ class BodyPolicy:
             self.scope, self.started, self.samples, origin, source=self.last_plan_source,
             request=self.precise_request, gesture=gesture, directed=self.effect is not None)
         if self.movement:
+            self.movement.holds = self.stream is not None and bool(self.precise_request) and self.precise_request.get("endpoint") == "hold"
             self.movements.expect(self.movement, self.started)
 
     def visual_yields(self, now):
@@ -1128,7 +1499,7 @@ class BodyPolicy:
 
     def can_follow_face(self, now):
         """Yield idle gaze only after the active learned trajectory and any directed hold."""
-        return (self.active() and self.effect is None and now >= self.hold_until
+        return (not self.streaming and self.active() and self.effect is None and now >= self.hold_until
                 and bool(self.frames) and now - self.frames[-1][0] <= self.max_camera_age
                 and (not self.samples or self.ear_plan or now >= self.started + (len(self.samples) - 1) / 50))
 
@@ -1137,6 +1508,11 @@ class BodyPolicy:
         return self.conversational_state(self.host.clock())[2][BODY_MODES.index("exploration")]
 
     def sample(self, now, hold):
+        self._await_sound(now)
+        if self.stream is not None and self.samples and self.ready():
+            self.stream.listen(now)
+        if self.streaming and not (self.active() and self.samples):
+            return self.stream.target(now, hold)
         if not self.active() or not self.samples:
             return hold
         # Only learned plans depend on a fresh camera observation. A fixed
@@ -1175,24 +1551,32 @@ class BodyPolicy:
             self.directive_started = self.host.clock()
 
     async def _requested_motion(self, now):
-        from loopy.motion.generated import rehearsal_check
+        from loopy.motion.generated import torso_history
         from loopy.motion.requests import compile_request
 
         intent = self.precise_request
+        while (self.streaming and not self.samples and not self.host.motion.at_rest()
+               and self.host.clock() - self.issued < 1. and self.precise_request is intent):
+            await asyncio.sleep(.02)  # a named movement is planned from where the stream comes to rest
+        if self.precise_request is not intent:
+            return
         if self.samples:
             self.report_motion(now, astuple(self.read_pose()))
+            self._turn_exactly(now)
             if now >= self.started + len(self.samples) / 50 and not (
                     intent.get('endpoint') == 'hold' or self.hold_until > now):
                 self.resume_attention()
             return
-        origin = self.host.motion.pose
+        origin, measured = self.host.motion.pose, self.read_pose()
+        torso = torso_history(self.host.motion) if self.fixes else None
         try:
             if self.waiting_samples and self.waiting_samples[0] == origin:
                 samples = self.waiting_samples[1]
             else:
-                check = rehearsal_check(self.host.motion.reach)
-                samples = await asyncio.to_thread(compile_request, intent, origin, check)
+                samples = await asyncio.to_thread(compile_request, intent, origin, self._rehearsal())
         except ValueError as exc:
+            if torso and np.ptp(torso) > 1. and now - self.issued < 1.:
+                return  # The torso is still arriving. The same movement usually fits once it has.
             if self.precise_request is intent:
                 self.rejected += 1
                 self.last_rejection = str(exc)
@@ -1229,11 +1613,35 @@ class BodyPolicy:
         self.waiting_samples = None
         self.samples = samples
         self.started = start
+        if intent.get('degrees') and intent.get('endpoint') == 'hold':
+            field = "yaw" if intent['movement'] in ("look_left", "look_right") else "pitch"
+            self.turn = Turn(field, getattr(measured, field), getattr(samples[-1], field) - getattr(origin, field))
         self.last_movement.update(status='admitted', started_at=self.started, duration_s=len(samples) / 50)
         self.last_plan_source = 'request'
         self.describe_plan(origin, gesture=self.single_gesture)
         self.mark_directive_evaluated(self.directive_token)
         self.admitted += 1
+
+    def _turn_exactly(self, now):
+        """Correct a turn by so many degrees once the head has come to rest, then take a picture and tell how far it went."""
+        from loopy.motion.generated import validate_path
+
+        turn = self.turn
+        if turn is None or now < self.started + len(self.samples) / 50 + turn.SETTLE_S:
+            return
+        rest = self.samples[-1]
+        way = turn.correct(rest, self.read_pose())
+        if way is not None:
+            try:
+                validate_path(way, rest, self._rehearsal(), {})
+            except ValueError:  # there is no room for the last degree
+                way = None
+        if way is not None:
+            self.samples, self.started = way, now
+            return
+        self.turn = None
+        if self.lookout is not None:
+            self.lookout.turned(turn, self.precise_request)
 
     def _finish_response(self, observation, current, gesture, started):
         """One late result can land just after its final word. No new reads."""
@@ -1301,6 +1709,27 @@ class BodyPolicy:
         return dict(packet, playback_turn=observation["playback_turn"],
                     playback_phrase=observation["playback_phrase"], playback_gesture=reading)
 
+    def _rehearsal(self):
+        """A private copy of the writer's shell check to rehearse a path with."""
+        from loopy.motion.generated import rehearsal_check, torso_history
+
+        return rehearsal_check(self.host.motion.reach, torso_history(self.host.motion) if self.fixes else None)
+
+    async def _ask_worker(self, call):
+        """Tell a lost worker apart from a fault in our own code."""
+        if not self.fixes:
+            return await call
+        try:
+            return await call
+        except TimeoutError:
+            raise
+        except Exception as exc:
+            raise WorkerFailed(type(exc).__name__) from exc
+
+    def _discard(self, reason):
+        self.discarded += 1
+        self.discard_reasons[reason] += 1
+
     async def decide(self):
         now = self.host.clock()
         if self.active_cue and self.active_cue not in self.cue_receipts:
@@ -1313,7 +1742,12 @@ class BodyPolicy:
             self.resume_attention()
         self.advance_cue(now)
         if self.pending_user_text is not None:
-            await self._read_user_text()
+            if self.worker_state == "running":
+                await self._read_user_text()
+            else:
+                self.pending_user_text = None
+        if self.in_doubt:
+            return
         if self.effect is None and self.hold_until:
             if self.active() and self.host.clock() < self.hold_until:
                 return
@@ -1331,6 +1765,9 @@ class BodyPolicy:
             return
         if self.precise_request is not None:
             await self._requested_motion(now)
+            return
+        if self.streaming:
+            await self._judge(now)
             return
         if self.single_gesture:
             if self.samples:
@@ -1393,7 +1830,14 @@ class BodyPolicy:
         # An explicit reading owns its reply. A speculative sound bearing
         # during our own playback must not turn the robot away halfway
         # through it. A real cut resets the dialogue and cancels the path.
-        action = self._reading_action(observation, reading) if reading else await self.worker.predict(observation)
+        if reading:
+            action = self._reading_action(observation, reading)
+        elif self.worker_state != "running":
+            return
+        else:
+            asked = self.host.clock()
+            action = await self._ask_worker(self.worker.predict(observation))
+            self.inference_s.append(self.host.clock() - asked)
         if observation.get("joy_onset") and self.state_version == state_version:
             self.joy_onset = float("-inf")
         if observation.get("new_tracker_update") and scope == self.scope:
@@ -1456,11 +1900,12 @@ class BodyPolicy:
         self.decisions += 1
 
         def stale():
+            """Why this answer no longer applies, or None."""
             if reading and (self.dialogue.reading != reading
                             or self.dialogue.reading_turn != observation["playback_turn"]):
-                return True
+                return "reading_changed"
             if observation.get("joy_onset") and self.room_onset > observed_onset:
-                return True
+                return "room_sound"
             if wave_stamp is not None and (
                 type(wave_stamp) not in (int, float)
                 or wave_stamp != observation["exposure"][-1]
@@ -1469,11 +1914,11 @@ class BodyPolicy:
                 or self.visual_yields(self.host.clock())
                 or self.mirroring_face_tilt()
             ):
-                return True
+                return "wave_expired"
             if self.active_cue and self.active_cue not in self.cue_receipts:
                 audible = self.marked_playback.observation(self.host.clock())
                 if (audible.get("playback_turn"), audible.get("playback_phrase", 0)) != self.active_cue[:2]:
-                    return True
+                    return "phrase_passed"
             if listener_tone in ("warm", "downcast") and (
                 listening_turn != self.listening_turn.number
                 or self.listening_turn.pending_heading is not None
@@ -1481,7 +1926,7 @@ class BodyPolicy:
                 or (self.marked_playback is not None
                     and self.marked_playback.observation(self.host.clock()).get("playback_turn"))
             ):
-                return True
+                return "speaker_changed"
             if visual_stamp is not None and (
                 not self.frames
                 or visual_stamp != self.frames[-1][0]
@@ -1489,36 +1934,37 @@ class BodyPolicy:
                 or self.mirroring_face_tilt()
                 or self.reacquiring_upper_face(self.host.clock())
             ):
-                return True
+                return "glance_expired"
             if pending_performance is not None:
                 current = self.marked_playback.observation(self.host.clock())
                 if current.get("playback_turn") is not None and (
                     current["playback_turn"], current.get("playback_phrase")
                 ) != pending_performance[:2]:
-                    return True
+                    return "phrase_passed"
             if claimed_turn is not None:
                 current = self.marked_playback.observation(self.host.clock())
                 if (self.speech_gestures == "playful" and self.active_cue is None
                         and (claimed_turn, claimed_phrase, "double-take") in self.cue_receipts):
-                    return True
+                    return "gesture_done"
                 if current.get("playback_gesture_done") and not observation.get("playback_gesture_done"):
-                    return True
+                    return "gesture_done"
                 claim = (claimed_turn, claimed_phrase)
                 if (observation.get("playback_turn"), observation.get("playback_phrase")) != claim:
-                    return True
+                    return "phrase_passed"
                 if ((current.get("playback_turn"), current.get("playback_phrase")) != claim
                         and not self._finish_response(observation, current, claimed_gesture, now)):
-                    return True
-            return (
-                pending_performance != self.speech_performance
-                or state_version != self.state_version
-                or revision != self.playback_revision
-                or directive_token is not self.directive_token
-                or scope != self.scope
-                or effect is not self.effect
-                or not self.active()
-                or self.host.clock() - now > 1.0
-            )
+                    return "phrase_passed"
+            for reason, changed in (
+                ("plan_replaced", pending_performance != self.speech_performance),
+                ("demeanor_changed", state_version != self.state_version),
+                ("playback_changed", revision != self.playback_revision),
+                ("new_directive", directive_token is not self.directive_token or effect is not self.effect),
+                ("revoked", scope != self.scope or not self.active()),
+                ("too_late", self.host.clock() - now > 1.0),
+            ):
+                if changed:
+                    return reason
+            return None
 
         def speech_result(result, reason=None):
             if plan_source == "own_speech" and claimed_gesture:
@@ -1527,11 +1973,11 @@ class BodyPolicy:
                     result=result, reason=reason,
                 ))
 
-        if stale():
+        if reason := stale():
             speech_result("discarded", "stale")
             if wave_receipt and wave_receipt["result"] == "pending":
                 wave_receipt["result"] = "stale"
-            self.discarded += 1
+            self._discard(reason)
             return
         # Gemma can propose an incidental turn while a spoken beat is
         # still playing. Let the beat finish. Cuts and new directives
@@ -1541,7 +1987,7 @@ class BodyPolicy:
                 and burst is None and not yield_performance and self.active_cue is None
                 and self.pending_cue is None and isinstance(action, dict) and action.get("count")
                 and self.host.clock() < self.started + (len(self.samples) - 1) / 50):
-            self.discarded += 1
+            self._discard("beat_playing")
             return
         measured = self.read_pose()
         played = False
@@ -1559,12 +2005,11 @@ class BodyPolicy:
             commanded = self.host.motion.pose
             physical = getattr(self.host, "connection_mode", None) == "network"
             if self.single_gesture and self.conversation:
-                from loopy.motion.generated import rehearsal_check
                 decoded = await asyncio.to_thread(
                     decode_plan, action, measured, commanded, self.goal_type, writer_origin=physical,
-                    fit_check=rehearsal_check(self.host.motion.reach))
-                if stale():
-                    self.discarded += 1
+                    fit_check=self._rehearsal())
+                if reason := stale():
+                    self._discard(reason)
                     return
             else:
                 decoded = decode_plan(action, measured, commanded, self.goal_type, writer_origin=physical)
@@ -1584,7 +2029,7 @@ class BodyPolicy:
             if directed and (not accompany or self.spoken_hold or directive_token is not None
                              or (self.last_room_voice is not None and now - self.last_room_voice[1] < .32)):
                 speech_result("discarded", "busy")
-                self.discarded += 1
+                self._discard("body_busy")
                 return
             if (accompany and not reading and decoded is None and plan_source == "autonomous"
                     and getattr(self.worker, "uses_celebration", False)
@@ -1604,10 +2049,8 @@ class BodyPolicy:
                         if packet is not None:
                             decoded = decode_plan(packet, measured, commanded, self.goal_type, writer_origin=True)
             if decoded is not None and self.conversation and not self.single_gesture:
-                from loopy.motion.generated import rehearsal_check
-
                 # The clearance table already includes measured sag and backlash for each command.
-                check = rehearsal_check(self.host.motion.reach)
+                check = self._rehearsal()
                 automatic = free_speech and plan_source == "own_speech" and claimed_phrase is not None and not aside
                 if automatic or aside:
                     from loopy.motion.speech_motion import cache_rehearsal_boxes
@@ -1616,19 +2059,20 @@ class BodyPolicy:
                     checked_performance, decoded, measured, commanded, check,
                     claimed_gesture if automatic else None, accompany,
                 )
-                if stale() or (accompany and (aside or directed or (played and claimed_gesture == "nod"))
-                               and not ears_free(self.host.clock())):
+                ears_taken = (accompany and (aside or directed or (played and claimed_gesture == "nod"))
+                              and not ears_free(self.host.clock()))
+                if reason := stale() or ("body_busy" if ears_taken else None):
                     speech_result("discarded", "superseded")
                     if wave_receipt and wave_receipt["result"] == "pending":
                         wave_receipt["result"] = "stale"
-                    self.discarded += 1
+                    self._discard(reason)
                     return
         except ValueError as exc:
-            if stale():
+            if reason := stale():
                 speech_result("discarded", "stale")
                 if wave_receipt and wave_receipt["result"] == "pending":
                     wave_receipt["result"] = "stale"
-                self.discarded += 1
+                self._discard(reason)
                 return
             if wave_receipt and wave_receipt["result"] == "pending":
                 wave_receipt.update(result="rejected", reason=str(exc))
@@ -1651,7 +2095,7 @@ class BodyPolicy:
         if decoded is not None:
             if (plan_source == "autonomous" and self.instruction == ATTEND and self.active_cue is None
                     and self._competes_with_face(decoded[0], self.host.clock())):
-                self.discarded += 1
+                self._discard("following_face")
                 return
             cue = self.active_cue
             if claimed_turn is not None:
@@ -1752,6 +2196,89 @@ class BodyPolicy:
                 else None,
             )
 
+    async def _judge(self, now):
+        """Ask a checkpoint that answers in reactions. The stream refuses one that a stop has overtaken."""
+        if (not getattr(self.worker, "uses_reactions", False) or self.worker_state != "running"
+                or self.stream.run is not None or not self.frames or now - self.frames[-1][0] > self.max_camera_age):
+            return
+        epoch, scope, directive, seen = self.stream.stream.epoch, self.scope, self.directive_token, self.frames[-1][0]
+        tracks = {ident: (now - seen, yaw, pitch) for ident, (seen, yaw, pitch) in self.stream.people.tracks.items()}
+        reply = await self._ask_worker(self.worker.predict(dict(self.observation(now), tracks=tracks)))
+        answered = self.host.clock()
+        self.inference_s.append(answered - now)
+        self.decisions += 1
+        if scope != self.scope or directive is not self.directive_token:
+            self._discard("new_directive")
+            return
+        if answered - now > 1. or answered - seen > self.max_camera_age:  # newer pictures do not make this answer newer
+            self._discard("too_late")
+            return
+        self.mark_directive_evaluated(directive)
+        if self.stream.react(answered, read_reaction(reply.get("reaction")), epoch=epoch):
+            self.admitted += 1
+        else:
+            self.continued += 1
+
+    def _worker_lost(self, reason):
+        """Give up only what Gemma was doing. Named movements, holds and face following go on."""
+        now = self.host.clock()
+        if now - self.worker_ready_at > 600:
+            self.worker_restarts = 0
+        self.worker_fault, self.worker_state = reason, "restarting"
+        LOG.error("Gemma stopped (%s). Named movements, holds and face following continue.", reason)
+        self.pending_cue = self.pending_user_text = None
+        if self.stream is not None:
+            self.stream.lose_model(now, "the model stopped")
+        if self.precise_request is None and not self.performing:
+            if self.movements:
+                self.movements.fail(f"Gemma stopped ({reason})", now)
+                if self.effect and not self.samples and self.hold_until <= now:
+                    self.movements.reject(self.scope, self.single_gesture or "body request", "Gemma stopped", now)
+            if self.hold_until > now:
+                self.clear_plan()
+            else:
+                self.resume_attention()
+        self._restarting = asyncio.create_task(self._restart_worker())
+
+    async def _restart_worker(self):
+        while self.worker_restarts < len(RESTART_DELAYS):
+            delay = RESTART_DELAYS[self.worker_restarts]
+            self.worker_restarts += 1
+            try:
+                await self.worker.close()
+                await asyncio.sleep(delay)
+                await self.worker.start()
+            except Exception as exc:
+                self.worker_fault = type(exc).__name__
+                LOG.warning("Gemma restart %d of %d failed (%s)", self.worker_restarts, len(RESTART_DELAYS),
+                            self.worker_fault)
+            else:
+                self.worker_state, self.worker_ready_at = "running", self.host.clock()
+                LOG.info("Gemma is back after restart %d", self.worker_restarts)
+                self.decision_requested.set()
+                return
+        self.worker_state = "failed"
+        LOG.error("Gemma stays off until the app restarts. Named movements, holds and face following continue.")
+        await self.worker.close()
+
+    def _decision_failed(self, exc):
+        """A fault in our own code costs one decision, never the app or the rest of the session."""
+        where = traceback.extract_tb(exc.__traceback__)[-1]
+        fault = f"{type(exc).__name__} at {Path(where.filename).name}:{where.lineno}"
+        self.decision_faults += 1
+        if fault != self.last_decision_fault or self.decision_faults % 100 == 0:
+            LOG.error("Body decision failed (%s), %d so far", fault, self.decision_faults)
+        self.last_decision_fault = fault
+        now = self.host.clock()
+        if self.performing:
+            return
+        if self.effect and self.movements and not self.samples and self.scope is not None:
+            self.movements.reject(self.scope, self.single_gesture or "body request", "the body decision failed", now)
+        if self.hold_until > now:
+            self.clear_plan()
+        else:
+            self.reset()
+
     async def run(self):
         try:
             while True:
@@ -1763,20 +2290,28 @@ class BodyPolicy:
                 except asyncio.CancelledError:
                     if asyncio.current_task().cancelling():
                         raise
-                    self.discarded += 1
+                    self._discard("preempted")
                     continue
                 except TimeoutError:
                     # Preserve direct control and face following during a slow
                     # inference. Expired observations are never replayed.
                     self.worker_timeouts += 1
-                    if self.effect and self.movements and not self.samples:
+                    if self.effect and self.movements and not self.samples and not self.performing:
                         self.movements.reject(self.scope, self.single_gesture or "body request",
                                               "Gemma inference timed out", self.host.clock(), timed_out=True)
                     if self.single_gesture:
                         self.resume_attention()
+                    if self.stream is not None:
+                        self.stream.lose_model(self.host.clock(), "the model gave no answer in time")
                     self.pending_user_text = None
-                    logging.getLogger("loopy.body_policy").warning(
-                        "Body inference timed out. Dropping stale observation.")
+                    LOG.warning("Body inference timed out. Dropping stale observation.")
+                except Exception as exc:
+                    if not self.fixes:
+                        raise
+                    if isinstance(exc, WorkerFailed):
+                        self._worker_lost(str(exc))
+                    else:
+                        self._decision_failed(exc)
                 finally:
                     self._decision = None
                 remaining = 0.25 - (self.host.clock() - start)
@@ -1791,19 +2326,29 @@ class BodyPolicy:
             self.error = type(exc).__name__
             if self.movements:
                 self.movements.fail(f"Gemma stopped ({self.error})", self.host.clock())
-            logging.getLogger("loopy.body_policy").error(
-                "Gemma body policy stopped (%s)", self.error
-            )
+            LOG.error("Gemma body policy stopped (%s)", self.error)
             await self.worker.close()
             self.reset()
             # Keep Live conversation available; no more proposals after a broken pipe.
             await asyncio.Future()
+        finally:
+            if self._restarting is not None:
+                self._restarting.cancel()
+                await asyncio.gather(self._restarting, return_exceptions=True)
+
+    def _inference_ms(self):
+        if not self.inference_s:
+            return None
+        p50, p95 = np.percentile(self.inference_s, (50, 95)) * 1000
+        return dict(p50=round(float(p50)), p95=round(float(p95)), count=len(self.inference_s))
 
     def status(self):
         wave_reader = getattr(self.worker, "wave_reader", None)
         cues, affect, _ = self.conversational_state(self.host.clock())
         return dict(
             mode="gemma",
+            **({} if self.stream is None else {"stream": self.stream.status(self.host.clock())}),
+            **({} if self.lookout is None else {"lookout": self.lookout.status()}),
             speech_gestures=self.speech_gestures,
             speech_director=bool(getattr(self.worker, "speech_director", None)),
             playful_admissions=self.playful_admissions,
@@ -1812,11 +2357,18 @@ class BodyPolicy:
             narration_beats=self.narration_beats,
             last_narration=self.last_narration,
             camera_fps=self.camera_fps,
+            camera_lag_s=round(self.camera_lag.value, 3) if self.camera_lag else 0.,
+            camera_lag_r2=round(self.camera_lag.fit_r2, 2) if self.camera_lag else None,
+            unsteady_views=self.unsteady_views,
             hud_enabled=self.hud,
             visual_camera_calibrated=self.visual_camera is not None,
             hud_decisions=self.hud_decisions,
             discarded_worker_replies=getattr(self.worker, "discarded_replies", 0),
+            worker=dict(state=self.worker_state, restarts=self.worker_restarts, last_fault=self.worker_fault),
             worker_timeouts=self.worker_timeouts,
+            inference_ms=self._inference_ms(),
+            decision_faults=self.decision_faults,
+            last_decision_fault=self.last_decision_fault,
             active=self.active(),
             instruction=self.instruction,
             affect=self.affect,
@@ -1833,13 +2385,14 @@ class BodyPolicy:
             tracker_updates=self.tracker_updates,
             continue_decisions=self.continued,
             discarded=self.discarded,
+            discard_reasons=dict(self.discard_reasons),
             rejected=self.rejected,
             last_rejection=getattr(self, "last_rejection", None),
             last_rejected_source=self.last_rejected_source,
             last_directive_decision=self.last_directive_decision,
             **({"hand_wave": wave_reader.status()} if wave_reader is not None else {}),
             **({"last_spoken_control": self.last_spoken_control} if getattr(self.worker, "uses_spoken_control", False) else {}),
-            fault=self.error,
+            fault=self.error or (self.worker_fault if self.worker_state != "running" else None),
             **({"speech_celebration_bursts": list(self.celebration_bursts)}
                if getattr(self.worker, "uses_celebration", False) else {}),
         )

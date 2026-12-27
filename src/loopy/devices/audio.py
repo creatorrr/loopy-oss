@@ -18,6 +18,7 @@ CAPTURE_RATE = 16000
 SAMPLES = 480
 FRAME_BYTES = SAMPLES * 2
 OUTPUT_FRAMES = 25  # 500 ms capacity for bursty network delivery; not a fixed delay
+SOUND_RESERVE_S = .15  # a sound of the app's own is given to the speaker so much ahead. No network holds it up, and so little of it goes on after a stop
 
 
 @dataclass(frozen=True, slots=True)
@@ -222,6 +223,7 @@ class AudioBridge:
         self.clear_pending = False
         self.deferred_clears = 0
         self.sidecar = None
+        self.sounded = -math.inf, -math.inf  # the latest stretch in which a sound of the app's own is heard, and nobody's voice
         self.sound_permitted = None
         self.sound_idle = None
         self._play_ready = asyncio.Event()
@@ -230,6 +232,8 @@ class AudioBridge:
         self.onset_delay = 0.0
         self.playback_listener = None
         self.speech_listener = self.interrupt_listener = None
+        self.room_listener = None  # (samples, audible_at, rate) of all that is played, sound effects included
+        self.body_sound = None  # what the body's own ears hear by, if that is not this
         self.marked_chunk_listener = None
         self._sound_serial = None
         self._sound_admitted_serial = None
@@ -425,6 +429,20 @@ class AudioBridge:
             await asyncio.shield(self._reset_task)
 
     @property
+    def speaker_clock(self):
+        """What knows how soon a sound would be heard: the buffer, or a pretended loudspeaker that lays its sounds as far ahead."""
+        pretended = getattr(self.media, "audio", None)
+        return self.playback_buffer or (pretended if hasattr(pretended, "ahead") else None)
+
+    def sound_ahead(self):
+        """Seconds until a piece of a sound given to the speaker now would be heard."""
+        return 0.0 if self.speaker_clock is None else self.speaker_clock.ahead(SOUND_RESERVE_S)
+
+    def sounding(self, now):
+        """Whether a sound of the app's own is heard now."""
+        return self.sounded[0] <= now < self.sounded[1]
+
+    @property
     def speaker_voiced(self):
         return time.monotonic() < self._speaker_voiced_until
 
@@ -538,7 +556,9 @@ class AudioBridge:
             get = asyncio.create_task(self.outgoing.get())
             wake = asyncio.create_task(self._play_ready.wait())
             try:
-                done, _ = await asyncio.wait((get, wake), timeout=.02 if wants else .1,
+                # The media clock and this one drift apart. A long sound must neither run dry nor get so far ahead that it goes on after a stop.
+                due = .02 if self.speaker_clock is None else min(.02, max(0., self.sound_ahead() - SOUND_RESERVE_S))
+                done, _ = await asyncio.wait((get, wake), timeout=due if wants else .1,
                                              return_when=asyncio.FIRST_COMPLETED)
                 if get in done:
                     return get.result()
@@ -553,9 +573,9 @@ class AudioBridge:
                 wake.cancel()
                 await asyncio.gather(get, wake, return_exceptions=True)
 
-    async def _push_playback(self, sample, valid):
-        if self.playback_buffer is not None:
-            return await self.playback_buffer.push_when_ready(sample, valid=valid)
+    async def _push_playback(self, sample, valid, reserve_s=None):
+        if self.speaker_clock is not None:
+            return await self.speaker_clock.push_when_ready(sample, valid=valid, reserve_s=reserve_s)
         clocked = getattr(getattr(self.media, "audio", None), "push_when_ready", None)
         if clocked is not None:
             return await clocked(sample, valid=valid)
@@ -575,7 +595,7 @@ class AudioBridge:
                             and self.sound_permitted is not None and self.sound_permitted(frame.effect)
                             and (frame.effect.start_before is None or self._sound_admitted_serial == frame.sound_serial
                                  or time.monotonic() < frame.effect.start_before)
-                            and (self.sound_idle is None or self.sound_idle()))
+                            and (self.sound_idle is None or self.sound_idle() or self.sidecar.snapshot()[0] == "fade"))
                 return self._valid(frame.generation, frame.effect)
 
             if not valid():
@@ -625,14 +645,18 @@ class AudioBridge:
                     if not valid():
                         continue
                     try:
-                        lead = await self._push_playback(sample, valid)
+                        lead = await self._push_playback(sample, valid, SOUND_RESERVE_S)
+                        audible_at = time.monotonic() + lead
+                        if self.room_listener is not None:
+                            self.room_listener(sample, audible_at, self.out_rate)
                         peak = float(np.max(np.abs(sample)))
                         if peak > 1e-6:
+                            self.sounded = self.sounded[0] if audible_at < self.sounded[1] + .1 else audible_at, audible_at + sample.size / self.out_rate
                             self._sound_admitted_serial = frame.sound_serial
                             sidecar.mark_admitted(frame.sound_serial, time.monotonic())
+                            self._speaker_voiced_until = audible_at + sample.size / self.out_rate
                         self.sound_admitted_samples += sample.size
                         self.sound_peak = max(self.sound_peak, peak)
-                        self._speaker_voiced_until = time.monotonic() + lead + sample.size/self.out_rate
                     except PlaybackRevoked:
                         if sidecar.serial == frame.sound_serial:
                             sidecar.cancel()
@@ -652,6 +676,8 @@ class AudioBridge:
                 if not valid():
                     raise PlaybackRevoked
                 audible_at = time.monotonic() + lead_s
+                if self.room_listener is not None:
+                    self.room_listener(sample, audible_at, self.out_rate)
                 if frame.utterance and frame.utterance != getattr(self, "_announced_utterance", ""):
                     self._announced_utterance = frame.utterance
                     if self.playback_listener is not None:
@@ -700,6 +726,8 @@ class AudioBridge:
         except Exception as exc:
             # Device teardown must not hide local counters or break status.
             media_stats["sdk_stats_error"] = type(exc).__name__
+        if self.body_sound is not None:
+            media_stats["body_sound"] = self.body_sound.status()
         return {
             "sound_admitted_seconds": round(self.sound_admitted_samples / self.out_rate, 3),
             "sound_peak": round(self.sound_peak, 5),

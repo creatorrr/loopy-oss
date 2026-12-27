@@ -157,7 +157,7 @@ def compile_request(intent, origin, check):
     if intent['movement'] == 'wave':
         return _wave(origin, check)
     axis, pattern, normal = PATTERNS[intent['movement']]
-    distance = normal * {'small': .45, 'normal': 1., 'large': 1.8, 'maximum': 4.}[intent.get('size', 'normal')]
+    distance = intent.get('degrees') or normal * {'small': .45, 'normal': 1., 'large': 1.8, 'maximum': 4.}[intent.get('size', 'normal')]
     speed = intent.get('speed', 'normal')
     pace = {'slow': 20, 'normal': 9, 'fast': 5}[speed]
     count = intent.get('cycles', 1)

@@ -5,11 +5,13 @@ from __future__ import annotations
 import asyncio
 import copy
 import time
+from uuid import uuid4
 
 from loopy.contracts.embodiment import Emotion
+from loopy.contracts.own_sound import WaitingMove
 from loopy.motion.body import BodyState
 from loopy.motion.motion import ACTIONS
-from loopy.runtime.runtime import Channel, Source, State
+from loopy.runtime.runtime import Channel, Effect, Source, State
 
 
 class RuntimeOutputs:
@@ -27,8 +29,7 @@ class RuntimeOutputs:
         supervisor.bind_output_revoker(self._revoke)
         supervisor.bind_effect_revoker(self._revoke_effect)
         audio.sound_permitted = lambda e: self._permits(e, Channel.SOUND)
-        audio.sound_idle = lambda: (not self.speech_pending and not self.speech_audible
-                                   and not self._motion.expression.env.is_listening(time.monotonic()))
+        audio.sound_idle = lambda: not self.speech_pending and not self.speech_audible and not self.somebody_speaks()
         audio.effect_permitted = lambda e: self._permits(e, Channel.SPEECH)
         motion.effect_permitted = lambda e: self._permits(e, Channel.MOTION)
         self.policy_admission = None
@@ -58,6 +59,12 @@ class RuntimeOutputs:
     def speech_audible(self) -> bool:
         return self._motion.expression.env.is_speaking(time.monotonic())
 
+    def somebody_speaks(self) -> bool:
+        """The body's own ears know a voice from loud music. Without them whatever is loud may be one."""
+        now, stream = time.monotonic(), getattr(self._motion.body_policy, "stream", None)
+        heard = stream.hears_talk(now) if stream is not None else None
+        return self._motion.expression.env.is_listening(now) if heard is None else heard
+
     @property
     def motion_ready(self) -> bool:
         return (self.supervisor.snapshot.state == State.ENGAGED
@@ -65,10 +72,12 @@ class RuntimeOutputs:
                 and getattr(self._motion, "tracking_relief", None) is None
                 and self.body_snapshot.state == BodyState.AWAKE)
 
-    def _revoke_effect(self, _ident):
+    def _revoke_effect(self, ident):
         # Recheck active leases as well as queued ones. Revoking a tool action
         # leaves unrelated speech/prosody untouched.
         self._motion.revoke_invalid_effects()
+        if (revoke := getattr(self._motion.body_policy, "revoke", None)) is not None:
+            revoke(ident)  # what it set up may have outlived its lease
         self.audio.revoke_invalid_effects()
         if (self._speech_admitted is not None
                 and not self.supervisor.permits(self._speech_admitted)):
@@ -99,6 +108,15 @@ class RuntimeOutputs:
         if not self.supervisor.claim_effect(effect).accepted:
             return "Already handled. Nothing queued."
         return player.handle(args, effect=effect)
+
+    def noise(self, player, name, at=None, samples=None) -> bool:
+        """A little noise that Loopy makes of her own accord, as the body's own movements are: a cheer by its name, or these ``samples``. Whether it
+        is on its way."""
+        now = self.supervisor._clock()
+        effect = Effect(f"noise:{uuid4().hex}", self.supervisor.snapshot.scope, Source.LOCAL_BEHAVIOR, Channel.SOUND, name, now + 30., start_before=now + 3.)
+        if not (self._permits(effect, Channel.SOUND) and player.free and self.supervisor.claim_effect(effect).accepted):
+            return False
+        return player.cheer(name, effect, at=at) if samples is None else player.mixer.offer(samples, name=name, delay_s=0., effect=effect, at=at)
 
     async def speech(self, effect, pcm) -> bool:
         if not self._permits(effect, Channel.SPEECH):
@@ -177,27 +195,12 @@ class RuntimeOutputs:
                 else:
                     if self._motion.embodied_gaze() and args.get('purpose', 'request') not in ('request', 'release'):
                         raise ValueError('Following an object')
-                    if 'performance' in args:
-                        message = self._motion.express(args['performance'], effect=effect)
-                        if not message.startswith('Queued'):
-                            raise ValueError(message)
-                        body.resume_attention()
-                        result = {'status': 'accepted', 'result': message, 'physical_completion': 'unconfirmed'}
+                    args = dict(args)
+                    sound = args.pop('with_sound', '')
+                    if sound and body.stream is not None and body.marked_playback is not None:
+                        result = body.wait_for_sound(effect, args, sound, lambda: self._begin_late(effect, args))
                     else:
-                        result = (body.direct(effect, args, paired_turn=playback_turn)
-                                  if playback_turn else body.direct(effect, args))
-                        if args.get('purpose', 'request') in ('request', 'release'):
-                            self._motion._preempt_take(self._motion.now)
-                    # Releasing a hold alone makes room for a simultaneous
-                    # object request. An explicit stop also revokes the old
-                    # track, even when there is no new gaze destination.
-                    if args.get('purpose') == 'release' and not args.get('focus'):
-                        self.last_primary_release_at = self.supervisor._clock()
-                    elif args.get('purpose', 'request') == 'request' or args.get('focus') in ('speaker', 'attention'):
-                        self.last_primary_motion_at = self.supervisor._clock()
-                        for old, _ in tuple(self._motion._effects.values()):
-                            if old.source == Source.EMBODIED:
-                                self.supervisor.revoke_effect(old.id)
+                        result = self._begin(effect, args, playback_turn)
             elif effect.value == 'set_emotion':
                 state = Emotion(**args)
                 self._motion.expression.mood.set_emotion(state)
@@ -219,6 +222,51 @@ class RuntimeOutputs:
         if self.policy_receipt is not None and effect.value != 'set_body_state':
             self.policy_receipt(effect, result['result'])
         return result
+
+    def _begin(self, effect, args, playback_turn=None):
+        """Hand an admitted body request to whoever plays it, now. Raises ValueError when nobody can."""
+        body = self._motion.body_policy
+        # Standing reactions alone move nothing now and take nothing from anyone.
+        standing = 'perform' in args and not args['perform'].get('steps')
+        if 'performance' in args:
+            body.heed_stop(args)
+            message = self._motion.express(args['performance'], effect=effect)
+            if not message.startswith('Queued'):
+                raise ValueError(message)
+            if body.stream is not None:
+                body.let_go()  # like any other request, a new dance ends a hold that somebody asked for aloud
+            body.resume_attention()
+            if isinstance(body.pending_cue, WaitingMove):
+                body.pending_cue = None  # an older request that still waits for its sound gives way
+            result = {'status': 'accepted', 'result': message, 'physical_completion': 'unconfirmed'}
+        else:
+            result = (body.direct(effect, args, paired_turn=playback_turn)
+                      if playback_turn else body.direct(effect, args))
+            if args.get('purpose', 'request') in ('request', 'release') and not standing:
+                self._motion._preempt_take(self._motion.now)
+        # Releasing a hold alone makes room for a simultaneous
+        # object request. An explicit stop also revokes the old
+        # track, even when there is no new gaze destination.
+        if standing:
+            pass
+        elif args.get('purpose') == 'release' and not args.get('focus'):
+            self.last_primary_release_at = self.supervisor._clock()
+        elif args.get('purpose', 'request') == 'request' or args.get('focus') in ('speaker', 'attention'):
+            self.last_primary_motion_at = self.supervisor._clock()
+            for old, _ in tuple(self._motion._effects.values()):
+                if old.source == Source.EMBODIED:
+                    self.supervisor.revoke_effect(old.id)
+        return result
+
+    def _begin_late(self, effect, args):
+        """The sound that this request waited for has begun. It was accepted long ago, so a refusal now must be told."""
+        if not self._permits(effect, Channel.MOTION) or not self.motion_ready:
+            return
+        try:
+            self._begin(effect, args)
+        except ValueError as error:
+            label = args.get('performance') or args.get('movement') or 'performance'
+            self._motion.movements.reject(effect.scope, label, str(error), self.supervisor._clock())
 
     def reserve_gesture(self, effect):
         return (self.motion_ready and effect.source == Source.EMBODIED and self._permits(effect, Channel.MOTION)

@@ -12,7 +12,7 @@ from loopy.paths import CHECKOUT_ROOT
 from loopy.runtime.app import parser, validate_args
 
 ROOT = CHECKOUT_ROOT
-SPECIAL = {'run', 'seconds', 'socket', 'coordination_socket', 'coordination_database',
+SPECIAL = {'run', 'seconds', 'socket', 'coordination_socket', 'coordination_database', 'room_file',
            'operator_config',
            'coordination_promote', 'wake_model', 'wake_manifest', 'wake_trial',
            'no_motion', 'no_camera', 'no_face_tracking'}
@@ -26,7 +26,7 @@ LABELS = {'motion': 'Motion commands', 'camera': 'Cloud camera', 'face_tracking'
           'recording': 'Session recording', 'laptop_mic': 'Record laptop microphone',
           'reach_model': 'Head clearance model', 'coordination': 'Coordination mode'}
 LABELS.update({'memstore': 'Personal MemStore', 'media_resolution': 'Live video detail', 'include_thoughts': 'Live thinking summaries',
-               'live_model': 'Live voice model',
+               'live_model': 'Live voice model', 'character': 'Character', 'web': 'Web, weather and news', 'web_budget_usd': 'Web spending limit a day', 'place': 'Town',
                'live_history_mode': 'Live conversation history',
                'hud_sound_direction': 'HUD sound direction (experimental)',
                'behavior_provider': 'Behavior inference', 'identity_provider': 'Face matching inference',
@@ -46,7 +46,10 @@ LABELS.update({'memstore': 'Personal MemStore', 'media_resolution': 'Live video 
                'behavior_autonomy': 'Local attention bids', 'behavior_vision': 'Local scene input',
                'allow_image_contention': 'Allow competing vision tasks',
                'er_only': 'Robotics ER without Gemini Live', 'er_arm': 'Robotics ER speech input', 'er_calibration': 'Robotics ER camera calibration',
-               'pointer_mode': 'Visual pointing mode'})
+               'pointer_mode': 'Visual pointing mode', 'body_motion': 'Body motion engine', 'body_fixes': 'Repairs to the planned body',
+               'motion_bank': 'Motion clips file', 'line_reader': 'Line reader model', 'line_reader_python': 'Line reader Python',
+               'quick_words': 'Quick words Python', 'quick_ears': 'Body hears sooner', 'quick_pictures': 'Pictures without waiting',
+               'look_reader': 'Look reader model', 'look_reader_python': 'Look reader Python'})
 DESCRIPTIONS = {
     'live_history_mode': 'Native keeps provider compression. Shadow prepares and measures local conversation history without switching sessions. Reconstruct uses that history for fresh-session handoffs. Shadow and Reconstruct require the coordinator. Apply through the managed restart; sleep ends the conversation.',
     'worker_model': 'OpenAI model used for background research and memory consolidation. Requires a matching verified pricing card; separate from the live voice model and local behavior.',
@@ -65,7 +68,7 @@ DESCRIPTIONS = {
     'memory': 'Save completed user transcripts and sourced notes in a local database across sessions. Review, correct or forget them in Memory; consolidation needs Autonomous work.',
     'memstore': 'Use MemStore MCP for requested notes, recall, briefings and personal rollups. Ordinary memories stay in the local notebook.',
     'cognition': 'Enable a separate research worker to search the web and summarize findings. Jobs can continue while Loopy sleeps; this does not enable self-directed jobs.',
-    'autonomy': 'Let Loopy start research and consolidate saved notes during quiet time or sleep, within its daily budget. Does not grant autonomous movement.',
+    'autonomy': 'Let Loopy start research and consolidate saved notes during quiet time or sleep, within her daily budget. Does not grant autonomous movement.',
     'hardware_id': 'The expected physical robot ID. Connection checks reject a different robot; this is not a person or face identity.',
     'identity_gallery': 'Optional file of enrolled people for experimental face matching. Matches are observations only; leave empty to use anonymous face IDs.',
     'voice_gallery': 'Optional enrolled voice profiles stored outside Git. Requires Speaker tracking; uncertain and overlapping speech stays anonymous. This does not identify a visible face or authorize access.',
@@ -131,7 +134,7 @@ def catalog() -> list[dict]:
 
 def defaults() -> dict:
     settings = {row['key']: row['default'] for row in catalog()}
-    settings.update(coordination='chord', behavior='off', host='reachy-mini.local',
+    settings.update(coordination='chord', behavior='off', host='configure-your-reachy.invalid',
                     coordination_research_pricing=str(ROOT / 'coordinator/config/research-pricing-gpt-6.2-astra-2026-12-21.json'))
     model = ROOT / 'wake/local/hey-loopy-first-candidate-20260921/hey_loopy.onnx'
     manifest = ROOT / 'wake/local/hey-loopy-accepted-20261011/hey_loopy.manifest.json'
@@ -142,13 +145,14 @@ def defaults() -> dict:
 
 def play_defaults() -> dict:
     """First-run Mac profile. Saved operator choices take precedence thereafter."""
-    from loopy.runtime.arguments import GPT_LIVE_MODEL
     from dotenv import dotenv_values
+
+    from loopy.runtime.arguments import GPT_LIVE_MODEL
     env = {**dotenv_values(ROOT / '.env'), **os.environ}
     models = Path.home() / '.local/share/loopy/models'
     er = 'on' if env.get('LOOPY_ER_PAID_TIER') == '1' else 'off'
     return validate(dict(
-        host=env.get('LOOPY_HOST') or 'reachy-mini.local',
+        host=env.get('LOOPY_HOST') or 'configure-your-reachy.invalid',
         hardware_id=env.get('LOOPY_HARDWARE_ID') or 'configure-your-reachy',
         body_controller='gemma', live_model=GPT_LIVE_MODEL, video_format='jpeg',
         media_resolution='high', memstore=bool(env.get('LOOPY_MEMSTORE_TOKEN')),
@@ -207,7 +211,7 @@ def validate(settings: dict) -> dict:
             raise ValueError(f'{key} must be one of {row["choices"]}')
         if isinstance(value, str) and any(c in value for c in ('\x00', '\n', '\r')):
             raise ValueError(f'{key} contains control characters')
-    for key in ('body_mirror_policy', 'speech_director'):
+    for key in ('body_mirror_policy', 'speech_director', 'motion_bank', 'line_reader', 'line_reader_python', 'quick_words', 'look_reader', 'look_reader_python'):
         if result[key] == '':
             result[key] = None
     check = namespace(result)
@@ -228,7 +232,7 @@ def namespace(settings: dict) -> argparse.Namespace:
         if key not in SPECIAL and key in settings:
             value = settings[key]
             setattr(args, key, Path(value) if value is not None and key in {
-                'sim_room', 'body_checkpoint', 'body_mirror_policy', 'speech_director', 'behavior_trace', 'identity_gallery', 'identity_trace', 'er_trace',
+                'sim_room', 'body_checkpoint', 'body_mirror_policy', 'speech_director', 'motion_bank', 'line_reader', 'line_reader_python', 'quick_words', 'look_reader', 'look_reader_python', 'behavior_trace', 'identity_gallery', 'identity_trace', 'er_trace',
                 'hud_calibration', 'hud_fibo_harness', 'diarization_python', 'diarization_model',
                 'voice_gallery', 'voice_python', 'voice_model',
                 'pointer_trace', 'coordination_research_pricing'} else value)
@@ -313,10 +317,15 @@ def readiness(settings: dict) -> dict[str, dict]:
         if settings['mode'] == 'network' and not all(
                 (checkpoint / name).is_file() for name in ('head.pt', 'adapter/adapter_config.json')):
             block('session', 'checkpoint_missing', 'Install the selected Gemma body checkpoint')
-        for key in ('body_mirror_policy', 'speech_director'):
+        for key in ('body_mirror_policy', 'speech_director', 'motion_bank'):
             file = settings.get(key)
             if file and not Path(file).expanduser().is_file():
                 block(key, 'model_missing', 'Select a local NPZ model or clear the optional file')
+        for key in ('line_reader', 'look_reader'):
+            if settings.get(key) and not (Path(settings[key]).expanduser() / 'reader.json').is_file():
+                block(key, 'model_missing', f'Select the folder of a trained {key.replace("_", " ")} or clear it')
+        if settings.get('quick_words') and not Path(settings['quick_words']).expanduser().is_file():
+            block('quick_words', 'model_missing', 'Select the Python that runs the quick recogniser or clear it')
     if settings.get('identity_gallery'):
         try:
             from loopy.perception.identity import Gallery
@@ -413,7 +422,7 @@ def effective(settings: dict, blocked: dict) -> dict:
             result['voice_gallery'] = None
         elif key == 'behavior':
             result['behavior'] = 'off'
-        elif key in ('identity_gallery', 'body_mirror_policy', 'speech_director'):
+        elif key in ('identity_gallery', 'body_mirror_policy', 'speech_director', 'motion_bank', 'line_reader', 'quick_words', 'look_reader'):
             result[key] = None
     return result
 

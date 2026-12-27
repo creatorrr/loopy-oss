@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
 
+from loopy.contracts.wall import wall
+
 
 class State(StrEnum):
     ASLEEP = "asleep"
@@ -291,6 +293,8 @@ class Supervisor:
         if not self.snapshot.resources_closed:
             return self._receipt(False, "closure_unconfirmed")
         self._scope = Scope(self._scope.epoch + 1, 0)
+        if self._state == State.ASLEEP:
+            self.woke_at = wall()  # a connection made again finds her still awake
         self._fault = None
         self._primary_fault = None
         self._desired_awake = True

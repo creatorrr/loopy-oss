@@ -19,21 +19,22 @@ def excerpt(text, limit):
     return raw.decode()
 
 
-def saved_report(record):
-    """Preserve who supplied a claim, and when. Never expose local IDs or embeddings."""
+def saved_report(record, zone=UTC):
+    """Preserve who supplied a claim, and when. Never expose local IDs or embeddings. ``zone`` None writes the day it was here, for a voice that
+    knows what day it is: west of Greenwich, what was saved in the evening may have tomorrow's date in UTC."""
     source = record.get("source")
     attribution = {"user_report": "user report", "user_transcript": "user speech transcript",
                    "consolidation": "inference", "user_correction": "user correction"}.get(source, "local note")
     report = dict(source=attribution, text=record["text"])
     at = record.get("observedAt") or record.get("createdAt")
     if type(at) in (int, float) and 0 < at < 253402300800000:
-        report["date"] = datetime.fromtimestamp(at / 1000, UTC).date().isoformat()
+        report["date"] = datetime.fromtimestamp(at / 1000, zone).date().isoformat()
     if record.get("media"):
         report["view_saved"] = True
     return report
 
 
-def saved_selection(memory):
+def saved_selection(memory, zone=UTC):
     if memory.get("invalidation_pending"):
         return []
     reports = []
@@ -42,7 +43,7 @@ def saved_selection(memory):
         if (not text or record.get("content_truncated") or text.endswith(" [truncated]")
                 or len(text.encode()) > 480 or any(r["text"] == text for r in reports)):
             continue
-        reports.append(saved_report(record))
+        reports.append(saved_report(record, zone))
         if len(reports) >= 6:
             break
     return reports[::-1]

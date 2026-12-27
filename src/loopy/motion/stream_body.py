@@ -1,0 +1,1685 @@
+"""The v70 body in Play: one continuous stream where v62 plays separate plans.
+
+BodyPolicy still decides who may move. This turns what is allowed, which is attention, a staged
+request, a standing rule, a model's reaction or Loopy's own judgment, into MotionStream calls on the
+writer's own tick. It returns a target like any other source, so every hold, lease and lifecycle move
+outranks it.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import itertools
+import logging
+import math
+import random
+import time
+import traceback
+from collections import deque
+from contextlib import contextmanager, suppress
+from dataclasses import dataclass, fields, replace
+from os.path import commonprefix
+from pathlib import Path
+from typing import Protocol
+
+import numpy as np
+
+from loopy.contracts import sound_direction
+from loopy.contracts.performance import (
+    EVENTS,
+    FREEZES,
+    KEEP,
+    LASTING,
+    MAX_SECONDS,
+    MOODS,
+    SKILLS,
+    Performance,
+    PerformanceRun,
+    Seen,
+    StandingRules,
+    Step,
+    whole_words,
+)
+from loopy.judgment.orders import Orders, again, barked, mentions
+from loopy.judgment.rules import BEHIND, BY_ITSELF
+from loopy.judgment.with_whom import Along, first_look
+from loopy.motion.assist import GAZE_YAW_MAX
+from loopy.motion.bank import HZ
+from loopy.motion.body import Pose
+from loopy.motion.dance import DANCES as FIGURES
+from loopy.motion.expression import FIELDS
+from loopy.motion.look_around import Stop, Sweep, arrived, within
+from loopy.motion.mirror import Look
+from loopy.motion.motion_stream import (
+    COPIES,
+    EVERY,
+    LOOPING,
+    MEANT,
+    MUSICAL,
+    SCRIPTS,
+    Beat,
+    MotionStream,
+)
+from loopy.motion.movement_events import ORDINARY, movement_for_plan
+from loopy.perception.attention import Visibility
+from loopy.perception.watching import apart, one_to_one
+from loopy.sound.cheers import Cheers, on_the_beat
+from loopy.sound.hum import RATE as HUM_RATE
+from loopy.sound.hum import Hummer
+from loopy.sound.motors import Expected
+
+LOG = logging.getLogger("loopy.stream_body")
+PHASES = ("wait", "start", "continue", "revise", "finish")
+DANCES = "groove", "headbang"  # for whoever says "dance"
+STATUE = Performance((Step("freeze", until="music_start"),))  # between two rounds of dancing only while there is music
+SHIVER_ODDS, SHIVER_S, SHIVER_NEXT_S = .6, (.5, 1.8), (3., 7.)  # in how many of those its ears shiver, how long after it froze, and how long until they may again
+QUIETLY = frozenset(SCRIPTS) | {"still", "settle"}  # nobody has to see these to know that they were done
+AFFECT_MOOD = dict(calm="calm", curious="curious", joyful="delighted", concerned="tender")
+SIZE = dict(small=.15, normal=.5, large=.8, maximum=1.)
+TURN = dict(small=.5, normal=1., large=1.4, maximum=1.8)
+SEEKS, FOUND = (3., 24., 12.), (0., 45., 0.)  # as ``look_around.LEAN``: the head a little to one side and an ear ahead while it looks for something, and both ears up
+NOD_S = .6
+PACE = dict(slow=.15, normal=.5, fast=.9)
+TOWARD = dict(left=(30., 0.), right=(-30., 0.), up=(0., -14.), down=(0., 14.))  # yaw, pitch
+LEVEL = -9.  # pitch that meets a seated person's eyes
+ASIDE_DEG = 25.  # a look to one side ends at least this far to that side of straight ahead
+HEARS_S = 3.     # not asked for its judgment this long, it has missed too much of a talk to have one
+GONE_S = .2      # not asked for this long: something else moved the body
+SORRY = frozenset({"tender", "sad"})  # moods in which a fright is only a wince
+SHARP = frozenset({"bang", "clap"})  # the ears tell these from Loopy's own voice
+LATE_S, STUCK_S = .02, .1  # a refresh over one tick, and one the eye can see
+REST_S, STRIKES = 1., 3  # pause after a failure, and failures in a minute that end the stream
+ECHO_S = .5      # Loopy's own sound stays in the room this long
+STILL_S, SAG_S, SAG_MOST = .5, 2., 6.  # a head that has not moved for so long stands where it will, how slowly that is believed, and the most of it in degrees
+SERVO_S = .2     # the head is this far behind what it was sent, measured on the robot on 25 December 2026
+WHIRR_DPS = 150.  # ears that move faster than this can be heard
+ALONE_S = 6.     # then look ahead again
+LEASH_S = 8.     # a model's lasting reaction needs a fresh word from the model this often
+DWELL_S = 1.5    # and every one of its reactions gets this long before attention returns
+SILENCE_S = 2.5
+QUIET_S = 3.     # two reports of silence closer together than this are about the same one
+SIGHT_S = 2.     # a picture taken longer ago than this shows nobody who is there now
+STALLS_S, MISSED = 6., 8  # but the camera itself stands still for up to two seconds at times, and then nobody has gone. Other eyes that have got so many pictures since know better
+HERE_S = 1.5     # and this long after somebody was last seen, nobody can be asked to look at them
+TAKES_S = .12    # a new step may still show as an earlier clip of the same skill for this long
+FIND_S = 1.      # it takes a picture or two to find whoever is there
+LAST_WORD_S = .5  # nothing follows a word for this long, so it is whole
+VOICED_S = 1.5  # rustling and Loopy's own motors pass for speech. So long after a voice with a pitch it is one
+SURE = .8        # from here on a line that the reader takes for a stop is one
+AGAIN_S = 120.   # and a dance that somebody stopped this lately is the one that is to go on
+SAME_STOP_S = 10.  # a request to freeze that comes so soon after a stop means that one, and its seconds began there
+LATE_ASK_S = 4.  # a request may still be on its way for this long after the words that asked for it
+TALKS_S = .6     # somebody who has been heard this lately is still speaking
+HUM_S = 1.5, 7.  # she hums on no sooner after the end of a song than this, when the freeze is over, and no later
+TALKED_S = 12.   # and for so long after she has spoken herself she makes no noise, as it may have been "I'm so sorry"
+SOONEST_S = .25  # a noise that is to be heard on a beat has to be on its way this long before
+DOUBT_S = 1.5    # so long the body rests for a stop that only the ear for stops has heard, and then it was one or it was not
+SHOWN_S = 5.     # a show that ended this lately has not ended for whoever watched it, while an ear or a look still moves
+WHOLE_S = .5     # words that agree with that ear may go on, "stop by the shop", for so long
+WORD_S = .6      # it tells of a word this long after its end at the latest
+TOLD_S = 1.1     # and the conversation writes one down so long after it as a rule
+
+
+def _area(box):
+    x0, y0, x1, y1 = box
+    return (x1 - x0) * (y1 - y0)
+
+
+def _between(box, other):
+    """From the middle of one box to the middle of another, in shares of the picture."""
+    return math.hypot(box[0] + box[2] - other[0] - other[2], box[1] + box[3] - other[1] - other[3]) / 2
+
+
+def _side(name):
+    """1 for somebody on the left, -1 for somebody on the right, 0 for a name that is no side."""
+    sides = {"left", "right"} & set(name.casefold().split())
+    return 0 if len(sides) != 1 else 1 if "left" in sides else -1
+
+
+def toward(name, yaw, pitch, turn):
+    """(yaw, pitch) of a look left, right, up or down from where the head is now."""
+    side, down = TOWARD[name]
+    if side:
+        yaw = math.copysign(max(math.copysign(yaw, yaw * side) + turn * abs(side), ASIDE_DEG), side)
+    return yaw, min(-3., max(-15., pitch)) + turn * down
+
+
+@dataclass(frozen=True, slots=True)
+class Reaction:
+    """The fields of the gym's Reaction that move the body or name it."""
+
+    phase: str
+    skill: str
+    about: str = ""  # a track id, "sound", "speaker", "self" or ""
+    bearing: float | None = None  # degrees from the robot's front, positive to Loopy's left
+    mood: str = "calm"
+    intensity: float = .5
+    tempo: float = .5
+    hold_s: float = 0.
+    note: str = ""
+
+
+@dataclass(slots=True)
+class Doubt:
+    """A stop that only the ear for stops has heard so far (``sound.stops``). The body rests at once, and nobody is told before it is
+    known whether it was one."""
+
+    since: float
+    said: float  # when, in the room
+    busy: bool  # whether something was going on that somebody can stop
+    dance: str  # the dance of its own that this was
+    sure: bool  # enough to be obeyed if nobody writes down what was said
+    agreed: float = math.inf  # since when somebody has written it down, as an order
+    order: tuple = ()  # and which, as ``_heed`` takes it
+    cue: tuple | None = None  # where a performance stood
+
+
+def read_reaction(raw):
+    """A model's answer as a Reaction, or None when a model may not ask for that."""
+    try:
+        r = Reaction(**{f.name: raw[f.name] for f in fields(Reaction) if f.name in raw})
+        if r.skill in MUSICAL and r.tempo > 1:
+            r = replace(r, tempo=.5)  # beats a minute; the stream takes the pace from the beat it hears
+        numbers = (r.intensity, r.tempo, r.hold_s, 0. if r.bearing is None else r.bearing)
+        valid = (r.phase in PHASES and r.skill in SKILLS and r.skill != "hold" and r.mood in MOODS
+                 and isinstance(r.about, str) and all(type(v) in (int, float) and math.isfinite(v) for v in numbers)
+                 and 0 <= r.intensity <= 1 and 0 <= r.tempo <= 1 and 0 <= r.hold_s <= 20 and abs(numbers[3]) <= 180)
+    except TypeError:
+        return None
+    return r if valid else None
+
+
+class Overrun(RuntimeError):
+    """A refresh took long enough to hold up the writer."""
+
+
+class Ears(Protocol):
+    """What hearing must offer to run in Play. Times are the writer's clock. Calls must not block."""
+
+    reports: tuple[str, ...]  # the EVENTS names it can really tell apart
+
+    def beat(self, now: float) -> Beat | None:
+        """The next expected beat, or None without music."""
+
+    def heard(self, now: float) -> list[Seen]:
+        """Room events since the last call, with ``at`` when they happened."""
+
+    def names(self, now: float) -> list:
+        """What sounds turned out to be since the last call: when each began, what it was, how sure that is, and what else it may be."""
+
+    def begun(self) -> list[float]:
+        """When something that stands out began, whatever it was, since the last call. Ears may do without."""
+
+    def moved(self, power: float, now: float):
+        """How strong the sound of Loopy's own motors should be, so that it is not taken for music. Ears may do without."""
+
+    def forget(self, now: float):
+        """Loopy wakes: nothing from before now may be told."""
+
+
+class Eyes(Protocol):
+    """What watching people must offer to run in Play: ``perception.watching.Watching``. Calls must not block."""
+
+    fault: str | None
+    picture: tuple[int, float, float, tuple]  # number, when it was taken, the head's yaw then, who was in it. 0 is none
+
+    def events(self, since: float) -> tuple:
+        """Nods, shakes and waves first noticed after ``since``, as they are by now. One that goes on is told again."""
+
+    def forget(self, now: float):
+        """Loopy wakes: no picture or gesture from before now may be told."""
+
+
+class People:
+    """Keeps a name for each face between pictures, and notices who comes and goes."""
+
+    FORGET_S, VIEW_DEG = 5., 25.
+
+    def __init__(self):
+        self.serial, self.sequence = 0, -1
+        self.tracks = {}  # id: (seen_at, yaw, pitch), as the stream takes them
+        self.sizes, self.born = {}, {}
+        self.views = deque(maxlen=60)  # (exposure time, head yaw) of pictures without a face
+
+    def see(self, sequence, at, candidates, head_yaw):
+        """Take one picture by its exposure time. Returns the names of events."""
+        if sequence <= self.sequence:
+            return []
+        self.sequence, found = sequence, []
+        faces = sorted(candidates, key=lambda c: -c.width * c.height)
+        names = one_to_one(((apart((yaw, pitch, 1.), (face.yaw, face.pitch, 1.)),), ident, i)
+                           for ident, (_, yaw, pitch) in self.tracks.items() for i, face in enumerate(faces))
+        for i, face in enumerate(faces):
+            if i not in names:
+                self.serial += 1
+                names[i] = f"f{self.serial}"
+            found.append((names[i], float(face.yaw), float(face.pitch), face.width * face.height))
+        return self.know(at, found, head_yaw)
+
+    def lose(self):
+        """Forget everybody without calling it a departure, or an arrival when they are found again."""
+        for table in (self.tracks, self.sizes, self.born, self.views):
+            table.clear()
+
+    def know(self, at, found, head_yaw):
+        """Take (name, yaw, pitch, size) of everybody in one picture. Returns the names of events."""
+        events, alone = [], not self.tracks
+        for ident, yaw, pitch, size in found:
+            if ident not in self.born:
+                self.born[ident] = at, alone and self._empty(yaw, at) >= 3
+            self.tracks[ident], self.sizes[ident] = (at, yaw, pitch), size
+            since, new = self.born[ident]
+            if new and at - since >= .4:  # one false detection is not a visitor
+                self.born[ident] = since, False
+                events.append("arrive")
+        if not found:
+            self.views.append((at, head_yaw))
+        for ident, (seen, yaw, _) in list(self.tracks.items()):
+            if at - seen > 3. and self._empty(yaw, at) >= 3 and len(self.tracks) == 1:
+                events.append("leave")
+            elif at - seen <= self.FORGET_S:
+                continue
+            for table in (self.tracks, self.sizes, self.born):
+                del table[ident]
+        return events
+
+    def _empty(self, yaw, at):
+        """Recent pictures that would have shown a face there. Loopy turning its head is not an arrival."""
+        return sum(0 <= at - t <= 2.5 and abs(yaw - head) < self.VIEW_DEG for t, head in self.views)
+
+    def main(self, now, voice=None, current=None):
+        """Who to watch: the one speaking, else whoever is already watched, else the nearest."""
+        there = [i for i, (seen, *_) in self.tracks.items() if now - seen < HERE_S]
+        if voice is not None and len(there) > 1:
+            closest = min(there, key=lambda i: abs(self.tracks[i][1] - voice))
+            if abs(self.tracks[closest][1] - voice) < 12:
+                return closest
+        return current if current in there else max(there, key=self.sizes.get, default=None)
+
+
+class StreamBody:
+    """Drives one MotionStream for BodyPolicy. Call everything from the writer's loop."""
+
+    def __init__(self, policy, motion, bank, *, ears: Ears | None = None, eyes: Eyes | None = None, words=None, mind=None, seed=None,
+                 clock=time.perf_counter, wants_a_please=False):
+        """``mind`` is a ``judgment.mind.LiveMind``: what Loopy does of its own accord. It needs the live eyes."""
+        self.policy, self.motion, self.bank, self.senses = policy, motion, bank, (ears, eyes, words, mind)
+        self.seed, self.clock, self.rng = seed, clock, random.Random(seed)
+        self.wants_a_please = wants_a_please  # a dance that is barked for waits for her word, because she has a mind of her own about that
+        self.people, self.rules = People(), StandingRules()
+        self.run = self.effect = None  # the performance, and the request that allows it
+        self.ruler = None  # id of the request that set the standing rules, which outlive the turn it was made in
+        self.by_rule = self.missed = False  # whether a rule began the performance, and whether nobody could see its last repetition
+        self.statue = False  # whether it plays at dancing while there is music and keeping still while there is none
+        self.shiver_at = None  # when its ears will shiver in a pose that it only plays at holding, or inf when they will not this time
+        self.wanted, self.lacking, self.lacks = None, "", []  # what the engine has refused so far, why the step has not begun, and those that were not shown
+        self.cue_at = self.step = None
+        self.whom, self.about = {}, ""  # a name in the request with the track of whoever goes by it, and where its step has turned the body
+        self.lost = set()  # and those of them who are out of sight, as System 2 has been told
+        self.move = self.news = None  # the movement System 2 was told of, and one about to begin
+        self.along, self.company, self.owed = Along(), None, None  # going along with somebody: the movement that stands for it, and what is still to be told
+        self.spots, self.serial = {}, 0
+        self.own = -math.inf, -math.inf  # the latest stretch of Loopy's own sound
+        self.voice_until = -math.inf  # and until when it was her voice, for which the head stops dancing
+        self.approached = -math.inf
+        self.attending, self.met_at, self.led = None, -math.inf, False  # led by a model for now
+        self.asked = self.stepped = self.rest_until = -math.inf
+        self.played, self.second, self.copied_at = False, 0., -math.inf  # the last: when the latest movement ended that going along has copied
+        self.due = self.late = self.total_failures = 0
+        self.failures, self.broken, self.fault, self.outcome = [], None, None, None
+        self.stream = None
+        self.stream = self._new()
+        self._notice_anew(-math.inf)
+        self.lent = self.lent_view = None  # where Robotics ER looks for now, and as near to it as the head gets
+        self.gripped = False  # it was held still there, and nobody has let go of it yet
+        self.player = getattr(policy.host, "sound_player", None)  # what plays her little noises, if they are on
+        self.cheers = Cheers(self.player and tuple(self.player.cheers.by_name), seed=seed)
+        if self.player is not None:
+            self.player.cheers.preload()  # so that none has to be read while she dances
+        self.offered = None  # (a noise on its way, how it is told), until it is heard
+        self.hummer = Hummer(seed=seed)
+        if self.player is not None and not self.hummer.available:
+            LOG.info("Optional hums.ogg or hums.json missing from %s. Humming disabled.", self.hummer.folder)
+        self.tune = self.humming = None  # (since when, its last beat, a task that makes the sound) of a song that she may hum on, and (the performance, its beat) while she does
+        self.pleased, self.nods_until = False, -math.inf  # it has found what it was looking for, and gives it a nod until then
+        self.been_away = False  # whether it has looked around for somebody, or Robotics ER has led it, and it has not looked at them since
+        motion.expression.yaw_limit = GAZE_YAW_MAX  # the engine keeps to less, but for a look around
+
+    def _notice_anew(self, now):
+        self.since, (self.ears, self.eyes, self.words, self.mind) = now, self.senses
+        self.seen = deque(maxlen=64)  # since the last tick
+        self.looked, self.gestures = 0, {}  # what the eyes have told, and each gesture as last told
+        self.unnamed = []  # looks at somebody whose track the judgment does not know yet
+        self.behind = 0  # how many pictures the face tracker had when they last had one
+        self.met = {}  # {(how it is known, name of somebody): when that was last told}
+        self.sound, self.voice_at, self.fresh = None, -math.inf, sound_direction.Fresh()  # and the microphone array
+        self.whirred = deque(maxlen=64)  # when its own ears were sent somewhere fast enough to be heard
+        self.whirr = Expected()  # and how loud all of its motors should be
+        self.spoke, self.talking, self.quiet_due, self.quiet_at = [], False, False, -math.inf
+        self.last_beat, self.beat, self.music = -math.inf, None, False  # and the ears. ``music`` is somebody else's, still playing
+        self.thought, self.thought_at, self.think_in = None, -math.inf, 0  # what its own judgment last said, when that was, and ticks until it is asked again
+        self.sought, self.seeking, self.seen_then = None, None, ()  # which call of somebody unseen it has turned to, the turn itself, and who was in view before it
+        self.look_by = None  # awake, let go or seeing again, it first looks at whoever is there. By then, if nobody is found
+        self.called = False  # somebody has asked it to look at them
+        self.home = None  # (when, yaw, pitch) of whoever it is with, as last seen before it looked around. That takes so long that they are forgotten
+        self.said = None, 0, "", -math.inf  # Loopy's own words: the turn, how many have been told, all that sounded, and since when
+        self.ahead = ""  # and all that it was going to say in that turn, as far as is known
+        self.written = {}  # each line as the quick recogniser last had it
+        self.orders, self.stopped_at, self.stopped_by = Orders(), -math.inf, ("", "")  # what people tell its body, when that was a stop, and the line that holds it now
+        self.dancing = False, ()  # whether anybody had asked for the last dance, and the rules that it was danced by
+        self.danced = -math.inf, *self.dancing  # when somebody last stopped a dance with a word, and what it was
+        self.went = None  # the line that last made something go on
+        self.meant = -math.inf  # when the last line began that the reader took for a stop
+        self.doubt, self.texts = None, {}  # a stop that may not have been one, and each line as ``_obey`` last had it
+        self.goes_on = None, "", -math.inf  # the step or the dance that went on because it was none, and since when
+        self.stops = dict(heard=0, obeyed=0, taken_back=0)  # by the ear for stops
+        self.shown_at = self.danced_at = -math.inf  # when it last did something that somebody could stop, and when that was a dance
+        self.lag, self.taps, self.tapped, self.voiced_at = math.inf, (), (), -math.inf  # how old a sound is here at the least, the taps now, those last passed on, and when a voice was last plain
+
+    def _new(self):
+        stream = MotionStream(self.bank, self.motion.reach, seed=self.seed, clock=self.clock, written=self.motion.written)
+        stream.epoch = self.stream.epoch + 1 if self.stream else 0  # what was decided for the old one is old here as well
+        return stream
+
+    # What BodyPolicy calls.
+
+    @property
+    def cues(self):
+        """Everything a performance may wait for because something here reports it."""
+        found = ["word"] if self.policy.marked_playback is not None else []
+        faces = getattr(self.policy.host, "attention", None)
+        if faces is not None and faces.fault is None:
+            found += ["arrive", "leave"] + ["approach"] * (self.motion.face_movement is not None)
+        if self.policy.host.clock() - self.voice_at < 5:
+            found += ["speech", "silence"]
+        if self.watching:
+            found += ["arrive", "leave", "wave"]
+        if self.ears is not None and not getattr(self.ears, "fault", None):
+            found += ["beat", *self.ears.reports]
+        return tuple(name for name in ("word", "beat", *EVENTS) if name in found)
+
+    def check(self, plan):
+        """Refuse a plan that would wait for something nobody here notices, or is about somebody who cannot be found."""
+        missing = sorted(plan.cues - set(self.cues))
+        if missing:
+            raise ValueError("Loopy cannot notice " + ", ".join(m.replace("_", " ") for m in missing) + " here")
+        for step in (*plan.steps, *(rule.step for rule in plan.rules or ())):
+            if step.target == "object" and self._object(step.name) is None:
+                raise ValueError(f"Loopy has not seen the {step.name} yet. Call find_object first, or leave the target out")
+            if step.target == "person" and self._person(step.name) is None:
+                raise ValueError(f"Loopy cannot find {step.name}")
+        for step, name in ((step, name) for step in plan.steps for name in plan.keep):
+            if step.skill in MEANT and FIELDS[MEANT[step.skill]] in KEEP[name]:
+                raise ValueError(f"Loopy cannot {step.skill.replace('_', ' ')} without moving her {name}. Leave {name} out of keep")
+
+    def perform(self, plan, effect, now, *, by_rule=False):
+        """Start a checked plan. Whatever ran before gives way to it without a stop."""
+        heard = self.stopped_by[0] != "ear"  # of a stop that nobody wrote down System 2 does not know, and cannot mean that one
+        if not by_rule and heard and plan.steps and plan.steps[0].skill in FREEZES and 0 <= (gone := now - self.stopped_at) < SAME_STOP_S:
+            first = plan.steps[0]  # "Freeze! Hold that for ten seconds": it froze at the word, and System 2 asks for the ten seconds later
+            first = replace(first, for_s=first.for_s and max(.2, first.for_s - gone), hold_s=first.hold_s and max(.2, first.hold_s - gone))
+            plan = replace(plan, steps=(first, *plan.steps[1:]))
+        if self.mind is not None:
+            self.mind.scene.order(now, "perform", "", plan.steps)
+            if any(step.skill in MUSICAL for step in plan.steps):
+                self.mind.enough(False)
+        self._drop(now, "a new request")
+        self.statue = self.statue and by_rule
+        self.run, self.effect, self.outcome, self.by_rule, self.lacks = PerformanceRun(plan, now), effect, None, by_rule, []
+        self.about, self.lost = "", set()
+        self.whom = {step.name: self._person(step.name) for step in plan.steps if step.target == "person"}
+        self._let_go(now)
+
+    def look_around(self, sweep, effect, now):
+        """Go from view to view (``look_around.Sweep``), and then back to whoever it is with. Whatever ends a performance ends this."""
+        self.perform(sweep.plan, effect, now)
+        self.run, self.been_away = sweep, True
+
+    def lend(self, now, pose, yaw, pitch):
+        """This tick's pose while Robotics ER looks somewhere. The stream takes the head there, so it goes as smoothly as ever and
+        stands still soon enough for a sharp picture. People go on talking meanwhile, so it goes on listening."""
+        try:
+            if self.lent != (yaw, pitch):
+                self.been_away = True
+                self.lent, self.lent_view, self.due, self.attending = (yaw, pitch), within(self.stream, yaw, pitch), 0, None
+                self._let_go(now)
+                self._look_far(self._spot(*self.lent_view, now), Stop(*self.lent_view, FOUND if self.pleased else SEEKS), now)
+            self._notice(now)
+            self._think(now)
+            if not self.stream.holding.all() and now >= self.nods_until and arrived(self.motion, *self.lent_view):
+                self.stream.hold(now, FIELDS)
+            if self.due <= 0:
+                self._refresh(now, pose)
+            self.due -= 1
+            return Pose(*self.stream.sample(now).tolist())
+        except Exception as exc:
+            self._fail(now, exc)
+            return pose
+
+    def nod_at_it(self, now):
+        """There it is! The ears went up on the way to it, and now that the head is there it gives it one short nod."""
+        if self.lent is not None:
+            self._let_go(now)
+            self.pleased, self.due, self.nods_until = True, 0, now + NOD_S
+            self.stream.react(now, Reaction("start", "nod", self.stream.far, None, "delighted", .6, tempo=.9), asked="")
+
+    def _look_far(self, about, stop, now):
+        self.stream.react(now, Reaction("start", "look", about, None, "curious", tempo=PACE[stop.speed]), asked="")
+        self.stream.far, self.stream.queued = about, stop.carry(self.stream.queued)
+
+    def rule(self, rules, ident, now):
+        """Take the standing rules of a request, unless it has none to give. What an old rule has begun ends with it."""
+        if rules is None:
+            return
+        self.rules.set(rules, now)
+        self.ruler, self.statue = ident, False
+        if self.music and self.rules.wait_for("music_start", now):  # "dance while there is music", and there is some
+            self.seen.append(Seen("music_start", now))
+        if self.run is not None and self.by_rule:
+            self.end(now, "its rule was taken back")
+
+    def revoke(self, ident, now):
+        """A request was taken back. That ends its standing rules too, and what they have begun."""
+        if ident is not None and ident == self.ruler:
+            self.rule((), None, now)
+
+    def lose_model(self, now, reason):
+        """The model that leads the body will not go on, so neither does its last movement."""
+        if self.led and self.run is None:
+            self.end(now, reason)
+
+    def react(self, now, reaction, *, epoch=None, keep=()):
+        """A model's reaction, or its own. A person's request, hold or performance has the body first.
+
+        Pass the ``stream.epoch`` read when the decision began. One from before a stop is refused.
+        """
+        if (reaction is None or self.run is not None or self._held(now) or self.doubt or now - self.stepped > GONE_S or self._slowing()
+                or not self.stream.react(now, reaction, epoch=epoch, keep=keep)):
+            return False
+        self.asked, self.due, self.attending, self.led = now, 0, None, True
+        if reaction.phase in ("start", "revise") and not (self.move is not None and self.goes_on[1] == reaction.skill and now - self.goes_on[2] < 1.):
+            self._close(now)
+            label = dict(skill=reaction.skill, about=self._words(reaction.about, reaction.bearing),
+                         mood=reaction.mood, note=reaction.note)
+            # Of what it does while nobody needs it System 2 gets an account now and then (``judgment.pastime``) and not every look.
+            self.news = None if reaction.note == BY_ITSELF else dict(source="autonomous", intent=label, seconds=self._clip_s())
+        return True
+
+    def end(self, now, reason):
+        """Stop at once, from the next tick on. Nothing decided or planned before this can play after it, and nothing new begins
+        before the body rests.
+
+        How long Loopy then keeps still is not decided here: ``_held`` says so on every tick. See the table of orders in v70/DESIGN.md.
+        """
+        if self.mind is not None:
+            self.mind.halt()
+        self._drop(now, reason)
+        try:
+            self.stream.release()  # a pose the performance held is not held by anybody now
+            self.stream.stop(now)
+        except Exception as exc:  # a stop must never fail its caller, which may be revoking a session
+            self._fail(now, exc)
+
+    def brake(self, now):
+        """This tick's pose while the body comes to rest for somebody else, such as a look that Robotics ER asks for, or because
+        somebody may have said stop."""
+        if self.doubt:
+            self.listen(now)
+            self.gripped, self.lent = self.gripped or self.lent is not None, None  # Robotics ER may have been leading the head, and does so again afterwards
+        lent = self.effect.expires_at if self.effect is not None else math.inf
+        if self.run is not None and (self.policy.effect is not self.effect or now >= lent):
+            self._drop(now, "a new request")  # nobody asks for it any more, and until the other is done nobody else would notice
+        if not self.stream.stopped:
+            if self.run is None and not self.doubt:
+                self._drop(now, "something else needed the body")
+            if self.doubt:
+                self.doubt.cue = self.cue_at
+            self.cue_at = self.attending = None  # a performance goes on from the step it is in
+            self.stream.stop(now)
+            self._hush()
+        try:
+            return Pose(*self.stream.sample(now).tolist())
+        except Exception as exc:
+            self._fail(now, exc)
+            return self.motion._brake_target(.02)
+
+    def _drop(self, now, reason):
+        if self.run is not None:
+            self.run.stop(now, reason)
+            self.outcome = self.run.outcome
+        if self.move is not None:
+            self.policy.movements.interrupt(self.move, reason, now)
+        self.run = self.effect = self.cue_at = self.step = self.wanted = self.move = self.news = self.attending = self.owed = None
+        self.led, self.lacking = False, ""
+
+    def forget(self, now):
+        """A sleep ends the standing rules, and gives a failed stream another chance."""
+        self.rule((), None, now)
+        self.failures, self.fault = [], None
+
+    def wake(self, now):
+        """Nothing seen, heard or played before this moment counts any more. A sense that failed gets another chance."""
+        self.stream = self._new()
+        self._notice_anew(now)
+        self.people.lose()
+        with self._or_without("mind"):
+            if self.mind is not None:
+                self.mind.wake(now, self.policy.modes)
+        for name in ("ears", "eyes", "words"):
+            with self._or_without(name):
+                if getattr(self, name) is not None:
+                    getattr(self, name).forget(now)
+
+    @contextmanager
+    def _or_without(self, name):
+        """Deaf, blind or dull until the next wake is better than still."""
+        try:
+            yield
+        except Exception as exc:
+            LOG.error("The live %s failed (%s). Motion goes on without them", name, type(exc).__name__)
+            setattr(self, name, None)
+
+    def call(self):
+        """Somebody wants to be looked at, whatever Loopy was busy with of its own accord."""
+        self.look_by, self.think_in, self.called = self.policy.host.clock(), 0, True
+
+    def follow(self, who, name="", for_s=None):
+        """Somebody has said whom Loopy should be with (``whom.PICKS``). Returns whether that is so now, and what to say about it.
+        Its gaze goes there at once, or when it has finished what it was asked to perform."""
+        if self.mind is None or self.thought is None:
+            return False, "Loopy cannot see who is there"
+        if who == "speaker" and (side := self.seek(self.policy.host.clock())):
+            return True, f"Nobody is in view there, so Loopy turns towards the voice, {side}. Say where you're looking, and not only that you can't see them"
+        chosen, words = self.mind.choose(self.policy.host.clock(), who, name, for_s, self._person(name) if who == "named" else None)
+        if chosen and who != "by_itself":
+            self.call()
+        return chosen, words
+
+    def seek(self, now):
+        """Somebody whom it does not see has spoken to it. It turns to where the voice comes from, and on to that side if there is no face,
+        because the array takes what is behind for what is before. Returns the side in words, or "" when there is no such call."""
+        call = self.mind.unseen(now) if self.mind is not None and self.thought is not None else None
+        lookout = self.policy.lookout
+        if call is None or lookout is None or self._held(now):
+            return ""
+        at, bearing = call
+        side = "to her left" if bearing > 0 else "to her right"
+        if self.sought == at or self.run is not None or self.policy.effect is not None:
+            return side if self.sought == at else ""
+        self.sought, self.seen_then = at, {name for name, *_ in self.mind.here()}
+        there, edge = (lookout.within(b, LEVEL) for b in (bearing, math.copysign(90., bearing)))
+        where = [there, *([edge] if abs(edge[0] - there[0]) > 12. else [])]
+        self.seeking = Sweep(where, lookout.take, lookout.there, pace="slow")
+        self.perform(self.seeking.plan, None, now, by_rule=True)
+        self.run, self.been_away = self.seeking, True
+        lookout.tell(dict(kind="called_by_somebody_out_of_view", doing=f"turning towards the voice, {side}"), self.policy.host.runtime.snapshot.scope, response=False)
+        return side
+
+    @property
+    def judging(self):
+        """Its judgment, while that has eyes and ears, for whoever wants to know whom something was meant for."""
+        return self.mind if self.thought is not None and self.policy.host.clock() - self.thought_at < HEARS_S else None
+
+    def offer_direction(self, bearing, speech, now):
+        """A microphone bearing relative to the head, about ten times a second. True when it is Loopy who is heard."""
+        self.voice_at = now
+        self._note_own(now)
+        fresh = self.fresh(bearing, speech)  # also what it hears of Loopy, or that would seem new when Loopy falls silent
+        if self._mine(now):
+            return True
+        if fresh:
+            at = now - sound_direction.LATE_S
+            roll, pitch, yaw = self._turned(at)
+            self.sound = now, yaw + bearing
+            if self.mind is not None:
+                self.mind.scene.toward(at, self.sound[1], speech, bearing, (pitch, roll))
+        if not speech:
+            return
+        recent = [t for t in self.spoke if now - t < 1.]
+        self.spoke, self.quiet_due = [*recent, now], True
+        if not recent:
+            self.talking = False
+        elif not self.talking and now - recent[-1] < .35:  # one reading alone is often a noise
+            self.talking = True
+            self.seen.append(Seen("speech", now))
+
+    def _turned(self, at):
+        """Roll, pitch and yaw that the head really had then, which is where it had been sent ``SERVO_S`` before."""
+        sent, pose = self.motion.written, self.motion.pose
+        times = [t for t, _ in sent]
+        return [float(np.interp(at - SERVO_S, times, [row[FIELDS.index(f)] for _, row in sent])) if sent else getattr(pose, f) for f in ("roll", "pitch", "yaw")]
+
+    def offer_words(self, line, text, now):
+        """All the words of somebody's line so far, from the conversation. They count while there is no quick recogniser.
+
+        A stop always does: that recogniser hears nobody while Loopy itself speaks.
+        """
+        self._obey(now, ("told", line), text, now - TOLD_S)
+        if self.mind is not None:
+            with self._or_without("mind"):
+                self.mind.scene.words(now, line, text, spare=self.words is not None and self.words.fault is None)
+
+    def listen(self, now):
+        """Take in every stop, and pass on every line that the quick recogniser has changed. Nothing here may log what somebody said."""
+        self._note_the_show(now)
+        self._flinch(now)
+        if self.words is not None:
+            self._read(now)
+        self._make_up_its_mind(now)
+
+    def _plays(self, now):
+        """The dance or the copy of somebody that the body is at, whoever wanted it, or ""."""
+        at = self.stream.status(now)
+        return at["skill"] if at["stage"] != "rest" and at["skill"] in MUSICAL | COPIES else ""
+
+    def _note_the_show(self, now):
+        plays, held = self._plays(now), self.policy.hold_until > now
+        step = self.run.plan.steps[self.run.index] if self.run is not None else None
+        waits = not held and (step is not None and step.skill in MUSICAL or self.stream.paused is not None and self.stream.status(now)["skill"] in MUSICAL)
+        if plays or waits or self.policy.busy() and not held:
+            self.shown_at = now
+        if plays in MUSICAL or waits:
+            self.danced_at, self.dancing = now, (step is not None, tuple(self.rules.rules))
+
+    def _lately(self, at, now):
+        """Whether whoever watches still has that in mind. While the body is in other hands, or the link to it is gone, it is as it was
+        on the last tick."""
+        return (self.stepped if now - self.stepped > GONE_S else now) - at < SHOWN_S
+
+    def _flinch(self, now):
+        """The ear for stops is quick and not always right. Rest first, and understand afterwards."""
+        heard = ()
+        with self._or_without("ears"):
+            heard = getattr(self.ears, "stops", tuple)()
+        for stop in heard:
+            was, plays = self.doubt, self._plays(now)
+            busy = was.busy if was else self._lately(self.shown_at, now)
+            if self.policy.hold_until > now or not (busy or stop.sure):  # it rests already, or is only talking and wants to be surer
+                continue
+            if was:
+                was.since, was.sure = now, was.sure or stop.sure
+            else:
+                self.stops["heard"] += 1
+                LOG.info("Somebody may have said stop %.2f s ago%s", now - stop.at, "" if busy else ", with nothing to stop")
+                self.doubt = Doubt(now, stop.at, busy, plays if plays in MUSICAL else "", stop.sure)
+
+    def _make_up_its_mind(self, now):
+        """Whether it was a stop. Then it is obeyed like any other, and if not, whatever was going on goes on."""
+        doubt = self.doubt
+        if doubt is None or now - doubt.agreed < WHOLE_S and now - doubt.since < DOUBT_S:
+            return
+        obey = self.policy.hold_until <= now  # or it has been told in so many words already
+        if obey and not doubt.order and not (doubt.busy and doubt.sure):
+            return self._go_on(now)
+        if obey:
+            self._heed(now, *(doubt.order or (("ear", doubt.since), "stop", True)))
+        self.stops["obeyed"] += 1
+        self.doubt = None
+        LOG.info("It was a stop")
+
+    def _go_on(self, now):
+        """It was no stop. Nobody has to hear that what goes on now stood still for a moment."""
+        self.goes_on, self.doubt, self.stopped_at = (self.doubt.cue, self.doubt.dance, now), None, -math.inf
+        self.stops["taken_back"] += 1
+        LOG.info("It was no stop, and what was going on goes on")
+
+    def _read(self, now):
+        lines, new = {}, []
+        with self._or_without("words"):
+            lines = {line.key: line for line in self.words.lines()}
+            new = [(("quick", key), line) for key, line in lines.items() if self.written.get(key) != line]
+        self.written = lines
+        for key, line in new:
+            self._obey(now, key, line.words, line.ended)
+        with self._or_without("mind"):
+            for key, line in new if self.mind is not None else ():
+                self.mind.scene.write(key, line.began, line.words, line.ended)
+
+    def _obey(self, now, line, text, ended):
+        """Do at once what somebody, whoever it is, plainly tells Loopy's body. System 2 hears it too, but only answers a second or two later.
+
+        "Stop" and "wait" are for what somebody has asked of it, or for a dance of its own, also when that has just ended. When there is
+        nothing of the kind they may be meant for anybody, so its own judgment answers them. ``ended`` is when the last word had been said.
+        """
+        self.cheers.told(now, line, text, self.judging is None or self.mind.ours(now - LATE_ASK_S, now))
+        order, last = self.orders(line, text)
+        before, self.texts = self.texts.get(line, ""), dict([*self.texts.items()][-31:]) | {line: text}
+        new = text[text.rfind(" ", 0, len(commonprefix((before, text)))) + 1:]
+        if self.doubt and order not in ("hold", "stop") and mentions(new):
+            order = again(text) or order
+        if self.doubt and (order in ("hold", "stop") or ended > self.doubt.said - WORD_S):  # these are the words that it was about, or some after them
+            if order in ("hold", "stop"):  # the body rests already, and what follows may still take it back
+                self.doubt.agreed, self.doubt.order, self.stopped_at = now, (line, order, last), now if last else -math.inf
+                return
+            if order in ("taken back", "release", "dance", "go") or not self.doubt.order and mentions(new):
+                self._go_on(now)
+        if order:
+            self._heed(now, line, order, last, text)
+
+    def _heed(self, now, line, order, last, text=""):
+        """``text`` is all of the line, for whoever asks for a dance."""
+        self._note_the_show(now)
+        asked = self.mind and self.mind.judge.whom.asked
+        turns = order == "stop" and asked and asked.kind == "each"  # it has been asked to look to and fro, and that has no other end
+        if turns:
+            self.mind.judge.whom.asked = None
+        dances = self.mind and order == "stop" and self._lately(self.danced_at, now)
+        if order in ("hold", "stop") and self._lately(self.danced_at, now):
+            self.danced = now, *self.dancing
+        when, wanted, rules = self.danced
+        goes_on = order == "go" and now - when < AGAIN_S and (wanted or self.music)  # "Stop!" and then "Go!" is about the dance
+        if dances or (order == "release" or goes_on) and self.mind:  # it is not to begin again a moment later because the song goes on
+            self.mind.enough(bool(dances))
+        back = order == "taken back" and line == self.went  # "go", and then "go to sleep"
+        self.went = line if goes_on or order == "go" and self.policy.spoken_hold else None if back else self.went
+        if (order in ("hold", "stop") or back) and (not self.policy.spoken_hold or self.stopped_by[0] == "ear"):
+            self.stopped_by = line
+        if order == "hold" or back or order == "stop" and (self._lately(self.shown_at, now) or turns or dances):
+            self.policy.keep_still(now)
+        elif order == "dance" and self.wants_a_please and barked(text) and not (self.music or self.policy.spoken_hold or now - self.danced_at < AGAIN_S):
+            pass  # System 2 has heard how it was said, and lets the body dance if that was meant kindly. In a game or to a song nobody has to ask
+        elif order in ("release", "dance", "go") or order == "taken back" and line == self.stopped_by:
+            self.policy.let_go()
+            if goes_on and rules and not self.rules.rules:  # the stop ended these too, and in a game it is they that begin the dance
+                self.rule(rules, None, now)
+            if order == "dance" or goes_on and not self.rules.wait_for("music_start", now):
+                self._dance(now, text)
+        self.stopped_at = now if order in ("hold", "stop") and last else -math.inf
+
+    def _dance(self, now, text):
+        """Dance at once, as large as it goes: to the music if there is some, as long as that lasts, or to a beat of its own, until told to stop.
+        System 2 hears it too, and may think of something else."""
+        if self._held(now) or self.run is not None and self.run.plan.steps[self.run.index].skill in DANCES:
+            return
+        if self.policy.effect is not None:
+            self.policy.resume_attention()
+        song = self.music and "until" not in text.lower() and "music_stop" in self.cues
+        steps = Step(self.rng.choice(DANCES), "speaker", size="maximum", until="music_stop" if song else "stop"), Step("take_bow", "speaker")
+        self.perform(Performance(steps if song else steps[:1], style="delighted", timeout_s=MAX_SECONDS), None, now, by_rule=True)
+
+    def overruled(self, args):
+        """Whether somebody has told Loopy to stop since a request was made that only now arrives.
+
+        Nothing has been said since, so it cannot be an answer to that. A request to keep still is always welcome.
+        """
+        steps = args["perform"].get("steps") if "perform" in args else None
+        still = (all(step.get("skill") in FREEZES for step in steps) if steps else args.get("hold_across_interruptions") and not args.get("movement"))
+        return not still and self.policy.host.clock() - self.stopped_at < LATE_ASK_S
+
+    # The writer's tick.
+
+    def target(self, now, pose):
+        """This tick's pose. When planning fails or falls behind, the plan in hand still leads to rest."""
+        if self.lent is not None:
+            self.lent, self.pleased, self.gripped = None, False, True
+        if self.gripped and not self.stream.stopped:  # only held still where Robotics ER looked. A stop meanwhile keeps it so until it ends
+            self._let_go(now)
+        if self.been_away and not self.policy.busy():
+            self.been_away = False
+            self.call()
+        try:
+            return self._tick(now, pose)
+        except Exception as exc:
+            self._fail(now, exc)
+        try:
+            return Pose(*self.stream.sample(now).tolist())
+        except Exception:
+            self.motion._start_brake()
+            return self.motion._brake_target(.02)
+
+    def _fail(self, now, exc):
+        where = traceback.extract_tb(exc.__traceback__)[-1]
+        self.broken = f"{type(exc).__name__} at {Path(where.filename).name}:{where.lineno}"
+        self.failures = [t for t in self.failures if now - t < 60] + [now]
+        self.total_failures += 1
+        LOG.error("Motion stream failed (%s), %d in a minute. Settling", self.broken, len(self.failures))
+        requested = self.effect is not None
+        self._drop(now, "the motion planner failed")
+        if requested:
+            self.policy.resume_attention()
+        self.rest_until, self.late = now + REST_S, 0
+        with suppress(Exception):
+            self.stream.stop(now)
+
+    def _weigh(self, now):
+        """How far the head stands from where it was told to be, in pitch, whenever both have been still for half a second. On the robot it stands
+        up to four degrees higher, by its weight, its neck stretched out in company and the play in its gears."""
+        told = [p[1] for t, p in self.motion.written if now - t < STILL_S]
+        there = [p[1] for t, p in itertools.takewhile(lambda row: now - row[0] < STILL_S, reversed(self.policy.measured_poses))]
+        if len(told) > 20 and len(there) > 4 and max(np.ptp(told), np.ptp(there)) < 1.:
+            off = min(SAG_MOST, max(-SAG_MOST, float(np.mean(there) - np.mean(told))))
+            self.stream.sag += (off - self.stream.sag) * EVERY / HZ / SAG_S
+
+    def _tick(self, now, pose):
+        away, self.stepped = now - self.stepped > GONE_S, now
+        self.policy.note_pose(now)
+        if now < self.rest_until:
+            if away:
+                self.stream.stop(now)
+            return Pose(*self.stream.sample(now).tolist())
+        if self.broken is not None:
+            self.fault = self.broken if len(self.failures) >= STRIKES else None
+            self.stream, self.broken = self._new(), None  # the old plan may be half written
+            if self.fault:
+                LOG.error("Motion stream off until the next wake")
+                return pose
+        if away:
+            # Something else moved the body, or nothing did for a while. Start from there, and not with what went on before.
+            self.stream.plan = self.stream.queued = self.stream.paused = self.cue_at = self.attending = None
+            self.led = False
+            self.due = 0
+        seen = self._notice(now)
+        self.stream.voiced = now <= self.voice_until
+        self._think(now)
+        self._govern(now, seen, away)
+        with self._or_without("player"):
+            self._hum(now)
+            self._cheer(now, seen)
+        self._shiver(now)
+        if self.due <= 0:
+            self._refresh(now, pose)
+        self.due -= 1
+        return Pose(*self.stream.sample(now).tolist())
+
+    def _held(self, now):
+        """Someone or something ahead of the stream wants the body still, or for itself."""
+        policy = self.policy
+        return not policy.active() or policy.hold_until > now or policy.precise_request is not None
+
+    def _slowing(self):
+        """A stopped body that has not come to rest yet."""
+        vel = self.motion.vel
+        return self.stream.stopped and (not self.motion.at_rest() or max(abs(vel.right), abs(vel.left)) > 1.)
+
+    def _let_go(self, now):
+        """End a stop and every hold, except on what the performance has to leave alone."""
+        self.gripped = False
+        kept = () if self.run is None else self.run.plan.kept.difference(KEEP["gaze"])  # leaving the gaze alone lets it go on
+        self.stream.release([f for f in FIELDS if f not in kept])
+        if kept:
+            self.stream.hold(now, tuple(kept))
+
+    def _govern(self, now, seen, away=False):
+        if self.run is not None and self.policy.effect is not self.effect:
+            self.end(now, "a new request")
+        if self._held(now):
+            if self.run is not None or not self.stream.stopped:
+                self.end(now, "interrupted")
+            return
+        self._heed_rules(now, () if away else seen)
+        if self.run is not None:
+            self._play(now, seen)
+            self._heed_rules(now, seen)  # what ended a dance may be what another rule waits for
+        if self.statue and not self.music and self.run is None and self.policy.effect is None:
+            self.perform(STATUE, None, now, by_rule=True)
+        if self.run is None and self.thought is None:
+            self._attend(now)
+
+    def _plays_statue(self, now):
+        """Whether she stands still only because the music has stopped, and not because anybody wants her to."""
+        if self.run is None:
+            at, last = self.stream.status(now), self.mind.log.issued[-1:] if self.mind is not None else ()
+            return (at["skill"], at["stage"]) == ("freeze", "held") and bool(last) and (last[0]["skill"], last[0]["note"]) == ("freeze", "music stopped")
+        cue, steps = self.run.cue, self.run.plan.steps
+        if cue is None or cue.step.skill != "freeze" or cue.phase == "wait":
+            return False
+        return self.by_rule and self.rules.wait_for("music_start", now) or cue.index > 0 and steps[cue.index - 1].until == "music_stop"
+
+    def _shiver(self, now):
+        """In the freeze dance she can hardly hold the pose: now and then her ears give her away. The owner saw them tremble once and wanted that for
+        a scare. "Stop!" and "hold that pose" never come here, and they end it on the next tick."""
+        if self._held(now) or self.stream.stopped or not self._plays_statue(now):
+            self.shiver_at = None
+        elif self.shiver_at is None:
+            self.shiver_at = now + self.rng.uniform(*SHIVER_S) if self.rng.random() < SHIVER_ODDS else math.inf
+        elif now >= self.shiver_at and (self.run is None or self.run.cue.ends_at - now > 1.2) and self.stream.shiver(now):
+            self.shiver_at = now + self.rng.uniform(*SHIVER_NEXT_S)
+
+    def _heed_rules(self, now, seen):
+        """Begin what somebody has asked for whenever this happens, unless something else has the body. A freeze that a rule has begun gives way."""
+        free = self.run is None or self.by_rule and all(s.skill in FREEZES for s in self.run.plan.steps)
+        if free and self.policy.effect is None and (plan := self.rules.advance(now, seen)) is not None:
+            self.perform(plan, None, now, by_rule=True)
+
+    def _refresh(self, now, pose):
+        began = self.clock()
+        self._weigh(now)
+        rows = self.stream.refresh(now, pose, self._tracks(), self.beat or (self.player and self.humming and self.humming[1]))
+        took = self.clock() - began
+        self.late = self.late + 1 if took > LATE_S else 0
+        if took > STUCK_S or self.late >= STRIKES:
+            raise Overrun
+        self.due = EVERY
+        if self.news is not None and self.wanted is None:
+            self._announce(now, rows, pose)
+
+    # A performance.
+
+    def _play(self, now, seen):
+        rep = self._rep(now)
+        known = len(self.run.history)
+        cue = self.run.advance(now, (*seen, Seen("rep", now, step=self.cue_at[0])) if rep else seen)
+        for _, index, what in self.run.history[known:]:
+            if what == "missed":
+                self._miss(self.run.plan.steps[index], "its word was over before its turn", now)
+        begun = self.cue_at is not None  # not after something else had the body, as then the same step only goes on
+        if self.lacking and (cue is None or (cue.index, cue.phase, cue.since) != self.cue_at and (begun or cue.step is not self.step)):
+            self._miss(self.step, self.lacking, now)
+            self.wanted = self.news = None
+            self.lacking = ""
+        if cue is None:
+            return self._finish(now)
+        if (cue.index, cue.phase, cue.since) != self.cue_at:
+            self.cue_at = cue.index, cue.phase, cue.since
+            self._enter(cue, now)
+        elif rep and cue.step.skill not in LOOPING and cue.step.target != "view":  # a look around knows by itself when it has arrived
+            self._ask(cue.step, now)
+        if cue.phase == "wait" and self.step is None:
+            self._attend(now)  # nothing has begun yet
+        if self.move is not None:
+            self.move.duration = max(self.move.duration, now - self.move.start + .04)
+
+    def _enter(self, cue, now):
+        if cue.phase == "hold":
+            self.stream.hold(now, FIELDS)
+        elif cue.phase == "move":
+            again = self.goes_on[0] == self.cue_at
+            if not again:
+                self._close(now)
+            self.missed = False
+            self._ask(cue.step, now)
+            if cue.step.target == "view":  # the whole look around has one receipt of its own
+                return self._look_far(self.about, cue.step, now)
+            if again:
+                return
+            seconds = self._clip_s() * cue.reps_left if cue.reps_left else cue.ends_at - now
+            about = self._words(cue.step.target, None, cue.step.name)
+            self.news = dict(source="performance", gesture=cue.step.skill.replace("_", " "), directed=True, seconds=seconds,
+                             intent=dict(skill=cue.step.skill, about=about, mood=self._mood()))
+        elif self.step is not None and self.step.skill in LASTING and self.step.skill not in FREEZES:
+            # Waiting for its next cue, a dance does not go on by itself.
+            self._close(now)
+            self.stream.react(now, Reaction("finish", self.step.skill))
+            self.due = 0
+
+    def _ask(self, step, now):
+        self._let_go(now)
+        self.step, self.asked, self.played, self.second, self.due, self.wanted, self.lacking = step, now, False, 0., 0, None, ""
+        if step.skill in FREEZES:
+            self.stream.hold(now, FIELDS)
+            return
+        keep = self.run.plan.kept
+        side = step.name if step.target == "direction" else ""
+        aside = side and step.skill in MEANT  # a tilt to the left is no look to the left
+        copies, gazes = step.skill == "copy_head", not keep & set(KEEP["gaze"])
+        whom = self._aim(step, now) if not aside and (gazes or copies) else ""
+        self.about = whom if gazes else ""
+        self.wanted = (Reaction("start", step.skill, self.about, None, self._mood(), SIZE[step.size], PACE[step.speed]),
+                       dict(keep=tuple(keep), asked=side))
+        self._begin(now)
+        if copies:
+            self.stream.mirror.copy(whom)  # whoever was named, also without a look at them
+
+    def _begin(self, now):
+        """No dance begins right after the beat has gone, because the song may be over. Then it is asked for again on every tick."""
+        reaction, how = self.wanted
+        self.lacking = "the music had just stopped"
+        if self.stream.react(now, reaction, **how):
+            self.wanted, self.lacking, self.asked, self.due = None, "", now, 0
+
+    def _rep(self, now):
+        """Whether the repetition being played has just finished."""
+        if self.step is None or self.cue_at is None or self.cue_at[1] != "move" or self.step.skill in FREEZES:
+            return False
+        if self.wanted is not None:
+            self._begin(now)
+            return False
+        if now - self.asked < TAKES_S:
+            return False
+        at = self.stream.status(now)
+        playing = at["skill"] == self.step.skill and at["stage"] == "play"
+        if (self.stream.queued is not None or self.stream.paused is not None) and not playing:
+            return False  # it waits for room, or for the music to go on
+        again = playing and self.played and at["second"] < self.second - .2  # a loop came round
+        if playing:
+            self.second = at["second"]
+        # A skill without a clip is a gaze move. It is over once the head has arrived.
+        over = self.played and not playing or not self.played and at["stage"] == "rest" and now - self.asked > .6
+        self.played = playing or self.played
+        if over and self.step.skill in SCRIPTS:
+            vel = self.motion.vel
+            over = not self.stream.script and max(abs(vel.yaw), abs(vel.pitch), abs(vel.body)) < 5
+        shown = self.stream.mirror.shown
+        if self.step.skill in COPIES and shown > max(self.copied_at, self.cue_at[2]):  # going along with them was the copy
+            self.copied_at, self.lacking, self.played, self.asked = shown, "", False, now
+            return True
+        if over and not self.played and self.step.skill in COPIES:  # it goes on waiting for somebody to do something, and that is no repetition
+            if self.step.skill not in LOOPING:
+                self._ask(self.step, now)
+            self.asked, self.lacking = now, "there was nothing to copy" if self.step.reps else ""
+            return False
+        if self.played and self.step.skill in COPIES:
+            self.lacking = ""
+        if over:
+            shows = self.step.skill not in QUIETLY and self.bank.clips(self.step.skill)
+            unseen = shows and not (self.played and self.stream.seen(self.step.skill))
+            self.played, self.asked = False, now
+            if unseen and not self.missed:  # nobody saw that one, so once more
+                self.missed = True
+                self._ask(self.step, now)
+                return False
+            if unseen:
+                self._miss(self.step, "there was no room for it to be seen", now)
+            self.missed = False
+        return again or over
+
+    def _miss(self, step, reason, now):
+        """A step, or one of its repetitions, was not shown. The performance goes on, but it will not have been carried out."""
+        self.lacks.append(step.skill.replace("_", " "))
+        self._report(step, reason, now)
+
+    def _finish(self, now):
+        run, phase = self.run, self.cue_at and self.cue_at[1]
+        self.outcome = run.outcome + (" without " + ", ".join(dict.fromkeys(self.lacks))) * bool(self.lacks)
+        if run.outcome == "timeout" and phase in (None, "wait"):
+            self._report(run.plan.steps[run.index], "its cue never came", now, timed_out=True)
+        elif run.outcome == "finished" or self.move is None:
+            self._close(now)
+        else:
+            self.policy.movements.interrupt(self.move, run.outcome, now)
+        requested, begun, steps = self.effect, self.step is not None, run.plan.steps
+        plays = any(s.until == "music_stop" for s in steps) or self.statue and all(s.skill in FREEZES for s in steps)
+        self.statue = self.by_rule and plays and run.outcome == "finished" and self.rules.wait_for("music_start", now)
+        self.run = self.effect = self.step = self.move = self.cue_at = self.attending = None
+        if run.outcome != "finished" and begun:
+            self.end(now, run.outcome)
+        else:  # it keeps the pose it ended in, but neither goes on nor wakes what a freeze had covered
+            self.stream.react(now, Reaction("finish", self.stream.status(now)["skill"]))
+            self._let_go(now)
+            self.due = 0
+        if requested is not None:
+            self.policy.resume_attention()
+
+    # Its own judgment, when nothing else is asked.
+
+    def _think(self, now):
+        """Ask every 80 ms what Loopy would do of its own accord. It needs to see, so without the live eyes it only attends."""
+        if self.mind is None or not self.watching:
+            if self.thought is not None:
+                self.thought = self.attending = self.stream.carriage = None
+                self.stream.hushed = False
+                self.stream.mirror.who = ""
+            return
+        self.think_in -= 1
+        if self.think_in >= 0:
+            return
+        self.think_in = EVERY - 1
+        held, said = self._held(now), None
+        asked = not held and (self.run is not None or self.policy.effect is not None or self.lent is not None)  # "hold still" is no request with a last pose to it
+        with self._or_without("mind"):
+            if self.thought is None:
+                self.mind.sees_again(now)
+            self.mind.scene.speaks(self._voices(now))
+            said = self.mind.step(now, self.stream, facing=(self.motion.pose.yaw, self.motion.pose.pitch),
+                                  modes=self.policy.conversational_state(now)[2], held=held, asked=asked, about=self.about)
+        if self.look_by is None and (self.thought is None or self.stream.stopped):
+            self.look_by = now + FIND_S
+        self.thought, self.thought_at = said, now
+        if said is None or self.lent is not None:
+            return
+        if said.partner in said.tracks and not self.been_away:
+            self.home = said.tracks[said.partner]
+        if self.seeking is not None and self.run is self.seeking:
+            if self.mind.comes_in(now, self.motion.pose.yaw, self.seen_then):
+                self.run.stop(now, "there they are")
+        elif not asked and not held and (call := self.mind.unseen(now)) and call[0] != self.sought and "called" in (self.mind.meant() or ((),) * 4)[3]:
+            self.seek(now)
+        meant = max((began for (own, began), line in self.mind.meanings.lines.items() if not own and line["act"] == "stop" and line["p"] >= SURE), default=-math.inf)
+        if meant > self.meant:  # "chill out", which ``orders`` does not know
+            self.meant = meant
+            if self.policy.busy():
+                self.policy.keep_still(now)
+                held = True
+        mirror = self.stream.mirror
+        mirror.who, mirror.strength, mirror.lead = self.mind.company.who, said.strength, said.lead
+        self.stream.carriage, self.stream.hushed = said.carriage, said.hush
+        self._tell_company(now, said.partner)
+        if held or self._slowing():
+            return
+        if said.reflex is not None:
+            kind, bearing, size = said.reflex
+            self.stream.reflex(now, "wince" if self.mind.mood in SORRY else kind, bearing=bearing, size=size)
+        reaction = said.reaction
+        if self.look_by is not None and not (asked and self.called):
+            who = said.partner or self._someone(now)[0] or (self._spot(*self.home[1:], now, f"home{self.home[0]:.2f}") if self.home else "")
+            if self.called or reaction is None or reaction.phase != "start" or reaction.about in ("", "self"):  # nothing it has to answer first
+                reaction = first_look(who, self._mood()) if who or now >= self.look_by else None
+            if reaction is not None:
+                self.look_by, self.called = None, False
+        if reaction is not None and not asked:
+            # Sympathy stays with the face it is for, whatever the clip would do with the head.
+            keep = ("yaw", "body") if reaction.about and reaction.mood in SORRY else ()
+            if self.react(now, reaction, keep=keep):
+                self.led = False  # it goes on judging, so nothing here takes over after a while
+                self.mind.took(now, reaction)
+        elif self.move is not None and self.run is None and self.move is not self.company:
+            if self.stream.status(now)["stage"] == "rest" and now - self.asked > .3:
+                self._close(now)
+            else:
+                self.move.duration = max(self.move.duration, now - self.move.start + .04)
+
+    def _voices(self, now):
+        """(voice, from, until) of whoever has been speaking, as far as voices can be told apart. It is about half a second behind."""
+        diarizer = getattr(getattr(self.policy.host, "hub", None), "diarization", None)
+        heard = diarizer.recent(now) if diarizer is not None and diarizer.mode == "on" else None
+        return [(s.speaker, s.start, s.end) for s in heard.spans] if heard else ()
+
+    # Attention, when nothing else is asked.
+
+    def _attend(self, now):
+        """Watch whoever is there, with the mood of the conversation in the posture."""
+        if self.stream.queued is not None or self._slowing():
+            return
+        since, busy = now - self.asked, self.stream.status(now)["stage"] != "rest" or self.stream.script
+        if self.led and (since < DWELL_S or busy and since < LEASH_S):
+            if self.move is not None:
+                self.move.duration = max(self.move.duration, now - self.move.start + .04)
+            return
+        self.led = False
+        self._close(now)
+        want = self._someone(now), self._mood()
+        if want == self.attending:
+            return
+        self._let_go(now)
+        (about, bearing), mood = want
+        phase = "revise" if self.attending is not None else "start"
+        self.stream.react(now, Reaction(phase, "look", about, bearing, mood))
+        self.attending, self.asked, self.due = want, now, 0
+
+    def _someone(self, now):
+        """(track id, bearing) to rest the gaze on."""
+        policy = self.policy
+        if policy.seeking_speaker(now) and not (self.watching and self.people.main(now)):
+            face = policy.speaker_target
+            return self._spot(face.yaw, face.pitch, now, f"seek{face.seen:.2f}"), None
+        if not self.motion.tracking:
+            return "", None
+        current = self.attending[0][0] if self.attending else None
+        who = self.people.main(now, self._voice(now), current)
+        if who is not None:
+            self.met_at = now
+            return who, None
+        # A person out of sight for a moment is still where they were.
+        return (current or "", None) if now - self.met_at < ALONE_S else ("", 0.)
+
+    def _mood(self):
+        if self.run is not None:
+            asked = self.run.plan.style.casefold()
+            named = next((mood for mood in MOODS if mood in asked), None)
+            if named:
+                return named
+        return AFFECT_MOOD[self.policy.conversational_state(self.policy.host.clock())[1]]
+
+    # Where things are, and who is who.
+
+    def _tracks(self):
+        """Everybody and everything the gaze may follow, each as last seen, whoever saw it."""
+        known = dict(self.spots)
+        for tracks in (self.people.tracks, self.thought.tracks if self.thought else {}):
+            known.update({ident: at for ident, at in tracks.items() if ident not in known or at[0] > known[ident][0]})
+        return known
+
+    def _person(self, name):
+        """The track of the one person here who goes by this name, a real one, a label on System 2's dashboard or a side. None for nobody."""
+        now = self.policy.host.clock()
+        here = {ident: at for ident, at in self.people.tracks.items() if now - at[0] < HERE_S}
+        if way := _side(name):
+            ident = max(here, key=lambda i: way * here[i][1], default=None)
+            return ident if ident is not None and way * here[ident][1] > -12 else None
+        find = getattr(getattr(self.policy.host, "perception", None), "person_box", None)
+        box = find(name) if find else None
+        return box and self._face_at(box, here)
+
+    def _face_at(self, box, here):
+        """The track of whoever has their face at this place in the picture."""
+        faces = [((c.x, c.y, c.x + c.width, c.y + c.height), c.yaw, c.pitch) for c in getattr(self.motion.observation, "candidates", ())]
+        if sight := self._sight():
+            faces = [(p.head, p.bearing, -p.elevation) for p in sight[3] if p.seen_at == sight[1]]
+        near = min(faces, key=lambda f: _between(f[0], box), default=None)
+        if near is None or _between(near[0], box) > max(.1, .7 * (box[2] - box[0])):
+            return None
+        return one_to_one(((apart((yaw, pitch, 1.), (*near[1:], 1.)),), ident, 0) for ident, (_, yaw, pitch) in here.items()).get(0)
+
+    def _spot(self, yaw, pitch, now, name=None):
+        """A fixed place as a track, since a bearing alone cannot say how high to look."""
+        if name is None:
+            self.serial += 1
+            name = f"spot{self.serial}"
+        if name not in self.spots:
+            self.spots = dict([*self.spots.items()][-3:]) | {name: (now, min(GAZE_YAW_MAX, max(-GAZE_YAW_MAX, yaw)), pitch)}
+        return name
+
+    def _aim(self, step, now):
+        """The track id a step points at, or "" to leave the gaze where it is."""
+        pose, k, voice = self.motion.pose, TURN[step.size], self._voice(now)
+        stays = self.thought is not None and self.mind.judge.whom.chosen  # then whoever speaks does not matter
+        who = self.people.main(now, None if stays else voice, self.thought.partner if self.thought else None)
+        if step.target == "speaker" or step.skill == "copy_head" and not step.target:
+            if step.skill == "copy_head":  # whoever speaks or is there as it begins, for all of it
+                if who:
+                    self.whom.setdefault(step.name, who)
+                who = self._named(step, now)
+            return who or ("" if voice is None else self._spot(voice, LEVEL, now))
+        if step.target == "person":
+            return self._named(step, now)
+        if step.target == "direction":
+            if step.name == "ahead":
+                return self._spot(0., LEVEL, now)
+            return self._spot(*toward(step.name, pose.yaw, pose.pitch, k), now)
+        if step.target == "view":
+            return self._spot(step.yaw, step.pitch, now)
+        if step.target == "away":
+            yaw = self.people.tracks[who][1] if who else pose.yaw
+            return self._spot(yaw - math.copysign(40., yaw), -5., now)
+        if step.target == "sound":
+            heard = self.mind and self.mind.scene.where(now, "sound")  # from all that the array said of it, and not its last word alone
+            heard = self.sound[1] if heard is None and self.sound and now - self.sound[0] < 10 else heard
+            return "" if heard is None else self._spot(heard, LEVEL, now)
+        found = self._object(step.name) if step.target == "object" else None
+        return self._spot(*found, now) if found else ""
+
+    def _named(self, step, now):
+        """The track of whoever a step names, for all of it. System 2 hears once of somebody lost. A name may find them again under
+        another track, but a side says only who stood there at first, and Loopy waits for whom it copies. Nobody takes their place."""
+        copies, name, names = step.skill == "copy_head", step.name, self.stream.mirror.names
+        who = self.whom.get(name) or ""
+        seen = max((at for ident, (at, *_) in self._tracks().items() if names.get(ident, ident) == names.get(who, who)), default=-math.inf)
+        here = now - seen <= (SIGHT_S if copies else People.FORGET_S)  # an old track of theirs is not told of again while they keep still
+        if not here and name and not (who and _side(name)) and (found := self._person(name)):
+            self.whom[name], who, here = found, found, True
+        if here:
+            self.lost.discard(name)
+        elif name not in self.lost:
+            self.lost.add(name)
+            self._report(step, f"{name or 'the person to copy'} is out of sight", now)
+        return who if here or copies else ""
+
+    def _object(self, name):
+        find = getattr(getattr(self.policy.host, "embodied", None), "object_bearing", None)
+        return find(name) if find else None
+
+    def _voice(self, now):
+        """The bearing of a voice heard just now, from all that was heard of it, or else from at least three readings that agree."""
+        if self.mind is not None and (known := self.mind.scene.where(now, "voice")) is not None:
+            return known
+        bearings = sorted(h for t, h in self.policy.voice_headings if now - t < 1.5)
+        middle = bearings[len(bearings) // 2] if len(bearings) >= 3 else None
+        return middle if middle is not None and bearings[-1] - bearings[0] < 24 else None
+
+    def _words(self, about, bearing, name=""):
+        """Plain words for System 2. A track id never leaves this module."""
+        spot = self.people.tracks.get(about)
+        if spot is not None:
+            bearing = spot[1]
+        words = ((self.mind.called(about) if self.mind else "") or "person" if spot is not None else name or
+                 dict(speaker="the speaker", person="person", sound="sound", self="myself").get(about, ""))
+        if bearing is None or about == "self":
+            return words
+        side = "ahead" if abs(bearing) < 12 else "behind me" if abs(bearing) > BEHIND else "left" if bearing > 0 else "right"
+        return f"{words}, {side}" if words else side
+
+    # What Play can really notice.
+
+    def _notice(self, now):
+        """Everything observed since the last tick, without what Loopy caused."""
+        self._note_own(now)
+        if max(abs(self.motion.vel.right), abs(self.motion.vel.left)) > WHIRR_DPS:
+            self.whirred.append(now)
+        self._watch(now)
+        if self.quiet_due and self.spoke and now - max(self.spoke[-1], self.own[1]) >= SILENCE_S:
+            self.quiet_due, self.quiet_at = False, now
+            self.seen.append(Seen("silence", now))
+        if self.ears is not None:
+            self._hear(now)
+        self.listen(now)
+        if self.watching:
+            self._gestures(now)
+        self._listen_to_self(now)
+        if self.mind is not None:
+            with self._or_without("mind"):
+                self.mind.scene.pulse(now, self.beat, self.taps)
+        seen = tuple(self.seen)
+        self.seen.clear()
+        return seen
+
+    def _hear(self, now):
+        self.beat, self.taps, heard, harks, names, begun, voice = None, (), (), (), (), (), None
+        with self._or_without("ears"):  # a fault of the ears is none of the mind, which goes on without them
+            ears = self.ears
+            if self.motion.written and hasattr(ears, "moved"):
+                at, pose = self.motion.written[-1]
+                ears.moved(self.whirr(at, pose), at)
+            self.beat, heard = ears.beat(now), [e for e in ears.heard(now) if e.kind in ears.reports]
+            if self.mind is not None:
+                self.taps, harks, names, voice = ears.taps, ears.harks(), list(ears.names(now)), ears.speaking(now)
+                begun = getattr(ears, "begun", tuple)()
+        if self.ears is None:
+            self.beat, self.taps = None, ()  # nobody would ever say that the song is over
+        heard = [e for e in heard if self._new_to_me(e, now)]
+        self.seen.extend(heard)
+        if self.mind is not None:
+            with self._or_without("mind"):
+                mirror = self.stream.mirror
+                self.voiced_at = self.voiced_at if voice is None else now
+                self.lag = min(self.lag, now - harks[-1].at) if harks else self.lag
+                for h in harks:  # several may come in one go, and each keeps its place
+                    mirror.hear(h.at + self.lag, h.level, h.speech if now - self.voiced_at < VOICED_S else 0., h.rise)
+                if self.taps and self.taps != self.tapped:  # Loopy copies the taps that it was told of
+                    self.tapped = self.taps
+                    mirror.voice.taps = deque((at + self.lag for at in self.taps), mirror.voice.taps.maxlen)
+                self.mind.scene.room(harks, voice is not None)
+                for at in begun:
+                    if not self._mine(at) and not any(0 < at - t < .3 + SERVO_S for t in self.whirred):
+                        self.mind.scene.begin(at)
+                for e in heard:
+                    self.mind.scene.hear(e)
+                for sound in names:
+                    self.mind.scene.name(*sound)
+        if self.beat is not None:
+            self.music = self.music or not self._mine(now)  # it may have begun while Loopy spoke
+            at = self.beat.at - self.beat.period * math.ceil((self.beat.at - now) / self.beat.period)
+            if at > self.last_beat + .5 * self.beat.period:
+                self.last_beat = at
+                self.seen.append(Seen("beat", at))
+
+    def _new_to_me(self, event, now):
+        """Not Loopy's own sound, which the ears take out only for what is short and sharp, and not told already."""
+        if event.kind == "silence" and (self.quiet_due or now - self.quiet_at < QUIET_S):
+            return False  # the microphone array heard somebody, and tells when they and Loopy have finished
+        fresh = event.kind in SHARP or not self._mine(event.at)
+        if event.kind == "music_start":
+            self.music = self.music or fresh
+        elif event.kind == "music_stop":  # told only once, so it must not get lost because Loopy speaks just then
+            fresh, self.music = fresh or self.music, False
+        return fresh
+
+    def _sight(self):
+        """The live eyes' latest picture, or None while they see nothing. Then the face tracker says who is there."""
+        if self.eyes is None or self.eyes.fault is not None:
+            return None
+        picture, other = self.eyes.picture, self.motion.observation
+        ago = self.policy.host.clock() - picture[1]
+        stalls = ago < STALLS_S and (other is None or other.sequence <= self.behind + MISSED)
+        return picture if picture[0] and (ago < SIGHT_S or stalls) else None
+
+    @property
+    def watching(self):
+        return self._sight() is not None
+
+    def _gestures(self, now):
+        """Nods, shakes and waves. A performance hears of each once, as it begins, and Loopy's own judgment for as long as it goes on."""
+        events = ()
+        with self._or_without("eyes"):
+            events = self.eyes.events(self.since)
+        for event in events:
+            name = event.who, event.kind, event.at
+            before = self.gestures.get(name)
+            if event == before:
+                continue
+            self.gestures = dict([*self.gestures.items()][-31:]) | {name: event}
+            if self.mind is not None:
+                self.mind.scene.gesture(event)
+            if event.kind == "wave" and before is None:
+                self.seen.append(Seen("wave", event.until))
+
+    def _watch(self, now):
+        picture, sight = self.motion.observation, self._sight()
+        if sight is not None:
+            number, at, yaw, people = sight
+            if not self.looked:
+                self.people.lose()  # the face tracker's names for the same faces
+            if number != self.looked:
+                self.looked, self.behind = number, picture.sequence if picture is not None else 0
+                found = [(p.id, p.bearing, -p.elevation, _area(p.head)) for p in people if p.seen_at == at]
+                self.seen.extend(Seen(kind, at) for kind in self.people.know(at, found, yaw))
+                if self.mind is not None:
+                    self.mind.scene.see(at, people)
+                    self._show_mirror([(p.id, Look(*p.look)) for p in people if p.seen_at == at and p.look], now)
+                    self._know_faces(now)
+        else:
+            if self.looked:
+                self.people.lose()  # the eyes stopped, so the face tracker takes over
+                self.looked = 0
+            if picture is not None and picture.sequence > self.people.sequence:
+                at, there = self.policy.exposure(picture.received_at)
+                if there is not None and at >= self.since:
+                    self.seen.extend(Seen(kind, at) for kind in self.people.see(picture.sequence, at, picture.candidates, there[2]))
+        face = self.motion.face_movement
+        if face is not None and face.note and "closer" in face.note and face.note_at > self.approached:
+            self.approached = face.note_at
+            if self.motion.attention.visibility == Visibility.VISIBLE:
+                self.seen.append(Seen("approach", face.note_at))
+
+    def _know_faces(self, now):
+        """Pass on who somebody here is, each time it is told anew: by the gallery of faces, or because somebody has said so (``host.keepsake``)."""
+        host, here = self.policy.host, {ident: at for ident, at in self.people.tracks.items() if now - at[0] < HERE_S}
+        gallery, keepsake = getattr(host, "perception", None), getattr(host, "keepsake", None)
+        told = [("face", *row) for row in (gallery.met() if hasattr(gallery, "met") else ()) if keepsake is None or not keepsake.hides(now, row[1], row[0])]
+        told += [("said", *row) for row in (keepsake.named(now) if keepsake is not None else ())]
+        for how, name, box, at in told:
+            if at != self.met.get((how, name)) and (track := self._face_at(box, here)) is not None:
+                self.met[how, name] = at
+                (self.mind.know if how == "face" else self.mind.introduce)(track, name)
+        for number, box in keepsake.numbered(now) if keepsake is not None else ():
+            if (track := self._face_at(box, here)) is not None:
+                self.mind.dressed(track, number)
+
+    def forget_names(self):
+        """Somebody does not want to be known any more. Whoever may still be is told of again at the next look."""
+        self.met = {}
+        if self.mind is not None:
+            self.mind.judge.read.watcher.names.nameless()
+
+    def _show_mirror(self, looks, now):
+        """The mirror knows people by the names the judgment has for them. A track that is new to it waits for the next picture,
+        or somebody known would be a stranger."""
+        names, looks = self.mind.judge.read.watcher.names, [*self.unnamed, *looks]
+        for ident, look in looks:
+            if ident in names:
+                self.stream.mirror.see(names[ident], look, now)
+        self.unnamed = [(ident, look) for ident, look in looks if ident not in names and now - look.at < SIGHT_S]
+
+    def _note_own(self, now):
+        """Remember when Loopy's own voice or sound effects were in the room."""
+        audio = getattr(self.policy.host, "audio", None)
+        voiced, sounds = self.motion.expression.env.is_speaking(now), getattr(audio, "speaker_voiced", False)
+        if voiced or sounds:
+            self.own = (now if now > self.own[1] else self.own[0]), now + ECHO_S
+        if voiced or sounds and now >= getattr(audio, "sounded", (0., -math.inf))[1]:
+            self.voice_until = now + ECHO_S
+
+    def hears_talk(self, now):
+        """Whether somebody speaks now, or None when there are no ears here that tell a voice from music. A song may be sung, so while one
+        plays only somebody who can be told apart from it counts."""
+        if self.ears is None or getattr(self.ears, "fault", None) or self.judging is None:
+            return None
+        return self.mind.judge.read.watcher.talking is not None or not self.music and now - self.voiced_at < TALKS_S
+
+    def _cheer(self, now, seen):
+        """A little noise of her own where one fits, on the next beat that it can still reach."""
+        for event in seen:
+            self.cheers.hears(event)
+            if event.kind == "music_stop" and self.player is not None:
+                self.player.mixer.fade()  # it was for the song, and in a freeze nobody makes a noise
+        if self.player is None:
+            return
+        self._own_up(now)
+        if self._sober(now):
+            self._hush()
+            return
+        at, beat, dancer = self.stream.status(now), self.beat, self.stream.dancer
+        dances = at["skill"] in FIGURES and at["stage"] == "play" and beat is not None and not (dancer.soft or dancer.alone)
+        behind = getattr(self.ears, "speaker_s", 0.)
+        soonest = SOONEST_S + behind
+        noise = self.cheers(now, beat, dances, free=self.player.free and self.policy.host.audio.sound_idle(), bows=at["skill"] == "take_bow" and at["stage"] == "play",
+                            trick=dancer.trick(now, soonest + .3))
+        if noise is None:
+            return
+        when = on_the_beat(beat, now + soonest) - behind if dances else None
+        if self.policy.host.outputs.noise(self.player, noise, when):
+            # Which one it was is not said. Told of "a woohoo" the voice shouts it again two seconds later, in one talk out of five.
+            self.offered = noise, f"A little shout of joy escaped you a moment ago{', in time with the music' if dances else ''}. Everybody heard it."
+
+    def _sober(self, now):
+        """Whether she is to be still, somebody is sad, or there is a conversation going on that a noise would not fit."""
+        return self._held(now) or now < self.voice_until + TALKED_S or self.mind is not None and self.mind.downcast
+
+    def _hush(self):
+        """No noise of her own is to come out of a body that has just been stopped, not even one that only waits for its beat."""
+        if self.player is not None and (self.offered is not None or self.humming is not None):
+            self.player.mixer.fade()
+
+    def _own_up(self, now):
+        """A noise counts once it is heard, and System 2 has to know of it, or it would not know what anybody means who laughs about it. One
+        that somebody's voice has kept from its beat never was."""
+        how = self.player.mixer.last_outcome
+        if self.offered is None or how == "queued":
+            return
+        (noise, note), self.offered = self.offered, None
+        if how not in ("admitted", "played", "yielded"):
+            return
+        LOG.info("She lets out a little noise: %s", noise)
+        if noise != "hum":
+            self.cheers.made(now, noise)
+        if self.policy.lookout is not None:
+            self.policy.lookout.tell(dict(kind="noise_of_your_own", note=note), self.policy.host.runtime.snapshot.scope, response=False)
+
+    def _hum(self, now):
+        """When a song that she has danced to is over she stands still for a moment, and then she may go on humming it for some seconds and sway to
+        that, instead of taking a bow. Any voice, any word to stop and any new music ends it."""
+        if self.player is None:
+            return
+        if (sung := getattr(self.ears, "tune", lambda: None)()) and self.hummer.available and self.cheers.hums(now):
+            last, tune = sung
+            self.tune = now, Beat(last, tune.period), asyncio.ensure_future(asyncio.to_thread(self.hummer.hum, tune))
+        music = self.music or self.beat is not None
+        if self.humming is not None:
+            self._hum_on(now, music)
+        elif self.tune is not None:
+            since, beat, sound = self.tune
+            busy = self.run is not None or self.policy.effect is not None or self.rules.rules or self.statue or self._sober(now) or self.cheers.answers(now)
+            if music or now - since > HUM_S[1]:
+                self.tune = None
+            elif not busy and now - since > HUM_S[0] and self.stream.status(now)["skill"] != "freeze" and sound.done() and self.policy.host.audio.sound_idle():
+                self.tune, behind, hummed = None, getattr(self.ears, "speaker_s", 0.), sound.result()
+                at = on_the_beat(beat, now + SOONEST_S + behind + hummed.first)
+                if self.policy.host.outputs.noise(self.player, "hum", at - hummed.first - behind, hummed.samples):
+                    seconds = at - hummed.first - now + len(hummed.samples) / HUM_RATE
+                    self.perform(Performance((Step("sway", "speaker", for_s=float(round(seconds + 1., 1))),), style="delighted"), None, now, by_rule=True)
+                    self.humming = self.run, Beat(at, hummed.beat)
+                    self.offered = "hum", "When that song was over you hummed a few bars of it by yourself. Everybody heard it."
+
+    def _hum_on(self, now, music):
+        run, beat = self.humming
+        if music or self._sober(now) or self.cheers.quiet(now) or self.run is not run:
+            self.player.mixer.fade()
+        if self.player.free:
+            self.humming = None
+            if self.run is run:  # not left to end by itself, or she would rest for two seconds, as after a request, while the next song plays
+                run.stop(now, "she has hummed enough")
+        else:
+            self.humming = run, beat._replace(at=on_the_beat(beat, now))
+
+    def _mine(self, at):
+        return self.own[0] - .1 <= at <= self.own[1]
+
+    def _listen_to_self(self, now):
+        """Loopy's own words, each once, by its place in the turn, when the whole of it has sounded.
+
+        One that may still grow counts after a while in which nothing has followed, unless the text says how it goes on.
+        """
+        marked = self.policy.marked_playback
+        if marked is None:
+            return
+        playing, (last, told, before, since) = marked.observation(now), self.said
+        turn = playing.get("playback_turn")
+        if turn not in (None, last):
+            self._tell_words(self._whole(before)[told:], since)  # nothing can follow the last word of a turn that is over
+            last, told, before, self.ahead = turn, 0, "", ""
+        self.ahead = marked.whole(last) or self.ahead  # when it is cut short, nobody else remembers
+        text = before if turn is None else playing.get("playback_prior_words", "") + playing["playback_words"]
+        since = since if text == before else now
+        if since <= now < since + LAST_WORD_S + 1.:  # by then every word has been told
+            words = self._whole(text) if now - since >= LAST_WORD_S else whole_words(text, self.ahead)
+            self._tell_words(words[told:], since)
+            told = max(told, len(words))
+        self.said = last, told, text, since
+        if turn is not None and self.mind is not None:
+            self.mind.scene.say(now, turn, " ".join(text.split()), marked.whole(turn))
+
+    def _whole(self, text):
+        """The words of this text, after which no more has sounded. Its last may be the beginning of one that never came."""
+        return whole_words(text, self.ahead if len(self.ahead.rstrip()) > len(text.rstrip()) else None)
+
+    def _tell_words(self, words, at):
+        self.seen.extend(Seen("word", at, word) for word in words)
+
+    # What System 2 hears about it.
+
+    def _clip_s(self):
+        act = self.stream.queued
+        return act.clip.seconds / act.rate if act is not None and act.clip is not None else 1.
+
+    def _announce(self, now, rows, pose):
+        news, self.news = self.news, None
+        seconds, policy = news.pop("seconds"), self.policy
+        if (intent := news["intent"])["skill"] in FIGURES:  # by the name of its move, and not by what in the song set it off
+            skill, intent["note"] = self.stream.dancer.figure(now, intent["skill"])
+            intent["skill"] = intent["skill"] if news.get("directed") else skill  # what somebody asked for keeps its name
+        move = movement_for_plan(policy.scope, now, [Pose(*row) for row in rows.tolist()], pose, **news)
+        if move is not None and (move.requested or news["intent"]["skill"] not in ORDINARY):
+            move.duration = max(.1, seconds)
+            self.move = policy.movement = move
+            policy.movements.expect(move, now)
+            if self.owed and news["intent"]["note"] == self.owed[1]:
+                self.company, self.owed = move, None
+
+    def figure(self, now):
+        """What it dances just now, in words, or ""."""
+        at = self.stream.status(now)
+        return self.stream.dancer.figure(now, at["skill"])[1] if at["skill"] in FIGURES and at["stage"] == "play" else ""
+
+    def _tell_company(self, now, who):
+        """The body begins to go along with somebody, or invites them, and stops. It is told once it can be seen, unless a gesture is."""
+        if news := self.along(self.stream.mirror, now):
+            self.owed = news
+        if not self.along.goes_on(now):
+            self.owed = None
+        if self.move is not None and self.move is self.company:
+            if self.along.goes_on(now):
+                self.move.duration = max(self.move.duration, now - self.move.start + .1)
+            else:
+                self._close(now)
+        if self.owed and self.news is None and self.run is None and (self.move is None or self.move is self.company):
+            skill, note = self.owed
+            self._close(now)
+            self.news = dict(source="autonomous", intent=dict(skill=skill, about=self._words(who, None), mood=self._mood(), note=note), seconds=1.)
+
+    def _close(self, now):
+        """The movement System 2 was told of ends here."""
+        if self.move is not None:
+            self.move.duration, self.move = now - self.move.start, None
+
+    def _report(self, step, reason, now, **options):
+        self.policy.movements.reject(self.policy.scope, step.skill.replace("_", " "), reason, now, **options)
+
+    def status(self, now):
+        cue = self.run.cue if self.run is not None else None
+        took = sorted(self.stream.took)
+        return dict(
+            fault=self.fault, failures=self.total_failures, performing=cue.step.summary if cue else None,
+            step=None if cue is None else dict(number=cue.index + 1, phase=cue.phase), last_outcome=self.outcome,
+            standing_rules=len(self.rules.rules), cues=list(self.cues), watching=len(self.people.tracks),
+            stops=dict(self.stops), mind=self.mind and self.mind.status(), words=self.words and self.words.status(),
+            refresh_ms=dict(p50=round(1000 * took[len(took) // 2], 1), worst=round(1000 * took[-1], 1)) if took else None,
+            **{name: value for name, value in self.stream.status(now).items() if name not in ("second", "rate")})

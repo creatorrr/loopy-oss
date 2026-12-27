@@ -22,8 +22,10 @@ import cv2
 import numpy as np
 from websockets.exceptions import ConnectionClosed
 
-from loopy.contracts.embodiment import BODY_TOOLS, valid_body_args
+from loopy.contracts.embodiment import BODY_TOOLS, COMPOSES, valid_body_args
 from loopy.contracts.observations import AudioObservation, ObservationHub
+from loopy.contracts.own_sound import AHEAD_S, SOUND_WAIT_S
+from loopy.contracts.performance import read_performance
 from loopy.prompts import HoldingCounter, SessionCaps, compose_gemini
 from loopy.prompts.texts import GREETING
 from loopy.providers.gemini_contracts import (
@@ -314,7 +316,8 @@ class GeminiProvider:
         return SessionCaps(camera=camera, motion=motion, tracking=motion and base.tracking,
                            recorded_moves=motion and base.recorded_moves, search=base.search, sounds=base.sounds,
                            object_looks=motion and camera and self.config.er_looks,
-                           er_gestures=self.config.er_gestures, gemma_body=self.config.gemma_body, conversational_body=self.config.conversational_body, body_reactions=base.body_reactions)
+                           er_gestures=self.config.er_gestures, gemma_body=self.config.gemma_body, conversational_body=self.config.conversational_body, body_reactions=base.body_reactions,
+                           performance_cues=base.performance_cues)
 
     def _abort(self, reason: str, *, recoverable: bool = False):
         self.fault = reason
@@ -1079,8 +1082,17 @@ class GeminiProvider:
                     return reject("This controller requires an instruction and affect.")
                 if args.get("purpose") == "speech_accent" and "word-timed speech gestures" not in caps.body_reactions:
                     return reject("Word-timed speech accents unavailable.")
-            effect = Effect(call.ident, call.scope, Source.PRIMARY, Channel.MOTION,
-                            call.name, self.clock() + (30 if call.name == 'queue_moves' else 20))
+                if "perform" in args and COMPOSES not in caps.body_reactions:
+                    return reject("Composed performances unavailable.")
+            lease = 30 if call.name == 'queue_moves' else 20
+            if "perform" in args:
+                # The run ends itself. The lease only has to outlast it.
+                lease = read_performance(args["perform"]).timeout_s + 1
+            elif "look_around" in args:
+                lease = 90
+            if args.get("with_sound"):
+                lease += SOUND_WAIT_S + AHEAD_S
+            effect = Effect(call.ident, call.scope, Source.PRIMARY, Channel.MOTION, call.name, self.clock() + lease)
             args = dict(args)
             activity_id = call.args.get('activity_id')
             if self._activity_effect and not self._activity_effect(activity_id, effect):

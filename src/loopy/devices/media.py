@@ -155,6 +155,7 @@ class BufferedPlayback:
                 raise RuntimeError("Speaker queue must exceed its scheduling budget")
         self.max_scheduled_ahead_ns = 0
         self.next_pts = None
+        self.reserve_ns = self.lead_ns  # what the last buffer was given with
         self.rebuffers = 0
         self.max_late_ns = 0
         self.min_lead_ns = None
@@ -166,7 +167,15 @@ class BufferedPlayback:
         self.max_capacity_wait_s = 0.0
         self.blocked_lead_ns = self.blocked_duration_ns = 0
 
-    async def push_when_ready(self, mono, *, timeout=1.0, valid=None):
+    def ahead(self, reserve_s=None):
+        """Seconds until a buffer given now, with so much in reserve, would be heard."""
+        now = self.appsrc.get_current_running_time()
+        reserve = self.lead_ns if reserve_s is None else int(reserve_s * 1e9)
+        if self.next_pts is None or self.next_pts < now or reserve > self.reserve_ns:
+            return max((self.next_pts or 0) - now, reserve) / 1e9
+        return (self.next_pts - now) / 1e9
+
+    async def push_when_ready(self, mono, *, timeout=1.0, valid=None, reserve_s=None):
         """Wait only for capacity, consulting the media clock on every retry.
 
         Keep the same resampled buffer until admitted. A stalled clock remains
@@ -180,7 +189,7 @@ class BufferedPlayback:
                     if valid is not None and not valid():
                         raise PlaybackRevoked
                     try:
-                        return self.push(mono)
+                        return self.push(mono, reserve_s)
                     except SpeakerBacklog as exc:
                         blocked = exc
                         if started is None:
@@ -200,7 +209,9 @@ class BufferedPlayback:
                     self.max_capacity_wait_s, time.monotonic() - started
                 )
 
-    def push(self, mono):
+    def push(self, mono, reserve_s=None):
+        """``reserve_s`` is less for a sound of the app's own, which no network can delay and which has to end at once when it is cut."""
+        reserve = self.lead_ns if reserve_s is None else int(reserve_s * 1e9)
         peak = float(np.max(np.abs(mono)))
         duration = len(mono) * self.gst.SECOND // self.rate
         silence_ns = self.silence_ns + duration if peak < 0.002 else 0
@@ -211,16 +222,18 @@ class BufferedPlayback:
         next_pts = self.next_pts
         refill = False
         if new_cue:
-            next_pts = now + self.lead_ns
+            next_pts = now + reserve
+        elif reserve > self.reserve_ns:  # speech after such a sound gets all of its own again
+            next_pts, new_cue = max(next_pts, now + reserve), True
         elif (
             silence_ns >= 200_000_000
-            and next_pts < now + self.lead_ns - 20_000_000
+            and next_pts < now + reserve - 20_000_000
         ):
             # Live sends silence continuously. Its timing can consume the
             # initial reserve before the next utterance begins. Add only quiet
             # time here so speech starts with a replenished reserve; never move
             # the timeline backwards or skip speech samples.
-            next_pts = now + self.lead_ns
+            next_pts = now + reserve
             refill = True
             new_cue = True
         lead = next_pts - now
@@ -252,6 +265,7 @@ class BufferedPlayback:
             lead if self.min_lead_ns is None else min(self.min_lead_ns, lead)
         )
         self.next_pts = next_pts + buf.duration
+        self.reserve_ns = reserve
         self.previous_peak = peak
         # Duration, not PTS origin: monotonic and Gst clocks may slew apart.
         return lead / self.gst.SECOND

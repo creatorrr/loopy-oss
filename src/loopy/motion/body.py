@@ -78,6 +78,7 @@ class Body:
         self.state = BodyState.AWAKE
         self.phase = "awake"
         self.baseline = AWAKE
+        self.before = None  # what it was at when it was last held, once it has been woken or laid down
         self.generation = 0
         self._segments: list[_Segment] = []
         self._start = AWAKE
@@ -131,10 +132,17 @@ class Body:
         return True
 
     def hold(self, current: Pose) -> None:
+        if self.state != BodyState.HELD:
+            self.before = self.state if self.generation else None  # a new one says it is awake, and nobody has woken it
         self.generation += 1
         self.state, self.phase = BodyState.HELD, "held"
         self.baseline = current
         self._segments.clear()
+
+    def go_on(self) -> None:
+        """Awake again from where it was held, without rising."""
+        self.generation += 1
+        self.state, self.phase, self.baseline = BodyState.AWAKE, "awake", AWAKE
 
     def _begin(self, now: float, current: Pose) -> None:
         self._at, self._start = now, current

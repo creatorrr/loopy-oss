@@ -66,9 +66,11 @@ from loopy.perception.fusion import (
     validate_track,
 )
 from loopy.perception.track import color_point, inside_box
+from loopy.perception.views import OTHER, thing
 from loopy.providers.er_accounting import Budget as Budget
 from loopy.providers.er_accounting import Trace as Trace
 from loopy.providers.er_accounting import Writer as Writer
+from loopy.providers.er_glance import Unanswered
 from loopy.providers.gemini_runtime import Transport, input_transcription
 from loopy.providers.pointer import nameable
 from loopy.runtime.runtime import Channel, Effect, Scope, Source, State
@@ -83,6 +85,7 @@ RESCUE_WAIT_S = 2.5  # how long a re-aim may wait for a quiet frame after ER's l
 # An "on" pointer re-ground acts only when it agrees with the tracker in the same frame:
 # inside the tracker's box, or within this many degrees of its point.
 POINTER_AGREE_DEG = 5.0
+STANDS_DEG = 4.  # what has not moved farther than this since ER has pointed at it needs no other look from there
 STATES = ("closed", "opening", "idle", "listening", "reasoning", "executing", "awaiting_result", "interrupted")
 
 
@@ -681,6 +684,9 @@ class _Track:
     pointer_asked: float = -math.inf
     pointer_frame: int = 0
     pointer_regrounds: int = 0
+    at: tuple | None = None  # with a lookout, where it was when ER last pointed at it
+    strayed: bool = False  # and whether it has moved away from there
+    denied: int = 0  # how often ER has not seen it since
     # Trusted tracker centres (camera receipt time, y, x), for checking a later
     # ER answer against where the track was in the frame ER saw.
     history: deque = _field(default_factory=lambda: deque(maxlen=256))
@@ -780,7 +786,7 @@ class Embodied:
                  audible: Callable[[], bool] = lambda: False,
                  today: Callable[[], datetime.date] = datetime.date.today,
                  session_sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
-                 tracker=None, pointer=None, pointer_trace: Trace | None = None):
+                 tracker=None, pointer=None, pointer_trace: Trace | None = None, glances=None):
         self.gestures = None
         self.recent_reply = ""
         self.last_scene = None
@@ -845,10 +851,17 @@ class Embodied:
                        "tracks": 0, "regrounds": 0, "regrounded": 0, "confirmed": 0, "seed_failures": 0,
                        "track_ends": 0, "pointer_requests": 0, "pointer_refused": 0, "pointer_unlabelled": 0,
                        "pointer_found": 0, "pointer_missed": 0, "pointer_regrounds": 0, "pointer_looks": 0}
+        self._lookout = None
+        self.glances = glances  # an ``er_glance.Glances``, for a lookout, which has many questions at once
+        if glances is not None:
+            glances.charge = self._charge
         self._object: RememberedObject | None = None
         self._search: Search | None = None
         self._track: _Track | None = None
         self._revisions = 0  # ER target revisions, never reused (see _Track)
+        self._sought: str | None = None  # what was last looked for, for "find it again"
+        self._kept = None  # the ``keepsake.Thing`` that is being followed
+        self._glancing: asyncio.Task | None = None  # ER looks at the followed thing once more
         self._held: Effect | None = None  # a finished track's lease, holding its settle
         self._seeds: dict[str, _Seed] = {}  # ER call id -> seed
         self._seed_calls: dict[int, str] = {}  # tracker id -> ER call id
@@ -859,6 +872,22 @@ class Embodied:
         self._rescued: dict[str, None] = {}  # request ids already re-aimed once (ordered, bounded)
 
     # ----- lifecycle -------------------------------------------------------
+
+    @property
+    def lookout(self):
+        """A ``runtime.lookout.Lookout``. It takes sharp pictures and remembers where each was taken. Without it a search is as it was."""
+        return self._lookout
+
+    @lookout.setter
+    def lookout(self, lookout):
+        self._lookout, self.policy = lookout, replace(self.policy, reach_yaw=90.)  # what can only be seen aside is looked at as far as that goes
+        if lookout.calibration is None:
+            lookout.calibration = self.calibration
+        self.calibration = lookout.calibration  # the SDK's puts what is at the edge of a picture 7 degrees too far aside and 10 too low
+
+    def _charge(self, usage):
+        self.budget.charge(usage)
+        self.on_usage(usage)
 
     @property
     def running(self) -> bool:
@@ -906,7 +935,7 @@ class Embodied:
         self._pending = None
         self._audio_request = None
         self._buffered_audio = None
-        self._object = self._search = None
+        self._object = self._search = self._sought = self._kept = None
         self._stopped_reason = reason
         self._revoke_all()
         self._finish_track(f"stopped:{reason}", hold=False)
@@ -949,6 +978,8 @@ class Embodied:
         self.budget.save(self.clock(), force=True)
         await asyncio.to_thread(self.budget.writer.close)
         await asyncio.to_thread(self.trace.close)
+        if self.glances is not None:
+            await self.glances.close()
         if self._pointer_owned is not None:
             await asyncio.to_thread(self._pointer_owned.close)
         await asyncio.to_thread(self.pointer_trace.close)
@@ -1081,7 +1112,7 @@ class Embodied:
         if not isinstance(live, str) or not isinstance(text, str):
             return
         now = self.clock()
-        if (self._search and self._search.live_utterance
+        if (self._search and not self.seeking and self._search.live_utterance  # one with a lookout goes on while people talk, until somebody stops it
                 and self._search.live_utterance != live and text.strip()):
             self.trace.emit('search_end', reason='new_speech')
             self._search = None
@@ -1217,8 +1248,10 @@ class Embodied:
                 note += "\nExpressive gesture playback is unavailable. Gaze is available."
         return note
 
-    def find_object(self, live, subject, again=False, side=None):
+    def find_object(self, live, subject, again=False, side=None, degrees=None):
         """Use the current tool target with the same frame, echo and ownership checks as ER."""
+        if self.lookout is not None:
+            return self._seek(live, subject, again, side, degrees)
         if (not self._engaged() or self.config.mode != "on" or not self.config.find_again
                 or live not in self._live_map or not nameable(subject)):
             return dict(accepted=False, status="target_unavailable")
@@ -1444,6 +1477,8 @@ class Embodied:
 
     def _search_tick(self, session, now):
         """Try the last bearing and adjacent views. Only a fresh match may start a track."""
+        if self.seeking:
+            return self._search.tick(now)
         search, obj = self._search, self._object
         if (not (obj or search.subject) or self.config.mode != 'on' or not self.runtime.is_current(search.scope) or now - search.started > 16
                 or getattr(self.outputs, 'last_primary_motion_at', -math.inf) >= search.started
@@ -1509,6 +1544,72 @@ class Embodied:
             self._sent(request)
             self.trace.emit('find_again', request=request.id, label=label)
 
+    # ----- a search that remembers -------------------------------------------
+
+    def _seek(self, live, subject, again, side, degrees):
+        """Look for a thing on request (``runtime.seek``), and tell System 2 how that ended."""
+        from loopy.runtime.seek import Seek
+
+        body, now = self.motion.body_policy, self.clock()
+        if not self.running or self.budget.exhausted or self.glances is None:
+            return dict(accepted=False, status="unavailable", result="Loopy cannot search for things now. Nothing was looked for.")
+        noun, named = thing(subject)
+        if other := bool(named & OTHER):
+            subject = " ".join(w for w in subject.split() if w.casefold() not in OTHER)
+            noun = thing(subject)[0]
+        if (again or other) and not noun and self._sought:
+            subject = self._sought
+        if (not self._engaged() or self.config.mode != "on" or not self.config.find_again or live not in self._live_map
+                or not nameable(subject) or not thing(subject)[0]):
+            return dict(accepted=False, status="target_unavailable")
+        if body.stream.overruled({}):
+            return dict(accepted=False, status="told_to_stop")
+        but = self._looked_at(subject) if other else None
+        # A newer request ends a hold, a performance and whatever was followed or looked for before.
+        if self.seeking:
+            self._search.over("stopped")
+        self._finish_track("new_target")
+        self._release_held()
+        body.hold_until, body.spoken_hold = 0., False
+        body.resume_attention()
+        self._sought = subject
+        self.lookout.keepsake.unwanted.discard(subject.casefold())
+        self._search = Seek(self, subject, self.runtime.snapshot.scope, live, now, 1 if side == "left" else -1 if side == "right" else 0, degrees, but)
+        self._newest_spoken = now
+        self.counts["object_requests"] += 1
+        self.trace.emit("object_requested", label=subject, direct=True)
+        self._search.begin(now)
+        return dict(accepted=True, status="queued")
+
+    def _looked_at(self, subject):
+        """The direction and half the size of the one of that name that Loopy has pointed at last, or is on its way to."""
+        noun, hit = thing(subject)[0], self._search.hit if self.seeking and self._search.told == "found" else None
+        if hit is not None and noun == thing(self._search.subject)[0]:
+            yaw, pitch, box = hit.yaw, hit.pitch, hit.spot.box
+        else:
+            last = max((t for t in self.lookout.keepsake.things if t.placed and t.called({noun})), key=lambda t: t.at, default=None)
+            if last is None:
+                return None
+            yaw, pitch, box = last.yaw, last.pitch, last.sight and last.sight.box
+        return yaw, pitch, box and (.6 * (box[2] - box[0]), .6 * (box[3] - box[1]))  # and a little more
+
+    @property
+    def seeking(self):
+        return self._search is not None and not isinstance(self._search, Search)
+
+    def point_at(self, name, view, x, y):
+        """Take up the thing at this place, as shares of the picture of a ``views.View``, as if ER had just called ``look_at_point`` there."""
+        ref = FrameRef(view.sequence, f"f{view.sequence}", view.received_at, *view.size, view.pose, "telemetry_sample", view.received_at)
+        request = self._request("regrounding", utterance=None, version=None, addressed=None, bearing=None, frames=(), depends=(ref.fact_id,),
+                                ttl=self.config.request_ttl, arm="vision")
+        self._answered(replace(request, frames=(ref,)), dict(frame=ref.tag, x=1000 * x, y=1000 * y, label=name))
+
+    def _answered(self, request, point):
+        """The answer to a question that did not go through the session passes the same gates as one that did."""
+        self._remember(request)
+        self.on_calls(request, request.generation, [dict(id=f"glance:{request.id}", name="look_at_point" if point else "ack", args=point or {})])
+        self.on_turn_end(request, "complete")
+
     def _live_decided_for_search(self):
         return (self.config.standalone
                 or self._search.owner_request is not None
@@ -1521,7 +1622,7 @@ class Embodied:
         track = self._track
         if track is None or now - track.last_request < 1.0:
             return None
-        if self.config.reground_s and now - track.er_grounded >= self.config.reground_s:
+        if self.config.reground_s and now - track.er_grounded >= self.config.reground_s and (self.lookout is None or track.strayed):
             return "timed"
         if track.low_since is not None and now - track.low_since >= .3 and now - track.er_grounded >= 1.0:
             return "unsure"
@@ -1549,6 +1650,13 @@ class Embodied:
             return False
         request = self._request("regrounding", utterance=None, version=None, addressed=None, bearing=None,
                                 frames=(frame,), depends=(frame.id,), ttl=self.config.heartbeat_ttl, arm="vision")
+        if self.lookout is not None:
+            track.last_request = now
+            if self.glances is not None and self.lookout.latest() is not None and (self._glancing is None or self._glancing.done()):
+                self._last_heartbeat_frame = frame.sequence
+                self.counts["regrounds"] += 1
+                self._glancing = asyncio.get_running_loop().create_task(self._glance_back(track, request, frame))
+            return True
         parts = regrounding_parts((frame,), body=self._body(), label=track.label)
         if self.config.find_again:
             parts[-1] = {'text': f'[TRACKING] Follow only {track.label} in this frame. '
@@ -1561,6 +1669,21 @@ class Embodied:
         self._sent(request)
         self._ledger[request.id].revision = track.revision  # ER's answer is about this target only
         return True
+
+    async def _glance_back(self, track, request, frame):
+        """Whether the thing that is followed is still the one, by a question of its own."""
+        revision = track.revision
+        try:
+            spot = await self.glances.where(track.label, frame.jpeg)
+        except Unanswered:
+            return
+        if spot is None and track.low_since is None and track.denied < 1:  # the tracker is sure of it, so ER is asked once more
+            track.denied += 1
+        elif self._track is track and self.running:
+            self._remember(request)
+            self._ledger[request.id].revision = revision  # ER's answer is about this target only
+            self._answered(request, spot and dict(frame=frame.sequence, x=1000 * spot.x, y=1000 * spot.y, label=track.label))
+            track.at, track.strayed, track.denied = None, False, 0
 
     def _newer_speech(self, request: ErRequest) -> bool:
         """Speech that began after this request's own utterance, or a newer spoken request."""
@@ -1643,6 +1766,11 @@ class Embodied:
             frame = self.rings.latest("frame", lambda f: f.sequence == request.frames[-1].tag)
             if frame is not None:
                 self.last_scene = scene_thumbnail(frame.jpeg)
+        if self.lookout is not None:
+            for ref in request.frames:
+                frame = ref.part is None and self.rings.latest("frame", lambda f, ref=ref: f.sequence == ref.tag)
+                if frame:
+                    self.lookout.asked(frame)
         self.counts["requests"] += 1
         self.trace.emit("request", id=request.id, request_kind=request.kind, arm=request.arm,
                         generation=request.generation, utterance=request.utterance,
@@ -1825,6 +1953,8 @@ class Embodied:
         if self._epoch != snapshot.scope.epoch and self.running:
             self.stop("epoch_changed")
         if not self.running:
+            if self.seeking:
+                self._search.over("gave_up")
             # One session per awake epoch: a failed ER stays off until the next wake.
             if self._epoch != snapshot.scope.epoch and (self.config.standalone or self.live_ready()):
                 if self.budget.exhausted:
@@ -1906,6 +2036,8 @@ class Embodied:
         track, self._track = self._track, None
         if track is None:
             return
+        if self._glancing is not None and not self._glancing.done():
+            self._glancing.cancel()
         if (self._object and track.effect and self.runtime.permits(track.effect)
                 and reason in ('lost', 'er_ack', 'reground_lost') and self._object.seen >= track.admitted):
             now = self.clock()
@@ -2000,6 +2132,8 @@ class Embodied:
         track.low_since = (now if track.low_since is None else track.low_since) if low else None
         if point.ok and not low and self._object is not None:
             self._object.yaw, self._object.pitch = yaw, pitch
+        if self.lookout is not None and point.ok and not low:
+            self._stands(track, point, now)
         if point.ok and track.effect is not None:
             self.outputs.update_track(track.effect, yaw, pitch, point.at)
         if now - track.last_sample >= .5:
@@ -2008,6 +2142,21 @@ class Embodied:
                             clamped=target != gaze,
                             score=round(point.score, 3), lag=round(self.tracker.lag.value, 3),
                             shadow=track.effect is None)
+
+    def _stands(self, track, point, now):
+        """What the tracker still has where ER pointed at it needs nobody to confirm it, and has a place in the room. That is told from where
+        the head really was, and only while it hardly turns."""
+        speed, there = self.poses.max_speed(now - .6, now), self.lookout.policy.exposure(point.at)[1]
+        if speed is None or speed > 15 or there is None:
+            return
+        place = self.calibration.settle(there, *self.calibration.gaze(there, float(point.y), float(point.x)))
+        track.at = track.at or place
+        if max(abs(track.at[0] - place[0]), abs(track.at[1] - place[1])) > STANDS_DEG:
+            track.strayed = True
+        if not track.strayed:
+            track.grounded = now
+        if self._kept is not None:
+            self.lookout.keepsake.follow(now, self._kept, *place)
 
     def _release_held(self) -> None:
         """ER's own settling lease never makes ER's next look busy."""
@@ -2045,6 +2194,16 @@ class Embodied:
                    and now - track.grounded <= self.config.track_s and now - track.last_point <= 1.)
         state = 'tracking' if visible else 'searching' if self._search else 'unconfirmed'
         return {'label': obj.label, 'state': state}
+
+    def object_bearing(self, name):
+        """(yaw, pitch) where the named object was last seen, or None. A performance may look there."""
+        if self.lookout is not None and (place := self.lookout.keepsake.place(name)):
+            return place.yaw, place.pitch
+        obj = self._object
+        if (obj is None or self.clock() - obj.seen >= 120
+                or not RememberedObject.subject(name) & (RememberedObject.subject(obj.label) | obj.spoken_names)):
+            return None
+        return obj.yaw, obj.pitch
 
     def _remember_target(self, request, label, args, geometry, now):
         if not self.config.find_again:
@@ -2124,10 +2283,12 @@ class Embodied:
             entry.effects[ident] = effect
         self.tracker.promote(seed.tid)
         seed.state = "promoted"
+        kept = self._search.found(now) if self.seeking else None
         self._track = _Track(seed.tid, effect, label, request.id, now, now, now, revision=self._next_revision(),
                              er_grounded=now)
         if effect:
             self._remember_target(request, label, args, geometry, now)
+            self._kept = kept
         self.counts["tracks"] += 1
         self.trace.emit("track_start", request=request.id, call=_short(ident), label=label,
                         yaw=round(geometry.yaw, 2), pitch=round(geometry.pitch, 2), shadow=effect is None)
@@ -2550,7 +2711,7 @@ class Embodied:
         if frame is None:
             # A retry after eviction must never bypass visual verification.
             return None, Outcome('rejected', 'expired_frame')
-        xy = color_point(frame.jpeg, normalize_text(label), point['x'], point['y'])
+        xy = color_point(frame.jpeg, normalize_text(label), point['x'], point['y'], dim=self.lookout is not None)
         if xy is None:
             return None, Outcome('rejected', 'no_visual_match')
         if xy != (point['x'], point['y']):

@@ -15,6 +15,8 @@ What each row means (all host monotonic ms; nothing here is a physical time):
   interrupt_detected Supervisor.interrupt (Live's barge-in or an operator interrupt)
   motion_command    RuntimeOutputs.motion / look_at returned (a request, not a movement)
   receipt           a provider observation (PCM packet, transcript, turn end) at host receipt
+                    and, of kind "direction", every fresh answer of the microphone array as the body took it:
+                    ``off`` degrees from the head, ``heading`` in the room, positive left
   tick              a late motor-writer tick (set_target interval above the threshold),
                     plus a periodic summary row; full stats go to ticks.json
 Transcript text is recorded when ``include_text`` is set (``e00 app-trace`` default: record-everything policy).
@@ -43,6 +45,7 @@ TARGETS = (
     ("loopy.runtime.host", "LoopyHost", "observe_provider"),
     ("loopy.runtime.host", "LoopyHost", "command"),
     ("reachy_mini", "ReachyMini", "set_target"),
+    ("loopy.judgment.live", "LiveScene", "toward"),
 )
 SILENT_PEAK = 0.002  # BufferedPlayback's own silence threshold
 MODEL_RATE = 24000  # reachy_audio.RATE: the model PCM whose sample indices E06 anchors accents to
@@ -116,7 +119,7 @@ class AppTracer:
             raise RuntimeError("tracer hook points not found (app changed?): " + ", ".join(missing))
         handlers = {"push": self._after_push, "__init__": self._after_bridge, "request_interrupt": self._stop,
                     "interrupt": self._interrupt, "motion": self._motion, "look_at": self._motion,
-                    "observe_provider": self._observe, "command": self._command, "set_target": self._tick}
+                    "observe_provider": self._observe, "command": self._command, "set_target": self._tick, "toward": self._toward}
         for owner, method in found:
             self._wrap(owner, method, handlers[method])
 
@@ -219,6 +222,11 @@ class AppTracer:
             if key in kwargs:
                 payload[key] = kwargs[key]
         self.log.emit("receipt", episode_id=str(kwargs.get("utterance", "unknown")), t_ms=start, **payload)
+
+    def _toward(self, start, args, kwargs, result) -> None:
+        said = dict(zip(("at", "heading", "flag", "off"), args[1:], strict=False)) | kwargs
+        self.log.emit("receipt", episode_id="array", t_ms=start, kind="direction", at_ms=round(said["at"] * 1000, 1),
+                      heading=round(float(said["heading"]), 1), off=round(float(said["off"]), 1), flag=bool(said["flag"]))
 
     def _command(self, start, args, kwargs, result) -> None:
         request = args[1] if len(args) > 1 else kwargs.get("request", {})
