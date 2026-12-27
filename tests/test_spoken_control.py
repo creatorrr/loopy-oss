@@ -14,7 +14,7 @@ def fixture(read):
     runtime = SimpleNamespace(snapshot=SimpleNamespace(scope=Scope(3, 1)))
     runtime.is_current = lambda scope: scope == runtime.snapshot.scope
     host = SimpleNamespace(
-        clock=lambda: clock[0], runtime=runtime, outputs=SimpleNamespace(motion_ready=True),
+        clock=lambda: clock[0], runtime=runtime, talk=None, outputs=SimpleNamespace(motion_ready=True),
         motion=SimpleNamespace(_permits=lambda effect: effect.scope == runtime.snapshot.scope),
         coordination=None, embodied=None, behavior=None,
     )

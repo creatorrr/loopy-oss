@@ -1,0 +1,220 @@
+# Who is it meant for? Made-up rooms: people who talk among themselves, to a telephone and to Loopy. Judged by manners.py.
+
+== 01 the puppet theatre
+people coral 14 0.9, cedar -26 1.2
+scene a wish in between
+coral to cedar: Did you paint the dragon or only its tail?
+then .4 | cedar to coral: Only the tail. The green ran out.
+then .6 | coral to loopy: Loopy, turn a bit to the left. => look_left
+then .3 | cedar to coral: We can mix some from the blue and the yellow.
+then .3 | coral to cedar: Fine, but then the wings have to match.
+scene a no for somebody else
+quiet 5 | coral to loopy: Loopy, nod twice for me. => nod
+then .2 | cedar to coral: No, not that string, the longer one.
+scene a stop for somebody else
+quiet 5 | cedar to loopy: Loopy, do a little dance. => dance
+then 4 | coral to cedar: Stop, stop, you're gluing the curtain!
+
+== 02 पतंग
+people sage 12 0.9, ash -24 1.1
+scene a wish in between
+sage to ash: पतंग की पूँछ थोड़ी लंबी रखना इस बार।
+then .4 | ash to sage: हाँ हाँ, दो हाथ की ही रखी है।
+then .6 | sage to loopy: लूपी, ज़रा दाएँ देखो। => look_right
+then .3 | ash to sage: और नीला काग़ज़ कहाँ गया?
+scene a no for somebody else
+quiet 5 | sage to loopy: Loopy, दो बार हाँ में सिर हिलाओ। => nod
+then .2 | ash to sage: नहीं नहीं, वो वाली डोर नहीं।
+scene a wait for somebody else
+quiet 5 | ash to sage: रुको, मैं गोंद लेकर आता हूँ।
+then .5 | sage to ash: जल्दी करो, हवा रुक जाएगी।
+
+== 03 two beekeepers and a robot
+people coral 14 0.9, cedar -26 1.2
+scene it hums along
+coral to cedar about loopy: It can dance like a bee, look.
+then .5 | cedar to coral about loopy, eyes on loopy: Does it know which way the flowers are?
+then .8 | coral to loopy: Loopy, show her your dance. => dance
+scene a story about it
+quiet 6 | coral to cedar about loopy: On Tuesday it knocked a jar of honey over and then stared at the ceiling.
+then .4 | cedar to coral about loopy, eyes on loopy: Ha, like a bear with a lawyer.
+then .4 | coral to cedar about loopy: Exactly, and its ears went flat.
+then 1 | cedar to loopy: Is that true, Loopy? => answers
+scene its name in passing
+quiet 5 | cedar to coral about loopy: I put Loopy beside the smoker, so it should be fine.
+then .5 | coral to cedar: Good. Then let's open the second hive.
+
+== 04 घड़ीसाज़
+people sage 12 0.9, ash -24 1.1
+scene its ears
+sage to ash about loopy: ये रोबोट घड़ी की टिक-टिक भी सुनता है, इसके कान हिलते हैं।
+then .5 | ash to sage about loopy, eyes on loopy: अच्छा? फिर ये समय भी बोलता होगा।
+then .8 | sage to loopy: लूपी, बताओ, तुम हिंदी समझते हो? => answers
+scene the spring
+quiet 5 | ash to sage about loopy: परसों इसने मेरी कमानी गिरा दी थी, और छत को देखने लगा।
+then .5 | sage to ash about loopy: हा, इसका चेहरा तो उल्लू जैसा है।
+scene will it dance
+quiet 5 | ash to sage about loopy: घंटा बजेगा तो क्या ये नाचेगा?
+then .5 | sage to ash about loopy: हाँ, बारह बजे तो पूरा नाचता है।
+then .8 | ash to loopy: चलो लूपी, नाचो! => dance
+
+== 05 behind the easel
+people coral 14 0.9, cedar 150 1.5
+scene a call from behind
+cedar to loopy: Hey Loopy, I'm back here! => turns & answers
+quiet 2 | cedar to loopy: Can you look at me? => turns
+scene two at once
+quiet 5 | coral to loopy: Loopy, look left. => look_left
+then -.3 | cedar to loopy: Loopy, nod for me. => nod
+scene somebody else finishes it
+quiet 5 | coral to loopy: Loopy, could you turn to the...
+then .2 | cedar to loopy: To the easel, on the right. => move(movement=look_right)/perform/look_around/find_object
+
+== 06 परदे के पीछे
+people sage 10 0.9, ash -140 1.6
+scene a call from behind
+ash to loopy: लूपी, मैं यहाँ पीछे हूँ! => turns & answers
+quiet 2 | ash to loopy: मेरी तरफ़ देखो ना। => turns
+scene two at once
+quiet 5 | sage to loopy: लूपी, बाएँ देखो। => look_left
+then -.2 | ash to loopy: लूपी, हाँ में सिर हिलाओ! => nod
+scene somebody else finishes it
+quiet 5 | sage to loopy: लूपी, वो वाला डांस करो जो...
+then .1 | ash to loopy: जो मोर करता है। => dance
+
+== 07 a call from the lighthouse
+people coral 14 0.9
+scene on the phone
+coral to phone: Hello, yes, this is Petra. No, the lamp hasn't been polished.
+then 1.6 | coral to phone: Could you spell the name of the ship, please?
+then 1.6 | coral to phone: Wait, wait, let me find the logbook.
+then 1.2 | coral to phone: Okay, thanks, bye.
+then 2 | coral to loopy: Loopy, sailors never spell anything. Give me a big sigh. => answers
+scene alone with it
+quiet 4 | coral to loopy: What do you think of my brass compass? => answers
+quiet 1 | coral to loopy: And how was your morning? => answers
+
+== 08 सर्कस का फ़ोन
+people ash 10 1.0
+scene on the phone
+ash to phone: हाँ जी, ऊँट ने नाश्ता कर लिया।
+then 1.6 | ash to phone: नहीं, तंबू अभी गीला है।
+then 1.6 | ash to phone: ठीक है, परसों फ़ोन करता हूँ। Bye.
+then 2 | ash to loopy: लूपी, जादूगर ने तुम्हें नमस्ते बोला है। => answers
+scene alone with it
+quiet 4 | ash to loopy: तुम्हें कैसा music पसंद है? => answers
+quiet 1 | ash to loopy: और सबसे अच्छा रंग? => answers
+
+== 09 television
+people coral 14 0.9
+sources echo 65 2.5
+scene the news
+echo to nobody: Good evening. The bridge will stay closed until Friday, officials said.
+then .5 | echo to nobody: Would you pay for a second bridge? Call us now and tell us what you think!
+then .5 | coral to loopy: Loopy, look away from the TV, to the right. => look_right
+then .4 | echo to nobody: And now, the weather. Fog on the coast until noon.
+scene thinking aloud
+quiet 6 | coral to nobody, eyes away: Now which of these screws was the long one. Hmm.
+then 1.5 | echo to nobody: Do you want whiter teeth? Try it today!
+
+== 10 रेडियो
+people sage 12 0.9, ash -24 1.1
+sources echo 65 2.5
+scene the knob
+echo to nobody: अब सुनिए समुद्र का हाल, उसके बाद लोकगीत!
+then .5 | sage to ash: रेडियो थोड़ा धीमा करो ना, please.
+then .4 | ash to sage: इसका बटन तो टूट गया है।
+then .8 | sage to loopy: लूपी, क्या तुम्हें रेडियो दिख रहा है? => answers
+scene hello to each other
+quiet 5 | ash to sage: Hello ji, नाव कैसी चली?
+then .4 | sage to ash: बढ़िया! तुम बताओ, जाल सूख गया?
+
+== 11 a story and those who break in
+people coral 14 0.9, cedar -26 1.2
+scene stopped by who asked
+coral to loopy: Loopy, tell me a story about a lighthouse, a long one. => answers
+speaks 3 | coral to loopy: Loopy, stop, that's enough. => hushes
+scene others talk meanwhile
+quiet 5 | coral to loopy: Loopy, tell me everything about your day, all of it. => answers
+speaks 2 | cedar to coral: Which chisel goes with the oak?
+then .3 | coral to cedar: The flat one, next to the mallet.
+scene put right
+quiet 5 | coral to loopy: What's your favorite smell, Loopy? => answers
+speaks .8 | coral to loopy: Wait, no, I meant your favorite sound. => hushes & answers
+
+== 12 चाँद की कहानी
+people sage 12 0.9, ash -24 1.1
+scene stopped by who asked
+sage to loopy: लूपी, चाँद के बारे में एक लंबी कहानी सुनाओ। => answers
+speaks 3 | sage to loopy: बस बस, रुको लूपी। => hushes
+scene others talk meanwhile
+quiet 5 | sage to loopy: लूपी, आज तुमने क्या-क्या देखा, सब बताओ। => answers
+speaks 2 | ash to sage: सुनो, दूरबीन का ढक्कन लगा दिया था ना?
+then .3 | sage to ash: हाँ, लगा दिया था।
+
+== 13 the jigsaw
+people coral 14 0.9, cedar -26 1.2, sage 40 1.4
+scene a missing piece
+coral to cedar: Can you pass the corner pieces? I want to finish the volcano.
+then .4 | cedar to coral: Wait, two of them stick together.
+then .3 | sage to coral: That one is a penguin, I told you.
+scene hold the lid
+quiet 5 | sage to cedar: Bruno, hold the lid up, I can't see the picture.
+then .4 | cedar to sage: One second, turn that lantern off first.
+then .4 | sage to cedar: Okay, turning it off.
+scene louder
+quiet 5 | coral to cedar: Bruno, say that again, louder.
+then .4 | cedar to coral: I said the penguin has no feet!
+then 1 | coral to loopy: Loopy, do you like penguins? => answers
+
+== 14 मेले की तैयारी
+people sage 12 0.9, ash -24 1.1, coral 38 1.3
+scene hold the ladder
+sage to ash: ब्रूनो, सीढ़ी पकड़ो, मैं झंडी लगाती हूँ।
+then .4 | ash to sage: एक minute, पहले ये गाँठ खोल लूँ।
+then .3 | coral to ash: और मेरी टोपी भी उधर रख देना please.
+scene turn the drum down
+quiet 5 | ash to sage: ढोल थोड़ा कम करो, घोड़ा डर रहा है।
+then .5 | sage to ash: कर दिया, अब उसे गाजर दे दो।
+scene praise in passing
+quiet 5 | coral to sage about loopy, eyes on loopy: अरे, कितना प्यारा है ये, इसके कान घूमते हैं।
+then .5 | sage to coral about loopy: हाँ, और ढोल पर नाचता भी है।
+then 1 | coral to loopy: Hi Loopy! तुम्हारे कान बहुत अच्छे हैं। => answers
+
+== 15 taking back
+people cedar 10 0.9, coral -30 1.2
+scene talk after a wish
+cedar to loopy: Loopy, shake your head. => shake
+then .2 | coral to cedar: Did you wind the clock?
+then .2 | cedar to coral: Not yet. No, wait, I did, at noon.
+scene who asked takes it back
+quiet 5 | cedar to loopy: Loopy, look to the left. No, actually, to the right. => look_right
+scene a stop in a story
+quiet 5 | coral to cedar about loopy: And then the captain said stop, and it really stopped, like a tiny sailor.
+then .4 | cedar to coral: Aye aye.
+
+== 16 the chess club on the loudspeaker
+people coral 14 0.9
+sources echo -18 0.8 telephone, shimmer -18 0.8 telephone
+scene a call held towards it
+shimmer to coral about loopy: Is that the robot that keeps your chess clock?
+then .5 | coral to phone about loopy, eyes on loopy: Yes, this is it. It listens to the clock and turns its ears.
+then .5 | echo to coral about loopy: Does it dance when somebody castles?
+then .7 | coral to loopy: Loopy, dance for them! => dance
+then 6 | shimmer to coral about loopy: Ha, it dances better than our bishop!
+scene a call in the background
+quiet 6 | echo to coral: So do we play the harbour team in March or not?
+then .5 | coral to phone: I think so, let me look at the table first.
+then .6 | shimmer to echo: Wait, isn't March the snow tournament?
+
+== 17 बुनाई मंडली का फ़ोन
+people sage 12 0.9, ash -30 1.2
+sources ballad 25 0.9 telephone
+scene a call held towards it
+sage to phone about loopy, eyes on loopy: देखो, ये है हमारा ऊन वाला robot.
+then .5 | ballad to sage about loopy: तो क्या ये फंदे भी गिनता है, बोलता कैसे है?
+then .5 | sage to phone about loopy: गिनता नहीं, पर टोपी पर राय ज़रूर देता है।
+then .7 | sage to loopy: लूपी, इन्हें hello बोलो। => answers
+scene somebody on the phone asks it
+quiet 5 | ballad to loopy: Hello Loopy, थोड़ा नाच के दिखाओ! => dance
+then .5 | ash to sage: सलाई ज़रा धीरे चलाओ, बिल्ली ऊन देख रही है।

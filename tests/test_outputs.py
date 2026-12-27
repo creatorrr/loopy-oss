@@ -47,7 +47,10 @@ class BlockedBuffer:
         self.admitted = []
         self.next_pts = self.previous_peak = self.silence_ns = 0
 
-    async def push_when_ready(self, sample, *, valid):
+    def ahead(self, reserve_s):
+        return reserve_s
+
+    async def push_when_ready(self, sample, *, valid, reserve_s=None):
         self.waiting.set()
         await self.release.wait()
         if not valid():

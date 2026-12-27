@@ -6,10 +6,10 @@ import cv2
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from loopy.paths import CHECKOUT_ROOT
+from loopy.paths import reachy_urdf
 from loopy.perception.dashboard import _transform, antenna_rotation
 
-URDF = CHECKOUT_ROOT / 'vendor/pollen-robotics/reachy_mini/src/reachy_mini/descriptions/reachy_mini/urdf'
+URDF = reachy_urdf()
 # Same base-to-neutral head height as the SDK's MuJoCo backend.
 HEAD_Z = .177
 _STL_FACE = np.dtype([('normal', '<f4', 3), ('points', '<f4', (3, 3)), ('attribute', '<u2')])

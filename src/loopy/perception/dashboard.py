@@ -12,7 +12,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from loopy.contracts.embodiment import valid_body_args
-from loopy.paths import CHECKOUT_ROOT
+from loopy.paths import reachy_urdf
 from loopy.perception.hud import audio_sector, label
 
 BG = (24, 21, 18)
@@ -204,7 +204,7 @@ def _transform(origin):
 @lru_cache(maxsize=1)
 def antenna_geometry():
     """Read the pinned CAD joint frames once. No runtime SDK or URDF mutation."""
-    path = CHECKOUT_ROOT / 'vendor/pollen-robotics/reachy_mini/src/reachy_mini/descriptions/reachy_mini/urdf/robot.urdf'
+    path = reachy_urdf() / "robot.urdf"
     root = ElementTree.parse(path).getroot()
     head = _transform(root.find("joint[@name='head_frame']/origin"))
     result = []

@@ -25,14 +25,17 @@ import types
 from pathlib import Path
 
 import numpy as np
-from reachy_motor_readings import read_registers
 from scipy.spatial.transform import Rotation
 from websockets.asyncio.client import connect
 
+if __package__:
+    from .reachy_motor_readings import read_registers
+else:
+    from reachy_motor_readings import read_registers
+
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = "7e9bddd74b3950ccf09807f8e83cc6c6ec05ef17"
-HOST = "reachy-mini.local"
-IDENTITY = "configure-your-reachy"
+HOST = IDENTITY = None
 HEAD_IDS = tuple(range(11, 17))
 
 
@@ -357,8 +360,11 @@ async def run(module, output, *, expressions=False):
 
 
 def main():
+    global HOST, IDENTITY
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply-approved-test", action="store_true")
+    parser.add_argument("--host", help="Network address of the robot for an approved test")
+    parser.add_argument("--expected-id", help="Hardware ID to verify before movement")
     parser.add_argument(
         "--expressions",
         action="store_true",
@@ -387,6 +393,9 @@ def main():
         print("3.1s center settle; require <=6deg/10mm error; one capped12deg nod;")
         print("3s observation; 2.5s park. One writer, 15deg runtime tracking guard.")
         return
+    if not args.host or not args.expected_id or args.expected_id == "configure-your-reachy":
+        parser.error("an approved test requires --host and --expected-id")
+    HOST, IDENTITY = args.host, args.expected_id
     if args.output is None:
         parser.error("--output is required to retain diagnostic evidence")
     with args.output.open("x") as output:

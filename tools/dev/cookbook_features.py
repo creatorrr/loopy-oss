@@ -3,7 +3,6 @@ import argparse
 from pathlib import Path
 
 import numpy as np
-
 from body_gym.interaction.acting.mix import source
 
 

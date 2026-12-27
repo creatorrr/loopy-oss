@@ -6,8 +6,11 @@ test_motor_transport.py (tools/diagnostics/probe_sdk_heartbeat.py).
 """
 import asyncio
 import math
+import threading
 import time
 import urllib.error
+from collections import deque
+from functools import partial
 from types import SimpleNamespace
 
 import numpy as np
@@ -22,6 +25,7 @@ from loopy.runtime.link import (
     MotionRecovery,
     OutagePolicy,
     RecoveryConfig,
+    SdkLink,
     verify_measurement,
 )
 from loopy.runtime.runtime import State
@@ -67,9 +71,9 @@ class FakeSdk:
     def dead(self):
         return self.is_dead
 
-    def stream_fresh(self, window_s, max_gap_s):
+    def stream_fresh(self, window_s, max_gap_s, *, still):
         self.fresh_checks += 1
-        return self.fresh
+        return self.fresh and still()
 
     def head_matrix(self):
         return self.matrices.pop(0) if len(self.matrices) > 1 else self.matrices[0]
@@ -184,6 +188,98 @@ async def test_engaged_recovery_lifts_with_the_wake_trajectory_from_measured_pos
         assert host.runtime.snapshot.state == State.ENGAGED
 
 
+class Messages(threading.Event):
+    """The SDK's event for a head pose, fed with (seconds since the last one, yaw in degrees) on a clock of its own."""
+
+    def __init__(self, *messages):
+        super().__init__()
+        self.messages, self.now, self.yaw = deque(messages), 100., 0.
+
+    def wait(self, timeout=None):
+        after, yaw = self.messages[0] if self.messages else (math.inf, 0.)
+        self.now += min(after, timeout)
+        if after > timeout:
+            if self.messages:
+                self.messages[0] = after - timeout, yaw
+            return False
+        self.messages.popleft()
+        self.yaw = yaw
+        return True
+
+    def link(self):
+        opened = SimpleNamespace(state=SimpleNamespace(name="OPEN"), close_code=None)
+        mini = SimpleNamespace(client=SimpleNamespace(head_pose_received=self, _ws=opened),
+                               get_current_head_pose=lambda: matrix({**HEAD, "yaw": math.radians(self.yaw)}))
+        sdk = SdkLink(mini, host="127.0.0.1")
+        sdk.stream_fresh = partial(sdk.stream_fresh, clock=lambda: self.now)
+        return sdk
+
+
+@pytest.mark.parametrize("messages,reasons", [
+    ([(.02, 20.)] * 200, [None]),
+    # What waited on the way comes first, and shows her in the dance. The window begins again with what is true now.
+    ([(.001, 5.)] * 3 + [(.02, 20.)] * 200, ["pose_moving", None]),
+    ([(.02, 20.)] * 100 + [(.02, 25.)] * 10 + [(.02, 20.)] * 200, ["pose_moving", "pose_moving", None]),  # there and back was no movement before
+    ([(.02, 20.)] * 100 + [(.6, 20.)] + [(.02, 20.)] * 200, ["sdk_state_stale", None]),
+    ([(.02, 20.)] * 100 + [(.02, 21.)] * 200, [None]),  # that little is still, and she goes on from where it ended
+])
+async def test_the_window_is_three_seconds_of_fresh_and_still_messages(messages, reasons):
+    """She may be dancing when the link goes. To compare her with that at the first check would cost seconds more."""
+    async with rig() as (host, _audio, motion, _providers):
+        events = Messages(*messages)
+        turned = daemon_state(head_pose={**HEAD, "yaw": math.radians(20.)})
+        recovery = recovery_for(host, events.link(), Reads(turned), config=RecoveryConfig())
+        latch(host)
+        motion.pose = Pose(yaw=-30.)  # what was known until now
+        for reason in reasons:
+            began = events.now
+            assert (await recovery.attempt(), motion.enabled, recovery.reason) == (reason is None, reason is None, reason)
+        assert 3. <= events.now - began < 3.2 and motion.pose.yaw == pytest.approx(events.yaw)
+
+
+@pytest.mark.parametrize("bad", [None, np.zeros((4, 4)), np.full((4, 4), math.nan), np.eye(3)])
+async def test_a_pose_that_cannot_be_read_ends_the_window_and_not_the_recovery(bad):
+    async with rig() as (host, _audio, motion, _providers):
+        sdk = FakeSdk()
+        sdk.matrices = [matrix(), bad, matrix()]
+        sdk.stream_fresh = lambda window_s, max_gap_s, *, still: still() and still()
+        recovery = recovery_for(host, sdk)
+        latch(host)
+        assert not await recovery.attempt() and recovery.reason == "pose_moving" and not motion.enabled
+        assert await recovery.attempt() and motion.enabled
+
+
+async def test_what_is_taken_up_came_after_the_daemon_had_answered():
+    async with rig() as (host, _audio, motion, _providers):
+        events = Messages(*[(.02, 20.)] * 200)
+
+        def read():
+            events.messages.clear()  # the link goes again while the daemon answers
+            return daemon_state(head_pose={**HEAD, "yaw": math.radians(20.)})
+
+        recovery = recovery_for(host, events.link(), read, config=RecoveryConfig())
+        latch(host)
+        assert not await recovery.attempt() and recovery.reason == "sdk_state_stale" and not events.messages and not motion.enabled
+
+
+async def test_a_window_that_did_not_hold_begins_again_at_once_and_a_daemon_is_asked_once_a_second():
+    async with rig() as (host, _audio, _motion, _providers):
+        sdk, reads = FakeSdk(), Reads()
+        recovery = recovery_for(host, sdk, reads, config=RecoveryConfig(settle_s=0, look_s=.01, interval_s=.2))
+        latch(host)
+        task = asyncio.create_task(recovery.run())
+        try:
+            sdk.fresh = False
+            await asyncio.sleep(.15)
+            assert sdk.fresh_checks >= 5 and not reads.calls
+            sdk.fresh, reads.error = True, urllib.error.URLError("unreachable")
+            await asyncio.sleep(.35)
+            assert 1 <= reads.calls <= 3
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+
 @pytest.mark.parametrize("change,reason", [
     ("stale", "sdk_state_stale"),
     ("flag", "sdk_alive_flag_false"),
@@ -224,6 +320,39 @@ async def test_unverified_link_or_pose_keeps_the_latch(change, reason):
         assert not motion.enabled and host.motion_fault == "sdk_connection_lost"
         assert (recovery.state, recovery.reason) == ("waiting", reason)
         assert motion.body.state == BodyState.HELD and "verified_recovery_pending" in host.last_notice
+
+
+@pytest.mark.parametrize("change,reason", [
+    *((change, "sdk_connection_lost") for change in ("closed", "local fault", "another latch", "unreachable")),
+    ("alive flag", "sdk_state_stale"), ("socket", "sdk_state_stale"), ("cloud fault", "runtime_transition")])
+async def test_what_goes_wrong_while_the_daemon_answers_still_keeps_the_latch(change, reason):
+    """The daemon is asked last, and whatever was true before that is looked at once more."""
+    async with rig() as (host, _audio, motion, _providers):
+        await wake(host)
+        sdk, loop = FakeSdk(), asyncio.get_running_loop()
+
+        def read():
+            if change == "closed":
+                host._closed = True
+            elif change == "local fault":
+                host.local_fault = "microphone_unavailable"
+            elif change == "another latch":
+                host.motion_fault = "motor_control_changed"
+            elif change == "unreachable":
+                host.robot_unavailable = "TimeoutError"
+            elif change == "alive flag":
+                sdk.alive = False
+            elif change == "socket":
+                sdk.is_dead = True
+            else:
+                loop.call_soon_threadsafe(host.runtime.fail, host.runtime.snapshot.scope, "cloud")
+                time.sleep(.05)
+            return daemon_state()
+
+        recovery = recovery_for(host, sdk, read)
+        latch(host)
+        assert not await recovery.attempt() and not motion.enabled and recovery.reason == reason
+        host._closed = False
 
 
 async def test_disabled_motors_block_recovery_and_torque_is_never_touched():

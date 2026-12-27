@@ -383,6 +383,24 @@ async def test_host_transfers_continuation_only_for_automatic_rollover():
         assert supplied == [continuation, None]
 
 
+@pytest.mark.parametrize("mode", ["native", "reconstruct"])
+async def test_a_connection_made_again_belongs_to_the_same_wake_and_the_next_wake_is_another(mode, tmp_path):
+    async with rig(live_history_mode=mode, history_media_root=tmp_path) as (host, _audio, _motion, created):
+        told, since, factory = [], [], host._factory
+        def build(current):
+            told.append(current.wakes)
+            since.append(current.runtime.woke_at)
+            return factory(current)
+        host._factory = build
+        await wake(host)
+        created[0].rollover_requested = True
+        created[0].remote_end.set()
+        await until(lambda: len(created) == 2 and host._opening_epoch is None)
+        await sleep(host)
+        await wake(host, 'next-wake')
+        assert told == [1, 1, 2] and since[0] == since[1] < since[2]
+
+
 async def test_local_fault_holds_body_and_blocks_all_automatic_or_manual_wakes():
     async with rig() as (host, _audio, motion, created):
         await wake(host)

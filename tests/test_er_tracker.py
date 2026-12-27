@@ -62,6 +62,9 @@ def test_named_color_checks_only_the_local_proposal_in_the_tagged_frame():
     assert color_point(jpeg, 'red cup', 900, 500) is None
     assert color_point(jpeg, 'blue cup', 375, 500) is None
     assert color_point(jpeg, 'cup on a blue table', 375, 500) == (375, 500)
+    dim = cv2.imencode('.jpg', (image * .2).astype(np.uint8))[1].tobytes()  # by lamplight it is as dark as a black cup by day, and still red
+    assert color_point(dim, 'red cup', 375, 500) is None and color_point(dim, 'red cup', 375, 500, dim=True) == (375, 500)
+    assert color_point(dim, 'blue cup', 375, 500, dim=True) is None
 
 
 def scene(ox, oy, *, shift=0, visible=True):

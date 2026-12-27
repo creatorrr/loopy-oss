@@ -102,6 +102,9 @@ def test_controller_selection_requires_live_and_explicit_hardware_target():
     args = p.parse_args(["--mode", "simulator", "--body-controller", "gemma", "--body-camera-fps", "1"])
     validate_args(args)
     assert args.body_camera_fps == 1
+    assert args.body_camera_lag == .36
+    with pytest.raises(ValueError, match="--body-camera-lag"):
+        validate_args(p.parse_args(["--mode", "simulator", "--body-controller", "gemma", "--body-camera-lag", "nan"]))
     for extra, expected in (([], "preview"), (["--hud", "on"], "on")):
         args = p.parse_args(["--mode", "simulator", "--body-controller", "gemma", "--body-hud", *extra])
         validate_args(args)
@@ -1440,3 +1443,398 @@ def test_speech_emphasis_uses_actual_speaker_schedule_and_expires_on_revocation(
     assert body.dialogue.emphasis(1.76) > .95
     body.interrupt_playback()
     assert not body.dialogue.emphasis(1.8)
+
+
+def moving_camera(yaw, lag, *, fixes=True, **options):
+    """A policy at 15 pictures a second whose head follows ``yaw(t)`` over a textured wall."""
+    import cv2
+
+    now = [0.]
+    host = SimpleNamespace(clock=lambda: now[0], outputs=SimpleNamespace(motion_ready=True))
+    worker = SimpleNamespace(uses_conversation=True, uses_visual_interest=True)
+    body = BodyPolicy(host, worker, lambda: Pose(yaw=yaw(now[0])), camera_fps=4, fixes=fixes, **options)
+    body.visual_camera = dict(k=np.eye(3).tolist(), mount=np.eye(4).tolist())
+    wall = cv2.GaussianBlur(np.random.default_rng(4).integers(0, 256, (180, 960, 3), np.uint8), (0, 0), 3)
+
+    def run(seconds):
+        for _ in range(round(seconds * 15)):
+            now[0] += 1 / 15
+            left = round(320 - 3.8 * yaw(now[0] - lag))
+            body.offer_frame(wall[:, left:left + 320], now[0], None)
+        return body.observation(now[0])
+
+    return body, run
+
+
+def test_pictures_carry_the_pose_at_exposure_and_the_lag_follows_the_session():
+    def yaw(t):
+        return 14 * np.sin(1.1 * t)
+
+    naive, run = moving_camera(yaw, .28, fixes=False)
+    seen = run(6)
+    assert abs(seen["poses"][-1][2] - yaw(seen["exposure"][-1])) < .01  # without a lag, receipt as before
+    body, run = moving_camera(yaw, .28, camera_lag=.36)
+    for seconds in (6, 6):
+        seen = run(seconds)
+        for received, pose in zip(seen["exposure"], seen["poses"], strict=True):
+            assert abs(pose[2] - yaw(received - .28)) < 1.6
+    assert body.status()["camera_lag_s"] == pytest.approx(.28, abs=.021)
+    exact = SimpleNamespace(values=(0., 0., 33., 0., 0., 0., 0., 0., 0.))
+    body.offer_frame(np.zeros((180, 320, 3), np.uint8), body.frames[-1][0] + .3, exact)
+    assert body.frames[-1][2] == exact.values  # a simulator's own exposure pose is never second-guessed
+
+
+def test_nobody_says_where_the_head_was_while_nobody_read_it():
+    now, host = [0.], None
+    yaw = lambda: min(60 * now[0], 30.)  # noqa: E731
+    host = body_host(now)
+    body = BodyPolicy(host, SimpleNamespace(uses_conversation=True), lambda: Pose(yaw=yaw()), camera_lag=.36, fixes=True)
+    blank = np.zeros((180, 320, 3), np.uint8)
+    for now[0] in (0., 1.):  # a second without a picture, in which the head turned and came to rest
+        body.offer_frame(blank, now[0], None)
+    assert body.exposure(1.) == (.64, None)
+    for now[0] in np.arange(1.06, 1.5, .06):
+        body.note_pose(now[0])
+    assert body.exposure(1.45)[1][2] == 30 and body.exposure(1.3)[1] is None  # known again as soon as pictures are from after the gap
+    for now[0] in np.arange(1.5, 2.5, .02):
+        body.note_pose(now[0])
+    assert np.diff([t for t, _ in body.measured_poses][2:]).min() > .05  # no more readings than a camera would bring
+
+    def broken():
+        raise AssertionError("no head pose received yet")
+
+    body.read_pose = broken
+    now[0] = 2.6
+    body.note_pose(now[0])
+    assert body.measured_poses[-1][0] < 2.6
+
+
+def test_the_same_picture_from_another_place_was_taken_before():
+    now = [0.]
+    body = BodyPolicy(body_host(now), SimpleNamespace(uses_conversation=True), lambda: Pose(yaw=20 * now[0]))
+    picture = np.random.default_rng(0).integers(0, 255, (180, 320, 3), np.uint8)
+    known = []
+    for now[0] in np.arange(0, .4, .05):
+        body.note_pose(now[0])
+        body.offer_frame(picture, now[0], None)
+        known.append(body.exposure(now[0], picture.copy())[1] is not None)
+    assert known == [True, True] + [False] * 6  # one degree is as good as nothing
+    assert body.exposure(now[0], picture + 1)[1] is not None
+
+
+def test_moving_object_glances_wait_for_a_steady_head():
+    body, run = moving_camera(lambda t: 0. if t < 2 or t > 3 else 20 * (t - 2) * 2.2, .36, camera_lag=.36)
+    assert "visual_camera" in run(2)
+    assert "visual_camera" not in run(.7)  # the picture shown now was taken in the turn
+    assert body.status()["unsteady_views"] == 1
+    assert "visual_camera" not in run(.8)  # at rest, but the comparison still reaches back into it
+    assert "visual_camera" in run(1.2)
+
+
+def body_host(now, motion=None):
+    scope = Scope(4, 0)
+    motion = motion or Motion(track=False)
+    motion._permits = lambda _: True
+    return SimpleNamespace(
+        clock=lambda: now[0], outputs=SimpleNamespace(motion_ready=True), motion=motion,
+        runtime=SimpleNamespace(snapshot=SimpleNamespace(scope=scope), is_current=lambda s: s == scope))
+
+
+async def test_a_lost_worker_costs_only_gemma_and_comes_back(monkeypatch):
+    from loopy.motion import body_policy
+
+    monkeypatch.setattr(body_policy, "RESTART_DELAYS", (.01, .01, .3))
+    now, calls = [10.], []
+
+    class Worker:
+        uses_conversation = uses_phrases = True
+        healthy = False
+
+        async def predict(self, _):
+            calls.append("predict")
+            if not self.healthy:
+                raise RuntimeError("body policy worker exited")
+            return empty_plan(9)
+
+        async def start(self):
+            calls.append("start")
+            self.healthy = calls.count("start") == 3
+            if not self.healthy:
+                raise OSError("no such file")
+
+        async def close(self):
+            calls.append("close")
+
+    host = body_host(now)
+    scope = host.runtime.snapshot.scope
+    body = BodyPolicy(host, Worker(), Pose, fixes=True)
+    host.motion.body_policy = body
+    body.offer_frame(np.zeros((180, 320, 3), np.uint8), 10., None)
+    running = asyncio.create_task(body.run())
+    try:
+        async with asyncio.timeout(3):
+            while calls.count("start") < 2:
+                await asyncio.sleep(.005)
+        state = body.status()
+        assert state["worker"]["state"] == "restarting" and state["worker"]["last_fault"] == "OSError"
+        assert state["fault"] and body.ready() and not body.error and body.can_follow_face(now[0])
+        effect = SimpleNamespace(scope=scope, expires_at=30.)
+        with pytest.raises(ValueError, match="named movements"):
+            body.direct(effect, dict(instruction="Look a bit wistful."))
+        with pytest.raises(ValueError):
+            body.speech_cue(effect, dict(gesture="nod", phrase="yes"), "turn-1")
+        body.direct(effect, dict(instruction="Nod.", movement="nod"))
+        async with asyncio.timeout(2):
+            while body.last_plan_source != "request":
+                await asyncio.sleep(.005)
+        assert max(p.pitch for p in body.samples) > 5
+        body.direct(effect, dict(instruction="Hold your head still.", hold_across_interruptions=True))
+        async with asyncio.timeout(3):
+            while body.worker_state != "running":
+                await asyncio.sleep(.01)
+        assert body.hold_until == 30. and body.effect is effect  # the hold outlived the restart
+        before = calls.count("predict")
+        async with asyncio.timeout(2):
+            while calls.count("predict") == before:
+                await asyncio.sleep(.01)
+        assert body.status()["fault"] is None and body.status()["inference_ms"]["count"] >= 1
+    finally:
+        running.cancel()
+        await asyncio.gather(running, return_exceptions=True)
+
+
+async def test_a_crashed_worker_process_is_replaced(tmp_path, monkeypatch):
+    import sys
+
+    from loopy.motion import body_policy
+
+    # Stands in for the model's Python. The first process dies on its second question.
+    fake = tmp_path / "python"
+    fake.write_text(f"""#!{sys.executable}
+import io, json, pathlib, struct, sys, zipfile
+mark = pathlib.Path({str(tmp_path)!r}) / "died"
+print("READY", flush=True)
+for n in range(1000):
+    header = sys.stdin.buffer.read(4)
+    if not header:
+        break
+    data = sys.stdin.buffer.read(struct.unpack(">I", header)[0])
+    if n and not mark.exists():
+        mark.touch()
+        sys.exit(3)
+    raw = zipfile.ZipFile(io.BytesIO(data)).read("metadata.npy")
+    meta = json.loads(raw[raw.index(b"\\n") + 1:].decode("utf-32-le"))
+    print(json.dumps(dict(body_request_id=meta["body_request_id"], result={empty_plan()!r})), flush=True)
+""")
+    fake.chmod(0o755)
+    (tmp_path / "adapter").mkdir()
+    (tmp_path / "head.pt").touch()
+    (tmp_path / "adapter/adapter_config.json").touch()
+    monkeypatch.setenv("LOOPY_BODY_PYTHON", str(fake))
+    monkeypatch.setattr(body_policy, "RESTART_DELAYS", (.05,))
+    now = [10.]
+    worker = PolicyWorker(tmp_path)
+    await worker.start()
+    first = worker.process
+    body = BodyPolicy(body_host(now), worker, Pose, fixes=True)
+    body.offer_frame(np.zeros((180, 320, 3), np.uint8), 10., None)
+    running = asyncio.create_task(body.run())
+    try:
+        async with asyncio.timeout(10):
+            while body.worker_restarts == 0 or body.worker_state != "running" or body.continued < 3:
+                await asyncio.sleep(.02)
+        assert first.returncode == 3 and worker.process is not first and worker.process.returncode is None
+        assert body.status()["worker"] == dict(state="running", restarts=1, last_fault="RuntimeError")
+    finally:
+        running.cancel()
+        await asyncio.gather(running, return_exceptions=True)
+        await worker.close()
+
+
+async def test_restarts_are_bounded_and_requests_still_work_afterwards(monkeypatch):
+    from loopy.motion import body_policy
+
+    monkeypatch.setattr(body_policy, "RESTART_DELAYS", (.01, .01, .01))
+    now, starts = [10.], []
+
+    async def predict(_):
+        raise ValueError("Invalid body policy reply ID")
+
+    async def start():
+        starts.append(1)
+
+    async def close():
+        pass
+
+    host = body_host(now)
+    body = BodyPolicy(host, SimpleNamespace(predict=predict, start=start, close=close), Pose, fixes=True)
+    body.offer_frame(np.zeros((180, 320, 3), np.uint8), 10., None)
+    running = asyncio.create_task(body.run())
+    try:
+        async with asyncio.timeout(5):
+            while body.worker_state != "failed":
+                await asyncio.sleep(.01)
+        await asyncio.sleep(.3)
+        assert len(starts) == 3 and not running.done()
+        body.direct(SimpleNamespace(scope=host.runtime.snapshot.scope), dict(instruction="Look up.", movement="look_up"))
+        async with asyncio.timeout(2):
+            while body.last_plan_source != "request":
+                await asyncio.sleep(.01)
+        assert body.status()["worker"] == dict(state="failed", restarts=3, last_fault="ValueError")
+    finally:
+        running.cancel()
+        await asyncio.gather(running, return_exceptions=True)
+
+
+async def test_an_unexpected_fault_costs_one_decision():
+    now = [10.]
+
+    async def predict(_):
+        return empty_plan()
+
+    host = body_host(now)
+    body = BodyPolicy(host, SimpleNamespace(predict=predict), Pose, fixes=True)
+    body.observation = lambda _: {}["surprise"]
+    running = asyncio.create_task(body.run())
+    frame = np.zeros((180, 320, 3), np.uint8)
+    try:
+        body.offer_frame(frame, 10., None)
+        async with asyncio.timeout(2):
+            while not body.decision_faults:
+                await asyncio.sleep(.005)
+        assert body.status()["last_decision_fault"].startswith("KeyError at test_body_policy.py")
+        assert not running.done() and body.worker_state == "running" and body.ready()
+        del body.observation
+        async with asyncio.timeout(3):
+            while not body.continued:
+                body.offer_frame(frame, now[0], None)
+                await asyncio.sleep(.02)
+    finally:
+        running.cancel()
+        await asyncio.gather(running, return_exceptions=True)
+
+
+def test_paths_are_rehearsed_against_where_the_torso_has_been():
+    from loopy.motion.generated import rehearsal_check, torso_history, validate_path
+
+    motion = Motion(track=False)
+    motion.pose = turned = Pose(pitch=-6, yaw=44, body=24)
+    motion.now = 5.
+    motion.reach.reset({k: getattr(turned, k) for k in ("roll", "pitch", "yaw", "body", "x", "y", "z")}, 5.)
+    motion._body_history.extend((5 - (20 - i) / 50, 8 + .8 * i) for i in range(21))  # the fastest turn allowed
+    history = torso_history(motion)
+    assert len(history) == 13 and history == sorted(history) and history[0] == pytest.approx(13.6)
+    path = [turned] * 10
+    validate_path(path, turned, rehearsal_check(motion.reach), {})  # the old assumption, a torso at rest
+    validate_path(path, turned, rehearsal_check(motion.reach), {}, torso=[24.] * 13)
+    for call in (lambda: validate_path(path, turned, rehearsal_check(motion.reach), {}, torso=np.array(history)),
+                 lambda: validate_path(path, turned, rehearsal_check(rehearsal_check(motion.reach, history)), {})):
+        with pytest.raises(ValueError, match="clearance"):
+            call()
+
+
+async def test_a_request_during_a_torso_turn_waits_for_it_instead_of_failing(monkeypatch):
+    from loopy.motion import requests
+
+    now = [10.]
+    host = body_host(now)
+    motion = host.motion
+    motion.now = 10.
+    motion._body_history.extend((10 - (20 - i) / 50, 2. * i) for i in range(21))
+    monkeypatch.setattr(requests, "compile_request", lambda *_: (_ for _ in ()).throw(ValueError("clearance")))
+    body = BodyPolicy(host, SimpleNamespace(), Pose, fixes=True)
+    body.direct(SimpleNamespace(scope=host.runtime.snapshot.scope), dict(instruction="Nod.", movement="nod"))
+    await body.decide()
+    assert body.precise_request and not body.rejected
+    now[0] = motion.now = 10.5
+    motion._body_history.extend((10 + i / 50, 40.) for i in range(1, 26))
+    await body.decide()
+    assert not body.precise_request and body.rejected == 1  # at rest it is an honest no
+
+
+@pytest.mark.parametrize("folder, declared, director, expected", [
+    ("trial-v62-wave-visibility", None, None, "playful"), ("v70", None, None, "checkpoint"),
+    ("v70", "playful", None, "playful"), ("trial-v62-wave-visibility", "checkpoint", None, "checkpoint"),
+    ("v70", None, "director.npz", "playful")])
+def test_checkpoint_declares_its_speech_gestures(tmp_path, caplog, folder, declared, director, expected):
+    checkpoint = tmp_path / folder
+    checkpoint.mkdir()
+    (checkpoint / "backbone.json").write_text(json.dumps({"speech_gestures": declared} if declared else {}))
+    worker = PolicyWorker(checkpoint)
+    worker.speech_director = director
+    host = SimpleNamespace(clock=lambda: 0.)
+    with caplog.at_level("INFO", logger="loopy.body_policy"):
+        assert BodyPolicy(host, worker, Pose, speech_gestures="auto", fixes=True).speech_gestures == expected
+    assert f"Speech gestures: {expected}" in caplog.text
+    undeclared = "playful" if director or folder.startswith("trial-v62") else "checkpoint"
+    assert BodyPolicy(host, worker, Pose, speech_gestures="auto").speech_gestures == undeclared
+    assert BodyPolicy(host, worker, Pose, speech_gestures="checkpoint").speech_gestures == "checkpoint"
+
+
+async def test_without_the_fixes_the_plans_stay_as_they_were(caplog):
+    """The owner was promised that the default does not change until they say so."""
+    from loopy.runtime.arguments import parser
+
+    args = parser().parse_args([])
+    assert args.body_motion == "plans" and not args.body_fixes
+
+    # Pictures carry the pose at receipt, which is read only for the pictures that are kept.
+    now, reads = [0.], []
+
+    def pose():
+        reads.append(now[0])
+        return Pose(yaw=32 * now[0])
+
+    worker = SimpleNamespace(uses_conversation=True, uses_visual_interest=True)
+    body = BodyPolicy(body_host(now), worker, pose, camera_fps=4, camera_lag=args.body_camera_lag)
+    body.visual_camera = dict(k=np.eye(3).tolist())
+    for i in range(16):
+        now[0] = i / 15
+        body.offer_frame(np.zeros((180, 320, 3), np.uint8), now[0], None)
+    assert len(reads) == len(body.frames) < 8 and body.frames[-1][2][2] == 32 * body.frames[-1][0]
+    assert "visual_camera" in body.observation(now[0])
+
+    # A lost worker ends all motion.
+    async def predict(_):
+        raise EOFError
+
+    closed = []
+
+    async def close():
+        closed.append(True)
+
+    now = [10.]
+    body = BodyPolicy(body_host(now), SimpleNamespace(predict=predict, close=close), Pose)
+    body.offer_frame(np.zeros((180, 320, 3), np.uint8), 10., None)
+    running = asyncio.create_task(body.run())
+    await asyncio.sleep(.05)
+    assert body.error == "EOFError" and closed == [True] and not body.ready() and not running.done()
+    assert body.status()["fault"] == "EOFError"
+    running.cancel()
+    await asyncio.gather(running, return_exceptions=True)
+
+    # And a path is rehearsed with the torso where it is now.
+    host = body_host([10.])
+    host.motion.now = 10.
+    host.motion._body_history.extend((10 - (20 - i) / 50, 2. * i) for i in range(21))
+    assert getattr(BodyPolicy(host, worker, Pose)._rehearsal(), "torso", None) is None
+    assert len(BodyPolicy(host, worker, Pose, fixes=True)._rehearsal().torso) == 13
+
+
+async def test_status_says_why_plans_were_dropped_and_how_long_gemma_took():
+    now, answers = [10.], []
+    host = body_host(now)
+
+    async def predict(_):
+        now[0] += answers.pop(0)
+        return turn()
+
+    body = BodyPolicy(host, SimpleNamespace(predict=predict), Pose)
+    for wait in (1.2, .3):
+        answers.append(wait)
+        body.offer_frame(np.zeros((180, 320, 3), np.uint8), now[0], None)
+        await body.decide()
+    state = body.status()
+    assert state["discard_reasons"] == {"too_late": 1} and state["discarded"] == 1 and state["admitted_plans"] == 1
+    assert state["inference_ms"] == dict(p50=750, p95=1155, count=2)
+    json.dumps(state)

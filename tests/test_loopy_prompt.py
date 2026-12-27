@@ -20,7 +20,7 @@ from loopy.prompts.compose import LAB_PROMPT, lab_character_sheet
 from loopy.prompts.texts import LIVE_VOICE_RULES
 
 ROOT = Path(__file__).resolve().parent
-PACKAGE = ROOT / "loopy.prompts"
+PACKAGE = ROOT.parent / "src/loopy/prompts"
 FORBIDDEN = re.compile(r"world.famous|snoopy|wall-?e|woodstock|roof|doghouse|peanuts", re.I)
 REACHY_IMPORTS = {"loopy.motion.motion", "loopy.perception.attention", "loopy.perception.face_worker"}
 
@@ -91,7 +91,7 @@ def test_compose_matches_attached_tools_and_capability_lines():
 
 def test_secondary_texts_are_not_recitation_bait():
     assert SHEET_VERSION == "2.2.0"
-    assert "Reachy" not in GREETING
+    assert "Reachy" not in GREETING and "Diwank" not in GREETING  # it greeted every stranger by the name of its owner
     assert "cannot see" not in CARD.lower()
     assert '"' not in CARD and "'" not in CARD
     assert len(CARD.split()) < 110

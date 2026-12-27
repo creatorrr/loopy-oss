@@ -33,6 +33,27 @@ def test_live_factory_passes_owned_continuation_and_current_provenance(monkeypat
     assert captured['context_sources']() == {'memory:one', 'observation:two'}
 
 
+@pytest.mark.parametrize("argv, character", [([], "classic"), (["--character", "new"], "new")])
+def test_live_factory_says_who_loopy_is_and_which_talk_this_is(monkeypatch, argv, character):
+    import loopy.providers.gpt_live as gpt_live
+
+    configs, outside = [], []
+    monkeypatch.setattr(gpt_live, "GPTLiveProvider", lambda *_, config, **more: (configs.append(config), outside.append(more["outside"])))
+    host = SimpleNamespace(runtime=None, outputs=None, hub=None, motion=SimpleNamespace(expression=None), coordination=None, situation=lambda: None,
+                           activity_effect=None, on_tool=None, observe_provider=None, provider_continuation=None, live_body_context=None,
+                           wakes=1, outside="the world")
+    args = loopy_app.parser().parse_args(["--live-model", "gpt-live-1.2", *argv])
+    build = loopy_app.provider_factory(args, "unused-fake-key")
+    build(host)
+    build(host)  # the connection was lost
+    host.wakes = 2  # it slept
+    build(host)
+    loopy_app.provider_factory(args, "unused-fake-key")(host)  # the app was started again
+    (run, wake), again, later, (other, _) = (c.talk for c in configs)
+    assert [c.character for c in configs] == [character] * 4 and wake == 1 and again == (run, 1) and later == (run, 2) and other != run
+    assert loopy_app.live_settings(args)["character"] == character and outside == ["the world"] * 4
+
+
 def test_embodied_factory_uses_current_primary_utterance_decision(monkeypatch):
     import loopy.providers.er as loopy_er
 
@@ -129,7 +150,7 @@ def test_run_exceptions_cannot_expose_key_uri(monkeypatch, caplog):
         assert private_local
         raise RuntimeError("wss://secret.example/?key=DO_NOT_LEAK")
     monkeypatch.setattr(loopy_app, "run_connected", broken)
-    assert loopy_app.main(["--run"]) == 1
+    assert loopy_app.main(["--run", "--host", "reachy.example"]) == 1
     line = broken.__code__.co_firstlineno + 3
     assert f"RuntimeError at test_loopy_app.py:{line} in broken" in caplog.text
     assert "DO_NOT_LEAK" not in caplog.text and "secret.example" not in caplog.text
@@ -533,6 +554,8 @@ async def _check_real_entry_wiring(mode, control, camera, tracking, outage, reco
         events.append("asleep_services")
     monkeypatch.setattr(loopy_app, "serve", serve)
     argv = ["--run", "--mode", mode, "--hardware-id", "expected"]
+    if mode == "network":
+        argv += ["--host", "reachy.example"]
     argv += ["--coordination", coordination, "--reach-model", reach_model,
              "--body-assist", "on" if body_assist else "off",
              "--live-history-mode", live_history_mode]
@@ -747,3 +770,9 @@ def test_simulator_reconnect_rejects_physical_sdk_client(monkeypatch):
     with pytest.raises(RuntimeError, match="mockup-sim"):
         SdkLink(None, host="127.0.0.1", simulator=True).connect()
     assert disconnected == [True]
+
+
+def test_physical_run_requires_a_configured_address():
+    args = loopy_app.parser().parse_args(["--run", "--mode", "network", "--behavior", "off"])
+    with pytest.raises(ValueError, match="--host"):
+        loopy_app.validate_args(args)

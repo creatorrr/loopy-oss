@@ -1,5 +1,4 @@
 """Run with the notebooks extra to rebuild the public report and experiment index."""
-import html
 import json
 import re
 from pathlib import Path

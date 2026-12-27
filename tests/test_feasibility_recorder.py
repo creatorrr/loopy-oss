@@ -40,6 +40,11 @@ class FakeConnection:
         return self.incoming.pop(0)
 
 
+class FakePolicy:
+    def offer_direction(self, bearing, speech):
+        pass
+
+
 class Exploding:
     def call(self, value):
         return value * 2
@@ -159,6 +164,30 @@ def test_every_stream_is_written_and_media_extracted(tmp_path):
         assert (w.getframerate(), w.getnframes()) == (24000, 720)
     everything = "".join(p.read_text(errors="ignore") for p in tmp_path.rglob("*") if p.suffix in (".jsonl", ".json"))
     assert "SECRET-KEY-VALUE" not in everything
+
+
+def test_what_the_microphone_array_says_is_kept_with_its_time(tmp_path, monkeypatch):
+    from loopy.recording import session_pollers
+    rec = sr.SessionRecorder(tmp_path)
+    assert rec.install(((HERE, "FakePolicy", "offer_direction", "_direction"),)) == []
+    try:
+        FakePolicy().offer_direction(41.5, True)
+        FakePolicy().offer_direction(41.5, speech=False)
+    finally:
+        assert not rec.close()["failures"]
+    rows = [json.loads(line) for line in (tmp_path / "directions.jsonl").read_text().splitlines()]
+    assert [(r["bearing"], r["speech"]) for r in rows] == [(41.5, True), (41.5, False)] and rows[0]["t"] > 0
+
+    asked = []
+
+    async def once(out, name, period, fetch, stop):
+        if name == "robot_state.jsonl":
+            await fetch()
+
+    monkeypatch.setattr(session_pollers, "_get", lambda host, path, timeout=2.: asked.append(path) or {})
+    monkeypatch.setattr(session_pollers, "_poll", once)
+    assert session_pollers.main([str(tmp_path), "--host", "127.0.0.2"]) == 0
+    assert asked == ["/api/state/full?with_doa=true"]  # the daemon leaves it out unless it is asked
 
 
 def test_handler_failure_never_reaches_the_app(tmp_path):

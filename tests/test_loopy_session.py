@@ -691,6 +691,8 @@ def test_play_without_optional_services(tmp_path, monkeypatch):
 
 
 def test_play_profile_roundtrip(tmp_path, monkeypatch):
+    monkeypatch.setenv("LOOPY_HOST", "reachy.example")
+    monkeypatch.setenv("LOOPY_HARDWARE_ID", "test-robot")
     monkeypatch.setenv("LOOPY_ER_PAID_TIER", "1")
     monkeypatch.setenv("LOOPY_MEMSTORE_TOKEN", "test")
     s = config.play_defaults()
@@ -698,6 +700,14 @@ def test_play_profile_roundtrip(tmp_path, monkeypatch):
     parsed = config.parser().parse_args(args)
     config.validate_args(parsed)
     assert parsed.live_model == "gpt-live-1.2" and parsed.speech_eagerness == "high"
+    assert parsed.character == "classic"
+    assert parsed.body_motion == "plans" and parsed.host == "reachy.example"
+    streamed = config.app_arguments(config.validate(s | {"body_motion": "stream"}), tmp_path / "control", tmp_path / "coord", tmp_path)
+    stream = config.parser().parse_args(streamed)
+    config.validate_args(stream)
+    assert stream.body_motion == "stream" and stream.character == "classic"
+    args = config.app_arguments(config.validate(s | {"character": "new"}), tmp_path / 'control', tmp_path / 'coord', tmp_path)
+    assert config.parser().parse_args(args).character == "new"
     assert config.validate(s | {"live_model": "gemini-3.8-live-extended-thinking"})["er"] == "on"
     assert parsed.body_controller == 'gemma' and parsed.er == parsed.er_track == 'on'
     assert parsed.body_face_follow and parsed.recorded_moves and not parsed.body_stub

@@ -182,6 +182,19 @@ def test_tracer_logs_after_the_original_and_restores(tmp_path):
     assert log.rows[1]["payload"]["predicted_audible_ms"] - log.rows[1]["t_ms"] == pytest.approx(1600, abs=.01)
 
 
+def test_the_trace_tells_where_the_body_heard_something():
+    from loopy.judgment.live import LiveScene
+    log = EventLog(None, "trace")
+    tracer = AppTracer(log)
+    tracer.install((("loopy.judgment.live", "LiveScene", "toward"),))
+    try:
+        LiveScene().toward(12.5, -30., True, -41.)
+    finally:
+        tracer.uninstall()
+    (row,) = log.rows
+    assert row["event_type"] == "receipt" and row["payload"] == dict(kind="direction", at_ms=12500., heading=-30., off=-41., flag=True)
+
+
 def test_tracer_refuses_partial_install():
     with pytest.raises(RuntimeError):
         AppTracer(EventLog(None, "x")).install((("loopy.runtime.runtime", "Supervisor", "no_such_method"),))

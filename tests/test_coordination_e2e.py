@@ -6,12 +6,13 @@ import pytest
 
 from tools.evaluation.coordination_e2e import run
 
-
-@pytest.mark.skipif(
+pytestmark = pytest.mark.skipif(
     shutil.which('node') is None
     or not (Path(__file__).resolve().parents[1]/'coordinator/dist/main.js').exists(),
-    reason='Build the optional Node coordinator before running its process integration test',
+    reason="Build the optional Node coordinator before running its process integration tests",
 )
+
+
 async def test_real_host_node_sqlite_and_pi_with_offline_provider_transports():
     result = await run()
     assert result['internet_transport_blocked']

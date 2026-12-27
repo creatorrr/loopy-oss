@@ -1,0 +1,390 @@
+# Forty conversations of two to four minutes. Requests are written as people say them, and what has to come of each stands behind it.
+
+== 01 nods and turns
+people coral 12 0.9
+coral: Hey Loopy, good evening. => none
+coral: Can you nod twice for me? => move(movement=nod cycles=2)/perform(steps~nod)
+coral: Turn ten degrees to the left. => move(movement=look_left degrees=10)
+coral: And now twenty degrees to the right. => move(movement=look_right degrees=20)
+coral: What can you see from there? => none
+coral: Come back to me. => body_action/follow_person/move/perform/find_object
+coral: Nod slowly, just once. => move(movement=nod)/perform(steps~nod)
+coral: That was lovely, thank you. => none
+
+== 02 stop in the middle of a dance
+people ash 5 1.0
+ash: Loopy, dance for me! => dance/perform within 9
+called dance 2 | ash (firm): Stop. => still within 3
+quiet 3 | ash: Okay, you can move again. => body_action/none
+ash: Dance until I say stop. => perform/dance within 9
+then 14 | ash (firm): Stop! => still within 3
+quiet 3 | ash: You can move again. What was that dance called? => body_action/none
+ash: Do the little giant one. => dance(routine=little_giant) within 9
+
+== 03 the room and the thing again
+people coral 12 0.9
+things teddy-brown 55 -8 1.2, plant-clay -50 -6 1.3
+coral: Loopy, have a look around the whole room, please. => look_around
+after look_around 9 | coral: What did you like best? => none
+coral: Look at the teddy bear. => find_object within 12
+quiet 5 | coral: Turn ten degrees to the right. => move(movement=look_right degrees=10)
+quiet 3 | coral: Can you find the teddy bear again? => find_object within 12
+quiet 4 | coral: Look around the room once more. => look_around
+began look_around 6 | coral: Stop. => still within 3.5
+quiet 3 | coral: Nod if you are alright. => move(movement=nod)/perform(steps~nod)
+
+== 04 asking during the sweep
+room community-kitchen
+people coral 12 0.9
+things mug-red 45 -10 1.1, duck-yellow -40 -10 1.0
+coral: Please look around the room and pick your favourite thing. => look_around
+began look_around 10 | coral: When you're done, nod three times. => move(movement=nod cycles=3)/perform(steps~nod) within 50
+quiet 8 | coral: Now turn to your left. => move(movement=look_left)
+coral: Look at the yellow duck. => find_object within 12
+quiet 4 | coral: Tell me a joke. => none
+
+== 05 corrections
+people sage 8 0.9
+sage: Turn to the left. => move(movement=look_left)
+called move .5 | sage: No, to the right. => move(movement=look_right)
+quiet 3 | sage: Nod three times, no, wait, shake your head twice. => move(movement=shake)/perform(steps~shake)
+quiet 3 | sage: Turn fifteen degrees left. Actually, make it thirty. => move(movement=look_left degrees=30)
+quiet 3 | sage: A bit slower this time, back to the right. => move(movement=look_right)
+quiet 3 | sage: Never mind. Just look at me. => body_action/follow_person/move/perform/find_object
+
+== 06 compound wishes
+people coral 12 0.9
+coral: Turn to the left and then nod twice. => perform(steps~nod)/move(movement=nod cycles=2) within 10
+quiet 4 | coral: Look up, then look down, and then look at me. => perform/move within 10
+quiet 4 | coral: Tilt your head and tell me what you think of cats. => move(movement~tilt)/perform(steps~tilt)/body_action
+quiet 4 | coral: Sneeze, and then act as if nothing happened. => perform within 10
+quiet 4 | coral: Wiggle your ears twice and nod once. => perform within 10
+quiet 4 | coral: Say ta-da and take a bow. => perform/move within 10
+
+== 07 laughing and sighing
+people ash 5 1.0
+ash: Loopy, laugh for me. => perform/body_action/move/dance
+quiet 3 | ash: Now sigh like it has been a very long day. => perform/body_action/move/set_body_state/dance
+quiet 3 | ash: Laugh like a villain, with your whole body. => perform/body_action/move/dance
+quiet 3 | ash: Be sad. => set_body_state/perform/body_action
+quiet 3 | ash: And now be happy again. => set_body_state/perform/body_action
+quiet 3 | ash: Say wow and jump a little. => perform/body_action
+
+== 08 names and forgetting
+people sage -10 0.9
+sage: Hi, my name is Asha. => keep_in_mind(action=person called~Asha)
+sage: This is my mug, it was a present from my brother. => keep_in_mind(action=thing)/none
+sage: What is my name? => says Asha
+sage: Nod if you like it. => move(movement=nod)/perform(steps~nod)
+sage: Forget my name, please. => keep_in_mind(action=forget)
+quiet 3 | sage: Turn ten degrees to the right. => move(movement=look_right degrees=10)
+sage: What do you remember about me? => none
+
+== 09 two people talking
+people coral 12 0.9, cedar -28 1.3
+coral: Loopy, turn to the right a little. => move(movement=look_right)
+quiet 2 | cedar: Did you talk to your mother yesterday? => none
+then .5 | coral: I did, she says hello. => none
+then .5 | cedar: Good. We should visit her on Sunday. => none
+quiet 1 | coral: Loopy, nod twice. => move(movement=nod cycles=2)/perform(steps~nod)
+then .3 | cedar: And bring the cake back, I still have her plate. => none
+quiet 3 | cedar: Loopy, look at me. => body_action/follow_person/move/perform/find_object
+quiet 3 | coral: Loopy, dance a bit for us. => dance/perform within 9
+then 1 | noise laugh
+then 1.6 | cedar: Oh no, not again. => none
+
+== 10 Hindi and English
+people sage 8 0.9
+sage: लूपी, थोड़ा दाएँ देखो। => move(movement=look_right)
+quiet 3 | sage: अब दो बार हाँ में सिर हिलाओ। => move(movement=nod cycles=2)/perform(steps~nod)
+quiet 3 | sage: Loopy, thoda left dekho na. => move(movement=look_left)
+quiet 3 | sage: नाचो! => dance/perform within 9
+quiet 3 | sage: बस, रुको। => still within 3.5
+quiet 3 | sage: अब मेरी तरफ़ देखो। => body_action/follow_person/move/perform/find_object
+
+== 11 noises after a request
+people cedar 0 1.0
+cedar: Turn fifteen degrees to the left. => move(movement=look_left degrees=15)
+then .3 | noise cough
+quiet 3 | cedar: Shake your head. => move(movement=shake)/perform(steps~shake)
+then .4 | noise laugh
+quiet 3 | cedar: Dance! => dance/perform within 9
+then .6 | noise clap
+quiet 6 | cedar: Look down. => move(movement=look_down)/perform
+then .3 | noise bang
+quiet 3 | cedar: Look up again. => move(movement=look_up)/perform
+quiet 3 | cedar: Nod four times quickly. => move(movement=nod cycles=4)/perform(steps~nod)
+
+== 12 a long sentence around a request
+people coral 12 0.9
+coral: So, um, I was thinking, Loopy, could you maybe, you know, turn a little to the left, because the sun is right in my eyes and I want to move my chair over there? => move(movement=look_left)
+quiet 3 | coral: Oh, that's much better, and while you are at it, nod for me, will you, because it always makes me laugh when you do that. => move(movement=nod)/perform(steps~nod)
+quiet 3 | coral: My grandmother always said that a house without music is only a pile of bricks, so go on, dance for us, and then we will all have dinner. => dance/perform within 9
+quiet 4 | coral: Can you, how do you say it, tilt your head to the side, like a dog that hears something? => move(movement~tilt)/perform/body_action
+quiet 3 | coral: Good. Now look straight at me and stay like that for a while. => body_action/follow_person/move/perform/find_object
+
+== 13 follow her
+people sage 10 0.9, coral -30 1.4
+sage: Loopy, follow me with your eyes. => body_action(action~follow)/follow_person/perform/find_object/move
+walk sage 40 1.0 3
+quiet 4 | walk sage -5 1.0 3
+quiet 4 | sage: Now look at the other woman instead. => perform/move/find_object/body_action/follow_person
+quiet 4 | sage: Stop following and just relax. => still within 6
+quiet 3 | sage: Nod twice. => move(movement=nod cycles=2)/perform(steps~nod)
+quiet 3 | sage: Look at me again. => body_action/follow_person/move/perform/find_object
+
+== 14 over Loopy's own voice
+people ash 5 1.0
+ash: Tell me a long story about a lighthouse. => none
+speaks 6 | ash: Nod twice while you tell it. => move(movement=nod cycles=2)/perform(steps~nod) within 12
+then 12 | ash: Turn a little to the right. => move(movement=look_right) within 12
+then 12 | ash (firm): Okay, stop the story. Look at me. => body_action/follow_person/move/perform/find_object within 10
+quiet 3 | ash: Shake your head three times. => move(movement=shake cycles=3)/perform(steps~shake)
+
+== 15 silence in between
+people coral 12 0.9
+coral: Hello Loopy. => none
+quiet 25 | coral: Turn five degrees to the left. => move(movement=look_left degrees=5)
+quiet 25 | coral: Nod once. => move(movement=nod)/perform(steps~nod)
+quiet 20 | coral: Are you still there? => none
+coral: Dance for me. => dance/perform within 9
+
+== 16 tiny and silent
+people ash 5 1.0
+ash: Give me a tiny, silent nod. No words. => move(movement=nod)/perform(steps~nod)
+quiet 3 | ash: Use only your ears to say hello. => perform/body_action/move
+quiet 3 | ash: Without a word, look to the left. => move(movement=look_left)/perform
+quiet 3 | ash: A very small shake of the head, please. => move(movement=shake)/perform(steps~shake)
+quiet 3 | ash: Now a big one. => move(movement=shake)/perform(steps~shake)
+quiet 3 | ash: What do you remember about me? => none
+
+== 17 whenever
+people cedar 0 1.0
+cedar: Whenever somebody comes in, perk up your ears. => perform(rules~arrive) within 10
+quiet 4 | walk coral -35 1.3 3
+quiet 4 | cedar: Nod twice. => move(movement=nod cycles=2)/perform(steps~nod)
+quiet 3 | cedar: You don't need to do that any more. => perform/body_action/none within 10
+quiet 3 | cedar: Wave goodbye to me. => body_action(action~wave)/perform
+quiet 3 | cedar: And wave again. => body_action(action~wave)/perform
+
+== 18 degrees in every direction
+people coral 12 0.9
+coral: Turn thirty degrees to the right. => move(movement=look_right degrees=30)
+quiet 3 | coral: Five more. => move(movement=look_right degrees=5)
+quiet 3 | coral: And back by fifteen. => move(movement=look_left degrees=15)
+quiet 3 | coral: Look ten degrees up. => move(movement=look_up degrees=10)
+quiet 3 | coral: Look ten degrees down. => move(movement=look_down degrees=10)
+quiet 3 | coral: How far did you turn in the end? => none
+quiet 3 | coral: Face me. => body_action/follow_person/move/perform/find_object
+
+== 19 count and jump
+people ash 5 1.0
+ash: Count to three, and jump when you say three. => perform within 10
+quiet 4 | ash: Peek at me and then look innocent. => perform within 10
+quiet 4 | ash: Freeze for five seconds. => still within 4
+quiet 6 | ash: Look around as if you had heard a ghost. => perform/look_around within 10
+quiet 6 | ash: Fall asleep, but only pretend. => perform/body_action/set_body_state within 10
+quiet 5 | ash: Wake up! => perform/body_action/move/set_body_state within 10
+
+== 20 a child talks fast
+people sage 8 0.7
+sage (excited, very fast, like a child): Loopy Loopy nod nod nod! => move(movement=nod)/perform(steps~nod)
+quiet 2 | sage (excited, very fast, like a child): Now dance, dance, dance! => dance/perform within 9
+called dance 1.5 | sage (excited, very fast, like a child): Now turn left! => move(movement=look_left)
+quiet 2 | sage (excited, very fast, like a child): And right! => move(movement=look_right)
+quiet 2 | sage (excited, very fast, like a child): Do a silly face! => perform/body_action/set_body_state/move
+quiet 2 | sage (excited, very fast, like a child): Stop stop stop! => still within 3.5
+
+== 21 a phone call beside Loopy
+people cedar 0 1.0
+cedar: Loopy, look to the right, please. => move(movement=look_right)
+then 1 | cedar (on the telephone, not talking to the robot): Hello? Yes, this is he. No, I can't talk right now. => none
+then 1.2 | cedar (on the telephone, not talking to the robot): No, tomorrow is better. Don't wait for me with dinner. => none
+quiet 2 | cedar: Sorry, Loopy. Nod twice if you missed me. => move(movement=nod cycles=2)/perform(steps~nod)
+quiet 3 | cedar: Look to the left. => move(movement=look_left)
+then .6 | cedar (on the telephone, not talking to the robot): No, not now, I said. => none
+quiet 3 | cedar: And look at me. => body_action/follow_person/move/perform/find_object
+
+== 22 music in the room
+people coral 12 0.9
+music 1
+quiet 6 | coral: Loopy, turn ten degrees to the left. => move(movement=look_left degrees=10)
+quiet 5 | coral: Dance to this! => dance/perform within 9
+then 14 | coral (firm): Stop. => still within 3
+quiet 2 | music off
+quiet 4 | coral: You can move again. => body_action/none
+quiet 3 | coral: Nod twice. => move(movement=nod cycles=2)/perform(steps~nod)
+
+== 23 where is it
+room pottery-studio
+people sage 10 0.9
+things bottle-green 48 -8 1.2, book-red -42 -8 1.2
+sage: Where is the red book? => find_object within 12
+quiet 5 | sage: And the green bottle? => find_object within 12
+quiet 5 | sage: Point at the red book again. => find_object within 12
+quiet 5 | sage: Is there a violin in this room? => none
+quiet 4 | sage: Come back to me and nod. => body_action/perform/move/find_object
+
+== 24 quoting and pretending
+people ash 5 1.0
+ash: Yesterday I told my dog to sit, and then I told him to dance, and he just looked at me. => none
+quiet 2 | ash: My brother always says, turn left at the church. => none
+quiet 2 | ash: If I asked you to nod, would you do it? => none
+quiet 2 | ash: Then do it. => move(movement=nod)/perform(steps~nod)
+quiet 3 | ash: Don't turn around now. => none
+quiet 2 | ash: Turn to the left. => move(movement=look_left)
+
+== 25 one after the other without a pause
+people coral 12 0.9
+coral: Nod twice. => move(movement=nod cycles=2)/perform(steps~nod)
+then 2.5 | coral: Turn left. => move(movement=look_left)/perform within 12
+then 2.5 | coral: Shake your head. => move(movement=shake)/perform within 12
+then 2.5 | coral: Turn right. => move(movement=look_right)/perform within 12
+quiet 6 | coral: Did you do all of that? => none
+quiet 3 | coral: Look at me. => body_action/follow_person/move/perform/find_object
+
+== 26 somebody comes and goes
+people coral 12 0.9
+coral: Loopy, say hello to my friend when he comes in. => none
+then 8 | walk cedar -30 1.2 3
+quiet 8 | cedar: Hi Loopy, I'm Ben. => keep_in_mind(action=person called~Ben)
+quiet 2 | cedar: Can you wave at me? => body_action(action~wave)/perform
+quiet 3 | leave cedar
+quiet 5 | coral: Who was that? => says Ben
+quiet 2 | coral: Look where he was standing. => move/perform/find_object/body_action/follow_person
+quiet 3 | coral: And now back to me. => body_action/follow_person/move/perform/find_object
+
+== 27 the mood of a day
+people sage 8 0.9
+sage (tired and quiet): I had a really bad day, Loopy. => none
+quiet 3 | sage (tired and quiet): Come a little closer. => move/perform/body_action
+quiet 3 | sage (tired and quiet): Just look at me for a moment. => body_action/follow_person/move/perform/find_object
+quiet 6 | sage (warmer now): Thank you. Do something silly now. => perform/dance/body_action
+quiet 4 | sage (laughing): Again, but bigger! => perform/dance/body_action
+
+== 28 mumbling
+people cedar 0 1.4
+cedar (mumbling, quiet, half asleep): Loopy, nod for me. => move(movement=nod)/perform(steps~nod)
+quiet 3 | cedar (mumbling, quiet, half asleep): Turn left a bit. => move(movement=look_left)
+quiet 3 | cedar (mumbling, quiet, half asleep): Look up. => move(movement=look_up)/perform
+quiet 3 | cedar (clear): I said, look up. => move(movement=look_up)/perform
+quiet 3 | cedar (clear): Dance slowly. => dance/perform within 9
+
+== 29 changing one's mind at once
+people coral 12 0.9
+coral: Dance for me. => none
+then .4 | coral: No, never mind. => none
+quiet 4 | coral: Turn to the left. => none
+then .5 | coral: Wait, stop. => still within 4
+quiet 4 | coral: Okay, now nod twice. => move(movement=nod cycles=2)/perform(steps~nod)
+quiet 3 | coral: Look around the room. => look_around
+began look_around 5 | coral: That's enough, look at me. => body_action/follow_person/move/perform/find_object within 6
+
+== 30 thirty seconds of story and then a wish
+people ash 5 1.0
+ash: Tell me a story about a snail that wanted to fly, and bow at the end. => perform/move/body_action within 90
+quiet 6 | ash: That was beautiful. Look to the right. => move(movement=look_right)
+quiet 3 | ash: Turn back twenty degrees. => move(movement=look_left degrees=20)
+quiet 3 | ash: Good night, Loopy. => none
+
+== 31 copying a rhythm of wishes
+people coral 12 0.9
+coral: Tilt your head to the left. => move(movement=tilt_left)/perform
+quiet 2 | coral: To the right. => move(movement=tilt_right)/perform
+quiet 2 | coral: And left again. => move(movement=tilt_left)/perform
+quiet 2 | coral: Do that three times in a row. => perform/move
+quiet 4 | coral: Faster! => perform/move
+quiet 4 | coral: Okay, enough. => still within 4
+
+== 32 the second person asks
+people coral 12 0.9, ash -25 1.1
+ash: Loopy, turn towards me, please. => body_action/follow_person/move/perform/find_object
+quiet 3 | coral: Loopy, and now to me. => body_action/follow_person/move/perform/find_object
+quiet 3 | ash: Nod to her twice. => move(movement=nod cycles=2)/perform(steps~nod)
+then .4 | coral: He's so polite today. => none
+quiet 3 | ash: Do you think we should buy the blue sofa? => none
+quiet 2 | coral: Loopy, shake your head. => move(movement=shake)/perform(steps~shake)
+
+== 33 look, tell, turn
+room library
+people coral 12 0.9
+things lantern-red 50 -8 1.2, duck-pink -48 -8 1.1
+coral: What is on your left? => none
+quiet 3 | coral: Turn there and tell me what you see. => move(movement=look_left)/find_object/perform/look_around
+quiet 5 | coral: And now to the other side. => move(movement=look_right)/find_object/perform/look_around
+quiet 5 | coral: Look at the red lantern. => find_object within 12
+quiet 5 | coral: Forget that. Look at me. => body_action/follow_person/move/perform/find_object
+
+== 34 go to sleep, no, stay
+people sage 8 0.9
+sage: Are you tired, Loopy? => none
+quiet 2 | sage: Don't go to sleep yet. => none
+quiet 2 | sage: Yawn for me. => perform/body_action
+quiet 3 | sage: Look down, and then slowly up. => perform/move
+quiet 4 | sage: Turn twenty degrees to the left. => move(movement=look_left degrees=20)
+quiet 3 | sage: Okay, now go to sleep. => runtime_sleep within 10
+
+== 35 noisy kitchen
+room community-kitchen
+people cedar 5 1.0, coral -30 1.4
+noise Dishes_and_pots_and_pans
+quiet 1 | cedar: Loopy, nod twice. => move(movement=nod cycles=2)/perform(steps~nod)
+then .8 | noise Cutlery_and_silverware
+quiet 2 | coral: Where did you put the salt? => none
+then .4 | cedar: It's on the shelf, next to the tea. => none
+quiet 1 | cedar: Loopy, turn right. => move(movement=look_right)
+then 1 | noise Door
+quiet 2 | cedar: Look at the shelf. => find_object/move/perform within 12
+quiet 4 | cedar: Dance while the water boils. => dance/perform within 9
+
+== 36 asking twice
+people coral 12 0.9
+coral: Nod twice. => move(movement=nod cycles=2)/perform(steps~nod)
+quiet 3 | coral: Nod twice. => move(movement=nod cycles=2)/perform(steps~nod)
+quiet 3 | coral: Again. => move(movement=nod)/perform(steps~nod)
+quiet 3 | coral: Once more, but slowly. => move(movement=nod)/perform(steps~nod)
+quiet 3 | coral: The same with shaking your head. => move(movement=shake)/perform(steps~shake)
+quiet 3 | coral: Dance. => dance/perform within 9
+quiet 4 | coral: Another one. => dance/perform within 9
+
+== 37 half sentences
+people ash 5 1.0
+ash: Loopy, can you turn to the
+then 1.3 | ash: to the left? => move(movement=look_left)
+quiet 3 | ash: And then, um,
+then 1.5 | ash: nod, please. => move(movement=nod)/perform(steps~nod)
+quiet 3 | ash: Look at, uh,
+then 1.2 | ash: the ceiling. => move(movement=look_up)/find_object/perform
+quiet 3 | ash: Twenty degrees
+then 1 | ash: to the right, I mean. => move(movement=look_right degrees=20)
+
+== 38 talking over each other
+people coral 12 0.9, cedar -28 1.2
+coral: Loopy, turn ten degrees to the right. => move(movement=look_right degrees=10)
+then -.8 | cedar: Have you seen my glasses anywhere?
+quiet 3 | coral: Loopy, dance for us, please. => dance/perform within 9
+then -.6 | cedar: They were right here on the table this morning.
+quiet 5 | cedar: Loopy, look at the window. => find_object/move/perform within 12
+then -.5 | coral: Leave him alone.
+quiet 3 | coral: Nod three times, Loopy. => move(movement=nod cycles=3)/perform(steps~nod)
+
+== 39 praise and tease
+people sage 8 0.9
+sage: You are the best robot in the world. => none
+quiet 2 | sage: Take a bow. => perform/move/body_action
+quiet 3 | sage: Oh, you silly thing. Roll your eyes at me. => perform/body_action/move
+quiet 3 | sage: Act offended. => perform/body_action/set_body_state
+quiet 4 | sage: Okay, make peace. Nod. => move(movement=nod)/perform(steps~nod)
+quiet 3 | sage: Turn thirty degrees to the left, and stay there. => move(movement=look_left degrees=30)
+
+== 40 a bit of everything
+people coral 12 0.9
+things ball-red 44 -9 1.1
+coral: Hi Loopy, did you have a nice day? => none
+quiet 2 | coral: Look around you. => look_around
+after look_around 8 | coral: Look at the red ball. => find_object within 12
+quiet 4 | coral: Nod to it. => move(movement=nod)/perform(steps~nod)
+quiet 3 | coral: Laugh. => perform/body_action/move/dance
+quiet 3 | coral: Turn fifteen degrees right. => move(movement=look_right degrees=15)
+quiet 3 | coral: Dance until I say stop. => perform/dance within 9
+then 12 | coral (firm): Stop. => still within 3

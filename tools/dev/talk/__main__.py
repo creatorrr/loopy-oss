@@ -1,0 +1,118 @@
+"""Talk to the real app without the robot. A person's lines are typed, spoken by made-up voices and heard by the real GPT-Live.
+
+    python -m tools.dev.talk script FILE [--only NAME] [--out FOLDER] [--jobs 2]     hold every conversation of a file, then report
+    python -m tools.dev.talk live [--out FOLDER] [--room R] [--people "coral 12 0.9, cedar -28 1.3"]
+    python -m tools.dev.talk say FOLDER "coral: Loopy, turn ten degrees to the left."    one line for the live one, and what came of it
+    python -m tools.dev.talk end FOLDER
+    python -m tools.dev.talk report FOLDER... [--no-witness]                          once more, from what is written down
+    python -m tools.dev.talk manners FOLDER...                                       of rooms.talk: who was spoken to, and what Loopy made of it
+    python -m tools.dev.talk replay FOLDER [--from S --to S] [--save FILE]           the recorded connection against this tree, without the network
+
+What is real: GPT-Live 1.2 over WebRTC with its delegation, tools, keepsake and notes, Robotics ER, the host, the judgment, the streaming body
+and the only writer. What is not: the motors (fitted ones), the camera (a drawn room), microphone and loudspeaker, who is seen and who speaks
+(told truly), Gemma, the names of sounds, and the notebook. It costs about seven cents a minute and some cents for every request.
+A folder keeps events.jsonl, wire.jsonl (every event of the connection), pose.jsonl, room.wav, loopy.wav, about.json and report.txt.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from . import report, script, session, voices
+
+
+def arguments():
+    p = argparse.ArgumentParser(prog="python -m tools.dev.talk", description=__doc__ + script.FORM, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="what", required=True)
+    one = sub.add_parser("script")
+    one.add_argument("file", type=Path)
+    one.add_argument("--only", action="append", help="part of a conversation's name")
+    one.add_argument("--jobs", type=int, default=1, help="conversations at a time, each a process of its own")
+    live = sub.add_parser("live")
+    live.add_argument("--room", default="apartment-dining")
+    live.add_argument("--people", default="coral 12 0.9")
+    live.add_argument("--things", default="")
+    for each in (one, live):
+        each.add_argument("--out", type=Path)
+        each.add_argument("--echo-db", type=float, help="how loud Loopy's own voice comes back into its microphone, such as -35. Nothing by default")
+        each.add_argument("--near", action="store_true", help="without the delays of the wireless robot")
+        each.add_argument("--no-witness", action="store_true")
+        each.add_argument("--tier", choices=("ultrafast", "priority", "default"), default="ultrafast", help="how fast the backend thinks. default costs a third of what Play uses")
+        each.add_argument("--character", choices=("classic", "new"), default="classic", help="who Loopy is")
+    say = sub.add_parser("say")
+    say.add_argument("folder", type=Path)
+    say.add_argument("line")
+    say.add_argument("--wait", type=float, help="answer after so many seconds instead of when Loopy is done")
+    sub.add_parser("end").add_argument("folder", type=Path)
+    again = sub.add_parser("report")
+    again.add_argument("folders", type=Path, nargs="+")
+    again.add_argument("--no-witness", action="store_true")
+    sub.add_parser("manners").add_argument("folders", type=Path, nargs="+")
+    old = sub.add_parser("replay")
+    old.add_argument("folder", type=Path)
+    old.add_argument("--from", dest="begin", type=float, default=0.)
+    old.add_argument("--to", type=float, default=1e9)
+    old.add_argument("--save", type=Path, help="keep only what a replay needs, as a file that a test can use instead of the folder")
+    return p
+
+
+def hold(talk, folder, args, live=False):
+    asyncio.run(session.converse(talk, folder, live=live, echo_db=args.echo_db, far=not args.near, tier=args.tier, character=args.character))
+    report.make(folder, witness=not args.no_witness)
+
+
+def main():
+    args = arguments().parse_args()
+    if args.what in ("script", "live"):
+        os.nice(max(0, 15 - os.nice(0)))
+        args.out = args.out or voices.HOME / "runs" / time.strftime("%Y%m%d-%H%M%S")
+    if args.what == "script":
+        talks = [t for t in script.talks_of(args.file.read_text()) if not args.only or any(part in t.name for part in args.only)]
+        if len(talks) == 1:
+            hold(talks[0], args.out / talks[0].name.replace(" ", "-"), args)
+        else:
+            voices.keys()
+            asyncio.run(voices.prepare([line for t in talks for line in t.lines]))
+            waiting, running = list(talks), []
+            extra = ["--tier", args.tier, "--character", args.character] + [w for flag, w in ((args.near, ["--near"]), (args.no_witness, ["--no-witness"]), (args.echo_db is not None, ["--echo-db", str(args.echo_db)])) if flag for w in w]
+            while waiting or running:
+                running = [r for r in running if r.poll() is None]
+                if waiting and len(running) < args.jobs:
+                    talk = waiting.pop(0)
+                    args.out.mkdir(parents=True, exist_ok=True)
+                    single = args.out / (talk.name.replace(" ", "-") + ".talk")
+                    single.write_text(script.written(talk))
+                    print("begins", talk.name, flush=True)
+                    running.append(subprocess.Popen([sys.executable, "-m", "tools.dev.talk", "script", str(single), "--out", str(args.out), *extra],
+                                                    stdout=(args.out / (single.stem + ".log")).open("w"), stderr=subprocess.STDOUT))
+                    time.sleep(3)
+                time.sleep(.5)
+        print(report.table(sorted(p.parent for p in args.out.glob("*/about.json"))))
+    elif args.what == "live":
+        talk = script.talks_of(f"room {args.room}\npeople {args.people}" + (f"\nthings {args.things}" if args.things else ""))[0]
+        print(f"python -m tools.dev.talk say {args.out} \"coral: Hello, Loopy.\"", flush=True)
+        hold(talk, args.out, args, live=True)
+    elif args.what in ("say", "end"):
+        for row in session.ask(args.folder, getattr(args, "line", ""), getattr(args, "wait", None), args.what == "end"):
+            if text := report.line(row):
+                print(text)
+    elif args.what == "report":
+        for folder in args.folders:
+            report.make(folder, witness=not args.no_witness)
+        print(report.table(args.folders))
+    elif args.what == "manners":
+        from . import manners
+        manners.show(args.folders)
+    else:
+        from . import replay
+        replay.show(args.folder, args.begin, args.to, args.save)
+
+
+if __name__ == "__main__":
+    main()

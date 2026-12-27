@@ -444,7 +444,7 @@ def test_audio_arm_alone_asks_for_the_english_transcription_hint():
     setup = setup_message(config(arm="audio"), None)["setup"]
     assert setup["realtimeInputConfig"] == {"automaticActivityDetection": {"disabled": False}}
     assert setup["inputAudioTranscription"] == {
-        "languageCodes": ["en-US"], "customVocabulary": ["Loopy", "Hey Loopy", "Diwank"]}
+        "languageCodes": ["en-US"], "customVocabulary": ["Loopy", "Hey Loopy"]}
 
 
 def test_budget_persists_and_doubles_price_in_2027(tmp_path):

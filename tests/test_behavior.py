@@ -565,6 +565,9 @@ def test_active_sound_is_cancelled_when_user_listening_returns():
     mixer.mix(np.zeros(480, dtype=np.float32))
     assert mixer.snapshot()[0] == "play"
     eligible[0] = False
+    assert mixer.wants_idle()  # for one frame more, in which it fades
+    last = mixer.mix(np.zeros(480, dtype=np.float32))
+    assert abs(last[-1]) < .001 < .09 < last[0] and mixer.last_outcome == "yielded"
     assert not mixer.wants_idle() and mixer.snapshot()[0] == "idle"
     eligible[0] = True
     assert not mixer.wants_idle()

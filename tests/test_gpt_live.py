@@ -10,6 +10,8 @@ import pytest
 
 from loopy.contracts.observations import ObservationHub
 from loopy.coordination.coordination import Coordination
+from loopy.prompts.character import GREETING as NEW_GREETING
+from loopy.prompts.texts import GREETING
 from loopy.providers.gemini_contracts import GeminiConfig, ProviderFault
 from loopy.providers.gpt_intent import local_request
 from loopy.providers.gpt_live import GPTConfig, GPTLiveProvider
@@ -19,12 +21,16 @@ from loopy.providers.gpt_media import (
     MicrophoneTrack,
     playback_pcm,
 )
+from loopy.runtime import app
 from loopy.runtime.arguments import GPT_LIVE_MODEL, parser, validate_args
 from loopy.runtime.runtime import State, Supervisor
 from loopy.runtime.tools import runtime_tools
 from tests.test_gemini_runtime import Outputs, until, video_fixture
 from tests.test_live_history_integration import live_host
 from tests.test_loopy_host import frame
+from tests.test_senses import run  # noqa: F401
+
+FACTORY = app.provider_factory
 
 
 class FakePeer:
@@ -75,7 +81,7 @@ class FakePeer:
 
 
 @asynccontextmanager
-async def rig(*, recorded_moves=False, **options):
+async def rig(*, recorded_moves=False, character="classic", **options):
     peer = FakePeer()
 
     async def connect():
@@ -85,7 +91,7 @@ async def rig(*, recorded_moves=False, **options):
     outputs = Outputs(runtime)
     provider = GPTLiveProvider(runtime, outputs, ObservationHub(), connect,
                                config=GPTConfig(gemma_body=True, conversational_body=True,
-                                                recorded_moves=recorded_moves), **options)
+                                                recorded_moves=recorded_moves, character=character), **options)
     try:
         runtime.wake()
         await runtime.wait_for(lambda s: s.state == State.ENGAGED)
@@ -146,6 +152,29 @@ async def test_session_exchange_does_not_report_credentials_or_sdp(monkeypatch, 
             "invalid_answer": "gpt_invalid_session_answer",
             "denied": "gpt_session_http_401",
         }[failure]
+    finally:
+        await peer.close()
+
+
+async def test_the_offer_takes_messages_as_large_as_the_session_that_comes_back(monkeypatch):
+    """With her long instructions the server's first message had 68,832 bytes, and it hung up, because the offer said 65,536."""
+    from loopy.providers import gpt_media
+    offers = []
+
+    async def exchange(peer, session, sdp):
+        offers.append(sdp)
+        raise ProviderFault("far enough")
+
+    monkeypatch.setattr(LivePeer, "exchange", exchange)
+    peer = LivePeer("private-key")
+    try:
+        with pytest.raises(ProviderFault, match="far enough"):
+            await peer.start({}, lambda n: b"\0" * n, None, None)
+        assert [line for line in offers[0].splitlines() if "max-message-size" in line] == [f"a=max-message-size:{gpt_media.LARGEST}"]
+        peer.channel.emit("message", "x" * gpt_media.LARGEST)
+        assert not peer.failure and peer.events.qsize() == 1
+        peer.channel.emit("message", "x" * (gpt_media.LARGEST + 1))
+        assert peer.failure == "gpt_event_overload"
     finally:
         await peer.close()
 
@@ -213,7 +242,7 @@ async def test_sleep_requires_function_even_with_an_exact_caption(words):
         assert "runtime_sleep" in provider.functions.validators
         assert "background_task" not in provider.functions.validators
         assert "background_task" not in peer.session["instructions"]
-        assert "runtime_sleep" in peer.session["instructions"]
+        assert "‘go to sleep’ means now" in peer.session["instructions"]
         peer.user(words)
         await until(lambda: provider._decided_user)
         assert not calls
@@ -264,6 +293,443 @@ async def test_no_caption_can_execute_a_command_or_authorize_an_unrelated_call()
         await until(lambda: len(peer.results) == 3)
         assert [r["status"] for r in peer.results] == ["superseded", "invalid_or_unavailable", "invalid_or_unavailable"]
         assert not outputs.effects
+
+
+@pytest.mark.parametrize("later,patient,status", [
+    # The transcript may add a lone space after the sentence, and the call must not be dropped for that.
+    *[(words, True, "queued") for words in (" ", "[laugh]", "Huh.", "Ooh, hey.", "Is dinner ready?", "हाँ, अच्छा")],
+    *[(words, True, "superseded") for words in ("No, never mind.", "Stop.", "Wait a second.", "Actually, shake your head.", "रुको", "Don't.")],
+    (" ", False, "superseded"),  # the body of today keeps its rule
+])
+async def test_a_movement_is_still_wanted_when_people_cough_or_talk_on(later, patient, status):
+    async with rig() as (provider, peer, outputs):
+        provider.functions.patient = patient
+        peer.user("Nod twice.", 100, 300)
+        peer.delegate("slow", 300)
+        await until(lambda: provider._decided_user)
+        peer.user(later, 600, 850)
+        await until(lambda: peer.events.empty())
+        await asyncio.sleep(0)
+        assert provider._user_number == (1 if patient and not later.strip() else 2)
+        peer.function("move", 300, ident="slow", movement="nod")
+        await until(lambda: peer.results)
+        assert [r["status"] for r in peer.results] == [status] and bool(outputs.effects) == (status == "queued")
+
+
+async def test_the_newer_request_wins_and_an_old_one_is_used_once():
+    async with rig() as (provider, peer, outputs):
+        provider.functions.patient = True
+        peer.user("Nod twice.", 100, 300)
+        peer.delegate("slow", 300)
+        await until(lambda: provider._decided_user)
+        peer.user("Shake your head.", 600, 850)
+        peer.function("move", 850, movement="shake")
+        peer.function("move", 300, ident="slow", movement="nod")
+        await until(lambda: len(peer.results) == 2)
+        assert sorted(r["status"] for r in peer.results) == ["queued", "superseded"] and len(outputs.effects) == 1
+
+
+async def test_who_talks_on_can_still_ask_for_a_movement_of_their_own():
+    async with rig() as (provider, peer, outputs):
+        provider.functions.patient = True
+        peer.user("Nod twice.", 100, 300)
+        peer.delegate("slow", 300)
+        await until(lambda: provider._decided_user)
+        peer.user("Hm. And now shake it.", 600, 850)
+        peer.function("move", 300, ident="slow", movement="nod")
+        await until(lambda: len(peer.results) == 1)
+        peer.function("move", 850, movement="shake")
+        await until(lambda: len(peer.results) == 2)
+        assert [r["status"] for r in peer.results] == ["queued", "queued"]
+
+
+def late_call(peer, ident, name, call_id=None, **args):
+    """A call in a delegation that was made before."""
+    peer.events.put_nowait(dict(type="response.event", delegation_id=ident, event=dict(type="response.output_item.done", item=dict(
+        type="function_call", name=name, arguments=json.dumps(args), call_id=call_id or "c-" + ident))))
+
+
+@asynccontextmanager
+async def patient_rig(**options):
+    """The provider as the streaming body has it."""
+    async with rig(**options) as (provider, peer, outputs):
+        provider.functions.patient = True
+        yield provider, peer, outputs
+
+
+@pytest.mark.parametrize("character, hello", [("classic", GREETING), ("new", NEW_GREETING)])
+@pytest.mark.parametrize("quiet", [True, False])
+async def test_a_quiet_wake_is_greeted_once_and_a_first_word_goes_before_it(quiet, character, hello):
+    now = [10.]
+    async with rig(clock=lambda: now[0], character=character) as (provider, peer, _):
+        provider.request_greeting()
+        provider._input_voiced = not quiet
+        now[0] = 11.1
+        provider._send_ready.set()
+        await until(lambda: provider._greeting is None)
+        await asyncio.sleep(.05)
+        said = [e["content"] for e in peer.sent if e["type"] == "session.commentary.append"]
+        assert len(said) == quiet and all(s == hello if character == "classic" else s.startswith(hello) for s in said)
+
+
+@pytest.mark.parametrize("motion", ["stream", "plans"])
+@pytest.mark.parametrize("character, begins, hello", [("classic", "You are Loopy, and people call you she.", GREETING), ("new", "You're Loopy (she/her).", NEW_GREETING)], ids=["classic", "new"])
+def test_the_character_gets_from_the_command_line_to_the_voice(run, monkeypatch, tmp_path, caplog, character, begins, hello, motion):  # noqa: F811
+    from loopy.devices import devices
+    from loopy.providers import gpt_media
+    peers = []
+    monkeypatch.setattr(app, "provider_factory", FACTORY)
+    monkeypatch.setattr(app, "provider_credentials", lambda *_: ("unused-fake-key", None))
+    monkeypatch.setattr(gpt_media, "LivePeer", lambda _: peers.append(FakePeer()) or peers[-1])
+    monkeypatch.setattr(devices.VerifiedPlayerClear, "__call__", lambda self: setattr(self, "confirmed", True))
+    monkeypatch.setattr("tests.test_senses.PLAY", f"--mode simulator --body-controller gemma --body-motion {motion} --er off --no-motion-recovery --live-history-mode reconstruct "
+                        f"--coordination chord --coordination-database {tmp_path}/c.db --coordination-socket {tmp_path}/c.sock")
+    caplog.set_level("INFO")
+
+    async def serve(host):
+        host.coordination = None
+        await host.start()
+        try:
+            assert host.status()["character"] == character and host._request_wake()["accepted"]
+            await until(lambda: peers and any(e["type"] == "session.commentary.append" for e in peers[0].sent), timeout=5)
+        finally:
+            await host.close()
+            await host.runtime.aclose()
+            await host.wake.close()
+
+    run(serve, "--live-model", "gpt-live-1.2", "--body-checkpoint", str(tmp_path), *([] if character == "classic" else ["--character", character]))
+    peer, = peers
+    (said,) = [e["content"] for e in peer.sent if e["type"] == "session.commentary.append"]
+    assert peer.session["instructions"].startswith(begins) and said.startswith(hello)
+    assert f"Marin, the {character} character" in caplog.text
+
+
+async def test_a_call_that_comes_after_a_long_thought_still_gets_its_answer():
+    """One call without a result must not stop everything that comes after it."""
+    async with patient_rig() as (provider, peer, outputs):
+        peer.user("Tell me a long story and nod at the end.", 100, 300)
+        peer.delegate("story", 300)
+        await until(lambda: provider._decided_user)
+        provider.functions.requests["story"].created -= 24
+        await asyncio.sleep(.06)
+        late_call(peer, "story", "move", movement="nod")
+        await until(lambda: peer.results)
+        assert peer.results[0]["status"] == "queued" and len(outputs.effects) == 1
+        late_call(peer, "nobody knows this one", "move", movement="shake")
+        await until(lambda: len(peer.results) == 2, timeout=2)
+        assert [e["item"]["call_id"] for e in peer.sent if e["type"] == "response.item.create"] == ["c-story", "c-nobody knows this one"]
+
+
+async def test_the_voice_may_answer_first_and_pass_the_request_on_later():
+    async with patient_rig() as (provider, peer, outputs):
+        peer.user("Can you look at that thing again and nod?", 100, 2000)
+        await until(lambda: provider._decided_user)
+        peer.function("move", 15000, movement="nod")
+        await until(lambda: peer.results, timeout=1.8)
+        assert peer.results[0]["status"] == "queued" and len(outputs.effects) == 1
+
+
+@pytest.mark.parametrize("more,again", [(" and the parrot was really green, you know.", False), (" and he said that is not my canoe.", True)])
+async def test_words_that_follow_in_the_same_breath_take_nothing_back_or_the_backend_decides(more, again):
+    async with patient_rig() as (provider, peer, outputs):
+        peer.user("Nod twice,", 100, 300)
+        peer.delegate("one", 300)
+        peer.user(more, 900, 4000)
+        late_call(peer, "one", "move", movement="nod", cycles=2)
+        await until(lambda: peer.results, timeout=2.5)
+        if again:
+            told, = peer.results
+            assert not told["accepted"] and not outputs.effects
+            assert "Nod twice, and he said that is not my canoe" in told["reason"] and "call the function again" in told["reason"]
+            late_call(peer, "one", "move", call_id="second", movement="nod", cycles=2)
+            await until(lambda: len(peer.results) == 2, timeout=2.5)
+        assert peer.results[-1]["status"] == "queued" and len(outputs.effects) == 1
+
+
+@pytest.mark.parametrize("before,words,back", [
+    ("Dance until I", " say stop.", False), ("Dance", " until I say stop, or till you have enough.", False), ("Turn left", " when I say no.", False), ("नाचो जब", " तक मैं बस न कहूँ।", False),
+    ("Dance", ". Stop!", True), ("Nod when I clap", ". No, stop.", True), ("Turn left", " no wait", True), ("Nod", ", and it was not bad", True),
+    ("Nod five times.", " Keep still.", True), ("Dance.", " Halt!", True), ("Nod.", " Oh, I changed my mind.", True), ("Nod.", " Let it go.", True), ("Keep still.", " Thank you.", False)])
+def test_a_stop_for_later_takes_nothing_back(before, words, back):
+    from loopy.providers.gpt_tools import takes_back
+
+    assert takes_back(before, words) is back
+
+
+@pytest.mark.parametrize("words,then,asked", [("Just look at me for a moment.", None, True), ("Just look at me for a moment.", "answers", False),
+                                               ("Just look at me for a moment.", "passes on", False),
+                                               ("Just look at me for a moment.", "ends its story", True), ("Is dinner ready?", None, False),
+                                               ("Just look at me for a moment.", "passes on in vain", True), ("Just look at me for a moment.", "gets it done", False),
+                                               ("Just look at me for a moment.", "they drop it", False), ("[laugh Okay, can you uh... look at the lamp?", None, True), ("Hm. [laugh ].", None, False),
+                                               ("The point is, it's my turn to cook, and I will look for the lentils.", None, False), ("Dance for us!", None, False)])
+async def test_a_request_that_the_voice_lets_pass_is_brought_up_once(words, then, asked, monkeypatch):
+    """In two of 197 requests it neither spoke nor delegated. Nobody would have known why nothing came of them."""
+    monkeypatch.setattr("loopy.providers.gpt_live.REACTS_S", .1)
+    async with patient_rig() as (provider, peer, _):
+        if then == "ends its story":  # which it had begun before
+            peer.emit("output_transcript.delta", delta="And so they lived", start_ms=0, end_ms=90)
+        peer.user(words, 100, 900)
+        if then == "ends its story":
+            peer.emit("output_transcript.delta", delta=" happily.", start_ms=950, end_ms=1100)
+        await until(lambda: provider._decided_user)
+        if then == "answers":
+            peer.emit("output_transcript.delta", delta="In a moment.", start_ms=1000, end_ms=1400)
+        elif then == "passes on":
+            peer.delegate("one", 900)
+        elif then == "gets it done":
+            peer.function("move", 900, ident="one", movement="look_left")
+        elif then == "passes on in vain":  # "Nothing is open", said the backend
+            peer.delegate("one", 900)
+            peer.events.put_nowait(dict(type="response.event", delegation_id="one", event=dict(type="response.completed")))
+        elif then == "they drop it":
+            peer.user("Never mind.", 1500, 1900)
+        await asyncio.sleep(1. if then == "they drop it" else .3)
+        told = [e["content"] for e in peer.sent if e["type"] == "session.instructions.append" and "Nothing has come of this" in e["content"]]
+        assert len(told) == asked and (not asked or words in told[0])
+
+
+async def test_a_word_about_the_beginning_of_a_sentence_is_no_answer_to_the_request_at_its_end(monkeypatch):
+    """'My money is on the lamp. Look back at it and give it an evil laugh' got a 'Strong suspect' in between, and half a minute of nothing."""
+    monkeypatch.setattr("loopy.providers.gpt_live.REACTS_S", .1)
+    async with patient_rig() as (provider, peer, _):
+        peer.user("My money is on the lamp.", 100, 900)
+        peer.emit("output_transcript.delta", delta="Strong suspect.", start_ms=1100, end_ms=1500)
+        peer.user(" Look back at it.", 1600, 2400)
+        await until(lambda: any("Look back at it" in e.get("content", "") for e in peer.sent), timeout=3)
+
+
+@pytest.mark.parametrize("more,seconds,done", [("So, what shall we call the boat?", 14, False), ("So, what shall we call the boat?", 1, True), ("", 14, True)])
+async def test_what_comes_very_late_is_only_done_if_they_have_not_gone_on_to_other_things(more, seconds, done):
+    """A nod out of nowhere, a quarter of a minute after it was asked for, is worse than none. The backend knows best whether it is still wanted."""
+    async with patient_rig() as (provider, peer, outputs):
+        peer.user("Nod twice.", 100, 300)
+        peer.delegate("one", 300)
+        await until(lambda: provider._decided_user)
+        provider.functions.requests["one"].created -= seconds
+        if more:
+            peer.user(more, 14000, 15000)
+            await until(lambda: provider._user_number == 2)
+        for call in ("first", "second"):
+            late_call(peer, "one", "move", call_id=call, movement="nod", cycles=2)
+            await until(lambda call=call: len(peer.results) == 1 + (call == "second"), timeout=2)
+            assert bool(outputs.effects) == (done or call == "second")
+        assert done or "gone on to other things" in peer.results[0]["reason"] and "call the boat" in peer.results[0]["reason"]
+
+
+async def test_a_stop_that_is_not_written_down_yet_when_the_call_comes_still_counts():
+    """Words come a second and a half after they were spoken. "Look around. Stop!" began a sweep after the stop."""
+    async with patient_rig() as (provider, peer, outputs):
+        peer.user("Look at the door.", 100, 900)
+        peer.delegate("one", 1000)
+        await until(lambda: provider._decided_user)
+        provider._last_sent_voice = provider.clock()
+        late_call(peer, "one", "move", movement="look_left")
+        await asyncio.sleep(.5)
+        assert not peer.results
+        peer.user("Stop!", 2000, 2400)
+        await until(lambda: peer.results, timeout=2)
+        assert not peer.results[0]["accepted"] and "Stop!" in peer.results[0]["reason"] and not outputs.effects
+
+
+async def test_nobody_is_followed_after_all_when_that_was_taken_back():
+    followed = []
+    async with patient_rig(people_tool=lambda: lambda **who: followed.append(who) or dict(accepted=True, status="set")) as (provider, peer, _):
+        peer.user("Follow her.", 100, 300)
+        peer.delegate("one", 300)
+        await until(lambda: provider._decided_user)
+        peer.user("No, leave her alone.", 2000, 2600)
+        await until(lambda: provider._user_number == 2)
+        late_call(peer, "one", "follow_person", who="other")
+        await until(lambda: peer.results, timeout=2)
+        assert not followed and "leave her alone" in peer.results[0]["reason"]
+
+
+@asynccontextmanager
+async def music(provider):
+    """It never lets the microphone fall silent, so the app does not see where a turn ends."""
+    async def plays():
+        while True:
+            provider._last_sent_voice = provider.clock()
+            await asyncio.sleep(.02)
+    task = asyncio.create_task(plays())
+    try:
+        yield
+    finally:
+        task.cancel()
+
+
+@pytest.mark.parametrize("more,then,status", [(" Now look left.", "look_left", "queued"), (" Nod once more.", "nod", "queued"), (" It is so nice.", "nod", "already_handled")])
+async def test_with_music_in_the_room_a_second_wish_in_the_same_turn_is_one_of_its_own(more, then, status):
+    """On the robot music kept one turn open for over two minutes. All that was asked for during a dance came back as "still under way"."""
+    async with patient_rig(body_context=lambda _: dict(body="performing")) as (provider, peer, outputs), music(provider):
+        peer.user("Nod for as long as you like.", 100, 900)
+        peer.function("move", 1000, ident="one", movement="nod")
+        await until(lambda: peer.results, timeout=2)
+        peer.user(more, 8000, 9000)
+        peer.function("move", 9100, ident="two", movement=then)
+        await until(lambda: len(peer.results) == 2, timeout=2)
+        assert provider._decided_user is None and [r["status"] for r in peer.results] == ["queued", status]
+
+
+@pytest.mark.parametrize("last,more,again", [(" sleep.", "", False), (" sleep.", " Good night, sweet dreams!", True)])
+async def test_going_to_sleep_is_not_refused_for_its_own_last_word_or_a_good_night(last, more, again):
+    """GPT-Live passed "Go to sleep" on before the last word, and that one was then taken for something said later."""
+    async with patient_rig(extra_tools=runtime_tools(False), on_tool=lambda *_: dict(accepted=True)) as (provider, peer, _):
+        peer.user("Go to", 100, 900)
+        peer.delegate("one", 1000)
+        peer.user(last, 1050, 1300)
+        if more:
+            peer.user(more, 2000, 3000)
+        late_call(peer, "one", "runtime_sleep")
+        await until(lambda: peer.results, timeout=2)
+        assert peer.results[0]["accepted"] is not again
+        if again:
+            assert "sweet dreams" in peer.results[0]["reason"] and "call the function again" in peer.results[0]["reason"]
+            late_call(peer, "one", "runtime_sleep", call_id="second")
+            await until(lambda: len(peer.results) == 2, timeout=2)
+            assert peer.results[1]["accepted"]
+
+
+async def test_with_music_in_the_room_other_calls_are_answered_too(monkeypatch):
+    """As long as one is not, GPT-Live passes nothing on."""
+    monkeypatch.setattr("loopy.providers.gpt_tools.OVER_S", .3)
+    async with patient_rig(extra_tools=runtime_tools(False), on_tool=lambda *_: dict(accepted=True)) as (provider, peer, _), music(provider):
+        peer.user("Go to sleep.", 100, 900)
+        peer.function("runtime_sleep", 1000)
+        await until(lambda: peer.results, timeout=2)
+        assert peer.results[0]["accepted"]
+
+
+async def test_what_the_body_cannot_do_as_asked_comes_back_with_the_way_out():
+    async with patient_rig() as (provider, peer, outputs):
+        outputs.body_tool = lambda *_, **__: dict(status="rejected", result="Loopy cannot nod without moving her gaze. Leave gaze out of keep.")
+        peer.user("Keep looking at me and nod.", 100, 300)
+        peer.function("move", 300, ident="one", movement="nod")
+        await until(lambda: peer.results)
+        assert "Leave gaze out" in peer.results[0]["result"] and "call the function again now" in peer.results[0]["reason"]
+        del outputs.body_tool
+        late_call(peer, "one", "move", call_id="better", movement="nod")  # the same turn may try once more
+        await until(lambda: len(peer.results) == 2)
+        assert peer.results[1]["status"] == "queued" and len(outputs.effects) == 1
+
+
+async def test_two_voices_do_not_stop_a_movement_but_they_do_stop_the_rest():
+    from loopy.perception.diarization import SpeakerActivity, SpeakerSpan
+
+    both = SpeakerActivity(1, 0., 2., 2., (SpeakerSpan("A", 0., 1.4, .9), SpeakerSpan("B", 1., 2., .9)))
+    async with patient_rig(extra_tools=runtime_tools(False), on_tool=lambda *_: dict(accepted=True)) as (provider, peer, outputs):
+        provider.observations.diarization = SimpleNamespace(recent=lambda: both)
+        peer.user("Loopy, nod.", 100, 300)
+        peer.function("move", 300, movement="nod")
+        await until(lambda: peer.results)
+        assert peer.results[0]["status"] == "queued" and len(outputs.effects) == 1
+        peer.user("Go to sleep.", 5000, 5400)
+        peer.function("runtime_sleep", 5400)
+        await until(lambda: len(peer.results) == 2)
+        assert peer.results[1]["status"] == "multiple_voices"
+
+
+@pytest.mark.parametrize("name,args,done", [("recall_memory", dict(query="the blue toy"), True), ("remember", dict(content="the toy is blue"), False)])
+async def test_what_somebody_wants_to_know_is_looked_up_though_they_talk_on_but_nothing_is_written_down(name, args, done):
+    """Allow a late read after a follow-up, while refusing stale writes."""
+    calls = []
+    tools = runtime_tools(False, True)
+    async with patient_rig(extra_tools=tools, on_tool=lambda *a: calls.append(a[0]) or dict(accepted=True)) as (provider, peer, _):
+        peer.user("Do you recall the blue toy?", 100, 300)
+        peer.delegate("one", 300)
+        await until(lambda: provider._decided_user)
+        peer.user("Just a moment, please.", 2000, 2400)
+        await until(lambda: provider._user_number == 2)
+        late_call(peer, "one", name, **args)
+        await until(lambda: peer.results, timeout=2)
+        assert calls == ([name] if done else []) and peer.results[0]["accepted"] is done
+        assert done or "a moment" in peer.results[0]["reason"]
+
+
+@pytest.mark.parametrize("ending", ["over", "stop", "taken back", "taken back in the same breath"])
+async def test_two_movements_of_one_request_come_one_after_the_other(ending):
+    body = dict(body="attending")
+    async with patient_rig(body_context=lambda _: dict(body)) as (provider, peer, outputs):
+        peer.user("Turn left and then nod twice.", 100, 900)
+        peer.function("move", 900, ident="both", call_id="one", movement="look_left")
+        await until(lambda: peer.results)
+        body["body"] = "movement scheduled"
+        late_call(peer, "both", "move", call_id="two", movement="nod", cycles=2)
+        late_call(peer, "both", "move", call_id="twice", movement="nod", cycles=2)
+        await until(lambda: len(peer.results) == 3)
+        assert [r["status"] for r in peer.results] == ["queued", "queued", "already_handled"] and len(outputs.effects) == 1
+        await asyncio.sleep(.1)
+        assert len(outputs.effects) == 1  # the turn is still going on
+        breath = ending == "taken back in the same breath"
+        if breath:  # as with music in the room
+            turn = provider.functions.turn
+            turn.pieces.append((2000, " No, never mind."))
+            turn.end = 2400
+        peer.user("No, never mind." if ending == "taken back" else "Is dinner ready?", 3000, 3600)  # others may talk meanwhile
+        await until(lambda: provider._user_number == 2)
+        body["body"] = "still requested" if ending == "stop" else "holding target"
+        if ending == "over":
+            await until(lambda: len(outputs.effects) == 2)
+        told = lambda: [json.loads(e["content"]) for e in peer.sent if e["type"] == "session.thinking.append" and "not_done" in e["content"]]  # noqa: E731
+        await until(lambda: bool(told()) == (ending != "over"))
+        assert len(outputs.effects) == (2 if ending == "over" else 1) and len(peer.results) == 3
+        assert ending == "over" or ("told to stop" if ending == "stop" else "never mind") in told()[0]["reason"]
+
+
+async def test_a_television_that_never_stops_talking_takes_nothing_back_for_good():
+    async with patient_rig() as (provider, peer, outputs):
+        peer.user("Nod twice.", 100, 300)
+        peer.delegate("one", 300)
+        for n in range(1, 4):
+            peer.user(f" No, not the {n} of them.", n * 1000, n * 1000 + 400)
+            late_call(peer, "one", "move", call_id=f"try {n}", movement="nod", cycles=2)
+            await until(lambda n=n: len(peer.results) == n, timeout=2)
+        assert [r["accepted"] for r in peer.results] == [False, False, True] and len(outputs.effects) == 1
+
+
+async def test_a_correction_cuts_the_voice_and_not_what_belongs_to_it():
+    async with patient_rig(body_context=lambda _: dict(body="attending")) as (provider, peer, outputs):
+        peer.user("No, to the right, and then nod.", 100, 900)
+        peer.function("move", 900, ident="both", call_id="one", movement="look_right", correction=True)
+        await until(lambda: peer.results)
+        late_call(peer, "both", "move", call_id="two", movement="nod")
+        await until(lambda: len(peer.results) == 2)
+        assert [r["status"] for r in peer.results] == ["queued", "queued"]
+
+
+async def test_the_log_says_what_became_of_a_call_and_why(caplog):
+    caplog.set_level("INFO", "loopy.voice")
+    async with patient_rig() as (provider, peer, outputs):
+        peer.user("Nod twice.", 100, 300)
+        peer.function("move", 300, ident="one", movement="nod", cycles=2)
+        await until(lambda: peer.results)
+        peer.user("Shake it.", 5000, 5200)
+        peer.user(" No, stop.", 5400, 5600)
+        peer.function("move", 5200, ident="two", movement="shake")
+        await until(lambda: len(peer.results) == 2, timeout=2)
+        peer.function("move", 5600, ident="three", movement="fly")
+        await until(lambda: len(peer.results) == 3)
+    nod, shake, fly = [r.getMessage() for r in caplog.records if r.getMessage().startswith("Tool ")]
+    assert nod.startswith('Tool move {"movement": "nod", "cycles": 2}: queued, ') and "s after the last word" in nod
+    assert "superseded" in shake and "No, stop" in shake and "invalid_or_unavailable" in fly
+
+
+async def test_the_voice_gets_small_pictures_and_no_news_that_are_none():
+    """Every request makes the backend read them again: about a thousand tokens for a whole picture."""
+    pixels = np.random.default_rng(0).integers(0, 255, (720, 1280, 3), np.uint8)
+    jpeg = cv2.imencode(".jpg", pixels)[1].tobytes()
+    seen = {}
+    for glances in (False, True):
+        shown = [SimpleNamespace(sequence=n, jpeg=jpeg, context="55 degrees left" if n == 3 else "") for n in (1, 2, 3, 4)]
+        track = CameraTrack(lambda shown=shown: shown[0], lambda _, shown=shown: shown.pop(0), glances=glances)
+        seen[glances] = [(await track.recv()).width for _ in range(4)]
+        track.stop()
+    assert seen == {False: [1280] * 4, True: [1280, 640, 1280, 640]}
+    async with patient_rig() as (provider, peer, _):
+        event = dict(id=1, movement="left antenna gesture", source="autonomous", phase="start")
+        assert provider.offer_movement(event, provider.clock() + 5) and provider.offer_movement(dict(event, phase="end"), provider.clock() + 5)
+        assert provider.offer_movement(dict(event, source="request", phase="end"), provider.clock() + 5)
+        await until(lambda: len([e for e in peer.sent if "antenna" in str(e.get("content"))]) == 2)
 
 
 async def test_only_completed_current_function_can_move():
@@ -1003,3 +1469,111 @@ async def test_dance_caption_and_delegation_share_one_performance():
         assert local_request("Can you do the Level Up dance?")[1]["performance"] == "level_up"
         assert not local_request("It feels like you're not really able to dance.")
         assert not local_request("Don't do another one.")
+
+
+@pytest.mark.parametrize("stream", [True, False])
+async def test_the_camera_reaching_gpt_live_has_the_exposure_line_only_for_stream(stream, monkeypatch, tmp_path):
+    from loopy.contracts.embodiment import COMPOSES
+    from loopy.perception.voice_view import VoiceView
+    from loopy.prompts import SessionCaps
+    from loopy.recording.session_recorder import SessionRecorder
+    from tests.test_voice_view import POSE, sample_host
+
+    host = sample_host()
+    view = VoiceView(host, None, "line").start()
+    host.hub.voice_view = view
+    source = np.full((720, 1280, 3), 90, np.uint8)
+    jpeg = cv2.imencode(".jpg", source)[1].tobytes()
+    async def start(peer, session, pull, snapshot, on_frame):
+        peer.camera = CameraTrack(snapshot, on_frame, glances=peer.glances, view=peer.view)
+        peer.session = session
+        return session
+    monkeypatch.setattr(FakePeer, "start", start)
+    monkeypatch.setattr("tests.test_gpt_live.ObservationHub", lambda: host.hub)
+    recorder = SessionRecorder(tmp_path)
+    recorder.install([("loopy.providers.gpt_media", "CameraTrack", "submitted", "_voice_frame")])
+    try:
+        async with rig(capabilities=lambda: SessionCaps(body_reactions=(COMPOSES,) if stream else ())) as (provider, peer, _):
+            for instructions in (peer.session["instructions"], peer.session["delegation"]["responses"]["instructions"]):
+                assert ("measured posture at exposure" in instructions) is stream
+            for seq in (1, 2):
+                view.offer(source, seq, 10., (9.6, POSE), True)
+                raw = host.hub.publish_video(jpeg, captured_at=10., source_sequence=seq)
+                await until(lambda seq=seq: view.ready and view.ready[0].sequence == seq)
+                got = await asyncio.wait_for(peer.camera.recv(), 1.)
+                actual = got.to_ndarray(format="bgr24")
+                assert got.width == (640 if stream and seq == 2 else 1280)
+                assert bool(np.ptp(actual[-got.height // 10:])) is stream
+                assert np.all(actual[:got.height // 2] == 90)
+                assert provider._snapshot() is raw and raw.jpeg == jpeg
+            if stream:
+                assert view.status()["counts"]["line"] == 2
+                assert view.last["exposure"] == 9.6 and view.last["source"] == 2
+                assert view.take(SimpleNamespace(context="", sequence=2), source, False)[0] is source
+                view.clean_until = 11.
+                assert view.take(raw, source, False)[1]["clean"] == "reading"
+            peer.camera.stop()
+    finally:
+        view.close()
+        recorder.uninstall()
+        recorder.close()
+    if not stream:
+        assert not list(tmp_path.glob("voice_frames*"))  # what was sent is in cloud_frames already
+        return
+    entries = [json.loads(line) for line in (tmp_path / "voice_frames.jsonl").read_text().splitlines()]
+    assert len(entries) == 2 and entries[0]["view"]["mode"] == "line"
+    assert np.ptp(cv2.imread(str(tmp_path / entries[-1]["file"])))
+
+
+async def test_live_peer_sends_the_posture_through_h264_at_both_sizes(monkeypatch):
+    from aiortc import (
+        AudioStreamTrack,
+        RTCConfiguration,
+        RTCPeerConnection,
+        RTCSessionDescription,
+    )
+
+    from loopy.perception.voice_view import VoiceView
+    from tests.test_voice_view import POSE, sample_host
+
+    host = sample_host()
+    monkeypatch.setattr("aioice.ice.get_host_addresses", lambda **_: ["127.0.0.1"])
+    peer = LivePeer("")
+    remote = RTCPeerConnection(RTCConfiguration(iceServers=[]))
+    remote.addTrack(AudioStreamTrack())
+
+    @remote.on("datachannel")
+    def started(channel):
+        channel.send(json.dumps({"type": "session.started", "session": {}}))
+
+    async def exchange(session, sdp):
+        await remote.setRemoteDescription(RTCSessionDescription(sdp, "offer"))
+        await remote.setLocalDescription(await remote.createAnswer())
+        return remote.localDescription.sdp
+
+    peer.exchange, peer.glances = exchange, True
+    peer.view = VoiceView(host, None, "line").start()
+    source = np.full((720, 1280, 3), 90, np.uint8)
+    jpeg = cv2.imencode(".jpg", source)[1].tobytes()
+    sent = []
+    try:
+        await asyncio.wait_for(peer.start({}, bytes, host.hub.voice_snapshot,
+                                          lambda obs, view=None: sent.append(view)), 5.)
+        video = next(r.track for r in remote.getReceivers() if r.track.kind == "video")
+        for seq in range(1, 6):
+            peer.view.offer(source, seq, 10., (9.6, POSE), True)
+            await until(lambda seq=seq: peer.view.ready and peer.view.ready[0].sequence == seq)
+            host.hub.publish_video(jpeg, captured_at=10., source_sequence=seq)
+            await until(lambda seq=seq: len(sent) >= seq)
+        pts = []
+        for width in (1280, 640):
+            received = await asyncio.wait_for(video.recv(), 3.)
+            pts.append(received.pts)
+            pixels = received.to_ndarray(format="bgr24")
+            assert received.width == width and np.ptp(pixels[-received.height // 10:]) > 100
+            assert np.ptp(pixels[:received.height // 2]) < 10
+        assert pts[1] > pts[0] and all(f["line"] for f in sent)
+    finally:
+        peer.view.close()
+        await peer.close()
+        await remote.close()

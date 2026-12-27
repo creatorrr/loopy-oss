@@ -808,6 +808,9 @@ async def test_speaker_readiness_requires_paced_real_rtp():
     from gi.repository import Gst
 
     Gst.init(None)
+    elements = ("audiotestsrc", "audioconvert", "opusenc", "rtpopuspay", "fakesink")
+    if missing := [name for name in elements if Gst.ElementFactory.find(name) is None]:
+        pytest.skip(f"GStreamer is missing {', '.join(missing)}")
     pipeline = Gst.parse_launch(
         "audiotestsrc is-live=true wave=silence samplesperbuffer=160 ! "
         "audio/x-raw,rate=16000,channels=2 ! audioconvert ! "

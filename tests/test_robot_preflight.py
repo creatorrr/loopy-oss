@@ -1,0 +1,820 @@
+"""The rehearsed launch: what it refuses, what it starts with, that a stop keeps Loopy down, and that nothing but the production End
+takes its motors off, whoever dies meanwhile."""
+
+import argparse
+import asyncio
+import json
+import os
+import re
+import signal
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from loopy.devices.devices import owner_lock_path
+from tools.robot import preflight as day
+
+ENGAGED = dict(state="engaged", body=dict(state="awake"))
+
+NOW = time.strftime("%H:%M")  # when somebody last looked at the robot
+
+
+TEST_HOST = "192.0.2.42"
+
+
+def args(*words):
+    return day.arguments().parse_args(words)
+
+
+@pytest.fixture(autouse=True)
+def nobodys_day(monkeypatch, tmp_path):
+    """No test touches the run that may be going on, or what a run puts into the environment."""
+    monkeypatch.setattr(day, "ROBOT", TEST_HOST)
+    monkeypatch.setattr(day, "HARDWARE", "fixture-id")
+    monkeypatch.setattr(day, "DAY", tmp_path / "day")
+    for name in ("LOOPY_CONFIG_HOME", "LOOPY_RUNTIME_DIR", "LOOPY_SESSION_ROOT", "LOOPY_PLAY_DATABASE"):
+        monkeypatch.setenv(name, str(tmp_path / "x"))
+    monkeypatch.setenv("GIT_OPTIONAL_LOCKS", "0")
+
+
+@pytest.mark.parametrize("words", [
+    [], ["--robot", TEST_HOST], ["--yes-the-robot-is-clear", NOW], ["--robot", "192.0.2.43", "--yes-the-robot-is-clear", NOW], ["--put-away"],
+    ["--recover", "--robot", TEST_HOST], ["--partner", "scripted", "--robot", TEST_HOST], ["--check", "--robot", "192.0.2.43"],
+    ["--robot", TEST_HOST, "--yes-the-robot-is-clear", NOW, "--minutes", "0"], ["--robot", TEST_HOST, "--yes-the-robot-is-clear", NOW, "--minutes", "90"]])
+def test_nothing_moves_without_the_address_and_the_word_that_it_is_clear(words):
+    assert day.refused(args(*words))
+
+
+@pytest.mark.parametrize("words", [["--check"], ["--dry-run"], ["--end"], ["--status"], ["--robot", TEST_HOST, "--yes-the-robot-is-clear", NOW],
+                                   ["--put-away", "--robot", TEST_HOST, "--yes-the-robot-is-clear", NOW], ["--check", "--robot", TEST_HOST]])
+def test_what_may_start(words):
+    assert day.refused(args(*words)) is None
+
+
+@pytest.mark.parametrize("word", ["--yes", "--yes-the-robot", "--rob", "--en"])
+def test_no_word_may_be_shortened(word):
+    """launch.sh looks for the whole word before it takes the lock of the Linux machine."""
+    with pytest.raises(SystemExit):
+        args("--robot", TEST_HOST, word)
+
+
+def test_the_run_has_everything_new_and_nothing_that_the_owner_saved(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    saved = tmp_path / ".config/loopy/config.json"
+    saved.parent.mkdir(parents=True)
+    saved.write_text(json.dumps(dict(settings=dict(tracking_speed=7, memstore=True))))
+    chosen = day.choose()
+    assert chosen["body_motion"] == "stream" and chosen["host"] == TEST_HOST and chosen["hardware_id"] == day.HARDWARE
+    assert all(chosen[k] for k in ("line_reader", "line_reader_python", "quick_words", "recording", "body_face_follow", "body_mirror_tilt"))
+    assert chosen["quick_ears"] == "auto" and not chosen["quick_pictures"]
+    assert chosen["tracking_speed"] == 42 and not any(chosen[k] for k in ("memstore", "autonomy", "cognition", "laptop_mic"))
+    plans = day.choose("plans")
+    assert plans["body_motion"] == "plans" and plans["line_reader"] is plans["quick_words"] is None
+    bare = day.choose("none")
+    assert bare["body_controller"] == "classic" and bare["motion"] and bare["host"] == TEST_HOST and not bare["camera"]
+    assert chosen["character"] == "classic" and day.choose(character="new")["character"] == "new"
+    assert (chosen["web"], chosen["place"], day.choose(place="Lisbon")["place"], day.choose(fake=True)["web"], day.choose("plans")["web"]) == ("search", "auto", "Lisbon", "off", "auto")  # a rehearsal asks nobody
+    fake = day.choose(fake=True)
+    assert fake["host"] == "127.0.0.1" and fake["er"] == "off" and fake["identity_gallery"] is None and fake["body_motion"] == "stream"
+
+
+def test_it_tells_when_plans_would_no_longer_be_the_default(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    assert day.default_body() == {"plans"}
+    saved = tmp_path / ".config/loopy/config.json"
+    saved.parent.mkdir(parents=True)
+    saved.write_text(json.dumps(dict(settings=dict(body_motion="stream"))))
+    assert day.default_body() == {"plans", "stream"}
+
+
+def test_a_copy_has_the_tree_as_it_stands_and_the_projects_one_lock(tmp_path):
+    main, tree = tmp_path / "main", tmp_path / "tree"
+
+    def git(folder, *words):
+        subprocess.run(["git", "-C", folder, "-c", "user.name=x", "-c", "user.email=x@x", *words], check=True, capture_output=True)
+
+    main.mkdir()
+    git(main, "init", "-q")
+    (main / "a.py").write_text("old")
+    (main / "gone.py").write_text("")
+    (main / ".gitignore").write_text(".venv\nsecret\n")
+    git(main, "add", "-A")
+    git(main, "commit", "-qm", "one")
+    git(main, "worktree", "add", "-q", tree)
+    (tree / "a.py").write_text("new")
+    (tree / "gone.py").unlink()
+    (tree / "b.py").write_text("not added yet")
+    (tree / "secret").write_text("x")
+    back = main / ".git/worktrees/tree/gitdir"
+    os.utime(back, (1, 1))  # git repairs an old link from the folder where it is asked. It must not be led to a copy
+    before = back.read_text()
+    copies = [day.copy_tree(tree, tmp_path / "copies")]
+    new = copies[0]
+    assert (new / "a.py").read_text() == "new" and (new / "b.py").exists() and not (new / "secret").exists() and not (new / "gone.py").exists()
+    assert owner_lock_path(new, "x") == main / ".reachy-app.lock"
+    note = json.loads((new / "COPY.json").read_text())
+    assert note["commit"] == day.git(new, "rev-parse", "HEAD") and any("a.py" in line for line in note["changed"])
+    assert back.read_text() == before
+    assert os.readlink(new / ".venv") == "../../main/.venv"  # relative, because the Mac sees the same files elsewhere
+    for name, age in (("20200101-000000-a", 7), ("20200101-000001-b", 5)):
+        (tmp_path / "copies" / name).mkdir()
+        (tmp_path / "copies" / name / "COPY.json").write_text("{}")
+        os.utime(tmp_path / "copies" / name / "COPY.json", (time.time() - 3600 * age,) * 2)
+    time.sleep(1)
+    newest = day.copy_tree(tree, tmp_path / "copies")
+    assert {p.name for p in (tmp_path / "copies").iterdir()} == {new.name, newest.name, "20200101-000001-b"}  # what may still be running stays
+
+
+@pytest.mark.parametrize("state, wrong, mends", [
+    (ENGAGED, False, False), (None, True, False), (ENGAGED | dict(motion_fault="head_tracking_fault"), True, False),
+    (ENGAGED | dict(motion_fault="sdk_connection_lost", health_fault="robot_health_unavailable"), True, True),
+    (ENGAGED | dict(fault="gpt_peer_disconnected", provider_reconnecting=True), False, False), (ENGAGED | dict(fault="gpt_session_http_401"), True, False),
+    (ENGAGED | dict(motion_fault="sdk_connection_lost", local_fault="microphone"), True, False),
+    (ENGAGED | dict(motion_fault="sdk_connection_lost", motion_recovery=dict(state="waiting")), True, True),
+    (ENGAGED | dict(motion_fault="sdk_connection_lost", motion_recovery=dict(state="exhausted")), True, False),
+    (ENGAGED | dict(body_controller=dict(stream=dict(fault="ValueError at x.py:1"))), True, False)])
+def test_a_lost_link_may_mend_and_nothing_else_may(state, wrong, mends):
+    found = day.trouble(state)
+    assert bool(found[0]) is wrong and found[1] is mends
+
+
+class Manager:
+    """The session manager as the launch uses it. ``ends`` are the outcomes of each End in turn."""
+
+    def __init__(self, ends=("ok",), start=0., fails=None):
+        self.ends, self.start, self.fails, self.calls, self.backend, self.progress = list(ends), start, fails, [], None, "idle"
+        self.db = SimpleNamespace(close=lambda: None)
+
+    def get_state(self, key):
+        return {"backend": self.backend}.get(key)
+
+    async def play(self):
+        self.calls.append("play")
+        await asyncio.sleep(self.start)
+        self.calls.append("playing")
+        if self.fails:
+            raise RuntimeError(self.fails)
+        return dict(state="engaged")
+
+    async def end(self):
+        self.calls.append("end")
+        now = self.ends.pop(0) if len(self.ends) > 1 else self.ends[0]
+        if now != "ok":
+            raise RuntimeError(now)
+        return dict(stopped=True, torque="disabled")
+
+
+def fake_run(manager=None, states=(ENGAGED,)):
+    states = list(states)
+
+    async def status():
+        return states.pop(0) if len(states) > 1 else states[0]
+
+    return SimpleNamespace(manager=manager or Manager(), status=status)
+
+
+async def test_a_run_ends_by_time_by_order_and_by_what_does_not_mend():
+    quiet, lost, dead = dict(tell=lambda *_: None, each=.01), ENGAGED | dict(motion_fault="sdk_connection_lost"), ENGAGED | dict(motion_fault="motor_control_changed")
+    stop = asyncio.Event()
+    assert await day.watch(fake_run(), .05, stop, **quiet) == "time is up"
+    assert await day.watch(fake_run(states=[ENGAGED, dead]), 5, stop, **quiet) == "motor_control_changed"
+    assert await day.watch(fake_run(states=[lost, lost, ENGAGED]), .1, stop, **quiet) == "time is up"
+    assert await day.watch(fake_run(states=[lost]), 5, stop, patience=.05, **quiet) == "sdk_connection_lost"
+    assert await day.watch(fake_run(states=[ENGAGED, None]), 5, stop, **quiet) == "the app is gone"
+    stop.set()
+    assert await day.watch(fake_run(), 5, stop, **quiet) == "stopped"
+
+
+async def test_the_end_is_asked_again_while_the_link_mends_and_never_forced():
+    lost = ENGAGED | dict(motion_fault="sdk_connection_lost")
+    manager = Manager(["Cannot tuck with motion unavailable", "Cannot tuck with motion unavailable", "ok"])
+    assert (await day.finish(fake_run(manager, [lost]), tell=lambda *_: None, pause=0))["torque"] == "disabled"
+    assert manager.calls == ["end"] * 3
+    manager = Manager(["Backend is alive but unreachable", "ok"])  # the app has died, and what recorded it goes a moment later
+    assert (await day.finish(fake_run(manager, [None]), tell=lambda *_: None, pause=0))["stopped"]
+    told, manager = [], Manager(["Measured head is not tucked; torque remains enabled"])
+    ended = await day.finish(fake_run(manager, [ENGAGED | dict(motion_fault="head_tracking_fault")]), tell=told.append, pause=0)
+    assert not ended["stopped"] and ended["torque"] == "unconfirmed" and manager.calls == ["end"]  # nothing else was tried
+    assert "--recover" in told[-1] and "HOLD" in told[-1]
+
+
+@pytest.mark.parametrize("answers, hold, free, apps, torque", [
+    ("away away yes", ["body"], "free", 1, "disabled"), ("slow yes", ["body"], "free", 2, "disabled"), ("dead yes", ["body"], "free", 3, "unknown"), ("yes", [], "free", 0, "disabled"), ("yes", ["body"], "remote_session", 0, "unknown"),
+    ("other", ["body"], "free", 0, "unknown"), ("away", ["body"], "free", 0, "unknown")])
+async def test_when_the_app_is_gone_another_one_puts_loopy_away(monkeypatch, tmp_path, answers, hold, free, apps, torque):
+    """Play stops itself after 15 s without the robot, and Loopy stands there with its motors on."""
+    answers, made, told = answers.split(), [], []
+    dud = {"slow": 1, "dead": 9}.get(answers[0], 0)  # apps that do not start
+    answers = answers[-1:] if dud else answers
+
+    def robot_state(host):
+        now = answers.pop(0) if len(answers) > 1 else answers[0]
+        if now == "yes":
+            return dict(held_by=free)
+        raise dict(away=ConnectionError("no route"), other=RuntimeError("Another managed app owns the robot"))[now]
+
+    async def holding(host):
+        return hold
+
+    async def gone():
+        return dict(stopped=True, torque="unknown")
+
+    def another(root, settings):
+        assert settings["body_controller"] == "classic" and settings["host"] == "127.0.0.1" and root.parent == tmp_path
+        made.append(fake_run())
+        made[-1].manager.start_backend = made[-1].manager.play
+        if len(made) <= dud:
+            made[-1].manager.end = gone
+        made[-1].close = told.append
+        return made[-1]
+
+    monkeypatch.setattr(day, "robot_state", robot_state)
+    monkeypatch.setattr(day, "holding", holding)
+    monkeypatch.setattr(day, "Run", another)
+    run = fake_run()
+    run.manager.end, run.facts, run.root = gone, dict(host="127.0.0.1"), tmp_path
+    assert (await day.finish(run, tell=told.append))["torque"] == "unknown" and not made and not told  # it never had an app
+    run.manager.backend = dict(process="of an app")
+    began = time.monotonic()
+    patient = day.by_another
+    monkeypatch.setattr(day, "by_another", lambda *a, **k: patient(*a, **k, patience=.1, pause=.01))
+    assert (await day.finish(run, tell=told.append))["torque"] == torque and time.monotonic() - began < 5
+    assert len(made) == apps and all(r.manager.calls == ["play", "playing"] + ["end"] * (i >= dud) for i, r in enumerate(made))
+
+
+async def test_a_long_outage_is_waited_out_and_a_link_that_has_given_up_is_not(monkeypatch):
+    lost = ENGAGED | dict(motion_fault="sdk_connection_lost")
+    manager = Manager(["Cannot tuck with motion unavailable"] * 30 + ["ok"])  # more than a head that does not get tucked is given
+    assert (await day.finish(fake_run(manager, [lost]), tell=lambda *_: None, pause=0))["torque"] == "disabled"
+    for state, asked in (lost, None), (lost | dict(motion_recovery=dict(state="exhausted")), 2):  # it takes too long, or was lost too often
+        manager = Manager(["Cannot tuck with motion unavailable"])  # then that app has to go
+        monkeypatch.setattr(day, "kill_group", lambda backend, manager=manager: manager.ends.__setitem__(0, "ok"))
+        assert (await day.finish(fake_run(manager, [state]), tell=lambda *_: None, pause=.01, patience=.1))["stopped"]
+        assert len(manager.calls) == asked if asked else len(manager.calls) > 4
+    gone = []
+    monkeypatch.setattr(day, "kill_group", gone.append)
+    for state in (lost | dict(motion_recovery=dict(state="blocked")), lost | dict(local_fault="microphone"), ENGAGED | dict(motion_fault="head_tracking_fault")):
+        manager = Manager(["Cannot tuck with motion unavailable"])  # motors that somebody switched off, and whatever else a person has to look at
+        assert not (await day.finish(fake_run(manager, [state]), tell=lambda *_: None, pause=0))["stopped"] and manager.calls == ["end"] and not gone
+
+
+@pytest.mark.parametrize("how", ["act fails", "stopped while it starts", "start fails", "all well"])
+async def test_whatever_happens_the_production_end_follows_once(how):
+    stop, manager = asyncio.Event(), Manager(start=.05, fails="Wake timed out" if how == "start fails" else None)
+    acted = []
+
+    async def act():
+        acted.append(1)
+        if how == "act fails":
+            raise ValueError("x")
+        return "time is up"
+
+    if how == "stopped while it starts":
+        asyncio.get_running_loop().call_later(.01, stop.set)
+    got = await day.session(fake_run(manager), stop, act, tell=lambda *_: None)
+    assert manager.calls == (["play", "end"] if how == "stopped while it starts" else ["play", "playing", "end"])  # it is not got up first
+    assert got["end"]["torque"] == "disabled"
+    assert got["why"] == {"act fails": "ValueError: x", "stopped while it starts": "stopped while it started", "start fails": "RuntimeError: Wake timed out",
+                          "all well": "time is up"}[how]
+    assert bool(acted) is (how in ("act fails", "all well"))
+
+
+@pytest.mark.parametrize("step, killed", [("starting backend", True), ("preparing motors", False), ("waking", False)])
+async def test_only_an_app_that_was_never_asked_for_a_motor_is_simply_killed(monkeypatch, step, killed):
+    manager, stop, gone = Manager(start=5.), asyncio.Event(), []
+    manager.progress = step
+    monkeypatch.setattr(day, "kill_group", gone.append)
+    asyncio.get_running_loop().call_later(.01, stop.set)
+    with pytest.raises(day.Stopped):
+        await day.begin(manager, manager.play, stop)
+    assert bool(gone) is killed and manager.calls == ["play"]
+
+
+async def test_an_app_that_hangs_is_gone_before_anything_else_may_touch_the_robot():
+    from loopy.runtime.session import process_identity
+    # As the recorder does it: a shell that goes when it is told, and under it an app that does not.
+    child = subprocess.Popen(["bash", "-c", "(trap '' TERM; while :; do sleep .1; done) & wait"], start_new_session=True)
+    manager = Manager(["Backend is alive but unreachable"])
+    manager.backend = dict(process=process_identity(child.pid))
+    end = manager.end
+
+    async def after():
+        if child.poll() is not None:
+            manager.ends = ["ok"]
+        return await end()
+
+    manager.end, told = after, []
+    day.kill_group(None)  # nothing was ever started
+    kill = day.kill_group
+    try:
+        day.kill_group = lambda backend: kill(backend, patience=.6)
+        assert (await day.finish(fake_run(manager, [None]), tell=told.append, tries=2, pause=0))["stopped"]
+    finally:
+        day.kill_group = kill
+        child.kill()
+    assert child.wait() < 0 and "killed" in told[-1]
+    with pytest.raises(ProcessLookupError):
+        for _ in range(30):  # killed at once, but a busy machine takes a moment to clear it away
+            os.killpg(child.pid, 0)  # nobody of it is left
+            time.sleep(.1)
+
+
+async def test_putting_it_away_later_goes_through_the_same_end():
+    manager = Manager()
+
+    async def hardware(payload):
+        manager.calls.append(payload["action"])
+
+    async def start_backend():
+        manager.calls.append("asleep")
+
+    manager.hardware, manager.start_backend = hardware, start_backend
+    assert (await day.recover(fake_run(manager), tell=lambda *_: None))["torque"] == "disabled"
+    assert (await day.tuck_only(fake_run(manager), tell=lambda *_: None))["torque"] == "disabled"
+    assert manager.calls == ["recover_motors", "end", "asleep", "end"]  # never "play": nobody is woken for it
+    manager.calls.clear()
+    assert (await day.recover(fake_run(manager), tucked=True, tell=lambda *_: None))["stopped"]
+    assert manager.calls == ["end"]  # what lies already needs no motor
+
+    async def latched(payload):
+        raise RuntimeError("Motor fault remains latched")
+
+    manager.hardware, manager.ends, told = latched, ["Cannot tuck with motion unavailable"], []
+    ended = await day.recover(fake_run(manager, [ENGAGED | dict(motion_fault="hardware_recovery_failed")]), tell=told.append)
+    assert not ended["stopped"] and "latched" in told[0]
+
+
+@pytest.mark.parametrize("how", ["over", "the app died", "its End fails", "stopped", "stopped while it starts"])
+async def test_the_mac_as_a_visitor_ends_like_any_other_run(monkeypatch, tmp_path, how):
+    """The visitor asks for the End once. When that does not go through, or a stop comes while Loopy is being woken, this tool goes on."""
+    from loopy.operator import partner
+    stop, visit, outside = asyncio.Event(), Manager(start=.05, ends=["Cannot tuck", "ok"] if how == "its End fails" else ["ok"]), Manager()
+    monkeypatch.setattr(partner, "SessionManager", lambda paths: visit)
+
+    async def check(options, paths):  # as run_check does it
+        assert options.mode == "scripted" and options.seconds == 120
+        start = asyncio.create_task(partner.SessionManager(paths).play())
+        try:
+            await asyncio.shield(start)
+            await asyncio.sleep(60 if how == "stopped" else 0)
+        finally:
+            await start
+            end = await visit.end()
+        return dict(end=end, folder="/x", turns=[])
+
+    async def gone():  # as the session manager says it when it finds no app any more
+        visit.calls.append("end")
+        return DONE if visit.calls.count("end") > 1 else dict(stopped=True, torque="unknown")
+
+    if how == "the app died":
+        visit.end = gone
+    monkeypatch.setattr(partner, "check", check)
+    monkeypatch.setattr(day, "Run", lambda root: fake_run(visit))
+    if how.startswith("stopped"):
+        asyncio.get_running_loop().call_later(.01 if how == "stopped while it starts" else .1, stop.set)
+    run = fake_run(outside)
+    run.root, run.paths = tmp_path, None
+    got = await day.partner(run, args("--partner", "scripted", "--minutes", "2"), stop, tell=lambda *_: None)
+    assert got["end"]["torque"] == "disabled" and not outside.calls
+    assert ("playing" in visit.calls) is (how != "stopped while it starts")
+    assert visit.calls.count("end") == {"over": 1, "the app died": 2, "its End fails": 2, "stopped": 2, "stopped while it starts": 1}[how]
+    assert partner.SessionManager(None) is visit and "play" in visit.calls
+
+
+def a_run(tmp_path, monkeypatch, ended, hold=(), numbers=None):
+    """A run with a folder, for what comes after its End."""
+    run = fake_run()
+    run.root, run.facts, run.folder, run.closed = tmp_path / "run", dict(host="here"), None, []
+    run.close = run.closed.append
+    run.root.mkdir()
+    (run.root / "run.json").write_text("{}")
+    day.DAY.mkdir(exist_ok=True)
+    day.claim(run.root)
+
+    async def holding(host):
+        if isinstance(hold, Exception):
+            raise hold
+        return list(hold)
+
+    async def no_sleep(_):
+        pass
+
+    monkeypatch.setattr(day, "holding", holding)
+    monkeypatch.setattr(day, "robot_state", lambda host: dict(motors="disabled"))
+    monkeypatch.setattr(day, "processes", dict)
+    monkeypatch.setattr(day.asyncio, "sleep", no_sleep)
+    if numbers:
+        monkeypatch.setattr(day, "summary", numbers)
+    return run, dict(end=ended, why="time is up")
+
+
+DONE = dict(stopped=True, torque="disabled")
+
+
+@pytest.mark.parametrize("ended, hold, good, loud", [
+    (DONE, [], True, None), (DONE, TimeoutError("away"), True, None),  # the End has read the registers itself
+    (dict(stopped=True, torque="unknown"), [], True, None), (dict(stopped=True, torque="unknown"), TimeoutError("away"), False, "NOT KNOWN"),
+    (DONE, ["head_3"], False, "head_3"),  # the daemon says disabled, and one motor holds
+    (dict(stopped=False, torque="unconfirmed"), ["head_1"], False, "hold now: head_1"),
+    (dict(stopped=False, torque="unconfirmed"), [], False, "may hang")])
+async def test_the_motors_themselves_have_the_last_word(tmp_path, monkeypatch, ended, hold, good, loud):
+    run, report = a_run(tmp_path, monkeypatch, ended, hold)
+    told = []
+    assert bool(await day.wind_up(run, report, tell=told.append)) is good
+    assert (loud is None) is (len(told) == 1) and (loud is None or loud in told[0])
+    assert (day.current() is None) is ended["stopped"]  # a Loopy that may stand stays known to --recover
+    assert json.loads((run.root / "report.json").read_text())["motors_off"] is (good or ended["stopped"] is False and hold == [])
+
+
+async def test_no_trouble_with_the_tidying_hides_that_a_motor_holds(tmp_path, monkeypatch):
+    def broken(*_):
+        raise OSError("disk full")
+
+    run, report = a_run(tmp_path, monkeypatch, DONE, ["body"], broken)
+    run.close, told = broken, []
+    assert not await day.wind_up(run, report, tell=told.append, settled=broken)
+    assert "NOT KNOWN TO BE OFF (body)" in told[0] and len(json.loads((run.root / "report.json").read_text())["untidy"]) == 3
+
+
+async def test_putting_away_believes_the_registers_and_not_the_daemon(tmp_path, monkeypatch, capsys):
+    hold, started = ["head_2"], []
+
+    async def holding(host=None):
+        return hold
+
+    async def tuck(run, tell):
+        started.append(1)
+        return DONE
+
+    async def wind_up(run, report, tell):
+        return True
+
+    monkeypatch.setattr(day, "holding", holding)
+    monkeypatch.setattr(day, "robot_state", lambda host=None: dict(motors="disabled", tucked=False))
+    monkeypatch.setattr(day, "Run", lambda root, settings=None: SimpleNamespace(root=root))
+    monkeypatch.setattr(day, "tuck_only", tuck)
+    monkeypatch.setattr(day, "wind_up", wind_up)
+    monkeypatch.setattr(day, "lend_keys", lambda: None)
+    day.DAY.mkdir()
+    away = args("--put-away", "--robot", TEST_HOST, "--yes-the-robot-is-clear", NOW)
+    try:
+        assert await day.put_away(away) == 0 and started  # the daemon said "disabled"
+        hold.clear()
+        assert await day.put_away(away) == 0 and len(started) == 1 and "off already" in capsys.readouterr().out
+    finally:
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            asyncio.get_running_loop().remove_signal_handler(sig)
+
+
+@pytest.mark.parametrize("state, tucked, calls", [(ENGAGED, False, ["recover_motors", "end"]), (ENGAGED, True, ["end"]), (None, False, ["end"])])
+async def test_recover_goes_on_with_the_run_that_did_not_end(tmp_path, monkeypatch, state, tucked, calls):
+    run, _ = a_run(tmp_path, monkeypatch, DONE)
+    status, run.manager = fake_run(states=[state]).status, Manager()
+
+    async def hardware(payload):
+        run.manager.calls.append(payload["action"])
+
+    run.status, run.manager.hardware = status, hardware
+    monkeypatch.setattr(day, "robot_state", lambda host=None: dict(motors="enabled", tucked=tucked))
+    monkeypatch.setattr(day, "holding", lambda host=None, holds=day.holding: holds(host))
+    monkeypatch.setattr(day, "Run", lambda root: run)
+    try:
+        assert await day.put_away(args("--recover", "--robot", TEST_HOST, "--yes-the-robot-is-clear", NOW)) == 0
+    finally:
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            asyncio.get_running_loop().remove_signal_handler(sig)
+    assert run.manager.calls == calls and day.current() is None and run.closed == [DONE]
+
+
+@pytest.mark.parametrize("words", [["--check"], ["--dry-run"], ["--dry-run", "--plans"], ["--robot", TEST_HOST, "--yes-the-robot-is-clear", NOW]])
+@pytest.mark.parametrize("character", ["classic", "new"])
+async def test_the_launch_takes_the_character_it_is_given(monkeypatch, words, character):
+    given = []
+
+    async def check(settings, **_):
+        given.append(settings)
+        return dict(ready=False)
+
+    monkeypatch.setattr(day, "check", check)
+    monkeypatch.setattr(day, "lend_keys", lambda **_: [])
+    day.DAY.mkdir(exist_ok=True)
+    try:
+        assert await day.launch(args(*words, *([] if character == "classic" else ["--character", character, "--place", "Lisbon"]))) == 1
+    finally:
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            asyncio.get_running_loop().remove_signal_handler(sig)
+    assert [(s["character"], s["body_motion"], s["place"]) for s in given] == [(character, "plans" if "--plans" in words else "stream", "auto" if character == "classic" else "Lisbon")]
+
+
+def test_only_one_of_it_works_at_a_time():
+    with day.one_at_a_time() as first, day.one_at_a_time() as second:
+        assert first and not second
+    with day.one_at_a_time() as again:
+        assert again
+
+
+@pytest.mark.parametrize("words", [["--dry-run"], ["--check"], ["--robot", TEST_HOST, "--yes-the-robot-is-clear", NOW],
+                                   ["--put-away", "--robot", TEST_HOST, "--yes-the-robot-is-clear", NOW]])
+async def test_a_second_copy_does_nothing(monkeypatch, tmp_path, capsys, words):
+    """Not even a check, whose twelve gigabytes of workers would take the breath of a Loopy that plays."""
+    begun = []
+
+    async def note(args):
+        begun.append(args)
+        return 0
+
+    monkeypatch.setattr(day, "launch", note)
+    monkeypatch.setattr(day, "put_away", note)
+    with day.one_at_a_time():
+        assert await day.main(args(*words)) == 2 and not begun and "Another launch.sh" in capsys.readouterr().out
+    (tmp_path / "run").mkdir()
+    (tmp_path / "run/run.json").write_text("{}")
+    day.claim(tmp_path / "run")  # one that has not ended, and nobody is at work any more
+    fine = words[0] in ("--check", "--put-away")
+    assert await day.main(args(*words)) == (0 if fine else 2) and bool(begun) is fine
+
+
+@pytest.mark.parametrize("ended", [False, True])
+async def test_a_launcher_that_is_killed_leaves_somebody_who_puts_loopy_away(monkeypatch, tmp_path, ended):
+    from loopy.runtime.session import process_identity
+    launcher, run, told = subprocess.Popen(["sleep", "60"]), fake_run(), []
+    run.root = tmp_path / "run"
+    run.root.mkdir()
+    (run.root / "run.json").write_text(json.dumps(dict(runner=process_identity(launcher.pid))))
+    day.DAY.mkdir()
+    day.claim(run.root)
+
+    async def wind_up(run, report, tell):
+        told.append(report)
+
+    monkeypatch.setattr(day, "Run", lambda root: run)
+    monkeypatch.setattr(day, "wind_up", wind_up)
+    guard = asyncio.create_task(day.guard_part(run.root))
+    try:
+        await asyncio.sleep(.3)
+        assert not run.manager.calls and not guard.done()
+        if ended:  # in order, by the launcher
+            (day.DAY / "current").unlink()
+    finally:
+        launcher.kill()
+        launcher.wait()
+    await asyncio.wait_for(guard, 10)
+    assert run.manager.calls == ([] if ended else ["end"]) and [r["end"]["torque"] for r in told] == ([] if ended else ["disabled"])
+
+
+def test_a_run_can_be_taken_up_again_from_its_folder(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    for name in ("a" * 32, "b" * 32, "some"):  # what two conversations looked at, in the folder that every Play uses
+        (tmp_path / "loopy-data/continuity" / name / "media").mkdir(parents=True)
+    run = day.Run(tmp_path / "s", day.choose(fake=True))
+    run.manager.set_state("recording", "/somewhere")
+    run.close(dict(stopped=False))
+    same = day.Run(tmp_path / "s")
+    assert str(same.folder) == "/somewhere" and same.manager.config["settings"]["body_motion"] == "stream" and not same.real
+    assert Path(os.environ["LOOPY_PLAY_DATABASE"]).is_relative_to(tmp_path) and same.paths.config.is_relative_to(tmp_path)
+    (Path(same.facts["runtime"]) / "backend.log").write_text("what it said")
+    (tmp_path / "s/db").mkdir()
+    (tmp_path / "s/db/state.sqlite").write_bytes(b"...something " + b"a" * 32 + b"...")
+    same.close(dict(stopped=True))
+    assert (tmp_path / "s/pictures" / ("a" * 32) / "media").is_dir()  # its own go with it, somebody else's stay
+    assert {p.name for p in (tmp_path / "loopy-data/continuity").iterdir()} == {"b" * 32, "some"}
+    assert (tmp_path / "s/backend.log").read_text() == "what it said" and not Path(same.facts["runtime"]).exists()
+    # and one that the Mac opened inside of it as a visitor
+    inner = tmp_path / "s/recordings/check-1/config/config.json"
+    inner.parent.mkdir(parents=True, mode=0o700)
+    inner.write_text(json.dumps(run.manager.config | dict(control_socket=str(tmp_path / "other/control.sock"))))
+    (tmp_path / "other").mkdir()
+    visit = day.Run(tmp_path / "s")
+    assert visit.paths.config == inner and visit.paths.runtime == tmp_path / "other"
+    visit.manager.db.close()
+    # and the app that puts Loopy away in place of a dead one, for as long as it is not closed
+    away = tmp_path / "s/20261225T000000Z-3-away/config/config.json"
+    away.parent.mkdir(parents=True, mode=0o700)
+    away.write_text(json.dumps(run.manager.config | dict(control_socket=str(tmp_path / "third/control.sock"))))
+    for there, config in (True, away), (False, inner):
+        (tmp_path / "third").mkdir() if there else (tmp_path / "third").rmdir()
+        found = day.Run(tmp_path / "s")
+        assert found.paths.config == config
+        found.manager.db.close()
+
+
+def test_the_numbers_of_a_session(tmp_path):
+    times = np.cumsum(np.r_[0., np.full(500, .02), .15, np.full(499, .02)])
+    (tmp_path / "targets.jsonl").write_text("".join(json.dumps(dict(t=float(t))) + "\n" for t in times) + '{"t": 1')
+    stream = dict(refresh_ms=dict(p50=2., worst=9.), failures=0, fault=None, words=dict(ms=None), mind=dict(reader=dict(device="mps")))
+    begun = stream | dict(refresh_ms=dict(p50=4., worst=64.))
+    rows = [dict(t=0, error="FileNotFoundError"), dict(t=1, value=dict(state="asleep", motion_fault="before it woke")),
+            dict(t=1, value=ENGAGED | dict(body_controller=dict(stream=begun))),
+            dict(t=2, value=ENGAGED | dict(head_tracking_error=dict(error_deg=3.), body_controller=dict(stream=stream))),
+            dict(t=3, value=dict(state="asleep", motion_fault="sdk_connection_lost"))]
+    (tmp_path / "app_status.jsonl").write_text("\n".join(map(json.dumps, rows)))
+    got = day.summary(tmp_path, dict(before=(0., 5.)))
+    assert got["writer"]["all"] == dict(ticks=1001, p50_ms=20., p99_ms=20., worst_ms=150., over_30_ms=1, over_100_ms=1)
+    assert got["writer"]["before"]["worst_ms"] == 20. and got["writer"]["awake"]["ticks"] == 50
+    assert got["faults"] == ["sdk_connection_lost"]  # in a nap, and not what was before the first wake
+    assert got["head_error_deg"] == dict(p95=3., worst=3., readings=1)  # where nothing was read there was no error of zero
+    assert got["planner"]["refresh_ms"] == dict(p50=3., worst=64.) and got["line_reader"]["device"] == "mps"
+    assert day.summary(None)["writer"]["all"] == dict(ticks=0)
+
+
+def test_the_report_says_which_way_each_sense_heard_and_how_late(tmp_path):
+    sound = dict(way="quick", why=None, falls=1, late_ms=dict(p50=150, p95=190), conversation_late_ms=dict(p50=402, p95=410), hearers=["ears", "words"],
+                 known_after_ms=dict(ears=dict(p50=180, p95=230), words=dict(p50=230, p95=300), names=None))
+    ways = ["ordinary", "quick", "quick", "quick"]
+    rows = [dict(t=k, value=ENGAGED | dict(audio=dict(body_sound=sound | dict(way=way)))) for k, way in enumerate(ways)]
+    (tmp_path / "app_status.jsonl").write_text("\n".join(map(json.dumps, rows)))
+    found = day.summary(tmp_path)["heard"]
+    assert found["way"] == "quick" and found["quick_percent"] == 75 and found["falls"] == 1
+    assert found["senses"]["words"] == dict(way="quick", known_after_ms=dict(p50=230, p95=300))
+    text = day.heard_as_text(found)
+    assert "quick way at the end and by the quick one for 75% of the time, with 1 falls" in text and "150 ms late and the conversation's 402 ms, if" in text
+    assert "ears 180 ms, words 230 ms, names nothing yet" in text
+    (tmp_path / "app_status.jsonl").write_text(json.dumps(dict(t=1, value=ENGAGED)))
+    assert "with the conversation" in day.heard_as_text(day.summary(tmp_path)["heard"])
+    assert day.heard_as_text(day.summary(None)["heard"]) == ""
+
+
+def test_whatever_a_run_started_is_known_until_it_is_gone():
+    census = day.Census()
+    child = subprocess.Popen(["sh", "-c", "sleep 60 & wait"])
+    time.sleep(.3)
+    census.look()
+    assert sum("sleep 60" in command for command in census.seen.values()) == 2  # the shell and what it started
+    child.kill()
+    child.wait()
+    left = census.left(wait=.6)
+    assert list(left.values()) == ["sleep 60"]  # its parent is dead, and it is still ours
+    os.kill(*left, 9)
+    time.sleep(.2)
+    assert not census.left(wait=1.)
+
+
+def test_a_connection_to_the_robot_is_seen():
+    text = "tcp4  0  0  192.0.2.10.61234  192.0.2.42.8000  ESTABLISHED\ntcp4  0  0  192.0.2.10.61235  192.0.2.11.8000  ESTABLISHED\ntcp4 0 0 *.80 *.* LISTEN"
+    assert day.connections(text, TEST_HOST) == ["192.0.2.10.61234"]
+
+
+def health(status=None, state=None, app=None):
+    answers = {"/api/daemon/status": dict(hardware_id=day.HARDWARE, state="running", backend_status=dict(ready=True)) | (status or {}),
+               "/api/apps/current-app-status": app, "/api/daemon/robot-app-lock-status": dict(state="free"),
+               "/api/state/full": dict(control_mode="disabled", head_pose=dict(z=-.044, pitch=.45, roll=0., yaw=0.), body_yaw=0.,
+                                       antennas_position=[-3.05, 3.05]) | (state or {})}
+
+    class Health:
+        def __init__(self, host):
+            pass
+
+        def __enter__(self):
+            return SimpleNamespace(get=answers.__getitem__)
+
+        def __exit__(self, *_):
+            pass
+
+    return Health
+
+
+def test_the_robot_is_known_by_its_number_and_by_who_has_it():
+    seen = day.robot_state(health=health())
+    assert seen["motors"] == "disabled" and seen["tucked"] and seen["fold"] is None and seen["held_by"] == "free"
+    assert "wrong side" in day.robot_state(health=health(state=dict(antennas_position=[3.05, -3.05])))["fold"]
+    for wrong in (dict(status=dict(hardware_id="somebody else")), dict(app=dict(name="dance"))):
+        with pytest.raises(RuntimeError):
+            day.robot_state(health=health(**wrong))
+
+
+@pytest.mark.parametrize("interface,status,told", [("en0", "active", "UNEVEN"), ("en0", "inactive", "even, over en0"), ("en7", "active", "even, over en7")])
+def test_the_check_tells_when_the_macs_radio_will_make_loopy_tremble(interface, status, told):
+    route = f"   route to: 192.0.2.42\ndestination: 192.0.2.42\n  interface: {interface}\n      flags: <UP,HOST,DONE>\n"
+    assert day.link_note(route, f"awdl0: flags=8863<UP,BROADCAST> mtu 1500\n\tstatus: {status}\n").startswith(told)
+
+
+@pytest.mark.parametrize("free, robot, hold, held_by, ready", [
+    (30, None, (), "free", True), (30, TEST_HOST, (), "free", True), (30, TEST_HOST, ["head_4"], "free", False),
+    (30, TEST_HOST, (), "remote_session", False), (30, TEST_HOST, (), None, False), (12, None, (), "free", False), (None, None, (), "free", False)])
+async def test_a_check_that_could_not_look_is_not_ready(monkeypatch, free, robot, hold, held_by, ready):
+    def local_rows(settings, **_):
+        yield dict(name="bank", ok=True, detail="")
+        if free is None:
+            raise FileNotFoundError("starter_bank.npz")
+        yield dict(name="memory", ok=free > 24, detail="")
+
+    async def holding(host):
+        return list(hold)
+
+    async def answers(settings):
+        return [dict(name="eyes", ok=True, detail="", seconds=1.)]
+
+    monkeypatch.setattr(day, "local_rows", local_rows)
+    monkeypatch.setattr(day, "holding", holding)
+    monkeypatch.setattr(day, "answers", answers)
+    monkeypatch.setattr(day, "robot_state", lambda host: dict(motors="disabled", fold=None, held_by=held_by))
+    told = []
+    found = await day.check({}, host=robot, tell=told.append)
+    assert found["ready"] is ready and told[-1].startswith("READY" if ready else "NOT READY")
+    assert ("eyes" in [r["name"] for r in found["rows"]]) is (free == 30)
+
+
+async def test_a_stop_during_the_check_waits_until_every_worker_is_gone(monkeypatch):
+    """Gemma takes two seconds to be ended and 12 GB while it loads. The others are gone at once."""
+    from loopy.judgment import lines
+    from loopy.motion import body_policy
+    from loopy.perception import watching
+    from loopy.sound import room, words
+    gone = []
+
+    class Quick:
+        fault, engine = "still starting", None
+
+        def __init__(self, *_, **__):
+            self.namer = self
+
+        async def start(self):
+            pass
+
+        async def close(self):
+            gone.append("a quick one")
+
+    class Eyes(Quick):
+        def start(self):
+            pass
+
+        def close(self):
+            gone.append("a quick one")
+
+    class Gemma(Quick):
+        async def start(self):
+            await asyncio.sleep(60)
+
+        async def close(self):
+            await asyncio.sleep(.3)
+            gone.append("Gemma")
+
+    scene = SimpleNamespace(head=dict(lines=[dict(t=1., end=2., who="x", text="one two three four")]), room=bytes(640 * 200), picture=lambda *_: None,
+                            close=lambda: gone.append("the scene"))
+    monkeypatch.setattr(day, "Scene", lambda seeds: scene)
+    for module, name, fake in ((watching, "Watching", Eyes), (room, "RoomEars", Quick), (room, "NamerWorker", Quick), (words, "QuickWords", Quick),
+                               (lines, "LineReader", Quick), (body_policy, "PolicyWorker", Gemma)):
+        monkeypatch.setattr(module, name, fake)
+    stop = asyncio.Event()
+    asyncio.get_running_loop().call_later(.2, stop.set)
+    with pytest.raises(day.Stopped):
+        await day.unless(stop, day.answers(dict(quick_words="", line_reader="", line_reader_python="", body_checkpoint="")))
+    assert gone[-2:] == ["Gemma", "the scene"] and len(gone) == 6
+
+
+def test_it_starts_with_the_environment_of_scripts_loopy():
+    def exported(path):
+        text = Path(path).read_text().replace("$base/simulator-venv", "$sim").split("Darwin", 1)[1]
+        names = "PY REACHY_FACE_PYTHON LOOPY_GESTURE_PYTHON GI_TYPELIB_PATH HF_HUB_OFFLINE LOOPY_PYTHON LOOPY_WAKE_GUEST gst".split()
+        return {n: re.search(rf"\b{n}=(\S+?);?(?:\s|$)", text).group(1) for n in names}
+
+    assert exported(day.ROOT / "tools/robot/launch.sh") == exported(day.ROOT / "scripts/loopy")
+
+
+async def test_the_stand_in_robot_has_motors_that_are_off_until_it_is_told(tmp_path):
+    from websockets.asyncio.client import connect
+
+    from tools.diagnostics.reachy_motor_readings import read_registers
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    robot = subprocess.Popen([sys.executable, day.HERE, "_robot", str(port)], stdout=subprocess.DEVNULL, stderr=(tmp_path / "log").open("w"),
+                             env=os.environ | {"PYTHONPATH": os.pathsep.join([str(day.ROOT / "src"), str(day.ROOT), *sys.path])})
+
+    def ask(path, method="GET"):
+        with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}{path}", method=method), timeout=2) as r:
+            return json.loads(r.read())
+
+    async def torque():
+        async with connect(f"ws://127.0.0.1:{port}/api/move/ws/raw/write", proxy=None) as ws:
+            return [(await read_registers(ws, motor, 64, 7))[0] for motor in range(10, 19)]
+
+    try:
+        for _ in range(80):
+            await asyncio.sleep(.25)
+            try:
+                status = await asyncio.to_thread(ask, "/api/daemon/status")
+                if (status["backend_status"] or {}).get("ready") and (await asyncio.to_thread(ask, "/api/state/full"))["control_mode"]:
+                    break
+            except OSError:
+                assert robot.poll() is None, (tmp_path / "log").read_text()[-2000:]
+        assert status["hardware_id"] == day.HARDWARE and status["state"] == "running"
+        assert (await asyncio.to_thread(ask, "/api/state/full"))["control_mode"] == "disabled" and await torque() == [0] * 9
+        await asyncio.to_thread(ask, "/api/motors/set_mode/enabled", "POST")
+        assert await torque() == [1] * 9
+    finally:
+        robot.kill()
+        robot.wait()
+
+
+def test_the_arguments_say_what_they_do(capsys):
+    with pytest.raises(SystemExit):
+        day.arguments().parse_args(["--help"])
+    assert "--put-away" in capsys.readouterr().out and isinstance(args("--check"), argparse.Namespace)

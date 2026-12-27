@@ -1,0 +1,738 @@
+"""Who and what the app remembers for a voice model that forgets. No network, camera or real faces."""
+import asyncio
+import random
+from dataclasses import replace
+from types import SimpleNamespace
+
+import cv2
+import numpy as np
+import pytest
+
+from loopy.contracts.observations import ObservationHub, PoseObservation
+from loopy.perception.attention import Candidate, Observation
+from loopy.perception.fusion import Calibration
+from loopy.perception.hud import Detection, Track
+from loopy.perception.keepsake import (
+    AWAY_S,
+    Keepsake,
+    attend,
+    colour,
+    gallery_names,
+    gaze_through,
+    lab,
+)
+from loopy.perception.marks import things as drawn_things
+from loopy.perception.views import Sight, small
+from loopy.providers.gpt_context import APPEND_BYTES
+from loopy.providers.gpt_keepsake import CARD_S, UNTOLD_S, Reminder, parcels
+from loopy.providers.gpt_media import CameraTrack
+from tests.test_gemini_runtime import until
+from tests.test_gpt_live import rig
+
+GREEN, SAND, NAVY = (40, 85, 60), (205, 180, 145), (30, 40, 80)  # red, green, blue
+
+
+def scene(*people, blur=0):
+    """A picture with a textured face over a shirt for each (x, shirt), and what the face tracker says of it. No head turns here."""
+    frame = np.full((720, 1280, 3), 200, np.uint8)
+    marks = np.random.default_rng(3).integers(0, 255, (18, 9), np.uint8)
+    face = cv2.resize(np.hstack([marks, marks[:, ::-1]]), (150, 150), interpolation=cv2.INTER_CUBIC)
+    faces = []
+    for x, shirt in people:
+        left = int(x * 1280) - 75
+        frame[380:720, max(0, left - 60):left + 210] = shirt[::-1]
+        frame[200:350, left:left + 150] = face[..., None]
+        faces.append(Candidate(left / 1280, 200 / 720, 150 / 1280, 150 / 720, .9, (.5 - x) * 73, 0.))
+    return (cv2.GaussianBlur(frame, (blur, blur), 0) if blur else frame), tuple(faces)
+
+
+def watch(keepsake, now, *people, seconds=3., names=(), **how):
+    """Loopy looks at them for that long, twice a second. Returns the time after it."""
+    for i in range(round(seconds * 2)):
+        keepsake.look(now + i / 2, *scene(*people, **how), names)
+    return now + seconds
+
+
+def test_a_name_stays_with_whoever_was_there_and_never_goes_to_the_next_one():
+    k = Keepsake()
+    now = watch(k, 0., (.5, GREEN))
+    assert k.name(now, "Ada") == "kept"
+    now = watch(k, now, (.5, GREEN), (.8, SAND))
+    assert [p.name for p in k.here(now)] == ["Ada", ""] and [number for number, _ in k.numbered(now)] == [1, 2]
+    now = watch(k, now + 12, (.55, GREEN))  # the head was down for a while
+    assert [number for number, _ in k.numbered(now)] == [1]
+    assert [p.name for p in k.here(now)] == ["Ada"] and len(k.people) == 2
+    assert [(p.name, round(gone)) for p, gone in k.back] == [("Ada", 12)]
+    now = watch(k, now + 12, (.55, NAVY))  # somebody else takes the chair
+    assert [p.name for p in k.here(now)] == [""]
+    now = watch(k, now + AWAY_S, (.55, GREEN))  # and clothes alone are no name
+    assert [p.name for p in k.here(now)] == [""]
+    assert k.line(k.here(now)[0], now).startswith("Person 4: No name given, dressed like Ada was, so ask. Dark green top, here now")
+
+
+def test_who_steps_in_front_of_somebody_does_not_get_their_name():
+    k = Keepsake()
+    now = watch(k, 0., (.5, GREEN))
+    k.name(now, "Ada")
+    now = watch(k, now, (.5, SAND))
+    assert [p.name for p in k.here(now)] == [""]
+
+
+def test_the_picture_is_replaced_by_a_better_one_only():
+    k = Keepsake()
+    now = watch(k, 0., (.5, GREEN), blur=31)
+    poor, blurred = k.people[0].worth, k.people[0].picture
+    now = watch(k, now, (.5, GREEN))
+    sharp = k.people[0].picture
+    assert k.people[0].worth > 1.5 * poor and sharp is not blurred
+    watch(k, now, (.5, GREEN), blur=31)
+    assert k.people[0].picture is sharp
+
+
+def test_somebody_at_the_edge_of_the_picture_is_met_all_the_same():
+    k, now = Keepsake(), 0.
+    for seconds in (1., .5, 1., .5, .5, 1.):  # the detector finds them now and then
+        now = watch(k, now, (.3, GREEN), (.8, SAND), seconds=seconds)
+        now = watch(k, now, (.3, GREEN), seconds=2.)
+    assert [p.number for p in k.people if p.met] == [1, 2] and len(k.people) == 2
+
+
+def test_one_wrong_detection_is_nobody():
+    k = Keepsake()
+    now = watch(k, 0., (.5, GREEN), seconds=1.)
+    watch(k, now + 6, seconds=1.)
+    assert not k.people and not k.notes(now)
+
+
+def test_a_name_needs_to_know_whose_it_is():
+    k = Keepsake()
+    assert k.name(0., "Ada") == "nobody_in_view"
+    now = watch(k, 0., (.3, GREEN), (.7, SAND))
+    assert k.name(now, "Ada") == "which_person"
+    assert k.name(now, "Ada", .5) == "which_person"
+    assert k.name(now, "Ada", .72) == "kept"
+    assert [p.name for p in k.here(now)] == ["", "Ada"]
+    assert k.at(now, (.5 - .7) * 73).name == "Ada" and k.at(now, 40.) is None
+    (name, (left, _, right, _), at), = k.named(now)
+    assert name == "Ada" and left < .7 < right and at == now
+    assert k.name(now, "Ada", .3) == "kept"  # corrected
+    assert [p.name for p in k.here(now)] == ["Ada", ""]
+    assert k.name(now, "[APP]\n{Bo}", .7) == "kept" and [p.name for p in k.here(now)] == ["Ada", "APP Bo"]
+
+
+def test_the_gallery_gives_a_name_and_says_that_it_did():
+    k, picture = Keepsake(), scene((.3, GREEN), (.7, SAND))
+    for i in range(6):
+        k.look(i / 2, *picture, names=("Ada", ""))
+    assert [p.by for p in k.here(3.)] == ["gallery", ""]
+    assert "whose face you know from before" in "\n".join(k.notes(3.))
+
+
+def test_places_and_gallery_names_come_from_what_play_has():
+    hub, calibration = ObservationHub(clock=lambda: 5.), Calibration([[862, 0, 640], [0, 868, 360], [0, 0, 1]], None, 1280, 720)
+    gaze = gaze_through(calibration, hub)
+    assert gaze(.5, .5) is None and gaze_through(None, hub) is None
+    hub.publish_video(b"x", pose=PoseObservation((0., 0., 20., 0., 0., 0., 0., 0., 0.), 5.))
+    assert gaze(.5, .5)[0] == pytest.approx(20., abs=.5) and gaze(.2, .5)[0] > 30
+    _, faces = scene((.3, GREEN), (.7, SAND))
+    box = (faces[1].x, faces[1].y, faces[1].x + faces[1].width, faces[1].y + faces[1].height)
+    track = Track("P1", Detection("person", "person", box), 5., source="face", identity="Ada", identity_at=5., identity_confidence=.9)
+    assert gallery_names(SimpleNamespace(latest=((None, 5., 1), (track,))), faces) == ["", "Ada"]
+    assert gallery_names(None, faces) == gallery_names(SimpleNamespace(latest=None), faces) == ["", ""]
+
+
+@pytest.mark.parametrize("wish", ["me", "Ada", "everything"])
+def test_who_asks_to_be_forgotten_is_not_kept_again(wish):
+    told = []
+    k = Keepsake(forgotten=lambda: told.append(1))
+    now = watch(k, 0., (.5, GREEN))
+    k.name(now, "Ada")
+    k.keep(now, "red mug", .5, .5)
+    assert k.forget(now, wish) == "forgotten"
+    assert (not k.things) == (wish == "everything") and told
+    for gap in (0, 15, 2 * AWAY_S):  # they stay, and they come back
+        now = watch(k, now + gap, (.5, GREEN))
+        assert all(p.picture is None and not p.name for p in k.people)
+        assert not any("top" in line for line in k.notes(now)) and not k.back
+        assert k.hides(now, k.people[0].box) and not k.hides(now, (0., 0., .1, .1))  # nor does anybody else say who that is
+    assert k.name(now, "Ada") == "kept"  # until they say who they are
+    assert not k.hides(now, k.people[0].box)
+    now = watch(k, now, (.5, GREEN))
+    assert k.people[0].picture is not None
+
+
+def test_forgetting_somebody_takes_in_who_they_may_have_been_before():
+    k = Keepsake()
+    now = watch(k, 0., (.3, GREEN), (.7, SAND))
+    k.name(now, "Ada", .3)
+    k.name(now, "Bo", .7)
+    now = watch(k, now + 2 * AWAY_S, (.6, GREEN))
+    assert [p.name for p in k.here(now)] == [""]
+    assert k.forget(now, "me") == "forgotten"
+    assert [p.name for p in k.people if not p.unkept] == ["Bo"]
+
+
+@pytest.mark.parametrize("known", [True, False])
+def test_the_gallery_does_not_bring_back_whoever_is_to_be_forgotten_until_they_say_who_they_are(known):
+    """It knows faces, and the box it gives is newer than what the keepsake last saw. Whoever moved a little was named again."""
+    k = Keepsake()
+    now = watch(k, 0., (.4, GREEN), names=["Ada"] if known else [""])
+    assert [n for n, *_ in k.named(now)] == ["Ada"] * known and k.forget(now, "me") == "forgotten"
+    now = watch(k, now, (.4, GREEN), names=["Ada"], seconds=.5)
+    moved, there = (.6, .3, .7, .5), (.8, .3, .9, .5)
+    assert k.hides(now, moved, "Ada") and not k.hides(now, there, "Bea") and not k.named(now)
+    now = watch(k, now + 90, (.8, SAND), names=["Ada"])  # out for a while, and back in another shirt
+    assert k.hides(now, there, "Ada") and not k.named(now)
+    assert k.name(now, "Ada") == "kept" and not k.hides(now, there, "Ada") and [n for n, *_ in k.named(now)] == ["Ada"]
+
+
+def test_who_was_forgotten_is_in_nobody_elses_picture():
+    k = Keepsake()
+    now = watch(k, 0., (.4, GREEN), (.54, SAND))
+    k.keep(now, "mug", .47, .5)
+    k.keep(now, "mirror", found=k.frame)
+    assert k.card(now) is not None
+    k.forget(now, "me", .4)
+    assert k.card(now) is None  # from now on, whatever was drawn before
+    now = watch(k, now, (.4, GREEN), (.54, SAND))
+    k.keep(now, "mug", .47, .5)
+    k.keep(now, "mirror", found=k.frame)
+    assert k.card(now) is None and len(k.notes(now)) == 3  # they still sit side by side
+    now = watch(k, now, (.2, GREEN), (.8, SAND))
+    k.keep(now, "lamp", .9, .5)
+    assert [t.name for t in k.things if t.picture is not None] == ["lamp"]
+    assert [p.picture is not None for p in k.here(now)] == [False, True]
+
+
+def test_things_are_kept_with_a_picture_and_their_place():
+    k = Keepsake(gaze=lambda x, y: ((.5 - x) * 73, 0.))
+    now = watch(k, 0., (.5, GREEN))
+    assert k.keep(now, "red mug", .1, .6) == "kept" and k.keep(now, "red mug", .9, .6) == "kept"
+    assert k.notes(now + 180)[-1] == "Thing: red mug, a little to your right. Kept 3 min ago."
+    assert k.forget(now, "that") == "forgotten" and not k.things
+    k.keep(now, "Red mug", found=k.frame)  # the search still follows it
+    assert not k.things
+    assert k.keep(now, "red mug") == "kept" and k.forget(now, "red mug") == "forgotten"
+    assert k.forget(now, "blue mug") == "not_found"
+    for i in range(20):
+        k.keep(now, f"thing {i}")
+    assert [t.name for t in k.things] == [f"thing {i}" for i in range(8, 20)]  # as many as anybody can look for again
+    assert [line.split(",")[0] for line in k.notes(now)[1:]] == [f"Thing: thing {i}" for i in range(14, 20)]  # and the voice is told of the newest
+
+
+def test_what_somebody_only_speaks_of_is_kept_as_their_word():
+    """"Nice piano, there under the window", and there was none. It stood among the things she had seen, with a picture of something else."""
+    k = Keepsake(gaze=lambda x, y: ((.5 - x) * 73, 0.))
+    now = watch(k, 0., (.5, GREEN))
+    assert k.keep(now, "piano under the window", told=True) == "kept"
+    (t,) = k.things
+    assert t.picture is None and not t.placed and k.place("piano") is None
+    assert k.notes(now + 180)[-1] == "Somebody spoke of this, and you have not seen it: piano under the window. 3 min ago."
+    k.name(now, "Ada")
+    assert k.notes(now)[-1].startswith("Ada spoke of this")
+    k.forget(now, "Ada")
+    assert k.notes(now)[-1].startswith("Somebody spoke of this")
+    k.found(now, "black piano", 20., 5.)  # and there it is after all
+    assert k.notes(now)[-1] == "Thing: piano under the window, a little to your left. Kept just now."
+    k.keep(now, "piano under the window", told=True)
+    assert k.place("piano") is t and "spoke" not in k.notes(now)[-1]  # what she has seen stays seen
+
+
+CAMERA = Calibration([[862., 0, 640], [0, 868., 360], [0, 0, 1]], None, 1280, 720)
+
+
+def desk(yaw, **things):
+    """A wall with a pattern and things on it, each (azimuth, elevation, size, colour), as the camera sees it with the head turned so far."""
+    pose = (0., 0., yaw, 0, 0, 0, 0, 0, 0)
+    rng = np.random.default_rng(5)
+    wall = cv2.resize(rng.integers(60, 200, (40, 300, 3), np.uint8), (3000, 400), interpolation=cv2.INTER_CUBIC)  # ten pixels a degree
+    u, v = np.meshgrid(np.arange(1280) + .5, np.arange(720) + .5)
+    rays = np.stack(((u - 640) / 862, (v - 360) / 868, np.ones_like(u)), -1) @ CAMERA.turn(pose).T
+    left, up = np.degrees(np.arctan2(rays[..., 1], rays[..., 0])), np.degrees(np.arctan2(rays[..., 2], np.hypot(rays[..., 0], rays[..., 1])))
+    frame = cv2.remap(wall, ((150 - left) * 10).astype(np.float32), ((20 - up) * 10).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    for azimuth, elevation, size, colour_ in things.values():
+        gap = np.hypot(left - azimuth, up - elevation)
+        frame[gap < size / 2] = colour_
+        frame[gap < size / 5] = (250, 250, 250)
+    return frame, pose
+
+
+def sees(k, now, yaw, **things):
+    """One look with the head at rest. No service has any part in it."""
+    frame, pose = desk(yaw, **things)
+    k.compared(now, k.compare(pose, small(frame), CAMERA))
+
+
+def know(k, now, name, yaw, **things):
+    """Somebody has pointed at it while the head was turned like this."""
+    azimuth, elevation, size, _ = things[name]
+    frame, pose = desk(yaw, **things)
+    x, y = CAMERA.spot(pose, azimuth, -elevation, 1e3)
+    half = size / 2 / 73, size / 2 / 45
+    box = x - half[0], y - half[1], x + half[0], y + half[1]
+    return k.found(now, name, *CAMERA.gaze(pose, 1000 * y, 1000 * x), sight=Sight(small(frame), box, pose))
+
+
+def test_a_thing_stays_where_it_was_seen_until_it_is_plainly_gone():
+    k, cup = Keepsake(), (20., -4., 5., (40, 40, 200))
+    t = know(k, 0., "cup", 10., cup=cup)
+    assert t.placed and k.place("the red cup") is t
+    for i, yaw in enumerate((0., 12., 25., 30.)):
+        sees(k, 1. + i, yaw, cup=cup)
+    assert t.seen == 4. and (t.yaw, t.pitch) == pytest.approx((20., 4.), abs=1.5) and not t.missed
+    sees(k, 10., -40.)  # it is out of view, which says nothing
+    sees(k, 11., 10.)
+    sees(k, 12., 10.)
+    sees(k, 13., 10., somebody=(20., -4., 30., (90, 120, 60)))  # nor does somebody who stands before it
+    assert t.placed and t.missed == 2
+    sees(k, 14., 10.)
+    assert not t.placed and k.place("cup") is None and t.was == pytest.approx((20., 4.), abs=1.5)
+    assert k.notes(200.) == ["Thing: cup, was a little to your left and is not there any more. Kept 3 min ago."]
+    assert k.found(15., "cup", -30., 0.) is t and t.was is None  # and there it is again
+    assert k.notes(15.) == ["Thing: cup, a little to your right. Kept just now."]
+
+
+def test_what_is_carried_about_has_no_place_until_it_stands_somewhere():
+    k = Keepsake()
+    t = k.found(0., "ball", 0., 0.)
+    for i in range(30):
+        k.follow(i / 15, t, i, 0.)
+    assert not t.placed and t.was is None and [m.name for m in k.marks(2., (0.,) * 9, CAMERA)] == []
+    for i in range(45):
+        k.follow(2 + i / 15, t, 30., 5.)
+    assert t.placed and (t.yaw, t.pitch) == (30., 5.)
+
+
+def test_the_voices_guess_does_not_replace_a_place_that_is_known_better():
+    k = Keepsake(gaze=lambda x, y: (12., 3.))
+    k.look(0., *scene())
+    k.keep(0., "pen cup")
+    assert k.place("pen cup").yaw == 12. and k.place("pen cup").sure < .5
+    k.found(1., "pen cup", 25., 9.)  # farther off than a thing is ever taken for the same one, but the voice only guesses
+    assert len(k.things) == 1 and k.place("pen cup").yaw == 25.
+    k.keep(2., "pen cup")
+    assert len(k.things) == 1 and k.place("pen cup").yaw == 25.
+
+
+def test_nobody_finds_what_was_to_be_forgotten_and_no_picture_shows_who_was():
+    k = Keepsake()
+    k.found(0., "letter", 5., 5.)
+    assert k.forget(1., "letter") == "forgotten" and k.found(2., "letter", 5., 5.) is None and not k.things
+    now = watch(k, 3., (.5, GREEN))
+    t = know(k, now, "cup", 10., cup=(20., -4., 5., (40, 40, 200)))
+    k.forget(now, "me")
+    assert t.sight is None and t.picture is None and t.placed
+    assert know(k, now, "cup", 10., cup=(20., -4., 5., (40, 40, 200))).sight is None
+
+
+def test_a_turned_foot_turns_every_place_and_a_doubt_hides_them_all():
+    k = Keepsake()
+    t = know(k, 0., "cup", 10., cup=(20., -4., 5., (40, 40, 200)))
+    k.uncertain()
+    assert k.place("cup") is None and k.called(20., 4.) == "" and not k.marks(0., (0.,) * 9, CAMERA)
+    new = k.found(1., "lamp", 40., 0.)  # seen since then
+    k.turned(0.)  # it stands as it did
+    assert t.placed and t.sure > .9
+    k.uncertain(.5)
+    k.turned(44.)
+    assert t.yaw == pytest.approx(-24., abs=1.) and new.yaw == 40. and k.place("cup") is t
+    assert t.sure <= .4 < new.sure  # it may have been put down elsewhere as well
+    k.uncertain()
+    k.let_go()
+    assert [x.name for x in k.things] == ["cup", "lamp"] and not any(x.placed or x.was for x in k.things)
+
+
+def test_close_things_shift_when_the_head_turns_and_that_is_allowed_for():
+    ahead, turned = (0.,) * 9, (0., 0., 50., 40., 0., 0., 0., 0., 0.)
+    for metres, least, most in ((.4, 3.5, 5.5), (.7, 2., 3.2), (1.5, .8, 1.6)):
+        thing_ = CAMERA._camera(turned)[1] + metres * np.array([np.cos(np.radians(50)), np.sin(np.radians(50)), 0.])  # what the turned head looks at
+        ray = thing_ - CAMERA._camera(ahead)[1]
+        raw = float(np.degrees(np.arctan2(ray[1], ray[0])))
+        assert least < raw - 50 < most
+        assert abs(CAMERA.settle(ahead, raw, 0.)[0] - 50) < 2.  # so it is remembered within two degrees, however far away
+    for pose in (ahead, turned, (3., 8., -20., -10., 0, 0, .004, .002, .003)):
+        there = CAMERA.settle(pose, *CAMERA.gaze(pose, 300., 700.))
+        assert CAMERA.spot(pose, *there) == pytest.approx((.7, .3), abs=2e-3)
+
+
+def test_the_marks_for_the_picture():
+    k = Keepsake(lambda x, y: CAMERA.gaze((0.,) * 9, 1000 * y, 1000 * x))
+    now = watch(k, 0., (.3, GREEN), (.8, SAND)) - .5
+    k.name(now, "Ada", .3)
+    know(k, now, "cup", 10., cup=(20., -4., 6., (40, 40, 200)))
+    k.found(now, "drum", -80., 10.)
+    marks = {m.name: m for m in k.marks(now + 1., (0.,) * 9, CAMERA)}
+    assert set(marks) == {"Ada", "cup", "drum"}  # and nobody who was not introduced
+    ada, cup, drum = marks["Ada"], marks["cup"], marks["drum"]
+    assert (ada.kind, ada.inside, ada.age) == ("person", True, 1.) and ada.x == pytest.approx(.3, abs=.03) and ada.box[0] < .3 < ada.box[2]
+    assert (cup.kind, cup.inside) == ("thing", True) and cup.x < .35 and cup.aside == pytest.approx(20, abs=2.5) and cup.sure > .9
+    assert not drum.inside and drum.x is None and drum.aside == pytest.approx(-80, abs=5) and drum.up < 0
+    turned = (0., 6., -30., -20., 0, 0, 0, 0, 0)
+    drawn = {m.name: m for m in drawn_things(k, now + 1., turned, CAMERA)}  # and that is how they get into the picture for the voice
+    assert set(drawn) == {"cup", "drum"} and drawn["drum"].turn == pytest.approx(-50, abs=4) and drawn["cup"].turn == pytest.approx(50, abs=4)
+    behind = {m.name: m for m in k.marks(now + 1., (0., 0., 95., 45., 0, 0, 0, 0, 0), CAMERA)}["drum"]
+    assert not behind.inside and abs(behind.aside) > 165
+    later = {m.name: m.sure for m in k.marks(now + 60., (0.,) * 9, CAMERA)}
+    assert later["Ada"] < .05 and later["cup"] > .85  # people go away sooner than things
+    k.gaze = lambda x, y: (5., 0.)
+    k.keep(now, "pen", .5, .5)  # only the voice has said so far where that is
+    assert {m.name for m in k.marks(now + 1., (0.,) * 9, CAMERA) if m.moves} == {"Ada", "pen"}
+
+
+def test_the_card_says_what_it_is_and_has_room_for_everybody():
+    k = Keepsake()
+    assert k.card(0.) is None
+    now = watch(k, 0., *((x, GREEN) for x in (.1, .3, .5, .7, .9)))
+    k.name(now, "Zoë Ångström", .1)
+    for things in (0, 6):
+        for i in range(things):
+            k.keep(now, f"a rather long name for thing {i}")
+        card = cv2.imdecode(np.frombuffer(k.card(now), np.uint8), cv2.IMREAD_COLOR)
+        assert card.shape == (720, 1280, 3) and card[:80, 40:900].min() < 90
+        assert card[-4:].std() < 40  # nothing ran over the frame
+
+
+def test_clothes_are_called_what_people_call_them():
+    assert [colour(lab(c)[0]) for c in (GREEN, SAND, NAVY, (59, 86, 98), (240, 240, 240))] == [
+        "dark green", "beige", "dark blue", "dark blue-green", "white"]
+
+
+def test_parcels_fit_what_one_append_may_hold():
+    texts = parcels(["head", *("ü" * 90 for _ in range(12)), "x" * 900])
+    assert all(len(t.encode()) <= APPEND_BYTES for t in texts) and sum(t.count("ü") for t in texts) == 1080
+    assert all(t.startswith("[APP NOTES]") for t in texts[1:])
+
+
+def usage(share):
+    return dict(type="session.usage.updated", usage=dict(seconds=1), context_window=dict(usage_ratio=share))
+
+
+def test_a_share_that_falls_far_is_a_compaction_and_time_has_to_do_without_one():
+    k, at = Keepsake(), [0.]
+    r = Reminder(k, lambda: at[0])
+    at[0] = watch(k, 0., (.5, GREEN))
+    assert not r.news(at[0])  # nothing was lost at a first wake
+    for share in (.2, .5, .8, .93, .9):
+        assert not r.usage(usage(share)) and not r.news(at[0])
+    assert r.usage(usage(.12)) and r.compactions == 1
+    assert "dark green top" in "".join(r.news(at[0]).values()).lower()
+    assert not r.usage(usage(.15)) and not r.usage(dict(usage=dict(seconds=4)))
+    told = dict(r.news(at[0]))
+    assert r.news(at[0] + 2 * UNTOLD_S) == told  # the share is known, so the clock is not asked
+    blind = Reminder(k, lambda: at[0])
+    first = dict(blind.news(at[0]))
+    assert first  # a new connection knows nobody
+    at[0] = watch(k, at[0] + UNTOLD_S, (.5, GREEN))
+    assert blind.news(at[0]) != first
+
+
+async def test_the_collector_forgets_after_sleep_and_never_stops_play(monkeypatch):
+    monkeypatch.setattr("loopy.perception.keepsake.LOOK_S", .001)
+    k, state = Keepsake(), SimpleNamespace(awake=True, now=0., sequence=0, broken=False)
+    picture, faces = scene((.5, GREEN))
+    ok, jpeg = cv2.imencode(".jpg", picture)
+    target = SimpleNamespace(label="red mug", x=500, y=500, yaw=3., pitch=0., image=jpeg.tobytes())
+
+    def clock():
+        state.now += .5
+        return state.now
+
+    def snapshot(detected):
+        if state.broken:
+            raise RuntimeError
+        state.sequence += 1
+        motion.observation = Observation(state.sequence, state.now, faces)
+        return SimpleNamespace(sequence=state.sequence, frame=picture)
+
+    motion = SimpleNamespace(observation=None)
+    task = asyncio.create_task(attend(k, SimpleNamespace(get_snapshot=snapshot), motion, lambda: state.awake,
+                                      found=lambda: target, clock=clock))
+    try:
+        await until(lambda: k.notes(state.now) and k.things)
+        assert k.things[0].yaw == 3.
+        state.awake = False
+        now = state.now
+        await until(lambda: state.now > now + 60)
+        assert k.people and k.things  # a connection that broke off comes back
+        await until(lambda: not k.people and not k.things)
+        state.awake = True
+        await until(lambda: k.people)
+        assert not k.things  # what was found before the sleep is not found again
+        state.broken = True
+        await until(lambda: not k.people)
+        assert not task.done()
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+
+class Forgetful:
+    """What a voice model has in its memory, from what the pretended connection was sent."""
+
+    def __init__(self, provider, peer):
+        self.provider, self.peer, self.read, self.texts, self.pictures = provider, peer, 0, [], []
+
+    def hear(self):
+        for event in self.peer.sent[self.read:]:
+            if event["type"].endswith(".append"):
+                self.texts.append(event["content"])
+                self.peer.emit(event["type"].split(".")[1] + ".appended", client_event_id=event["event_id"])
+        self.read = len(self.peer.sent)
+
+    def look(self):
+        if (frame := self.provider._snapshot()) is not None:
+            self.provider._frame(frame)
+            self.pictures.append(frame.jpeg)
+
+    def compact(self):
+        """Another engine goes on, with none of it."""
+        self.hear()
+        self.texts.clear()
+        self.pictures.clear()
+        self.peer.events.put_nowait(dict(usage(.91), event_id="u1"))
+        self.peer.events.put_nowait(dict(usage(.1), event_id="u2"))
+
+    def knows(self, *words):
+        return all(word in "\n".join(self.texts) for word in words)
+
+
+async def stats():
+    return {}
+
+
+def seen_by_the_app(keepsake, clock):
+    keepsake.look(clock() - 2, *scene((.35, GREEN), (.7, SAND)))
+    for i in range(5):
+        keepsake.look(clock() - 1.5 + .3 * i, *scene((.35, GREEN), (.7, SAND)))
+
+
+@pytest.mark.parametrize("seed", range(4))
+async def test_a_voice_that_forgets_everything_still_knows_who_is_there(monkeypatch, seed):
+    monkeypatch.setattr("loopy.providers.gpt_keepsake.QUIET_S", .05)
+    monkeypatch.setattr("loopy.providers.gpt_keepsake.CARD_S", .5)
+    dice, k = random.Random(seed), Keepsake()
+    async with rig(keepsake=k) as (provider, peer, _):
+        voice, journal, peer.media_status = Forgetful(provider, peer), [], stats
+        monkeypatch.setattr(provider, "_source", lambda kind, **values: journal.append((kind, values)))
+        ok, jpeg = cv2.imencode(".jpg", scene((.35, GREEN), (.7, SAND))[0])
+        live = provider.observations.publish_video(jpeg.tobytes(), source_size=(1280, 720)).jpeg
+        seen_by_the_app(k, provider.clock)
+        peer.user("I am Ada.", 0, 400)
+        peer.function("keep_in_mind", 400, action="person", called="Ada", x=350)
+        await until(lambda: peer.results)
+        assert peer.results[-1]["status"] == "kept"
+        voice.hear()
+        assert not voice.knows("[APP NOTES]")  # it was there when she said so
+        for _ in range(2):
+            await asyncio.sleep(dice.uniform(0, .3))
+            voice.compact()
+            seen_by_the_app(k, provider.clock)
+            async with asyncio.timeout(5):
+                while not (voice.knows("Ada, as somebody here said. Dark green top", "No name given. Beige top")
+                           and any(p != live for p in voice.pictures)):
+                    voice.hear()
+                    provider.observations.publish_video(jpeg.tobytes(), source_size=(1280, 720))
+                    voice.look()
+                    await asyncio.sleep(.02)
+            assert all(kind != "delivered_frame" or values["data"] == live for kind, values in journal)  # no card is written down
+            assert all(len(t.encode()) <= APPEND_BYTES for t in voice.texts)
+            async with asyncio.timeout(5):
+                while voice.pictures[-1] != live:  # and the camera is back after it
+                    await asyncio.sleep(.02)
+                    provider.observations.publish_video(jpeg.tobytes(), source_size=(1280, 720))
+                    voice.look()
+        await until(lambda: provider.media_status.get("keepsake", {}).get("compactions") == 2, timeout=3)
+        assert "Ada" not in str(provider.media_status)
+        assert not any(event["type"] == "session.commentary.append" for event in peer.sent)  # nothing it would say aloud
+
+
+async def test_two_may_say_their_names_while_the_talk_goes_on():
+    k = Keepsake()
+    async with rig(keepsake=k) as (provider, peer, _):
+        seen_by_the_app(k, provider.clock)
+        peer.user("I am Ada, this is Bo.", 0, 400)
+        peer.function("keep_in_mind", 400, ident="one", call_id="c1", action="person", called="Ada", x=350)
+        peer.function("keep_in_mind", 400, ident="one", call_id="c2", action="person", called="Bo", x=700)
+        peer.user(" And we were wondering", 1000, 1900)  # before the calls are done
+        await until(lambda: len(peer.results) == 2, timeout=4)
+        assert [r["status"] for r in peer.results] == ["kept", "kept"]
+        assert [p.name for p in k.here(provider.clock())] == ["Ada", "Bo"]
+
+
+async def test_the_card_leaves_by_the_cameras_own_track():
+    k = Keepsake()
+    async with rig(keepsake=k) as (provider, _, _):
+        seen_by_the_app(k, provider.clock)
+        ok, jpeg = cv2.imencode(".jpg", np.zeros((720, 1280, 3), np.uint8))
+        track = CameraTrack(provider._snapshot, provider._frame)
+        provider.observations.publish_video(jpeg.tobytes())
+        assert (await track.recv()).to_ndarray(format="bgr24").mean() < 5
+        provider.reminder.show(k.card(provider.clock()), k.revision, provider.clock())
+        provider.observations.publish_video(jpeg.tobytes())
+        assert (await track.recv()).to_ndarray(format="bgr24").mean() > 100
+        assert provider.metrics["video_frames"] == 1  # it does not count as a view of the room
+        provider.reminder.until = 0.
+        provider.observations.publish_video(jpeg.tobytes())
+        assert (await track.recv()).to_ndarray(format="bgr24").mean() < 5
+        track.stop()
+
+
+async def test_who_was_forgotten_is_in_nothing_sent_after(monkeypatch):
+    monkeypatch.setattr("loopy.providers.gpt_keepsake.QUIET_S", .05)
+    k = Keepsake()
+    async with rig(keepsake=k) as (provider, peer, _):
+        voice = Forgetful(provider, peer)
+        ok, jpeg = cv2.imencode(".jpg", scene((.35, GREEN), (.7, SAND))[0])
+        live = provider.observations.publish_video(jpeg.tobytes()).jpeg
+        seen_by_the_app(k, provider.clock)
+        k.name(provider.clock(), "Ada", .35)
+        voice.compact()
+        await until(lambda: provider.reminder.picture is not None)
+        assert provider._snapshot().jpeg != live
+        peer.user("Forget me.", 0, 400)
+        peer.function("keep_in_mind", 400, action="forget", called="Ada")
+        await until(lambda: peer.results)
+        assert peer.results[-1]["status"] == "forgotten"
+        assert provider._snapshot().jpeg == live  # the card is off at once
+        voice.compact()
+        await until(lambda: provider.reminder.compactions == 2)
+        seen_by_the_app(k, provider.clock)
+        await until(lambda: (voice.hear(), voice.knows("Beige top"))[1])
+        assert not voice.knows("Ada") and not voice.knows("green")
+
+
+async def test_the_card_waits_until_nobody_speaks(monkeypatch):
+    monkeypatch.setattr("loopy.providers.gpt_keepsake.QUIET_S", .05)
+    k, at = Keepsake(), 100.
+    watch(k, 97., (.5, GREEN))
+    r = Reminder(k, lambda: at)
+    r.news(at)
+    assert not r.wants_card(at + 1, False) and not r.wants_card(at + 1.1, True) and r.wants_card(at + 1.2, True)
+    r.show(b"card", k.revision, at + 1.2)
+    live = SimpleNamespace(sequence=1)
+    monkeypatch.setattr("loopy.providers.gpt_keepsake.replace", lambda frame, jpeg: SimpleNamespace(sequence=frame.sequence, jpeg=jpeg))
+    shown = r.frame(live, at + 1.3)
+    assert shown.jpeg == b"card" and r.is_card(shown) and r.frame(live, at + 1.4) is shown
+    r.wants_card(at + 1.5, False)
+    assert r.frame(live, at + 1.5) is live  # somebody speaks and is seen
+    assert r.wants_card(at + 9, True) is False and r.wants_card(at + 9.1, True)
+    r.show(b"card", k.revision, at + 9.1)
+    assert r.frame(live, at + 9.1 + CARD_S) is live
+
+
+async def test_the_card_gives_way_to_the_pictures_of_a_look_around(monkeypatch):
+    monkeypatch.setattr("loopy.providers.gpt_keepsake.QUIET_S", .05)
+    k = Keepsake()
+    async with rig(keepsake=k) as (provider, peer, _):
+        hub, jpeg = provider.observations, cv2.imencode(".jpg", scene((.35, GREEN))[0])[1].tobytes()
+        hub.publish_video(jpeg)
+        seen_by_the_app(k, provider.clock)
+        Forgetful(provider, peer).compact()
+        await until(lambda: provider.reminder.picture is not None)
+        hub.shown = replace(hub.publish_video(jpeg), context="40 degrees left")
+        await until(lambda: provider.reminder.picture is None)
+        assert provider._snapshot() is hub.shown
+        hub.shown_until = 0.
+        assert not provider._snapshot().context
+        await until(lambda: provider.reminder.picture is not None)  # and comes afterwards
+
+
+def test_what_was_forgotten_is_not_sent_once_more():
+    k = Keepsake()
+    now = watch(k, 0., (.5, GREEN))
+    k.name(now, "Ada")
+    r, live = Reminder(k, lambda: now), SimpleNamespace(sequence=1)
+    assert "Ada" in r.news(now)["keepsake0"]
+    r.show(b"card", k.revision, now)
+    made = k.revision
+    k.forget(now, "Ada")
+    assert not r.news(now)  # nobody had acknowledged it yet
+    assert r.frame(live, now) is live
+    r.show(b"card", made, now)  # it was being drawn meanwhile
+    assert r.frame(live, now) is live
+
+
+async def test_without_a_camera_or_a_keepsake_nothing_is_offered():
+    async with rig() as (provider, _, _):
+        assert provider.reminder is None and "keep_in_mind" not in provider.functions.validators
+    async with rig(keepsake=Keepsake()) as (provider, peer, _):
+        assert "keep_in_mind" in provider.functions.validators and "[APP NOTES]" in peer.session["instructions"]
+
+
+class Dreamer:
+    """What ``LiveMind`` tells of its own pastimes."""
+
+    def __init__(self):
+        self.text, self.did, self.say, self.forgotten = "", [], "", 0
+        self.pastime = SimpleNamespace(forget=self.forget)
+
+    def doings(self, now):
+        return self.text
+
+    def lately(self, now):
+        return self.did
+
+    def remark(self, now):
+        say, self.say = self.say, ""
+        return say
+
+    def forget(self):
+        self.text, self.did, self.forgotten = "", [], self.forgotten + 1
+
+
+def test_what_it_did_by_itself_is_told_once_and_again_after_a_compaction():
+    k, at = Keepsake(), 100.
+    k.mind = mind = Dreamer()
+    r = Reminder(k, lambda: at)
+    assert not r.news(at)  # it has done nothing yet
+    mind.text = "had a good look at something orange, a little to your left; daydreamed."
+    told = r.news(at)
+    assert "something orange" in told["alone0"] and "all true" in told["alone0"] and r.news(at + 9) == told
+    mind.text = "; ".join(["had a good look at something dark blue-green, a little to your right"] * 4) + ". Favourites: the last one."
+    told = r.news(at)
+    assert all(len(t.encode()) <= APPEND_BYTES for t in told.values()) and mind.text in "".join(told.values())  # none of it is cut off
+    mind.did = [(130., "had a good look at something orange, a little to your left"), (20., "daydreamed")]
+    r.usage(usage(.9))
+    r.usage(usage(.1))
+    lost = "\n".join(r.news(at + 10).values())
+    assert "You, by yourself: had a good look at something orange, a little to your left, 2 min ago." in lost and "daydreamed, just now." in lost
+    mind.text = "x" * 900
+    assert all(len(t.encode()) <= APPEND_BYTES for t in r.news(at + 11).values())
+    k.forget(at + 12, "everything")
+    assert mind.forgotten == 1 and not r.news(at + 12)
+
+
+def test_a_thing_has_the_name_that_somebody_kept_for_it():
+    k = Keepsake(gaze=lambda x, y: (20., 6.))
+    k.look(0., *scene())
+    k.keep(0., "juggling ball")
+    assert k.called(22., 4.) == "juggling ball" and k.called(40., 4.) == ""
+
+
+async def test_it_may_say_something_small_only_when_nobody_speaks():
+    k = Keepsake()
+    k.mind = mind = Dreamer()
+    async with rig(keepsake=k) as (provider, peer, outputs):
+        mind.text = "daydreamed."
+        await until(lambda: any(e["type"] == "session.thinking.append" and "daydreamed" in e["content"] for e in peer.sent))
+        assert not [e for e in peer.sent if e["type"] == "session.commentary.append" and "quiet_moment" in e["content"]]
+        peer.user("so I told her", 0, 400)
+        await until(lambda: provider.captions)
+        mind.say = "daydreamed"
+        await until(lambda: not mind.say)
+        await until(lambda: not provider.captions, timeout=4)
+        assert not [e for e in peer.sent if "quiet_moment" in str(e.get("content"))]  # that moment has gone
+        mind.say = "daydreamed"
+        await until(lambda: [e for e in peer.sent if e["type"] == "session.commentary.append" and "quiet_moment" in e["content"]])
+        said = [e["content"] for e in peer.sent if "quiet_moment" in str(e.get("content"))]
+        assert len(said) == 1 and "nothing about their work" in said[0] and len(said[0].encode()) <= APPEND_BYTES
+
+
+def test_two_of_a_kind_in_two_colours_are_two_things():
+    keepsake = Keepsake()
+    red, blue = keepsake.found(0., "red mug", 14, 6), keepsake.found(1., "blue mug", 22, 6)  # they stand side by side
+    assert red is not blue and keepsake.place("red mug") is red and keepsake.place("the blue mug") is blue
+    assert keepsake.place("green mug") is None and keepsake.place("mug") is blue and keepsake.place("mug", but=(22, 6)) is red
+    assert keepsake.found(2., "dark red mug", 16, 6) is red and keepsake.found(3., "mug", 21, 6) is blue
+    assert keepsake.found(4., "orange mug", 14, 7) is red  # there is only one at that very place, whatever somebody calls it
+    assert keepsake.found(5., "mug", -40, 6, names=("green", "mug")) is keepsake.place("green mug")
