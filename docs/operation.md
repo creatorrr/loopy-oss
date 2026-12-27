@@ -3,8 +3,8 @@
 > For a new installation, start with [Mac setup](start.md). This guide also preserves older experiments and workstation-specific examples. The public profile selects both Stage C models. Optional integrations require separate configuration.
 
 Loopy is a tabletop robot with a tilting, turning and shifting head, a rotating
-body, and two independent antennas. Its [character profile](../research/personality/hexaco/loopy-profile.md)
-guides its dry, independent, caring personality. Play uses **GPT-Live 1.2
+body, and two independent antennas. Her [character profile](../research/personality/hexaco/loopy-profile.md)
+guides her dry, independent, caring personality. Play uses **GPT-Live 1.2
 with Marin** for conversation and camera vision. GPT-6.2 Astra selects functions and the Mac runs them.
 Chord runs background research and local MediaPipe handles continuous face following.
 
@@ -16,6 +16,25 @@ Robotics ER and camera tracking. Deliberate gestures take priority over automati
 speech gestures. The earlier [Qwen controller](../research/behavior-controller.md)
 remains available for experiments and is off in Play. The direct `loopy-app`
 defaults and optional experiments below differ from the managed Mac profile.
+
+With `--body-motion stream` and GPT-Live, `--voice-view rear-motion` writes on
+the voice's own copy of each camera picture. The posture line has its place at
+the bottom left and leaves it only for a face or a hand. A small rear view of
+Loopy appears at the bottom right while she moves and for two seconds more,
+unless there is something to read or see in that corner. People who were
+introduced or are in the gallery have their name on the chest, filled for the
+one Loopy follows. The filled tag is empty for somebody without a name. Up to
+three people and things are marked beside that one, what the talk is about
+first. A thing has its name in quotes, and out of view an arrow, how far to
+turn and when it was seen. "Maybe" means that this was long ago or never sure.
+Choose `front-motion` for the view across the desk, `rear` or `front` to keep
+the figure up at rest, `line` for marks without the figure, or `off` for clean
+video. The plans body ignores this setting. Check `voice_view` in status and
+the GPT-Live camera lines in the log for actual submissions, clean fallbacks
+and graphics faults. Compare `voice_frames.jsonl` and `voice_frames/` with
+clean `cloud_frames/` in the session recording. Missing CAD parts and graphics
+that fail or hang leave the other marks available. Use `--hud preview` for the
+separate diagnostic dashboard.
 
 ## Play on the configured Mac
 
@@ -57,7 +76,7 @@ to minimize wear. The controller still checks whether each pose fits.
 
 For requests such as “nod your head three times, slowly”, Play starts planning
 when the requested function reaches the host. Try “do that again but faster” or “nod twice
-while saying yes”. Loopy fits the movement to its current position. A big
+while saying yes”. Loopy fits the movement to her current position. A big
 turn can move both the head and the torso. Deliberate actions and large
 gestures give the conversation model silent start and outcome updates.
 Small speech accents, following a face and swaying stay local. “Wave goodbye”
@@ -78,7 +97,7 @@ Play follows your eyes between gestures. Face Loopy upright for a moment,
 tilt your head to one side and hold it there. Loopy mirrors you once.
 Straighten briefly to repeat a tilt on the same side. You can also tilt
 the other way after Loopy answers. If Loopy is looking high up at you,
-it can lower its gaze by up to 5° during the tilt, then look back up.
+she can lower her gaze by up to 5° during the tilt, then look back up.
 An antenna already doing a gesture can finish it. A requested action
 takes priority over mirroring.
 
@@ -112,6 +131,22 @@ to the default, repeat with the latest revision and `speech_gestures=auto`.
 Auto keeps other checkpoints on their original motions. The Python app
 and simulator accept `--speech-gestures auto|playful|checkpoint`.
 
+`--body-fixes`, off by default, repairs the planned body (`--body-motion plans`) in four places: pictures carry the head's pose at their exposure (`--body-camera-lag`), a lost Gemma worker is restarted while named movements go on, paths allow for a torso that is still turning, and a checkpoint may choose its own speech gestures. `--body-motion stream` always has them.
+
+`--body-motion stream` requires `--body-controller gemma` (already selected by the Mac profile) and runs the new body instead of the planned one. Learned senses say what is happening, written rules choose the reaction, and one motion engine plays it, refreshed 12.5 times a second. See [the v70 trials](v70.md) for results on hardware. With it Loopy dances by herself to music in the room for as long as that lasts, and “can you dance?” or “dance until I say stop” begins at the words, to the music or to a beat of her own. Three local models are optional, and without one of them Loopy simply does not know what that model would have told it:
+
+| Option | What it adds | Good to know |
+|---|---|---|
+| `--line-reader DIR` | What a line is for, such as a joke or bad news | Needs Python with torch and transformers, `--line-reader-python` |
+| `--look-reader DIR` | What only pictures show, such as being petted, a thing held up or a pointing hand | Mac only, about 3 GB, `--look-reader-python` with mlx-vlm. It sometimes takes lifting a mug for reaching out to Loopy |
+| `--quick-words PYTHON` | What people say, about a second before the conversation has it | Python with mlx-audio, its model in `models` beside that environment. Only the body uses these words |
+
+Loopy can tell when somebody looks into her eyes. Her camera sits between them. Run `python -m loopy.perception.contact fetch` once on the Mac (11 MB). Without it she goes by the way a head points, as before. It works up to about a metre and a half. A screen that stands just above her head can pass for her eyes.
+
+The new body has an ear of its own for "stop", "freeze", "hold still", "wait", "halt", "ruko" and "bas". During a dance, a game or a performance it brakes at once, and goes on again if the words turn out to have been no order. It needs the encoder that names sounds (`python -m loopy.sound.names fetch`). Without it only the plainest words count, and the rest wait for the conversation or the quick words. `loopy --json status` counts under `body.stream.stops` what it heard, what was obeyed and what was taken back.
+
+On the wireless robot the ears of the new body, the quick words, the names of sounds and the look reader's sound do not wait the 0.2 s for late packets that the conversation needs (`--quick-ears auto`, the default). What gets lost on that way they take from the conversation's sound, and all of it if the quick way breaks off. `loopy --json status` tells under `runtime.audio.body_sound` which way is heard, why, how late it is and when each sense knew. The conversation gets the same sound as before. `--quick-ears off` lets the body hear with the conversation. `--quick-pictures`, off by default, does the same for pictures, for everybody who looks at them. How late they then are has not been measured.
+
 For a quick comparison, ask Loopy to perform a line with joy, then act
 heartbroken using the same words. Try a calm reading too. Playful takes
 these directions for one reply. Normal conversation resumes afterward.
@@ -130,7 +165,7 @@ direction. To try both, end Play, read the current revision with
 the Mac even when you run the command from OrbStack.
 
 ```bash
-models=/Users/diwank/loopy-data/experiments/loopy-stage-c-20261221
+models="$HOME/.local/share/loopy/models/stage-c"
 loopy apply --revision N --set "speech_director=$models/director.npz" \
   --set "body_mirror_policy=$models/mirror.npz"
 ```
@@ -151,8 +186,8 @@ future starts.
 
 ### Memory and conversation
 
-Loopy understands some Hindi and replies in English even when speakers
-switch languages. It can weave a remembered detail into conversation.
+Loopy understands Hindi, also mixed with English, and replies in English even when
+speakers switch languages. She can weave a remembered detail into conversation.
 The local notebook handles ordinary memory. MemStore lookups, briefings
 and rollups need a request. A passing mention of rollups does nothing.
 
@@ -173,6 +208,33 @@ An explicit search can start before the spoken answer. Loopy checks the last
 bearing and nearby views for up to 16 seconds. It needs a new visual match
 to start following again. The reference lasts up to two minutes and clears
 on sleep.
+
+With `--body-motion stream` Loopy can look around the room. Ask “look
+around”, “what's in this room?” or “only look to your right”. Body and head
+turn from one end of what she can see to the other and rest at each view for
+one sharp picture, five of them in about twelve seconds. Each picture
+reaches the voice with a strip that says where it was taken. In the end the
+voice hears what was covered. Without the torso turning past 45 degrees
+that is about 200 of the 360 degrees round Loopy, from 23 degrees up to 22
+down. What is behind her stays unseen. If the radio link stands still
+meanwhile, Loopy waits up to four seconds for a new picture and goes on
+without one. After two views in a row without a picture she stops and says so.
+“Turn ten degrees left” turns by ten degrees as measured, within one or two.
+
+There Loopy also remembers, until she sleeps, where things are that were
+named, shown, asked about or found. “Look at the drum again” turns to where
+the drum was and compares it with its picture. If it is not there, Loopy
+looks around that place and then wherever it may be, for up to 30 seconds,
+and asks ER about each picture while she turns on. In drawn rooms a thing in
+view took about a second and a half, a known one three, and one somewhere in
+the room about eight, for half a cent. When only the like of it is there, the
+receipt says so. A red mug is not taken for a blue one that she knows, and
+“no, the other one” goes to another of the same kind. Talking does not end
+this search. “Stop” does.
+
+Somebody who picks Loopy up or turns her is noticed within a few looks. Then
+the places turn with her, and the voice hears that her own memory of
+directions is out of date.
 
 To report a miss, say “Loopy, tell your programmers that the second tilt
 didn't work.” Run `loopy feedback` or `loopy --json feedback --limit 5` to
@@ -212,6 +274,22 @@ The [Astra card](../coordinator/config/research-pricing-gpt-6.2-astra-2026-12-21
 expires March 1, 2027 at 08:00 UTC. Check the worker status separately from
 the conversation. Gemini's native search and sound tools stay with Gemini.
 
+With `--body-motion stream` answers come within seconds instead, by another way: `--web auto` lets
+Loopy look one thing up, tell the weather and the news and know her town (`providers/outside.py`),
+and takes the place of the background research in the conversation. Ask “look up who won the chess
+title”, “will it rain tomorrow?”, “any news?” or “where are we?”. News is a kind story unless
+somebody asks for the serious news. GPT-6 Luna reads the pages, for a little over a cent a look.
+`--web search` is that without the weather and the news, and what `tools/robot/launch.sh` starts with.
+`--web-budget-usd` limits a day, 1 dollar by default, and the log tells what a day has come to.
+What people say of the town (“we're in Lisbon now”) and the titles of the stories already told are
+kept for this user alone in `~/.local/share/loopy/outside` until somebody says “forget everything”.
+The next day Loopy names that town with its weather, and drops it if the clock of the computer is
+another one than the town's. `--place Lisbon` sets it
+at the start. With `--place auto` and no word from anybody, GeoJS is asked once per wake which
+town the network's address belongs to, and only when something needs it, so Loopy says “I think”.
+`--place off` never asks. Names of people Loopy knows, and what they told her, are kept out of
+every question. The weather is Open-Meteo's, which is free for homes and not for businesses.
+
 Try “Read the text on my screen.” High detail keeps up to 1920 pixels on
 the long side of each frame. The [measured wireless stream](../research/measurements/play-feedback-2026-12-21.md#physical-checks-with-the-mac-partner)
 supplies 1280 × 720 before any resizing on the Mac.
@@ -220,6 +298,83 @@ passes the text to GPT-Live for this turn. Hold the relevant part steady and
 close enough to fill the frame. “Can you read it now?” works for 40 seconds
 after a screen look or a reading. Set `media_resolution=medium` to turn off
 this extra reading step.
+
+GPT-Live's own memory of faces and sights does not last through a long talk. While
+Loopy is awake, Play keeps one good picture of each person she meets and of each
+thing that was picked, shown or found, with the name somebody gave and the color
+they wear. It reminds GPT-Live of them after its memory was made smaller, after a
+new connection and when somebody returns. Say your name once to be known by her.
+Say "forget me" or "forget that" to have it dropped at once. All of it is in this
+process's memory only and is gone two minutes after Loopy falls asleep. No later picture
+for GPT-Live has the name or the thing on it. Those that a session recording has already
+in `voice_frames` stay, as other recordings do. `--keepsake text` sends no pictures and
+`--keepsake off` keeps nothing, so nobody is named in the picture either.
+
+With `--body-motion stream` Play also keeps a few pictures of the room: one sharp still
+ahead, one to the left and one to the right, with the date and time, and the points by which
+Loopy knows the room again. GPT-Live sees them at the start of every connection and after its
+memory was made smaller, on a card with a portrait of Loopy from the front. One quiet line,
+after her hello, says when they were taken and whether anybody has moved her since, or in the
+day before. Ask "has somebody moved you?", "what's behind me?" or "what was on the table this
+morning?". Small things are hard to make out on the card.
+
+The pictures come from rests of the head that happen anyway, and no movement is made for them.
+While Loopy is awake, each rest also checks whether she still stands where she stood. There is
+no pose that she goes back to for it. When she was moved, when the room looks different, as it
+does by lamplight, or after a day, a new set replaces the old one once all three are there, or
+two of them for three minutes. A picture leaves out everybody whom the live eyes or the face
+tracker see. It is cut down to what is beside them, or not taken. Somebody whom neither of them
+notices, from behind for example, can still be on one. So can a photo on the wall and whatever
+a screen shows. The points are numbers and no picture, but some of them may lie on people.
+
+Unlike what else Play remembers of a talk, these pictures outlast it, so that Loopy finds out on
+waking whether she was turned meanwhile. They are in one file, `~/.local/share/loopy/room/room.npz`,
+which only your user can read. It is replaced and never collected. When Play starts and finds one
+that is over a week old, it deletes it. Neither the file nor the card is in a session recording.
+Say "forget the room" or "forget everything" to have the file deleted and nothing new kept until
+Loopy wakes again. "Forget me" drops the pictures and keeps the points. Once Play has ended you
+can delete the file yourself. `--keepsake text`, `--keepsake off` and `--body-motion plans` keep
+no pictures of the room, but leave a file from before where it is. With `text` "forget the room"
+and "forget everything" still delete it. With the other two only you can. `--room-file` names
+another place. The simulator writes nothing unless that is given.
+
+Play also writes the talk down as it goes: who is called what, what somebody asked of
+Loopy, what she promised, what is still open, what was picked, which jokes worked and the
+last few turns word for word. GPT-6 Luna turns the transcript into these lines a few
+turns at a time, for about a third of a cent in ten minutes. GPT-Live gets them back at
+the same moments. A corrected name replaces the wrong one. "Forget that" drops the last
+exchange and whatever says the same. "Forget what I said about the code" drops every turn
+with that word. "Forget me" drops everything that person said, or may have said if the voices
+cannot be told apart, and their face and picture if Play knows which one is theirs. None of
+it goes into the history for the next connection. Saved
+notes, the memory database and recordings stay as they are, and GPT-Live has heard what
+it has heard until its connection ends. The notes are in this process's memory only and
+gone when Play ends. `--talk-notes off` keeps none.
+
+With `--body-motion stream` GPT-Live also knows the time and the day, from this computer's
+clock and in its zone. Play tells it quietly: all of it once Loopy has said hello and after
+its memory was made smaller, then a few words when somebody begins to speak and the last ones
+are over a minute old, and every five minutes while nobody does. She mentions it when asked.
+In the simulator, `--pretend-time '2026-12-26T23:58 x10'` starts at another moment, and ten
+times as fast.
+
+With `--body-motion stream` Loopy has pastimes once everybody, herself included, has
+been quiet for 20 seconds. She daydreams, looks at something in the room, lets her eyes
+wander all round it as far as head and body turn, watches the light in the window, plays
+with her ears, dozes a little, and rests in between, half a minute or so and sometimes two.
+Beside somebody who is busy she turns into the room and keeps them in the corner of her eye:
+no nods, no copying, no head on one side. A look at her, a word or a wave brings her back.
+When she has found something new and it is quiet, she may ask you to come and see: she looks
+from it up at you, back at it and at you again, and waits. If you do not come she lets go
+and looks at it alone. That happens at most once in a quarter of an hour, never while you
+type, telephone or talk, and not again before you have had time for her. To know what there
+is to look at she keeps a coarse map of the room's colors while she is awake, with people
+cut out, in memory only. Ask her what she has been up to or what she likes in here. When you
+look up at her after three quiet minutes, or come to see what she has found, she may say one
+small thing.
+`--keepsake off` ends that remark and what GPT-Live hears of her pastimes, not the
+pastimes. `LOOPY_THINGS=vision` lets Apple Vision choose what stands out. That has not
+been tried on a Mac yet.
 
 To switch back, run `loopy end`, then use the current revision in place
 of `N`. Apply saves the settings and starts the sleeping backend.
@@ -232,6 +387,8 @@ loopy play
 To return to GPT-Live, repeat with the new revision, `--set live_model=gpt-live-1.2`
 and `--set speech_eagerness=high`. Saved choices survive restarts. Duplex
 remains a simulator option. See the [physical results](../research/measurements/gpt-live-1.2-play-2026-12-20.md).
+
+With GPT-Live, `--character new` (or `--set character=new`) selects the alternative voice prompt. The default is `classic`. See [the v70 comparison](v70.md) for setup.
 
 ### MemStore and rollups
 
@@ -576,7 +733,7 @@ An ordinary WAV supplies audio with unknown direction. Add
 With the conversational Gemma checkpoint, Gemini can set
 `hold_across_interruptions` on a `direct_body` request to stay still.
 If someone talks over Loopy, the writer discards the old trajectory and waits
-at its current pose for the rest of the request’s 20-second lifetime. A new
+at her current pose for the rest of the request’s 20-second lifetime. A new
 body instruction can release it earlier. The hold begins when the app receives
 Gemini’s tool call.
 
@@ -653,9 +810,9 @@ clauses use the v8 phrase controller. The v8 checkpoint performs better on
 several speech panels. [Mac comparison and held-out results](../research/measurements/body-gym-celebration-sft-2026-11-23.md)
 
 To try speech attribution, use `--body-checkpoint '~/loopy-body-gym/expressive-v11-speech-stance'`.
-This E4B checkpoint checks whose feeling Loopy is describing before it moves.
-For example, it can keep listening as its own voice says someone else was
-thrilled, then react when it expresses its own delight. Performance varies
+This E4B checkpoint checks whose feeling Loopy is describing before she moves.
+For example, she can keep listening as her own voice says someone else was
+thrilled, then react when she expresses her own delight. Performance varies
 with the wording and persona. [Matched recordings and simulator results](../research/measurements/body-gym-speech-attribution-2026-11-24.md)
 
 To try word-timed speech gestures in the Mac simulator, select
@@ -783,7 +940,7 @@ responsiveness. Pass `--body-camera-fps 1` to reproduce the older replay.
 Conversation checkpoints without the visual attention model default to 1 fps.
 Gemini Live has a separate video stream. [Camera cadence measurements](../research/measurements/body-gym-camera-cadence-2026-11-24.md)
 
-To try Loopy's double head tilt during its own uncertain speech, use
+To try Loopy's double head tilt during her own uncertain speech, use
 `--body-checkpoint "$HOME/loopy-body-gym/trial-v37-baffled"` with the same
 simulator command. This checkpoint inherits v32's visual attention and adds a
 gesture fitted to starting poses from earlier simulations.
@@ -877,7 +1034,7 @@ Add `--body-mirror-distance` for a small forward or backward lean along the curr
 
 Add `--body-stub-voice` alongside `--body-stub` to speak short English body commands in the silent Gemma trial. It uses the robot's microphone and the gym environment's cached Whisper base.en weights. For example, “look left,” “nod your head,” “tilt your head to your right and hold it,” and “resume tracking” go through the same body admission as typed requests. Ordinary commands yield back to tracking after five seconds. Explicit holds last up to twenty seconds and “resume tracking” releases them sooner. The stub stays silent and discards ambient transcripts. Its private status reports recognized utterances and accepted command counts.
 
-Play has puppy tilt on. For a direct run, use `--body-mirror-tilt mirror`. This includes face follow and uses the Reachy SDK’s local YuNet face detector on the existing camera stream. MediaPipe Face Mesh measures the eye line within each detected face crop. Horizontal aim is halfway between the face-box center and the eye midpoint. A horizontal correction leaves a 2.25° margin in physical Play. Vertical aim follows the eye line, falling back to 40% of face height. Mirroring uses the current gaze when there is room. Near the rim it can borrow up to 5° of pitch during the tilt. The roll returns before the gaze settles. On calibrated hardware, the follower also corrects persistent image error once the writer and measured head have settled. The correction grows by up to 5° per second and is capped at 12° in either direction. Private status reports this correction and the signed residual in `face_follow` (positive is Reachy’s left). Face Loopy upright, then tilt your head and hold. After establishing a steady, near-upright reference for 0.2 seconds and seeing a tilt of at least 13° from that reference for 0.20 seconds across fresh frames, Loopy perks one antenna if free and starts rolling 70 ms after the trigger, aiming for three quarters of the observed angle, up to 15°. The gesture lasts up to 1.15 seconds before a 0.45-second return. Loopy can relax sooner if you straighten, tilt the other way, or leave its view. The tilt estimate uses the gravity reference at the face’s position and the median of three frames. Another tilt requires a fresh upright pause. A deliberate gesture or an active head trajectory takes priority. The `puppy_tilt` status field reports eye-line angle, requested and fitted roll, temporary pitch change, limited fits and triggers. Check the writer and measured pose for actual travel. Use `loopy-ctl body-mirror-direction opposite` to reverse the next response, or `mirror` to restore the original direction. On the physical robot the image is paired with measured orientation at receipt, so fast camera movements can reduce accuracy.
+Play has puppy tilt on. For a direct run, use `--body-mirror-tilt mirror`. This includes face follow and uses the Reachy SDK’s local YuNet face detector on the existing camera stream. MediaPipe Face Mesh measures the eye line within each detected face crop. Horizontal aim is halfway between the face-box center and the eye midpoint. A horizontal correction leaves a 2.25° margin in physical Play. Vertical aim follows the eye line, falling back to 40% of face height. Mirroring uses the current gaze when there is room. Near the rim it can borrow up to 5° of pitch during the tilt. The roll returns before the gaze settles. On calibrated hardware, the follower also corrects persistent image error once the writer and measured head have settled. The correction grows by up to 5° per second and is capped at 12° in either direction. Private status reports this correction and the signed residual in `face_follow` (positive is Reachy’s left). Face Loopy upright, then tilt your head and hold. After establishing a steady, near-upright reference for 0.2 seconds and seeing a tilt of at least 13° from that reference for 0.20 seconds across fresh frames, Loopy perks one antenna if free and starts rolling 70 ms after the trigger, aiming for three quarters of the observed angle, up to 15°. The gesture lasts up to 1.15 seconds before a 0.45-second return. Loopy can relax sooner if you straighten, tilt the other way, or leave her view. The tilt estimate uses the gravity reference at the face’s position and the median of three frames. Another tilt requires a fresh upright pause. A deliberate gesture or an active head trajectory takes priority. The `puppy_tilt` status field reports eye-line angle, requested and fitted roll, temporary pitch change, limited fits and triggers. Check the writer and measured pose for actual travel. Use `loopy-ctl body-mirror-direction opposite` to reverse the next response, or `mirror` to restore the original direction. On the physical robot the image is paired with measured orientation at receipt, so fast camera movements can reduce accuracy.
 
 Add `--body-idle-motion` for subtle movement when Gemma releases the body. This also enables face follow. After a fresh, empty view, Loopy occasionally glances toward straight ahead and back. Each glance covers 30% of the angle from center, capped at 10°, then scaled by the current exploration strength. A face box interrupts the glance during acquisition, and a tracked face suspends scheduled empty-room scans. While idle, Loopy also varies torso yaw under the current camera heading and sways both antennas by the same signed joint offset. Each varies by up to 4°. The private status field `idle_motion` reports the requested offsets. Directed holds and active Gemma trajectories own the body.
 
@@ -1069,7 +1226,7 @@ loopy-ctl sleep
 Set the hardware identity for your robot before connecting. Startup checks the device ID and refuses another managed app or local motion owner.
 Startup holds the supplied pose. It does not enable motors or alter torque,
 gains or daemon control policy. Wake and wind-down use the local body routines.
-Keep Loopy upright with its head and antennas clear during attended testing.
+Keep Loopy upright with her head and antennas clear during attended testing.
 
 Normal startup loads `GEMINI_API_KEY` or `GOOGLE_API_KEY` from the environment or
 existing ignored configuration. No cloud session opens until wake. Manual wake
@@ -1128,7 +1285,7 @@ is not installed or enabled.
 - **Character:** prompt 2.2.0 uses selective record-based continuity alongside
   persistent Loopy identity, English conversation, limited Hindi comprehension
   and explicit activity and memory receipts. Helping with a technical task or using a tool
-  does not change its personality. Queued movement is never claimed as completed.
+  does not change her personality. Queued movement is never claimed as completed.
 - **Lifetime:** background tasks can survive conversational interruption;
   correction or cancellation invalidates their obsolete results. Sleep waits
   for cloud resources to close. Closure failures retain ownership and expose
@@ -1141,8 +1298,8 @@ work is explicit.
 
 ## Diagnostics and acceptance
 
-Current state and restrictions live in [agents.local.md](start.md);
-attended checks still to run are in [research/testing-todo.md](../research/testing-todo.md).
+Check the [operating precautions](start.md) before using hardware.
+Attended checks still to run are in [research/testing-todo.md](../research/testing-todo.md).
 Earlier acceptance of
 framing, following, search and object recognition remains separate from this
 new runtime's physical acceptance and prompt behavior.
@@ -1190,6 +1347,6 @@ promotion is explicit. No robot session is started by a build or Pi attach.
 
 Loopy starts with Chord and `--live-history-mode reconstruct` by default, including in the laptop simulator. Build the coordinator with Node 24 or newer from the checkout (`cd coordinator && pnpm install --frozen-lockfile && pnpm run build`). The Mac simulator setup command includes this build.
 
-During a long conversation Loopy prepares exact dialogue and historical camera frames. It keeps up to four selected frames for each of the last three completed exchanges and up to two for older exchanges. A quiet handoff gives a fresh Live session this history and forwards microphone samples captured during the switch. Sleep ends the conversation. Saved memories have their own retention and recall settings.
+During a long conversation Loopy prepares exact dialogue and historical camera frames. She keeps up to four selected frames for each of the last three completed exchanges and up to two for older exchanges. A quiet handoff gives a fresh Live session this history and forwards microphone samples captured during the switch. Sleep ends the conversation. Saved memories have their own retention and recall settings.
 
 Inspect `live_history` in status for the selected mode, readiness, source gaps and last handoff. With `--live-history-mode shadow`, Loopy prepares history while the current provider handles compression. Use `--live-history-mode native` for provider-only context management. Explicitly disabling coordination also selects native history.

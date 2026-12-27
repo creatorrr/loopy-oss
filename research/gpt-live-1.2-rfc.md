@@ -166,6 +166,37 @@ separately at 16,384 tokens. Prefer current corrections, unresolved obligations
 and recent complete exchanges. Surface missing history. Preserve image provenance
 locally. Native compaction can omit details and drops historical pixels.
 
+OpenAI's [guide to longer conversations](https://developers.openai.com/api/docs/guides/live-conversations#manage-longer-conversations),
+read on 25 December 2026, is more exact. The window holds 128,000 tokens. Above
+90% another engine takes over within the session, with the startup instructions
+and at most 8,192 tokens of recent messages and summary, and without any video
+frame. The [API reference](https://developers.openai.com/api/reference/resources/live)
+adds that appended instructions survive. They did not when we filled a session with made-up
+talk on 25 December: after the ratio fell from 0.89 to 0.10 the voice knew neither what the
+first message of `session.input` had told it nor what `session.instructions.append` had. No event announces it. What can be seen is
+`context_window.usage_ratio` in `session.usage.updated`, which is optional and
+must then fall. Nothing public says how many tokens a second of audio or a
+picture takes, so the time cannot be worked out beforehand. Play records the ratio
+as `live_media.keepsake.used` and counts the falls as `compactions`.
+
+`session.input` and all three appends take text only. A picture reaches the voice
+model through the camera's track and nowhere else. [`keepsake.py`](../src/loopy/perception/keepsake.py)
+therefore keeps faces and things in memory, and [`gpt_keepsake.py`](../src/loopy/providers/gpt_keepsake.py)
+gives them back as a few quiet lines and as a card that takes the camera's
+place for two seconds. Whether GPT-Live reads the card as intended is untested.
+
+What was said goes through the same door.
+[`talk_notes.py`](../src/loopy/providers/talk_notes.py) has GPT-6 Luna write the
+notes, because patterns miss too much and a silent tool of the voice's own costs far
+more. On ten made-up talks (67 minutes, three with Hindi) the notes kept 194 of 204
+things that mattered, counted over three runs at low effort. Patterns kept 48 of 68
+in one. After a second reader's changes it was 191 of 204. Seven talks written to break the
+notes showed what to mend, and then kept 62 of 62 in two runs. Low effort costs 0.3 cents in ten minutes at December 2026 prices. The
+delegation model would read 2,600 tokens of instructions and tools twice for every
+note. The app checks the words a line quotes, and names and numbers have to have
+been said. A few lines in a hundred are still out of date or say it inexactly.
+Whether GPT-Live uses the notes as well as a text model does is untested.
+
 Appending a correction cannot erase earlier context. For a forget request or
 invalidated source already sent, revoke the affected output, close the old
 session and rebuild from verified surviving records. If that is impossible,
@@ -182,6 +213,30 @@ At [published rates](https://developers.openai.com/api/docs/models/gpt-live-1.2)
 ten active minutes cost $0.70 with video or $0.50 audio-only, plus any separate
 worker or tool charges. Log duration and estimate separately from actual billing.
 Close the session on sleep.
+
+### What Responses delegation was seen to do
+
+Measured on 25 December 2026 with `python -m tools.dev.talk`, which records every event of
+the connection. Play uses Responses delegation since 20 December.
+
+- One function call without a `function_call_output` ends all delegation. Later requests get
+  no `session.delegation.created` and no word, while ordinary talk goes on.
+- Delegations come one after the other. The next is created when the backend has finished the
+  one before it, however long it writes. Its `offset_ms` is where the voice decided to pass
+  something on, which can be half a minute after the words.
+- Words are written down 1.2 to 1.7 s after they were spoken, often without a full stop between two
+  sentences: "Nod twice Stop". A call can come before the words that take it back.
+- Laughter is written down as `[laugh`, so words must not be looked for in there.
+- On the robot the array takes Loopy's own voice out of the microphone altogether. While Loopy speaks
+  the recorded sessions are 6 to 10 dB quieter than in between.
+- When the backend closes with an empty message the voice takes the matter for open. In one
+  talk it went on delegating every 2.7 s for 40 s, with a few words each time.
+- The backend reads the tools, then the history, then the pictures it is given, and the session's
+  own instructions last. Only the tools come from the cache at the start of each delegation,
+  because the up to eight pictures are not sent again. A picture of 1280 by 720 costs about a
+  thousand tokens. At half that size the voice still named small details.
+- The session's instructions are about 2,100 tokens and are read anew twice for each request. As
+  the first message of `session.input` they come from the cache, but do not outlive a compaction.
 
 ## Alternatives and verdict
 

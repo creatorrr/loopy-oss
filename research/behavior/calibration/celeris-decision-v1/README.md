@@ -60,11 +60,9 @@ conversation, 11 non-provisional interpretations in the live decision window
   would have fired. Assistant-role reads (5) were all blocked; the `f024`
   self-reaction pattern did not appear live.
 - **Missed cues: all admitted ones.** The user reports about a quarter of
-  the speech was meant for someone else (Ishita), so several not-addressed
-  reads (including the "Ishita" fragment at p=0.14) were correct rejections,
-  not misses. The remaining addressed turns were read below the floors: a
-  correction at addressed p=0.81 / act 0.83, a direct question ("Do you know
-  who I am?") read not-addressed at p=0.46, and "Go to sleep" at p=0.81.
+  the speech was directed elsewhere. Several low addressed scores were correct rejections,
+  including one at p=0.14. Other turns fell below the floors, including a
+  correction at p=0.81 / act 0.83, a direct question at p=0.46, and a sleep request at p=0.81.
   Addressed probabilities landed at 0.67–0.83 against the 0.85 floor. Live
   evidence is fragmentary ASR, unlike the curated cases, and two early turns
   have no non-provisional read in the window.

@@ -26,7 +26,7 @@ interactions the owner can feel. Reopen a comparison when play exposes a gap.
 
 1. Start from a powered, clear robot. Run Play, talk, interrupt, request a dance, nod twice quickly, then three times slowly. Try a directional hold and release. Confirm measured motion, face return and audible replies.
 2. Follow a named toy, look away, find it again, hide and move it, then show it. Check fresh targeting and cancellation on a new instruction. A hidden object remains unconfirmed.
-3. Speak with Loopy about a previous session, let it initiate, sleep by voice, wake by name, then End. Confirm the measured tuck, all nine torque readings off and host exit. Try Play again.
+3. Speak with Loopy about a previous session, let her initiate, sleep by voice, wake by name, then End. Confirm the measured tuck, all nine torque readings off and host exit. Try Play again.
 4. Record short outcomes in [the current checklist](research/testing-todo.md). Tag a first release only after the integrated session works. Keep failed and untested capabilities visible.
 
 ## First play feedback, December 20
@@ -48,8 +48,8 @@ interactions the owner can feel. Reopen a comparison when play exposes a gap.
   Bring up the relevant detail without narrating the lookup.
 * Give the voice a complete, compact rendering of the character and describe
   only the capabilities that are actually available. Reply in English with
-  every speaker, including in multilingual groups.
-* Let Loopy leave short notes for its programmers, spontaneously during
+  every speaker, including in multilingual groups. She understands Hindi too. Use she and her for Loopy.
+* Let Loopy leave short notes for her programmers, spontaneously during
   reflection or on request. Read them locally with `loopy feedback`.
 
 See the [results and remaining checks](research/measurements/play-feedback-2026-12-21.md)

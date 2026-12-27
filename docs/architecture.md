@@ -1,5 +1,13 @@
 # Architecture and source map
 
+[Loopy in motion](v70.md) covers the optional streaming body, the comparisons and how to try it. Play defaults to `plans`.
+
+![How Loopy works now](diagrams/how-loopy-works.preview.png)
+
+The picture shows Play with `--body-motion stream`, and where its models come from. Its source is
+[how-loopy-works.excalidraw](diagrams/how-loopy-works.excalidraw), which opens in excalidraw.com. The earlier design is preserved as a [preview](diagrams/lora-inference.preview.png) and
+[lora-inference.excalidraw](diagrams/lora-inference.excalidraw).
+
 Loopy runs from an editable checkout. Python owns devices, immediate admission,
 lifecycle, and the sole 50 Hz motor writer. The Node coordinator owns durable
 cognition, memory and bounded research workers. Its Pi extension is the operator UI.
@@ -12,6 +20,7 @@ cognition, memory and bounded research workers. Its Pi extension is the operator
 | devices | SDK media, audio ingress/playback and health |
 | perception | Tracking, identity, diarization and dashboard |
 | behavior | Local interpretation and wake policy |
+| judgment | Scene interpretation, addressee, reaction rules and idle activity |
 | providers | GPT-Live, Gemini Live, Duplex, Robotics ER and inference adapters |
 | coordination | Python/Node process and protocol boundary |
 | operator | Commands and private control socket |
@@ -27,14 +36,50 @@ The coordinator groups protocol, memory, cognition and operator code under its s
 Astra through GPT-Live Responses delegation. Only a completed function call
 bound to the current speaker turn can authorize an action. The host checks
 arguments, scope and duplicate calls before dispatch. Captions supply context
-and timing. The legacy grammar in `providers/gpt_intent.py` is offline only.
+and timing. With the streaming body every call gets a result, because GPT-Live
+passes nothing on any more while one is missing. A movement belongs to the turn
+in which it was asked for, however late the voice passes it on. It is carried
+out although a cough, small talk or somebody else's words followed. If those
+words may take it back, or came long after it, the backend is told what they were
+and decides. A call waits up to 0.8 s for words that were spoken and are not
+written down yet. A second movement of the same request waits for the first. With
+music in the room a turn can go on for minutes, so a new wish in it counts as one of its own. Whatever is not done comes
+back with the reason, for the voice to say. A request that the voice hears and
+neither answers nor passes on, or in which the backend finds nothing, is brought
+up once more after four seconds. `app.log` has a line with the time,
+the outcome and the reason for each call. The legacy grammar in `providers/gpt_intent.py` is offline only.
 `motion/dialogue.py` gives Gemma short conversational cues. The
 writer records starts and outcomes in `motion/movement_events.py`. The host
-passes these to the current provider outside the motor loop. GPT receives
+passes these to the current provider outside the motor loop.
+
+GPT-Live's instructions are put together in `prompts/play.py`: who Loopy is and how
+she is with people, then what she can do (`prompts/play_functions.py`), with a
+paragraph only for what is there. She knows no names of functions. Which one is
+called, and with what, is the backend's business (`providers/gpt_tools.py`).
+
+With the streaming body the voice and the body ask one judgment whom a line
+was meant for: Loopy, somebody else, somebody else although it is about Loopy,
+or nobody can tell (`judgment/meant.py`). It adds up points from the words in
+English and Hindi, who looks at whom, who spoke before, a telephone and whether
+anybody else is there at all. Whatever somebody says after a pause of half a
+second is weighed for itself, since a remark to one and a question to Loopy often
+follow each other. The voice keeps back a reply to what people say
+to each other before anybody hears it, and tells the model so, without an order to be
+quiet, which it may obey for good. When nobody can tell, she rather answers: after
+one reply kept back from a line that may have been for her, or a long silence, or while
+somebody shows her to people (`Listener.shown`), fewer points are enough. While she is
+shown, voices out of a loudspeaker are company, and people who go back to talking with
+each other, or a "shh", end it. A voice is learnt as somebody's only from their side, so
+a call or a film beside the only one in view is not theirs. With one person there nothing waits. In company a reply waits for the last words, 1.2 s at the
+most. A question that was plainly for Loopy and has had no answer for 3.5 s is put
+to the voice once more. A request made by a line for somebody else is not carried
+out, and nobody else's "no" takes one back. A detected stop takes priority even if the speaker is unclear.
+
+GPT receives
 silent context updates for meaningful motion, the current target, notebook
 changes and memory receipts. Only the active session may act on a result.
 
-With the installed Gemma v62 checkpoint, Play uses the playful speech
+With the default `plans` body and installed Gemma v62 checkpoint, Play uses the playful speech
 setting. `motion/body_policy.py` keeps a spoken gesture interruptible
 across punctuation in the same reply. `motion/speech_motion.py` gives
 compatible nods, shakes, questions, pleased reactions and bows a clearer
@@ -85,6 +130,19 @@ and audio loops, using the existing pre-WebRTC image. It opens no camera.
 Only the current turn can receive the result. Retrieved notes, rollups and
 camera text reach GPT-Live as evidence and cannot directly invoke actions.
 
+With GPT-Live and the streaming body, `perception/voice_view.py` takes the
+eyes' exposure estimate or a synchronized simulator pose at camera ingress.
+One worker keeps only the latest waiting picture. It draws on a private copy
+while the camera encodes the original, first the line and then names and
+things. A second worker adds the optional MuJoCo figure, so that graphics that
+hang cost nothing else. Names come from the keepsake alone, and each stays with
+the eyes' track that it was given to until it is said again. `CameraTrack`
+takes a ready picture only for the same wake, source sequence, time and size,
+and none from before something was forgotten. It never waits for marks. Reading,
+recognition, ER, keepsake and the clean camera archive keep their original
+pixels. The recorder saves a separate copy of what the track submitted
+before H.264. Submission cannot tell us which frames the service sampled.
+
 In Play a `find_object` call assigns the head to Robotics ER. ER sees the
 same camera image and aspect ratio as the local tracker. A proposed point
 needs the original tagged frame. A missing frame, a conflicting label or
@@ -92,6 +150,71 @@ an incompatible color cannot start a track. Once the tracker has a live
 point it follows through the same motion writer. Face pursuit and mirrored
 tilts resume when the head is free. Explicit movement requests can preempt
 a search or track.
+
+With `--body-motion stream` Loopy is with one person at a time, and her
+gaze, company and mirroring all go by that (`judgment/whom.py`). Whoever
+greets her, calls her or talks to her is that person. `follow_person` lets
+the voice choose somebody instead: whoever asked, the other one, a side, a
+face the gallery knows, whoever is talking, or each in turn. The receipt
+says whom she is with, or who is in view when nobody fits. A quiet local
+update lists who is there from the left. The fixed plans do not offer it.
+
+With the streaming body, `runtime/lookout.py` ties looking around together.
+`motion/look_around.py` plans the stops. `StreamBody` plays them as it plays
+a performance, so every stop, hold and lease ends them. `perception/views.py`
+takes the pictures. `Stills` waits until two pictures in a row show a still
+head, dates the picture by its exposure and publishes it on the hub for
+everybody. `Views` keeps one picture for each direction in memory, with the
+words used meanwhile.
+
+A `find_object` call is one `runtime/seek.py`. `Likely` holds how likely the
+thing is to be in each direction, from its remembered place, what was said
+and what has been looked at. The next view is the one that promises most for
+the way there. The head turns on while Robotics ER still looks at the last
+picture: each picture is a request of its own (`providers/er_glance.py`), and
+one that shows the thing calls the head back. An older picture does not call
+it back to where it has just been for nothing. A thing whose looks and place
+are known needs no request at all, but only by the words that it is known by:
+a red mug is not the blue one. For "the other one", the one that was found is
+painted over in every picture before ER sees it. The streaming ER session
+stays for the other modes. A track still needs a point in the live picture,
+and passes the same gates.
+
+Things and places are in one list, in memory only, `Thing` in
+`perception/keepsake.py`: a name, a direction, a small picture, when it was
+last seen there and how sure that is. What the voice picks is put right by
+one ER request in the background. Whenever the head rests, the lookout
+compares what should be in view with how it looked, without any service, and
+forgets the place of what is plainly gone. The name stays. What moves or is
+held has no place. Close things shift by a few degrees when the head turns,
+because the camera swings with it. `Calibration.settle` allows for that.
+`Keepsake.marks` gives the names of people and things and their places in a
+picture, for whoever draws them.
+
+Every direction is measured from Loopy's foot. `perception/footing.py`
+notices when somebody turns or lifts her. The motion sensor in the head only
+raises a doubt, which hides every place. Then the points that a picture
+shares with those from before say by how much Loopy was turned, and all
+places turn with it. If nothing fits for a while, they are let go.
+
+`perception/room.py` keeps the pictures of the room and when a look last
+recognised it, the only part of this that is written to the disk. A look works
+on a copy of the points in another thread. Its result counts only if nobody has
+raised a doubt or asked to forget the room meanwhile. A picture waits until the
+live eyes have looked at one that was taken after it, so that it is known who
+was there. `providers/gpt_keepsake.py` opens each connection with the card of
+the room for half a second, in the second before the app asks for a greeting.
+The portrait on it is `assets/portrait.jpg`, drawn once by `tools/dev/portrait.py`.
+
+`providers/outside.py` asks the world outside for the voice: a search, the
+weather, the news and the town. The backend calls a function and hears at once
+that the answer is on its way, because GPT-Live passes nothing on while a call
+is open. The answer goes to the voice by itself, in one piece of at most 500
+bytes, with a word on how to tell it. Before anything leaves, `household` gives
+the names and words that stay here, and a question with one of them goes back
+to the backend with the reason. What pages say passes through a form that
+GPT-6 Luna fills in. It has no functions to call, so an order on a page has
+nobody to obey it, and the voice only reads the form's few sentences.
 
 Programmer feedback is a separate SQLite object kind. An explicit request
 uses the coordinator's request ledger. Optional feedback during a quiet

@@ -14,3 +14,32 @@ An import error for these libraries is an environment failure, not a test assert
 
 Offline validation never establishes physical motion or audible continuity.
 Keep recording fixtures synthetic or redacted; recordings remain outside git.
+
+## Streaming body
+
+See [Loopy in motion](v70.md) for the architecture and the optional models.
+Run the gym tests with `PYTHONPATH=src:research/body-gym python -m pytest tests research/body-gym/tests/test_v70_*.py`. Some use the gym’s optional training dependencies. The three `tests/data/live_*.json` fixtures use scripted harness timings with invented dialogue and local IDs. They contain no media.
+
+The tools under `tools/robot/` are experimental diagnostics for a Mac and, where specified, a Linux guest. Use `--dry-run` for rehearsals. For hardware, export `LOOPY_HARDWARE_ID` and `LOOPY_HOST` in each environment and supply the address with `--robot` and a fresh clearance time. Stage needs `LOOPY_MAC_HOME` pointing to the mounted Mac home. The preflight script checks additional local readers and pinned model directories that are not part of the public downloads.
+
+## Talk to Loopy without the robot
+
+`python -m tools.dev.talk` holds a conversation with the real app. A person's
+lines are typed, spoken by OpenAI's realtime voices and heard by the real
+GPT-Live over its real connection. The motors, the room, the microphone and
+the loudspeaker are pretended. Its `--help` lists what is real and how a
+conversation is written down. It needs the gym’s rooms and people, API access and a paid account.
+
+    python -m tools.dev.talk script tools/dev/talk/forty.talk --only "05" --tier default
+    python -m tools.dev.talk live --out ~/talk &
+    python -m tools.dev.talk say ~/talk "coral: Loopy, turn ten degrees to the left."
+    python -m tools.dev.talk end ~/talk
+
+`report.txt` puts side by side what was said, what the app heard, which
+functions the backend called and what came of each, what the body did, what
+Loopy said and what a transcription model heard of it. `wire.jsonl` has every
+event of the connection. `replay` plays it to this tree again without the
+network, `manners` counts what Loopy made of the made-up rooms in
+`tools/dev/talk/rooms.talk`, where people also talk to each other, to a
+telephone and about Loopy, and `--save` cuts it down to a file for a test such as those in
+`tests/test_talk_harness.py`.

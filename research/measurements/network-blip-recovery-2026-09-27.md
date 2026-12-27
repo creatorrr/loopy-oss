@@ -10,6 +10,22 @@ Supersedes the "never automatically re-enable motion" rule in
 [robust-runtime.md](../robust-runtime.md): motion now comes back automatically, but only after
 independent verification, from the measured pose, with bounded retries.
 
+**Changed on 2026-12-26**, after a loss in the middle of a dance (section A below is as it was built in September):
+
+- The 3 s window begins with a pose that arrived in it, and every message in it is compared with that one. The first movement ends
+  the window, and the next begins 0.1 s later. Before, only the first and the last pose were compared, the first was from before the
+  loss, and after a window that had failed a whole second passed. What waited in the daemon's queue shows the dance, so the first
+  window after a loss often ends within 0.1 s.
+- After the daemon's answer one more message has to arrive, and the pose taken up is that one.
+- With the streaming body, a head and torso within 5 degrees and 1 cm of the last command, awake when the link went, and clear of the
+  shell go on from the measured pose without the lift. Everything else is lifted as before.
+- Loopy hears on while the link is gone. A hold outlasts the loss, and a stop or "hold still" said during it counts afterwards. Told to
+  sleep before she lay or during the loss, she lies down afterwards from the measured pose, where she used to be held as she was. Only
+  with the streaming body. Never woken since the start, lying already, or put to sleep by the app itself after a long outage, she is
+  held as ever.
+- A search for a thing ends with the link and does not go on by itself.
+- Once she can move again the voice gets one quiet line, "Your body was gone for seven seconds. The Wi-Fi had dropped."
+
 ## What the recordings show
 
 Five SDK heartbeat losses were recorded today. The brief named three; 10:08:48 and 14:16:48 were

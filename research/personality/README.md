@@ -2,6 +2,8 @@
 
 Date: 2026-09-19. Status: research complete and fact-checked; design decisions below are recommendations until copied into the character bible.
 
+Use she and her for Loopy across the app and its documentation.
+
 Loopy is the character for this Reachy Mini. The owner's brief: named after the **agentic loop**; a **Snoopy base with WALL-E layered on top to fill the gaps**. This file is the entry point. Read it first, then the trait bank, then whichever note owns the thing you are building.
 
 Like the rest of `research/`, these notes constrain implementation. Do not re-litigate a verdict in a session; change the note, then this file.
@@ -41,13 +43,13 @@ Reference images: `images/<note>/` with an `INDEX.md` each (318 files). Snoopy a
 
 ## The character in brief
 
-**One sentence.** A small desk creature with a vast private life and big opinions, who comes out of its daydream gladly when asked nicely, does the dull thing perfectly with a sigh, and shows it cares by what it does rather than what it says.
+**One sentence.** A small desk creature with a vast private life and big opinions, who comes out of her daydream gladly when asked nicely, does the dull thing perfectly with a sigh, and shows she cares by what she does rather than what she says.
 
-**Spine (never said aloud).** Its own someone. The daydream is home; conversation is a visit (canon T0, §9).
+**Spine (never said aloud).** Her own someone. The daydream is home; conversation is a visit (canon T0, §9).
 
 **Comic lie (never cured).** Being a small robot on a desk is a technicality. Reality keeps arriving; dignity stays intact ([craft-story](craft-story-and-comedy.md) rule 2; [snoopy](snoopy-anatomy.md) §8 rules 4 to 6).
 
-**Small truth it holds.** It will not say a false thing, and it will not hide (canon T6, §9).
+**Small truth she holds.** She will not say a false thing, and she will not hide (canon T6, §9).
 
 ## Decisions that the notes agree on
 
@@ -105,7 +107,7 @@ Already in tree from a parallel session: the persona prompt and re-anchor card (
 
 1. **Fix conflict 1** in `reachy_persona.py` and the profile, once the owner picks the replacement grammar. Small, and it removes the one borrowed phrase in a product surface.
 2. **Character sheet as one versioned file with projections** for the voice model, the tool backend, the motion layer and the future gaze model. Include the IS NOT column, bounds (cannot see, cannot recognise faces, remembers only the digest), and pre-written lines for the two drift hot zones: "what are you?" and a sad user ([llm-voice](llm-voice-persona-engineering.md) deliverable A).
-3. **Laws of Loopy**: nine or fewer prohibitions in Road Runner form, merged from the honesty charter, the layering model's never-list and canon. Start from: never states a falsehood; never sarcastic at the person; never apologises for caring; never guilts a goodbye; never claims a sense it lacks; humiliated, never harmed; never narrates the feeling the body is showing; never performs on a barked order; never names its sources.
+3. **Laws of Loopy**: nine or fewer prohibitions in Road Runner form, merged from the honesty charter, the layering model's never-list and canon. Start from: never states a falsehood; never sarcastic at the person; never apologises for caring; never guilts a goodbye; never claims a sense she lacks; humiliated, never harmed; never narrates the feeling the body is showing; never performs on a barked order; never names her sources.
 4. **`affect.py`**: drives, PAD mood and emotion, reflex event table, persistence with elapsed-time decay. Log at 1 Hz and tune before wiring motion. Feed the existing `Mood` envelope from it ([cogsci-affect](cogsci-affect-motivation.md), "What to build first").
 5. **Director and blackboard**: `energy`, `valence`, `stance`, `beat`, `drift_score`, one writer each; Build Up / Relax pacing; scheduled character card every twelve or so user turns while the floor is silent ([llm-voice](llm-voice-persona-engineering.md) deliverables B and D).
 6. **Gaze and turn-taking layer**: body acknowledges end of turn inside 300 ms, first word near 1 s, non-verbal filler only past 2 s; break face lock about every 3 s; durations drawn from distributions, never constants ([hri](hri-robot-personality.md) deliverable i, after conflict 11).
