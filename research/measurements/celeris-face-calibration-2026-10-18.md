@@ -1,16 +1,16 @@
-# Celeris face calibration and Prem enrollment — 2026-10-18
+# Celeris face calibration and a second enrollment — 2026-10-18
 
 The user requested Celeris face-matching calibration and subsequent enrollment
-of Prem, confirmed his consent, and attended the capture prompts. Face media
+of a second person, confirmed their consent, and attended the capture prompts. Face media
 and detailed responses remain outside Git. No occupation was added to the
 recognition gallery; identity remains an observation, never authorization.
 
 ## Capture and findings
 
 Using the existing session recorder (no additional SDK/camera owner), captured
-12 Diwank query crops and 10 Prem query crops. Selection: nine per person.
-Held out from cutoff selection: three Diwank and one Prem crop. Six separate
-Prem enrollment candidates were captured afterward; three visually reviewed
+12 Diwank query crops and 10 query crops of the second person. Selection: nine per person.
+Held out from cutoff selection: three Diwank and one crop of the second person. Six separate
+enrollment candidates were captured afterward; three visually reviewed
 views were used as references, and none was reused as a query. The farther
 pose frequently missed the local face detector, before any Celeris request;
 closer subjects worked. Camera softness and correlated nearby frames limit
@@ -18,7 +18,7 @@ these measurements.
 
 Original gallery: `154fc2947bb1486b`, three Diwank references. The original
 OpenAI-compatible image path accepted all 12 Diwank crops but incorrectly
-accepted 8 of 10 Prem crops as Diwank at concentration >=0.70. Scores overlapped,
+accepted 8 of 10 crops of the second person as Diwank at concentration >=0.70. Scores overlapped,
 so no threshold in the declared grid retained positives with zero false matches.
 
 Celeris documents that its `/decisions` compatibility route flattens text and
@@ -30,7 +30,7 @@ The change includes both explicit names and resolution; the experiment does
 not isolate their individual contributions.
 
 Same 22 query images, corrected image path: all 12 Diwank crops accepted,
-zero false known matches on ten unenrolled Prem crops (seven abstentions,
+zero false known matches on ten unenrolled crops of the second person (seven abstentions,
 three explicit unknowns). The predeclared cutoff grid selected the existing
 0.70; no threshold was loosened. The four held-out crops were all correct or
 appropriately rejected. Two held-out examples were inspected during protocol
@@ -38,12 +38,12 @@ diagnosis, so this is a small development check, not untouched benchmark proof.
 
 ## Two-person gallery
 
-New private gallery: `~/loopy-data/identity/diwank-prem-20261018/gallery.json`,
+New private gallery: `~/loopy-data/identity/two-people-20261018/gallery.json`,
 version `3f4e588edecd3144`, six references (three per person), seven images per
 request including QUERY, within Celeris's eight-image limit.
 
 Replayed the same 22 query crops with their actual person labels against the
-new gallery: 21 correct, one abstention, zero Diwank/Prem swaps at 0.70. All
+new gallery: 21 correct, one abstention, zero swaps of the two at 0.70. All
 four withheld-from-selection crops matched. This final gallery has no third
 unenrolled person test; do not claim general stranger rejection or calibrated
 probabilities of correctness. False acceptance should be checked with another
@@ -53,7 +53,7 @@ Artifacts:
 - `~/loopy-data/calibration/celeris-faces-20261018/` — original requests/results
 - `~/loopy-data/calibration/celeris-faces-20261018-named/` — corrected path
 - `~/loopy-data/calibration/celeris-faces-20261018-two-person/` — final gallery check
-- `~/loopy-data/identity/prem-20261018/enrollment-candidates/` — separate enrollment captures
+- `~/loopy-data/identity/second-20261018/enrollment-candidates/` — separate enrollment captures
 
 Source: https://docs.celeris.ai/decisions (image naming, named System One images,
 resolution control and eight-image limit, read 2026-10-18).

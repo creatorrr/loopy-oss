@@ -77,7 +77,7 @@ Loopy’s awareness is divided into three concentric rings around its perch:
 #### A. The Perch Atlas (`loopy_atlas.py`, beside [`loopy_fusion.py`](../../loopy_fusion.py))
 LingBot-Map runs offline or in bounded 8-frame windows on macOS MPS (as verified in [`embodied-models-2026-10-24.md`](../../research/embodied-models-2026-10-24.md#L407-L416)) to produce a static room point cloud and named desk zones (`left_desk`, `center_desk`, `right_desk`, `shelf`). At runtime, `PerchAtlas` does **not** run heavy SLAM on every frame. Instead, it:
 - Maintains `world_frame_version: int`. If the daemon IMU (`/api/state/imu`) detects base translation/pickup or a motor link recovery occurs, `world_frame_version` increments, automatically downgrading spatial coordinates from `ANCHORED` to `RELOLOCALIZATION_REQUIRED` while preserving entity identities (solving feasibility gaps A16/A17 in [`research/feasibility/README.md`](../../research/feasibility/README.md#L82-L88)).
-- Projects known entities (`mug_a`, `multimeter`, enrolled people `Diwank`, `Prem`) from base/room coordinates through `T_base_head` and [`Calibration.T_head_cam`](../../loopy_fusion.py#L273-L283) into **live camera-relative `move_view` degrees** `(vertical, horizontal)`.
+- Projects known entities (`mug_a`, `multimeter`, enrolled people `Diwank`, `Robin`) from base/room coordinates through `T_base_head` and [`Calibration.T_head_cam`](../../loopy_fusion.py#L273-L283) into **live camera-relative `move_view` degrees** `(vertical, horizontal)`.
 - Tracks each anchor’s **Epistemic Status**:
   - `VISIBLE (F412)`: currently in the camera frustum and verified by tracker/detector.
   - `REMEMBERED (+75°R, +5°U, seen 90s ago)`: outside the current camera frustum, projected from the last observed frame in the current `world_frame_version`.
@@ -196,7 +196,7 @@ Under Perch & Slate:
 
 ## 3. Vivid Room & Conversation Walkthrough
 
-**Scene**: Loopy is awake on Diwank’s study desk (`world=w1`). From an earlier glance, `PerchAtlas` knows the blue workshop mug is at `+65°R` (`right_desk`). Diwank is at `-10°L`; Prem is sitting quietly at `+45°R` (just outside the `+40°` camera edge) working on a clock board.
+**Scene**: Loopy is awake on Diwank’s study desk (`world=w1`). From an earlier glance, `PerchAtlas` knows the blue workshop mug is at `+65°R` (`right_desk`). Diwank is at `-10°L`; Robin is sitting quietly at `+45°R` (just outside the `+40°` camera edge) working on a clock board.
 
 1. **Initial Intention + Background Task**:
    - **Diwank**: *"Hey Loopy, take a look at this voltage regulator by my left hand and check what the max input voltage is on the LM1117."*
@@ -204,18 +204,18 @@ Under Perch & Slate:
      - `move_view(vertical=-15, horizontal=-25)`
      - `research_task(prompt="LM1117 maximum input voltage datasheet spec")` -> assigned `task_id="t7", rev=1`.
    - **Loopy (aloud)**: *"Let's have a look at the culprit."*
-   - **`StanceLedger`**: Admits `REPLACE(gaze, h=-25, v=-15, owner=PRIMARY)` and `REPLACE(task:t7, status=running, rev=1)`. While the head slews left, the Perch 360° strip on the HUD updates in real time: Prem shifts to `+70°R` relative to the new camera center, and the mug shifts to `+90°R`.
+   - **`StanceLedger`**: Admits `REPLACE(gaze, h=-25, v=-15, owner=PRIMARY)` and `REPLACE(task:t7, status=running, rev=1)`. While the head slews left, the Perch 360° strip on the HUD updates in real time: Robin shifts to `+70°R` relative to the new camera center, and the mug shifts to `+90°R`.
    - **Local Scout (`MERGE`)**: Once the head settles at `-25°L`, FIBO detects the small PCB at `-3°L, -2°D` from center and `MERGE`s the tag `anchor="regulator_pcb"` into the held view.
 
 2. **Changed Intention Mid-Flight (`CANCEL` + `REPLACE`)**:
    - Two seconds later—while `task:t7` (GPT-6.1 Sol worker) is still searching AND an ER/Perceptron grounding request `er_req_19` from the first utterance is still in flight—Diwank changes course:
-   - **Diwank**: *"Actually, forget the regulator—Prem fixed the power rail. Look over at Prem's board on the right and tell me if that LED is blinking."*
-   - **Gemini Live** sees `PREM @ +70°R` on the Perch 360° Horizon strip of Frame F504! It does not have to guess how far right Prem is. It calls:
+   - **Diwank**: *"Actually, forget the regulator—Robin fixed the power rail. Look over at Robin's board on the right and tell me if that LED is blinking."*
+   - **Gemini Live** sees `ROBIN @ +70°R` on the Perch 360° Horizon strip of Frame F504! It does not have to guess how far right Robin is. It calls:
      - `cancel_task(task_id="t7")`
      - `move_view(vertical=-10, horizontal=70)` (Head + torso assist smoothly turns 70° right).
    - **`StanceLedger` Execution**:
      - `CANCEL(task_id="t7")` aborts the Chord worker, increments `cancellationGeneration`, purges any queued `t7` receipts, and writes a tombstone: `t7 (LM1117 voltage): cancelled_by_user`.
-     - `REPLACE(gaze, h=+70, v=-10)` immediately brakes any residual left-side adjustment and sweeps right toward Prem’s desk zone.
+     - `REPLACE(gaze, h=+70, v=-10)` immediately brakes any residual left-side adjustment and sweeps right toward Robin’s desk zone.
 
 3. **Two Late Results Arrive**:
    - **Late Result 1 (Superseded Embodied Proposal)**: 400 ms into the rightward turn, the slow ER/Perceptron request `er_req_19` (bound to the *first* utterance’s evidence bundle) returns `look_at_point(frame=501, x=210, y=680, label="voltage regulator")`. `StanceLedger` checks `er_req_19.utterance_id` and sees that `StanceLedger.gaze` was `REPLACE`d by a newer `PRIMARY` intention (`move_view` on utterance 2). The late ER proposal is cleanly rejected (`superseded_by_primary_replace`)—zero head twitch.

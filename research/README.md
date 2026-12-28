@@ -88,7 +88,7 @@ Vendored Pollen skills (wrapped under `.agents/skills/`) still govern Reachy Min
 | [perception-hud.md](perception-hud.md) | Frame-bound overlays, companion text, local FIBO, native-resolution export and calibration/replay checks |
 | [measurements/camera-rulers-2026-10-18.md](measurements/camera-rulers-2026-10-18.md) | Five-label right/up-positive camera rulers, optional sound direction and protocol validation |
 | [measurements/face-enrollment-2026-10-11.md](measurements/face-enrollment-2026-10-11.md) | Reviewed C920 reference gallery for Diwank, local cross-view checks and runtime enrollment |
-| [measurements/celeris-face-calibration-2026-10-18.md](measurements/celeris-face-calibration-2026-10-18.md) | Named Celeris image requests, attended face calibration, Prem enrollment and final-gallery limitations |
+| [measurements/celeris-face-calibration-2026-10-18.md](measurements/celeris-face-calibration-2026-10-18.md) | Named Celeris image requests, attended face calibration, a second enrollment and final-gallery limitations |
 | [measurements/visual-dashboard-2026-10-11.md](measurements/visual-dashboard-2026-10-11.md) | 768x768 Live sensor dashboard, preserved native geometry, readable aliases, reconstructed replay and interpretation probes |
 | [speech-diarization.md](speech-diarization.md) | Local streaming Nemotron, anonymous speaker intervals, overlap, HUD/text delivery and replay checks |
 | [voice-recognition.md](voice-recognition.md) | Optional local persistent voice profiles, enrollment, abstention and validation limits |
