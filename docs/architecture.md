@@ -4,7 +4,9 @@
 
 ![How Loopy works now](diagrams/how-loopy-works.preview.png)
 
-The picture shows Play with `--body-motion stream`, and where its models come from. Its source is
+The picture shows Play with `--body-motion stream` as it ran in the trials, and where its models come from.
+The line reader, the quick words and the ear for “stop” are not supplied, telling speakers apart is off by default,
+and [the list](v70.md#what-you-get-and-what-you-dont) says what a fresh checkout has. Its source is
 [how-loopy-works.excalidraw](diagrams/how-loopy-works.excalidraw), which opens in excalidraw.com. The earlier design is preserved as a [preview](diagrams/lora-inference.preview.png) and
 [lora-inference.excalidraw](diagrams/lora-inference.excalidraw).
 

@@ -9,16 +9,26 @@ this repository. See [credits and training sources](../../NOTICE.md).
 | `beat.npz` | Tempo, changes in energy and the end of a song | The gym's generated songs and scenes as heard through the ear |
 | `names.npz` | Sound categories such as applause or an animal | Whisper encoder updates and a classifier trained on simulated rooms |
 | `room.npz` | Bangs, taps and applause | Simulated sounds mixed with private room recordings |
-| `stop.npz` | Early warning for a possible stop | Generated speech and public speech, noise and music, with additional training over private room sound |
-| `stop_look.npz` | Check if the word really was an order | Encoder updates and a classifier trained on the public and synthetic mixture, including confusing examples |
 
-Only `room.npz` and `stop.npz` used recordings from home. Permission covers
-the weights of those two networks. No such recording is distributed.
+Only `room.npz` used recordings from home, with the owners' permission for
+its weights. No such recording is distributed.
 
-For sound names and the second check on a possible stop, run
-`python -m loopy.sound.names fetch` in the Play environment. This downloads
-the pinned Whisper encoder separately. Without it, basic sound and music
-detection continue. Some stops must wait for words from another recognizer.
+For sound names run `python -m loopy.sound.names fetch` with the Python of
+the Play environment. This downloads the pinned Whisper encoder separately.
+Without it, basic sound and music detection continue.
+
+## The ear for stops is not here
+
+The code can use two more files. `stop.npz` listens all the time for "stop",
+"freeze" and a few words like them, and `stop_look.npz` checks with the
+Whisper encoder whether it was one. Both learned from speech made with Piper
+voices. The voice with most of the speakers, `en_US-libritts_r-medium`, was
+fine-tuned from another one whose recordings are licensed for research only,
+and eleven of the 18 speakers of `en_US-arctic-medium` come without a licence
+statement. So these weights stay out. Without them everything else works, the
+log says so when the body starts, and a stop counts once its words are written
+down. `research/body-gym/body_gym/v70/stops.py` teaches a new pair. Read the
+card of every voice before you use it.
 
 The [gym](../../research/body-gym/body_gym/v70/) contains the training code.
 After changing the ear, rebuild the beat decoder and its backward pass with

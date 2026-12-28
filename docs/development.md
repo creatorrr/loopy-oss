@@ -28,7 +28,9 @@ The tools under `tools/robot/` are experimental diagnostics for a Mac and, where
 lines are typed, spoken by OpenAI's realtime voices and heard by the real
 GPT-Live over its real connection. The motors, the room, the microphone and
 the loudspeaker are pretended. Its `--help` lists what is real and how a
-conversation is written down. It needs the gym’s rooms and people, API access and a paid account.
+conversation is written down. It needs the gym’s rooms and people, API access and a paid account:
+a minute costs about seven cents, and every request some cents more. The
+default `--tier ultrafast`, which Play uses, costs three times `--tier default`.
 
     python -m tools.dev.talk script tools/dev/talk/forty.talk --only "05" --tier default
     python -m tools.dev.talk live --out ~/talk &

@@ -30,7 +30,7 @@ Use `scripts/loopy` directly or put `~/.local/bin` first on PATH. The Mac launch
 
 ## One conversation
 
-Play streams audio and camera input to configured services, records sessions locally in `~/loopy-data/sessions` and can incur usage charges. Let people nearby know before starting. Leave space around the head and antennas. Keep the robot's own stop control accessible.
+Play streams audio and camera input to configured services, records sessions locally in `~/loopy-data/sessions` and costs money for every minute she is awake (see [what it costs](#what-it-costs)). Let people nearby know before starting. Leave space around the head and antennas. Keep the robot's own stop control accessible.
 
 ```sh
 scripts/loopy doctor --no-robot
@@ -39,6 +39,20 @@ scripts/loopy play
 ```
 
 Try “nod twice”, then “do that again but slower”. Ask for a joyful and a heartbroken reading of the same line. Say “go to sleep” and wait for the wake detector to rearm. Say “Hey Loopy” or use `scripts/loopy wake`. A sleeping companion can still hold its motors. When finished, run `scripts/loopy end` and check the release result. For diagnosis use `scripts/loopy status`.
+
+## What it costs
+
+These are the project's own estimates, on your accounts. Check the current prices of each service.
+
+| What | About | Limit for a day |
+|---|---|---|
+| The conversation, for every minute awake, spoken or silent | 7 cents and more, so 4 dollars or more for an hour | None. **Play never goes to sleep by itself** |
+| Background research, which the first-run profile lets Loopy start by herself in quiet time and in her sleep | Depends on the task | 20 dollars. `--set autonomy=false` leaves research to your requests |
+| Object search, only with `LOOPY_ER_PAID_TIER=1` | Half a cent for finding a thing | 100 dollars. Lower it with `--set er_budget_usd=5` |
+| Web lookups (`--web`) | A little over a cent for one | 1 dollar (`web_budget_usd`) |
+| Notes of the talk (`--talk-notes`) | A third of a cent in ten minutes | None |
+
+Say “go to sleep” when you stop talking to her, and run `scripts/loopy end` when you leave. Change a limit after End with `scripts/loopy apply --revision N --set ...`, with the revision from `scripts/loopy config`.
 
 ## Compare behaviors
 
