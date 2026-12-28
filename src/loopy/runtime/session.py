@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import http.client
 import json
 import os
 import signal
@@ -10,6 +11,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+import urllib.error
 import uuid
 from pathlib import Path
 
@@ -20,12 +22,15 @@ from loopy.operator.sidechannel import (
     request,
 )
 from loopy.runtime.config import (
+    NO_HOST,
+    NO_ROBOT,
     ROOT,
     app_arguments,
     defaults,
     effective,
     feature_rows,
     imported_settings,
+    named_robot,
     readiness,
     validate,
 )
@@ -117,7 +122,9 @@ def load_config(paths: Paths) -> dict:
         value = json.loads(paths.config.read_text())
         if value.get('schema_version') != 1:
             raise ValueError('Unsupported Loopy configuration version')
-        value['settings'] = validate(value['settings'])
+        # Until somebody applies settings, and while no app runs, whoever corrects the robot in .env is heard.
+        first = value.get('revision') == 0 and sys.platform == 'darwin' and not Path(value['control_socket']).exists()
+        value['settings'] = validate(value['settings'] | (named_robot() if first else {}))
         return value
     if sys.platform == 'darwin':
         from loopy.runtime.config import play_defaults
@@ -144,6 +151,33 @@ def load_config(paths: Paths) -> dict:
                 continue
     return {'schema_version': 1, 'revision': 0, 'settings': settings,
             'control_socket': str(control), 'coordination_socket': str(coordination)}
+
+
+def find_robot(config: dict) -> dict:
+    """The state of the configured robot, only read and checked as the app does it. What is wrong is said in plain words."""
+    from loopy.devices.health import RobotHealth
+    from loopy.runtime.app import health_snapshot
+    host, ident, revision = config['settings']['host'], config['settings']['hardware_id'], config['revision']
+
+    def change(name, key, value):
+        return f'set {name}={value} in .env' if revision == 0 else f"run loopy apply --revision {revision} --set '{key}=\"{value}\"'"
+
+    address = change('LOOPY_HOST', 'host', 'ADDRESS')
+    if host == NO_HOST:
+        raise RuntimeError(f"Loopy does not know where your Reachy is. To tell her, {address}")
+    with RobotHealth(host) as health:
+        try:
+            status = health.get('/api/daemon/status')
+            found = status.get('hardware_id') if isinstance(status, dict) else None
+            if isinstance(found, str) and found != ident:
+                raise RuntimeError(f"The robot at {host} has the hardware ID {found}{'' if ident == NO_ROBOT else f', and Loopy expects {ident}'}. "
+                                   f"If this is your robot, {change('LOOPY_HARDWARE_ID', 'hardware_id', found)}")
+            return health_snapshot(health, ident)
+        except (urllib.error.HTTPError, json.JSONDecodeError) as exc:
+            raise RuntimeError(f'Something answers at {host}, but it is not a Reachy. To give another address, {address}') from exc
+        except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
+            raise RuntimeError(f"Reachy does not answer at {host}. Check that it is switched on and on this Mac's network. "
+                               f'If that is not its address, {address}') from exc
 
 
 async def coordinator_request(path: Path, payload: dict, timeout=4):
@@ -314,7 +348,7 @@ class SessionManager:
                             ident=ident) | {'operation': operation, 'progress': self.progress}
         if command == 'apply':
             if payload.get('expected_revision') != self.config['revision']:
-                return envelope(error='revision_conflict', hint='Refresh and review your local draft against the new settings', ident=ident)
+                return envelope(error='revision_conflict', hint=f"The saved settings are at revision {self.config['revision']} by now, and nothing was changed. Look at them (loopy config) and send yours again with that number", ident=ident)
             try:
                 settings = validate(payload['settings'])
             except (KeyError, ValueError, TypeError) as exc:
@@ -385,18 +419,12 @@ class SessionManager:
             if status['state'] != 'asleep':
                 raise RuntimeError('Wait for the current transition to finish')
         else:
-            settings = self.config['settings']
-            if settings['mode'] == 'network':
-                from loopy.devices.health import RobotHealth
-                from loopy.runtime.app import health_snapshot
-
-                def verify():
-                    with RobotHealth(settings['host']) as health:
-                        state = health_snapshot(health, settings['hardware_id'])
-                        verify_fold(state)
-
+            if self.config['revision'] == 0:  # .env may have been corrected since this manager started
+                self.config = load_config(self.paths)
+                atomic_json(self.paths.config, self.config)
+            if self.config['settings']['mode'] == 'network':
                 self.progress = 'checking Reachy'
-                await asyncio.to_thread(verify)
+                verify_fold(await asyncio.to_thread(find_robot, self.config))
             await self.start_backend()
             self.owned_backend()
             status = await runtime_status(self.config)

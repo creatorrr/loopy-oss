@@ -9,7 +9,7 @@ uv pip install torch  # lessons 03 and 07
 jupyter lab notebooks
 ```
 
-For lesson 06 use a machine with sufficient accelerator memory. Also install `uv pip install -e 'research/body-gym[train,listener]' scikit-learn` and run `loopy models download --with-base`. The other lessons can run without the full Gemma model. Run 04 with a display or configured headless OpenGL for its optional MuJoCo branch. The default path never calls paid services.
+For lesson 06 use a machine with sufficient accelerator memory. Also install `uv pip install -e 'research/body-gym[train,listener]' scikit-learn==1.9.1` and run `loopy models download --with-base`. The other lessons can run without the full Gemma model. Run 04 with a display or configured headless OpenGL for its optional MuJoCo branch. The default path never calls paid services.
 
 | Lesson | Requirements |
 |---|---|

@@ -439,5 +439,7 @@ def validate_args(args: argparse.Namespace) -> None:
     if args.mode == "network" and args.run and (not args.host or args.host == "configure-your-reachy.invalid"):
         raise ValueError("Network operation requires an explicit --host or configured LOOPY_HOST")
     args.host = "127.0.0.1" if args.mode in ("local", "simulator") else args.host or "configure-your-reachy.invalid"
-    if not args.hardware_id or any(c in args.host for c in "/\\\r\n\x00"):
-        raise ValueError("Invalid hardware identity or host")
+    if any(c in args.host for c in "/\\\r\n\x00"):
+        raise ValueError(f"The robot's host is a name or an IP address alone, without http:// and without a slash, and not {args.host!r}")
+    if not args.hardware_id:
+        raise ValueError("Invalid hardware identity")

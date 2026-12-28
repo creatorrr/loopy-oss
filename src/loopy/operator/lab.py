@@ -44,6 +44,13 @@ def download(with_base=False):
                 if path is None:
                     print(f"Could not cache {library}. Retry models download for recorded moves.",
                           file=sys.stderr)
+            from loopy.perception.puppy_tilt import SDKFaceDetector
+
+            try:
+                SDKFaceDetector.model_file(download=True)
+            except Exception as exc:
+                print(f"Could not cache the face detector ({type(exc).__name__}). Without it Loopy cannot follow faces. Retry models download.",
+                      file=sys.stderr)
         if with_base:
             from body_gym.backbones import E4B, weights
 

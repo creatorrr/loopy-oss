@@ -25,6 +25,7 @@ from loopy.runtime.session import (  # noqa: E402
     Paths,
     basic_control,
     envelope,
+    find_robot,
     load_config,
     runtime_status,
     serve_manager,
@@ -132,6 +133,9 @@ async def doctor(paths, *, no_robot=False):
         add(key, False, problem['remedy'], error=problem['reason'])
     if not blocked:
         add('configured_assets_and_credentials', True)
+    if config['settings']['face_tracking'] and config['settings'].get('body_mirror_tilt'):
+        from loopy.perception.puppy_tilt import SDKFaceDetector
+        add('face_detector', bool(await asyncio.to_thread(SDKFaceDetector.model_file)), 'Run loopy models download, or Loopy cannot follow faces')
     disk = disk_check(paths.session_root)
     add('recording_disk', disk['writable'] and disk['free_bytes'] > 0, 'Select a writable recording destination with free space', **disk)
     idle = False
@@ -163,16 +167,11 @@ async def doctor(paths, *, no_robot=False):
         except (OSError, ValueError, TimeoutError, ConnectionError):
             add(name, False, 'Start Loopy or inspect the backend log', path=path)
     if not no_robot:
-        def robot():
-            from loopy.devices.health import RobotHealth
-            from loopy.runtime.app import health_snapshot
-            with RobotHealth(config['settings']['host']) as health:
-                return health_snapshot(health, config['settings']['hardware_id'])
         try:
-            await asyncio.to_thread(robot)
+            await asyncio.to_thread(find_robot, config)
             add('robot_identity', True)
         except Exception as exc:
-            add('robot_identity', False, 'Check power, LAN, configured host and hardware identity', error=type(exc).__name__)
+            add('robot_identity', False, str(exc) or 'Check power, LAN, configured host and hardware identity', error=type(exc).__name__)
     return envelope({'checks': checks, 'ready': all(c['ok'] or c.get('state') == 'idle' for c in checks)})
 
 
@@ -306,6 +305,13 @@ def play_message(command, result):
     return text
 
 
+def doctor_message(result):
+    """What is there, what is missing and what to do about it. The whole of it is in ``--json``."""
+    text = [f"{'--' if c['ok'] is None else 'ok' if c['ok'] else 'NO'}  {c['name'].replace('_', ' ')}{'' if c['ok'] else ': ' + c['hint']}" for c in result['checks']]
+    wrong = sum(c['ok'] is False for c in result['checks'])
+    return '\n'.join([*text, 'Ready.' if result['ready'] else f"Not ready. {wrong} thing{'s' * (wrong != 1)} to mend, marked NO."])
+
+
 def main():
     args = parser().parse_args()
     if args.command in ('demo', 'sim', 'models'):
@@ -324,6 +330,13 @@ def main():
         print(f"{result['error']}: {result['hint']}")
     elif args.command in ('play', 'end', 'status'):
         print(play_message(args.command, result['result']))
+    elif args.command == 'logs':
+        print(result['result']['text'])
+    elif args.command == 'doctor':
+        print(doctor_message(result['result']))
+    elif args.command == 'apply':
+        print(f"Saved as revision {args.revision + 1}. The app starts again with it, which can take a minute, and leaves Loopy asleep.\n"
+              f"To see whether it did: loopy receipt {result.get('id')}")
     elif args.command == 'feedback':
         notes = result['result']['notes']
         if not notes:
@@ -331,7 +344,7 @@ def main():
         for n in notes:
             note = ''.join(c if c.isprintable() else ' ' for c in n['note'])
             print(f"{n['at']}  {n['source']}  {note}")
-    elif args.command in ('start', 'stop', 'restart', 'apply', 'hardware', 'autonomy-pause', 'autonomy-resume'):
+    elif args.command in ('start', 'stop', 'restart', 'hardware', 'autonomy-pause', 'autonomy-resume'):
         print(f"{result.get('id')}: {json.dumps(result['result'])}\nInspect with loopy receipt {result.get('id')}")
     else:
         print(json.dumps(result, indent=2, allow_nan=False))

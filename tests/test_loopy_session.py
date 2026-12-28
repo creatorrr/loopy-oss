@@ -3,6 +3,8 @@ import asyncio
 import json
 import os
 import sqlite3
+import sys
+import urllib.error
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -68,6 +70,113 @@ async def test_doctor_only_expects_live_sockets_during_a_session(paths, monkeypa
     sockets = [c for c in report['checks'] if c['name'].endswith('_socket')]
     assert len(sockets) == 2
     assert all(c['ok'] is False for c in sockets) if managed else all(c.get('state') == 'idle' for c in sockets)
+
+
+class Daemon:
+    """What answers at the configured address."""
+    says: object = {}
+
+    def __init__(self, host):
+        self.host = host
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        pass
+
+    def get(self, path):
+        if isinstance(self.says, Exception):
+            raise self.says
+        return self.says
+
+
+@pytest.mark.parametrize('says, revision, told', [
+    (urllib.error.URLError('nodename nor servname provided'), 0, ['does not answer at desk.example', 'switched on', 'set LOOPY_HOST=ADDRESS in .env']),
+    (TimeoutError('timed out'), 3, ['does not answer', "loopy apply --revision 3 --set 'host=\"ADDRESS\"'"]),
+    (urllib.error.HTTPError('u', 404, 'Not Found', None, None), 0, ['not a Reachy']),
+    (json.JSONDecodeError('x', 'x', 0), 0, ['not a Reachy']),
+    ({'hardware_id': '00ff'}, 0, ['has the hardware ID 00ff', 'set LOOPY_HARDWARE_ID=00ff in .env']),
+    ({'hardware_id': '00ff'}, 2, ["--set 'hardware_id=\"00ff\"'"]),
+    ({'hardware_id': 'mine', 'state': 'stopped'}, 0, ['Robot daemon unavailable'])])
+async def test_what_is_wrong_with_the_robot_is_said_in_plain_words(paths, monkeypatch, says, revision, told):
+    """And a robot with another ID is refused as before."""
+    from loopy.devices import health
+    from loopy.operator import cli
+
+    monkeypatch.setattr(health, 'RobotHealth', Daemon)
+    monkeypatch.setattr(Daemon, 'says', says)
+    settings = config.defaults() | dict(host='desk.example', hardware_id='mine')
+    with pytest.raises(RuntimeError) as found:
+        session.find_robot(dict(revision=revision, settings=settings))
+    assert all(words in str(found.value) for words in told)
+    monkeypatch.setattr(cli, 'load_config', lambda _: dict(revision=revision, settings=settings, control_socket=str(paths.runtime / 'c'), coordination_socket=str(paths.runtime / 'd')))
+    monkeypatch.setattr(cli, 'readiness', lambda _: {})
+    report = (await cli.doctor(paths))['result']
+    text = cli.doctor_message(report)
+    assert not report['ready'] and f'NO  robot identity: {found.value}' in text and text.endswith('to mend, marked NO.')
+    assert cli.doctor_message(dict(ready=True, checks=[dict(name='a_b', ok=True, hint='x'), dict(name='c', ok=None, hint='later')])) == 'ok  a b\n--  c: later\nReady.'
+
+
+def test_nobody_is_asked_before_a_robot_is_named():
+    with pytest.raises(RuntimeError, match='set LOOPY_HOST=ADDRESS in .env'):
+        session.find_robot(dict(revision=0, settings=config.defaults()))
+
+
+async def test_the_robot_in_env_counts_until_somebody_applies_settings(paths, tmp_path, monkeypatch):
+    """Whoever starts Play first and corrects .env afterwards was left with the example for good."""
+    monkeypatch.setattr(session, 'sys', SimpleNamespace(platform='darwin', executable=sys.executable))
+    monkeypatch.setenv('LOOPY_HOST', 'reachy-mini.local')
+    monkeypatch.setenv('LOOPY_HARDWARE_ID', '')
+    asked, manager = [], session.SessionManager(paths)
+
+    def find_robot(settings):
+        asked.append(tuple(settings['settings'][k] for k in ('host', 'hardware_id')))
+        raise RuntimeError('not today')
+
+    monkeypatch.setattr(session, 'find_robot', find_robot)
+    try:
+        for host, ident in (('', ''), ('192.0.2.7', '00ff')):
+            monkeypatch.setenv('LOOPY_HOST', host or 'reachy-mini.local')
+            monkeypatch.setenv('LOOPY_HARDWARE_ID', ident)
+            with pytest.raises(RuntimeError, match='not today'):
+                await manager.play()
+        assert asked == [('reachy-mini.local', config.NO_ROBOT), ('192.0.2.7', '00ff')]
+        assert json.loads(paths.config.read_text())['settings']['host'] == '192.0.2.7'
+        monkeypatch.setenv('LOOPY_HOST', '192.0.2.8')
+        Path(manager.config['control_socket']).parent.mkdir(exist_ok=True)
+        Path(manager.config['control_socket']).touch()  # an app runs, with the robot that it has
+        assert session.load_config(paths)['settings']['host'] == '192.0.2.7'
+        Path(manager.config['control_socket']).unlink()
+        assert session.load_config(paths)['settings']['host'] == '192.0.2.8'
+        session.atomic_json(paths.config, manager.config | {'revision': 1})
+        assert session.load_config(paths)['settings']['host'] == '192.0.2.7'  # from then on the saved profile has the word
+    finally:
+        manager.db.close()
+
+
+@pytest.mark.parametrize('version, good', [(None, False), ('1.9.1', True), ('1.10.0', False), ('2.0', False)])
+def test_play_is_not_started_without_the_bodys_own_packages(tmp_path, monkeypatch, version, good):
+    """scikit-learn 1.10 cannot open the wave reader of the checkpoint, and then the app does not come up."""
+    python = tmp_path / 'env/bin/python'
+    python.parent.mkdir(parents=True)
+    monkeypatch.setenv('LOOPY_BODY_PYTHON', str(python))
+    if version:
+        (tmp_path / f'env/lib/python3.12/site-packages/scikit_learn-{version}.dist-info').mkdir(parents=True)
+    assert not config.body_installed()  # there is no Python yet
+    python.touch()
+    assert config.body_installed() is good
+    for name in ('head.pt', 'adapter/adapter_config.json'):
+        (tmp_path / 'checkpoint' / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / 'checkpoint' / name).touch()
+    monkeypatch.setenv('OPENAI_API_KEY', 'x')
+    blocked = config.readiness(config.play_defaults() | dict(body_checkpoint=str(tmp_path / 'checkpoint'), coordination='off'))
+    assert ('session' not in blocked) is good and (good or 'setup-body-policy' in blocked['session']['remedy'])
+
+
+def test_a_web_address_in_place_of_the_host_is_explained():
+    with pytest.raises(ValueError, match='without http://'):
+        config.validate(config.defaults() | {'host': 'http://192.0.2.7'})
 
 
 async def test_mac_partner_waits_for_a_planned_memory_refresh_only(monkeypatch):

@@ -24,6 +24,36 @@ def test_direct_module_preview_from_another_directory(tmp_path):
     assert preview['cloud_open'] is False
 
 
+def test_a_child_process_has_one_gstreamer_registry_and_one_scanner():
+    """The wheels put their paths before the inherited ones at every start. "a:a" is no file, and in a child GStreamer crashed for want of it."""
+    from loopy import one_gstreamer
+
+    env = {'GST_REGISTRY_1_0': '/v/registry.bin:/v/registry.bin', 'GST_PLUGIN_SCANNER_1_0': '/v/scanner:/v/scanner:/v/scanner',
+           'GST_PLUGIN_PATH_1_0': '/v/b:/v/a:/v/b:/v/a:/own', 'GST_DEBUG': '3', 'PATH': '/bin:/bin'}
+    one_gstreamer(env)
+    assert env == {'GST_REGISTRY_1_0': '/v/registry.bin', 'GST_PLUGIN_SCANNER_1_0': '/v/scanner', 'GST_PLUGIN_PATH_1_0': '/v/b:/v/a:/own',
+                   'GST_DEBUG': '3', 'PATH': '/bin:/bin'}
+    said = subprocess.run([sys.executable, '-c', 'import loopy, os; print(os.environ["GST_REGISTRY_1_0"])'], capture_output=True, text=True, check=True,
+                          env=os.environ | {'GST_REGISTRY_1_0': '/v/r:/v/r', 'PYTHONPATH': str(CHECKOUT_ROOT / 'src')})
+    assert said.stdout == '/v/r\n'
+
+
+def test_the_download_brings_the_face_detector_that_play_may_not_fetch_itself(monkeypatch):
+    """scripts/loopy keeps the Hub offline for Play."""
+    import huggingface_hub
+
+    from loopy.perception.puppy_tilt import SDKFaceDetector
+
+    asked = []
+    monkeypatch.setattr(huggingface_hub, 'hf_hub_download', lambda **where: asked.append(where) or '/cache/face.onnx')
+    monkeypatch.setattr(huggingface_hub, 'try_to_load_from_cache', lambda **where: None)
+    try:
+        assert SDKFaceDetector.model_file() is None and not asked
+    except ModuleNotFoundError as exc:
+        pytest.skip(f'the SDK needs {exc.name} for it')
+    assert SDKFaceDetector.model_file(download=True) == '/cache/face.onnx' and asked[0]['filename'].endswith('.onnx')
+
+
 @pytest.mark.asyncio
 async def test_pi_fallback_and_basic_control_use_packaged_cli(tmp_path):
     """Exercise real compiled Pi subprocess calls against one fake control socket."""

@@ -12,6 +12,7 @@ from loopy.paths import CHECKOUT_ROOT
 from loopy.runtime.app import parser, validate_args
 
 ROOT = CHECKOUT_ROOT
+NO_HOST, NO_ROBOT = 'configure-your-reachy.invalid', 'configure-your-reachy'  # until .env names one
 SPECIAL = {'run', 'seconds', 'socket', 'coordination_socket', 'coordination_database', 'room_file',
            'operator_config',
            'coordination_promote', 'wake_model', 'wake_manifest', 'wake_trial',
@@ -143,6 +144,13 @@ def defaults() -> dict:
     return settings
 
 
+def named_robot() -> dict:
+    """The robot that .env or the environment names now, as far as they do."""
+    from dotenv import dotenv_values
+    env = {**dotenv_values(ROOT / '.env'), **os.environ}
+    return {key: env[name] for key, name in (('host', 'LOOPY_HOST'), ('hardware_id', 'LOOPY_HARDWARE_ID')) if env.get(name)}
+
+
 def play_defaults() -> dict:
     """First-run Mac profile. Saved operator choices take precedence thereafter."""
     from dotenv import dotenv_values
@@ -151,9 +159,7 @@ def play_defaults() -> dict:
     env = {**dotenv_values(ROOT / '.env'), **os.environ}
     models = Path.home() / '.local/share/loopy/models'
     er = 'on' if env.get('LOOPY_ER_PAID_TIER') == '1' else 'off'
-    return validate(dict(
-        host=env.get('LOOPY_HOST') or 'configure-your-reachy.invalid',
-        hardware_id=env.get('LOOPY_HARDWARE_ID') or 'configure-your-reachy',
+    return validate(dict(host=NO_HOST, hardware_id=NO_ROBOT) | named_robot() | dict(
         body_controller='gemma', live_model=GPT_LIVE_MODEL, video_format='jpeg',
         media_resolution='high', memstore=bool(env.get('LOOPY_MEMSTORE_TOKEN')),
         body_checkpoint=str(models / 'v62/checkpoint'), speech_gestures='playful',
@@ -298,6 +304,13 @@ def credentials() -> dict[str, bool]:
             ('GEMINI_API_KEY', 'GOOGLE_API_KEY', 'OPENAI_API_KEY', 'CELERIS_API_KEY', 'PERCEPTRON_API_KEY', 'OPENROUTER_API_KEY')}
 
 
+def body_installed() -> bool:
+    """Whether the Python of the body worker has its packages, and a scikit-learn that opens the checkpoint's wave reader. 1.10 does not."""
+    python = Path(os.environ.get('LOOPY_BODY_PYTHON') or Path.home() / 'loopy-body-gym/env/bin/python')
+    found = [p.name.split('-')[1].split('.') for p in python.parent.parent.glob('lib/python3.*/site-packages/scikit_learn-*.dist-info')]
+    return python.is_file() and any((int(major), int(minor)) < (1, 10) for major, minor, *_ in found)
+
+
 def readiness(settings: dict) -> dict[str, dict]:
     """Local, no paid requests; failing optional features do not veto the host."""
     ready = {}
@@ -307,7 +320,7 @@ def readiness(settings: dict) -> dict[str, dict]:
     from loopy.runtime.arguments import GPT_LIVE_MODEL
     if settings.get('live_model') == GPT_LIVE_MODEL:
         if not keys['OPENAI_API_KEY']:
-            block('session', 'credentials_missing', 'Set OPENAI_API_KEY for GPT-Live')
+            block('session', 'credentials_missing', 'Set OPENAI_API_KEY in the project .env for GPT-Live')
         if settings['er'] != 'off' and not (keys['GEMINI_API_KEY'] or keys['GOOGLE_API_KEY']):
             block('er', 'credentials_missing', 'Set GEMINI_API_KEY or GOOGLE_API_KEY for Robotics ER')
     elif not (keys['GEMINI_API_KEY'] or keys['GOOGLE_API_KEY']):
@@ -317,6 +330,8 @@ def readiness(settings: dict) -> dict[str, dict]:
         if settings['mode'] == 'network' and not all(
                 (checkpoint / name).is_file() for name in ('head.pt', 'adapter/adapter_config.json')):
             block('session', 'checkpoint_missing', 'Install the selected Gemma body checkpoint')
+        elif settings['mode'] == 'network' and not body_installed():
+            block('session', 'body_environment_missing', 'Run scripts/loopy-sim setup-body-policy e4b-speech')
         for key in ('body_mirror_policy', 'speech_director', 'motion_bank'):
             file = settings.get(key)
             if file and not Path(file).expanduser().is_file():

@@ -29,15 +29,28 @@ case "$action" in
             if [[ ! -x node_modules/.bin/tsc ]]; then pnpm install --frozen-lockfile; fi
             ./node_modules/.bin/tsc -p tsconfig.json
         )
-        exec uv pip install --python "$sim_dir/simulator-face-venv/bin/python" -r tools/dev/face-requirements.txt
+        uv pip install --python "$sim_dir/simulator-face-venv/bin/python" -r tools/dev/face-requirements.txt
+        # GStreamer looks through its plugins at the first use. It takes ten seconds and can crash a running app, so it is done here once.
+        # It grumbles about its own Python plugin, which nobody uses.
+        gst="$sim_dir/simulator-venv/lib/python3.12/site-packages/gstreamer_python/lib"
+        PYTHONPATH="$gst/python3.12/site-packages" GI_TYPELIB_PATH="$gst/girepository-1.0" "$sim_bin/python" -c '
+import gi
+gi.require_version("Gst", "1.0")
+from gi.repository import Gst
+Gst.init(None)
+assert Gst.ElementFactory.find("webrtcsrc") and Gst.ElementFactory.find("webrtcbin")
+' 2>"$sim_dir/gstreamer.log" || { echo "The media libraries do not start. See $sim_dir/gstreamer.log" >&2; exit 1; }
+        echo "Ready: the app, the face worker, the coordinator and the media libraries."
         ;;
     setup-body-policy)
         policy_dir="$HOME/loopy-body-gym"
         if [[ ! -x "$policy_dir/env/bin/python" ]]; then
             uv venv --python 3.12 "$policy_dir/env"
         fi
-        uv pip install --python "$policy_dir/env/bin/python" 'torch==2.15.0' 'torchvision==0.29.0' \
-            'transformers==5.23.0' peft Pillow librosa soundfile python-dotenv onnxruntime scikit-learn joblib
+        # Every version is one that was tried. The wave reader of the checkpoint is a pickle, and scikit-learn 1.10 cannot open it.
+        uv pip install --python "$policy_dir/env/bin/python" 'torch==2.15.0' 'torchvision==0.29.2' \
+            'transformers==5.23.0' 'scikit-learn==1.9.1' 'joblib==1.6.0' 'onnxruntime==1.32.0' 'peft==0.22.0' \
+            'librosa==1.0.1' 'soundfile==0.14.0' 'Pillow==13.0.0' 'python-dotenv==1.2.5'
         case "${1:-e2b}" in
             e2b) models=(google/gemma-4-E2B-it) ;;
             e4b) models=(google/gemma-4-E4B-it) ;;

@@ -17,6 +17,16 @@ class SDKFaceDetector:
     SIZE = (320, 240)  # Coordinates shared with the existing face tracker.
     threshold = 0.75
 
+    @staticmethod
+    def model_file(*, download=False):
+        """Its model in the Hugging Face cache, or None. The SDK fetches it at the first use, but Play has no access to the Hub."""
+        from huggingface_hub import hf_hub_download, try_to_load_from_cache
+        from reachy_mini.vision import face_detector as sdk
+
+        where = dict(repo_id=sdk._MODEL_REPO, filename=sdk._MODEL_FILE, revision=sdk._MODEL_REVISION)
+        found = hf_hub_download(**where) if download else try_to_load_from_cache(**where)
+        return found if isinstance(found, str) else None
+
     async def start(self):
         from reachy_mini.vision.face_detector import FaceDetector
 
