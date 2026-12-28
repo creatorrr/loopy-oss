@@ -45,7 +45,7 @@ async def open_senses(*, simulated=False, calibration=None, camera=True, lines=N
     from loopy.judgment.mind import QUICK_SOUND_LATE_S, SOUND_LATE_S, LiveMind
     from loopy.perception.watching import Watching
     from loopy.sound.names import fetched
-    from loopy.sound.room import NamerWorker, RoomEars
+    from loopy.sound.room import WEIGHTS, NamerWorker, RoomEars
     from loopy.sound.room_worker import QUICK_LATE_S, QUICK_LOOP_S
     from loopy.sound.words import QuickWords
 
@@ -54,6 +54,8 @@ async def open_senses(*, simulated=False, calibration=None, camera=True, lines=N
         encoder = await asyncio.to_thread(fetched)
         if encoder is None:
             LOG.warning("Loopy cannot tell what a sound was: run python -m loopy.sound.names fetch")
+        if not (WEIGHTS / "stop.npz").is_file():
+            LOG.warning("Loopy has no ear of its own for a stop, because assets/sound/stop.npz is not in this copy. She stops once the words are written down")
         ears, eyes = RoomEars(**delays, **(dict(speaker_s=0.) if simulated else {}), namer=encoder and NamerWorker(encoder)), None
         owned.push_async_callback(ears.close)
         await ears.start()

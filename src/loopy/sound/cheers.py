@@ -1,7 +1,8 @@
 """The little noises that Loopy makes of her own accord to music: "woohoo" when a song comes crashing in, "ooh" when one begins that she
 likes, "yay" with her bow. And whether she hums on when the song is over (``sound.hum``).
 
-They are shouts of her own voice, recorded beforehand (``assets/sound/cheers``), because the app can play those on the beat. The live voice
+They are shouts of her own voice, recorded beforehand (``assets/sound/cheers``, an optional local collection,
+omitted here), because the app can play those on the beat. The live voice
 shouts just as well, but only two seconds after it is asked. There are few of them, never over anybody, and none at night or for a while
 after somebody has asked for quiet.
 

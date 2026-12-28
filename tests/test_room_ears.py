@@ -44,6 +44,7 @@ NETS = next((p for p in (WEIGHTS, Path(os.environ.get("LOOPY_EARS", "")), Path.h
              if (p / "room.npz").is_file()), None)
 needs_nets = pytest.mark.skipif(NETS is None, reason="ear.npz and room.npz are not installed")
 needs_encoder = pytest.mark.skipif(fetched() is None, reason="run python -m loopy.sound.names fetch")
+needs_stops = pytest.mark.skipif(not ((WEIGHTS / "stop.npz").is_file() and LOOK.is_file()), reason="The ear for stops is not distributed (assets/sound/stop.npz and stop_look.npz)")
 START = 5000.0  # some moment on the writer's clock
 
 
@@ -694,6 +695,7 @@ def test_no_word_of_loopys_own_is_a_stop_and_somebody_elses_is_one_while_it_spea
 
 @needs_nets
 @needs_encoder
+@needs_stops
 @pytest.mark.parametrize("room", ["quiet", "motors", "song"])
 def test_every_word_that_tells_loopy_to_stop_is_known_within_a_third_of_a_second_and_no_other(room):
     look, sound = Look(LOOK, fetched()), dict(quiet=hiss(4), motors=whirr(4, level=-34), song=0.2 * tune(4)[0])[room]
@@ -707,6 +709,7 @@ def test_every_word_that_tells_loopy_to_stop_is_known_within_a_third_of_a_second
 
 @needs_nets
 @needs_encoder
+@needs_stops
 def test_a_word_of_which_a_tenth_of_a_second_never_came_is_still_known_as_a_rule():
     look, known = Look(LOOK, fetched()), 0
     for word in ("stop", "freeze", "wait", "halt"):
@@ -716,12 +719,25 @@ def test_a_word_of_which_a_tenth_of_a_second_never_came_is_still_known_as_a_rule
     assert known >= 3  # one before, when all that had come was thrown away
 
 
+@needs_stops
 def test_the_small_net_is_quick_enough_to_run_all_day():
     watch, room = Watch(WEIGHTS / "stop.npz"), np.full(BANDS, -50.0, np.float32)
     began = time.perf_counter()
     for _ in range(800):  # 8 s
         assert watch(room) == 0
     assert time.perf_counter() - began < 0.4  # 4 ms for each 80 ms of sound, on a slow and busy computer
+
+
+def test_ears_without_the_weights_for_stops_hear_everything_else(tmp_path):
+    """The public copy has none. Then no word is a stop to them, and whoever writes down the words has to say so."""
+    assert Watch(tmp_path / "stop.npz")(np.zeros(BANDS, np.float32)) == 0
+    namer = NamerWorker("encoder")
+    assert namer.looks == LOOK.is_file() == (str(LOOK) in namer.command)
+    ears = RoomEars(CHECKOUT_ROOT, namer=namer)
+    namer.process, namer.looks = object(), False  # it names sounds, and nobody asks it about a stop
+    for stop, told in ((.5, []), (.9, ["stop"])):
+        ears._take(dict(at=START, beat=None, voice=None, room=[-20., 0., 9.], taps=[], new=[], seen=[], stop=stop))
+        assert [h.word for h in ears.stops()] == told and not ears.looks
 
 
 def test_playback_that_was_cut_leaves_no_doubt():

@@ -6,7 +6,8 @@ these words alone and seldom what comes after them, so it is wrong now and then:
 It listens twice. ``Watch`` is one small net on spectra that ``room_worker`` has anyway, with Loopy's own voice taken out of them.
 It costs nothing, misses little and takes much for one of these words. ``Look`` then hears the last two seconds with the encoder
 that ``names`` runs, changed a little to know these words, and says whether it was one. That takes 20 ms, and only now and then.
-``research/body-gym/body_gym/v70/stops.py`` teaches both.
+``research/body-gym/body_gym/v70/stops.py`` teaches both. The two files of weights are not in the public repository (see NOTICE.md).
+Without the first this ear hears nothing, without the second only its plainest words count, and all else waits until the words are written down.
 """
 
 from __future__ import annotations
@@ -25,12 +26,15 @@ WORDS = ("stop", "freeze", "hold still", "wait", "halt", "ruko", "bas")
 
 class Watch:
     def __init__(self, path):
-        self.net = Net(path)
-        with np.load(path) as f:
-            self.bar = float(f["bar"])  # how likely a word has to be to be worth a look
+        self.net = Net(path) if path.is_file() else None
+        if self.net:
+            with np.load(path) as f:
+                self.bar = float(f["bar"])  # how likely a word has to be to be worth a look
 
     def __call__(self, room):
         """10 ms of the room in dB per band. How likely one of the words has just been said, or 0 if that is not worth a look."""
+        if self.net is None:
+            return 0.0
         likely = float(self.net(room).max())
         return likely if likely > self.bar else 0.0
 

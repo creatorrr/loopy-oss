@@ -212,7 +212,8 @@ class NamerWorker(Worker):
     BEHIND = 0  # one question may wait. By the time another had its turn, nobody would want the answer
 
     def __init__(self, encoder, layer=LAYER):
-        super().__init__("loopy.sound.names", layer, encoder, LOOK)
+        self.looks = LOOK.is_file()  # whether it can also say if a word was a stop
+        super().__init__("loopy.sound.names", layer, encoder, *([LOOK] if self.looks else []))
         self.number, self.took, self.lag = 0, deque(maxlen=100), deque(maxlen=200)
         self._clear()
 
@@ -386,7 +387,7 @@ class RoomEars(Worker):
                 self.fresh.append(at)
         self.seen.extend(Seen(kind, at) for kind, at in line["seen"] if kind not in ("bang", "clap") or not self._doubtful(at))
         if (stop := line.get("stop", 0)) and not self._doubtful(line["at"]):
-            if self.namer is None or self.namer.fault is not None:
+            if self.namer is None or self.namer.fault is not None or not self.namer.looks:
                 self.halts.extend([Halt(line["at"], "stop", False)] if stop > self.ALONE else ())
             elif not self.looks and self.taped > self.told + self.AGAIN_S:
                 self.looks = [self.taped + s for s in self.LOOKS_S]
