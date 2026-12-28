@@ -143,7 +143,7 @@ and simulator accept `--speech-gestures auto|playful|checkpoint`.
 
 Loopy can tell when somebody looks into her eyes. Her camera sits between them. Run `~/.local/share/loopy/simulator-venv/bin/python -m loopy.perception.contact fetch` once on the Mac (11 MB). Without it she goes by the way a head points, as before. It works up to about a metre and a half. A screen that stands just above her head can pass for her eyes.
 
-To tell laughter, applause or an animal from other sounds, get the encoder that names them once: `~/.local/share/loopy/simulator-venv/bin/python -m loopy.sound.names fetch` (290 MB).
+To tell laughter, applause or an animal from other sounds she uses the encoder of Whisper, which `setup-body-policy e4b-speech` downloads. Without that, get it once: `~/.local/share/loopy/simulator-venv/bin/python -m loopy.sound.names fetch` (290 MB).
 
 A stop said in a dance waits here until the conversation, or the quick words, have written it down. The new body can have an ear of its own for "stop", "freeze", "hold still", "wait", "halt", "ruko" and "bas", which brakes at once during a dance, a game or a performance and lets it go on if the words turn out to have been no order. Its two files, `assets/sound/stop.npz` and `stop_look.npz`, are [not in this repository](../assets/sound/README.md). With them it also needs the encoder that names sounds. `loopy --json status` counts under `body.stream.stops` what it heard, what was obeyed and what was taken back.
 

@@ -28,6 +28,7 @@ The first command opens the recorded comparisons in your browser. The second run
 | If you want to… | Start here |
 |---|---|
 | Run the full companion on an Apple Silicon Mac | [Setup, Play, sleep, wake and End](docs/start.md) |
+| Try the whole app on a Mac before the robot arrives | [A practice start](docs/start.md#a-practice-start-without-the-robot) |
 | Try continuous movement and see what changed | [Loopy in motion (v70)](docs/v70.md) |
 | Understand how Live speech and local movement interact | [Teaching a conversational AI to inhabit a body](docs/report.md) |
 | Teach the robot a new response | [Ten runnable notebooks](notebooks/README.md) |

@@ -4,7 +4,9 @@ Start from the [checkout](../README.md). The tested development setup was an App
 
 ## First install
 
-Use a native Mac terminal. Install uv, Node 24 or later, pnpm, and the native GStreamer and WebRTC dependencies in the [operating guide](operation.md). Run from the repository root.
+Use a native Mac terminal. You need Git, [uv](https://docs.astral.sh/uv/), Node 24 or later and pnpm. The media libraries (GStreamer, WebRTC) come with the setup, and no account is needed for any download. **It takes about 5 minutes on a fast line and 28 GB of disk**, 15 of them for Gemma and Whisper. Awake, Loopy uses about 14 GB of memory, 12 of them for Gemma. We tried her on a Mac with 36 GB.
+
+Clone the repository with its submodules as in the [README](../README.md) and run these from its root.
 
 ```sh
 scripts/loopy-sim setup
@@ -14,19 +16,42 @@ cp -n .env.example .env
 scripts/loopy models download
 ```
 
-Setup builds the Node coordinator and creates separate host, face and Torch environments under your home directory. The body setup caches Gemma and Whisper. On macOS, the controller download also caches Pollen’s emotion and dance libraries for offline playback. The controller command downloads the Loopy heads and wake assets into `~/.local/share/loopy/models` and checks the file hashes shipped with this checkout. In a standalone lab environment use `loopy models download --with-base` to get the base models as well. Only load trusted checkpoint files.
+| Step | What it does | Time here |
+|---|---|---|
+| `setup` | Builds the Node coordinator, makes the environments of the app and of the face worker in `~/.local/share/loopy`, and lets GStreamer look through its plugins once | half a minute, more on a busy Mac |
+| `setup-body-policy e4b-speech` | Makes the Torch environment in `~/loopy-body-gym` and caches Gemma and Whisper (15 GB) | 2 to 3 minutes |
+| `install_loopy.sh` | Links `~/.local/bin/loopy` to this checkout. An older link is replaced | at once |
+| `models download` | Puts the Loopy heads and the wake word into `~/.local/share/loopy/models`, checks them against the hashes in this checkout, and caches the face detector and Pollen’s emotion and dance libraries. Play downloads no model by itself | half a minute |
 
-Set the following values in the ignored `.env` **before first start**.
+Each step can be repeated. Run them all again after an update. Only load trusted checkpoint files.
+
+To see that everything works together, even before you have a robot or a key, try a [practice start](#a-practice-start-without-the-robot). For the real one, set the following values in the ignored `.env` **before first start**.
 
 | Setting | Value |
 |---|---|
-| LOOPY_HOST | Reachy's network host name or IP, without a URL scheme |
-| LOOPY_HARDWARE_ID | The hardware_id from the robot's `http://HOST:8000/api/daemon/status` response. Check that this is your robot. |
+| LOOPY_HOST | Reachy's network host name or IP, without `http://`. `reachy-mini.local` is its usual name |
+| LOOPY_HARDWARE_ID | The robot's own number, so that Loopy never moves somebody else's. With the host set, `scripts/loopy doctor` reads it and says what to write here. Check that this is your robot. It is also the `hardware_id` in `http://HOST:8000/api/daemon/status` |
 | OPENAI_API_KEY | Your own account with GPT-Live access. Background research and history selection may require additional model access. |
 | GEMINI_API_KEY and LOOPY_ER_PAID_TIER | Optional object search. Set the key and set the tier flag to 1 only for a paid-tier account. |
 | LOOPY_MEMSTORE_TOKEN and LOOPY_MEMSTORE_SERVICE_TOKEN | Optional personal and workspace MCP access. See [memory settings](operation.md). |
 
-Use `scripts/loopy` directly or put `~/.local/bin` first on PATH. The Mac launcher sets paths for the media libraries. A shell with a different virtual environment active may select another executable. An existing saved profile takes precedence over first-run defaults. See [operator settings](operation.md) to change it. No face or voice enrollment is required.
+Use `scripts/loopy` directly or put `~/.local/bin` first on PATH. The Mac launcher sets paths for the media libraries. A shell with a different virtual environment active may select another executable. The first `loopy play` saves a profile in `~/.config/loopy`, which from then on takes precedence over first-run defaults. The host and the number of the robot are still read from `.env` until your first `loopy apply`. After that change them with `loopy apply` too, and Loopy's messages give you the command. See [operator settings](operation.md) for the rest. No face or voice enrollment is required.
+
+## A practice start without the robot
+
+```sh
+tools/robot/launch.sh --dry-run
+```
+
+This starts the whole app on your Mac against a pretended robot, a drawn room with two songs in it and a scripted conversation. It opens no camera, microphone or loudspeaker and needs nothing in `.env`.
+
+1. It looks whether everything is there. What the public downloads do not have is named in one line, and she goes without: a line reader, a quick recogniser and the gym's filmed people ([what you get](v70.md#what-you-get-and-what-you-dont)).
+2. She wakes, talks, nods, dances and looks round for two minutes.
+3. The tool takes each of her helpers away once, to see that she goes on without it. It sends her to sleep and wakes her, cuts off the robot for six seconds and puts her away.
+
+It takes five to six minutes. The end should say `time is up`, `Motors off: True` and `Left running: {}`, and names the folder with the recording and `report.json`. Her OpenAI key is made up, so about once a minute the notes of the talk are refused and `app.log` says `401 Unauthorized`. That is expected and costs nothing.
+
+Without options this is the streaming body. `--plans` tries the default one, which nods but refuses the dance of this script. `--character new` is the other character, and `--no-kills` leaves the helpers alone. It wants 24 GB of free memory, 20 GB of free disk, mains power and a Mac that is not busy, and says which of them is missing. Whether your robot, your network and your OpenAI account work, only `scripts/loopy doctor` and a first conversation can tell.
 
 ## One conversation
 
@@ -37,6 +62,8 @@ scripts/loopy doctor --no-robot
 scripts/loopy doctor
 scripts/loopy play
 ```
+
+The doctor marks what is missing with `NO` and says what to do. It should end with `Ready.` before you go on. The three lines marked `--` are for parts that start with Play.
 
 Try “nod twice”, then “do that again but slower”. Ask for a joyful and a heartbroken reading of the same line. Say “go to sleep” and wait for the wake detector to rearm. Say “Hey Loopy” or use `scripts/loopy wake`. A sleeping companion can still hold its motors. When finished, run `scripts/loopy end` and check the release result. For diagnosis use `scripts/loopy status`.
 
@@ -56,6 +83,6 @@ Say “go to sleep” when you stop talking to her, and run `scripts/loopy end` 
 
 ## Compare behaviors
 
-Use `scripts/loopy config` to get the current revision. After End, switch to the v62 baseline with `scripts/loopy apply --revision N --set speech_director=null --set body_mirror_policy=null`. Restore the two paths with the same command and a fresh revision, using JSON strings for the absolute paths to `stage-c/director.npz` and `stage-c/mirror.npz` under the model directory. The current public defaults select both add-ons. Historical trials used temporary profiles.
+Use `scripts/loopy config` to get the current revision. After End, switch to the v62 baseline with `scripts/loopy apply --revision N --set speech_director=null --set body_mirror_policy=null`. `apply` starts the app with the new settings, which can take a minute. `scripts/loopy receipt ID`, with the ID it prints, says `completed` when it is there, and `scripts/loopy play` wakes her. Restore the two paths with the same command and a fresh revision, using JSON strings for the absolute paths to `stage-c/director.npz` and `stage-c/mirror.npz` under the model directory. The current public defaults select both add-ons. Historical trials used temporary profiles.
 
 The [full guide](operation.md) covers simulator voice sessions, provider alternatives, optional perception services and recording. Some historical commands reference private workstation paths. Never copy a recorded robot ID into a new profile.

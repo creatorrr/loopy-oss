@@ -85,6 +85,72 @@ def test_the_run_has_everything_new_and_nothing_that_the_owner_saved(monkeypatch
     assert fake["host"] == "127.0.0.1" and fake["er"] == "off" and fake["identity_gallery"] is None and fake["body_motion"] == "stream"
 
 
+def test_a_practice_goes_without_what_nobody_supplied_and_says_so_in_one_line(monkeypatch, tmp_path):
+    """As on a Mac that has only what the guide installs. A run with the robot needs all of it still."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(day, "PINNED", {name: (tmp_path / str(n), known) for n, (name, (_, known)) in enumerate(day.PINNED.items())})
+    monkeypatch.setattr(day, "gym_there", lambda: False)
+    monkeypatch.setattr(day, "free_gb", lambda: 30.)
+    monkeypatch.setattr(day, "subprocess", SimpleNamespace(run=lambda *a, **k: SimpleNamespace(stdout="AC Power"), CalledProcessError=OSError))
+    lock = tmp_path / "checkout/.reachy-app.lock"
+    lock.parent.mkdir()
+    monkeypatch.setattr("loopy.devices.devices.owner_lock_path", lambda *_: lock)
+
+    def look(settings, **how):
+        return {row["name"]: row for row in day.local_rows(settings, **how)}
+
+    chosen = day.choose(fake=True)
+    assert chosen["line_reader"] is chosen["line_reader_python"] is chosen["quick_words"] is None and chosen["body_motion"] == "stream"
+    strict = look(day.choose())
+    assert not any(strict[name]["ok"] for name in ("line reader's model", "quick words' model", "the project's lock")) and not lock.exists()
+    assert "plans stays the default" in strict and "not supplied, and gone without" not in strict
+    practice = look(chosen, fake=True, practice=True)
+    without = practice["not supplied, and gone without"]
+    assert without["ok"] and all(word in without["detail"] for word in ("line reader", "quick words", "drawn room"))
+    assert not {"line reader's model", "quick words' model", "plans stays the default"} & set(practice)
+    assert practice["the project's lock"]["ok"] and lock.stat().st_mode & 0o777 == 0o600
+    assert not practice["Gemma's checkpoint"]["ok"]  # which the guide does install
+    plans = look(day.choose("plans", fake=True), fake=True, practice=True)["not supplied, and gone without"]["detail"]
+    assert "reader" not in plans and "drawn room" in plans
+    for name in day.SUPPLIED.values():  # and with them it practises with them
+        day.PINNED[name][0].mkdir()
+    chosen = day.choose(fake=True)
+    assert chosen["line_reader"] and chosen["line_reader_python"] and chosen["quick_words"]
+    assert not look(chosen, fake=True, practice=True)["line reader's model"]["ok"]  # an unknown one is not taken for the one that was tried
+
+
+def test_a_mac_without_a_linux_machine_has_no_gym_and_nothing_left_in_it(monkeypatch):
+    def run(words, **_):
+        raise FileNotFoundError(words[0])
+
+    monkeypatch.setattr(day.subprocess, "run", run)
+    assert day.gym_there() is False and day.inside_left() == {}
+
+
+def test_the_drawn_room_is_a_scene_like_the_gyms():
+    from tools.robot import drawn_room
+
+    scene = drawn_room.DrawnScene(seconds=100.)
+    assert {"seconds", "lines", "room", "own", "bearing", "distance"} == set(scene.head)
+    room, own = (np.frombuffer(x, "<i2") / 32768 for x in (scene.room, scene.own))
+    assert len(room) == len(own) == 100 * 16000 and scene.head["room"] == len(scene.room)
+
+    def loud(x, begin, end):
+        return np.sqrt(np.mean(x[int(begin * 16000): int(end * 16000)] ** 2))
+
+    assert loud(room, 50, 60) > 10 * loud(room, 70, 76) and loud(own, 8.5, 10) > .02 > loud(own, 50, 60) == 0.  # a song, a quiet room, her own voice
+    ahead, left, tilted = (scene.picture(0., pose + (0.,) * 6) for pose in ((0., 0., 0.), (0., 0., 10.), (15., 0., 0.)))
+    assert ahead.shape == (720, 1280, 3) and ahead.dtype == np.uint8
+    from loopy.perception.fusion import MEASURED_FOCAL_720P
+    moved = round(MEASURED_FOCAL_720P[0] * np.tan(np.radians(10)))
+    middle = slice(300, 420)
+    assert np.abs(left[middle, 640 + moved - 60: 640 + moved + 60].astype(int) - ahead[middle, 580:700]).mean() < 12  # what was ahead is to the right now
+    assert np.abs(tilted.astype(int) - ahead).mean() > 5
+    behind = scene.picture(0., (0., 0., 179.) + (0.,) * 6)
+    assert np.abs(np.diff(behind.astype(int), axis=1)).mean() < 12  # no seam at her back
+    scene.close()
+
+
 def test_it_tells_when_plans_would_no_longer_be_the_default(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
     assert day.default_body() == {"plans"}
@@ -786,7 +852,7 @@ async def test_the_stand_in_robot_has_motors_that_are_off_until_it_is_told(tmp_p
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
     robot = subprocess.Popen([sys.executable, day.HERE, "_robot", str(port)], stdout=subprocess.DEVNULL, stderr=(tmp_path / "log").open("w"),
-                             env=os.environ | {"PYTHONPATH": os.pathsep.join([str(day.ROOT / "src"), str(day.ROOT), *sys.path])})
+                             env=os.environ | {"LOOPY_HARDWARE_ID": day.HARDWARE, "PYTHONPATH": os.pathsep.join([str(day.ROOT / "src"), str(day.ROOT), *sys.path])})
 
     def ask(path, method="GET"):
         with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}{path}", method=method), timeout=2) as r:

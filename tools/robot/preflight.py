@@ -1,7 +1,8 @@
 """One Play of this tree on the robot's day, apart from the installed one: what is ready, a rehearsal without devices, the run, its end.
 
     launch.sh --check [--robot IP]          every part once, in under a minute. Moves nothing. The robot is only read, and only with --robot
-    launch.sh --dry-run [--seconds 120]     the whole of Play on this Mac against a stand-in robot, room and conversation
+    launch.sh --dry-run [--seconds 120]     the whole of Play on this Mac against a stand-in robot, room and conversation. Needs no robot,
+                                            no key and no optional model: what is not there is named and gone without
     launch.sh --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 [--minutes 10] [--plans] [--character new] [--place Lisbon] [--partner scripted]
     launch.sh --status | --end              the run that is going on, from another terminal
     launch.sh --put-away | --recover        tuck Loopy and take its motors off, after a tool that could not (with both robot flags)
@@ -52,6 +53,7 @@ PINNED = {  # digest() of what was tried here on 25 December 2026
 GUEST = "~/loopy-gym/activate.sh"  # the gym's Python, rooms and people
 NEEDS_GB = 24.  # that macOS must call free before a start: Play takes about 16, and 8 remain free
 HOURS = 10, 21  # default operating window for rehearsals
+SUPPLIED = dict(line_reader="line reader's model", quick_words="quick words' model")  # by hand and not by the downloads. A practice start does without
 NOWHERE = "/nowhere"  # as GIT_DIR it gives a rehearsal a lock of its own, which keeps nobody from the robot
 LATE_S, SOUND_LATE_S = .40, .37  # how late the robot's pictures and sound reach the Mac
 WORKERS = {  # one of each runs beside the app
@@ -136,6 +138,11 @@ def choose(motion="stream", *, fake=False, character="classic", place="auto"):
     if motion == "stream":
         chosen.update(web="search", line_reader=str(LIVE / "lines/m400"), line_reader_python=str(LIVE / "lines/env/bin/python"),
                       quick_words=str(LIVE / "words/env/bin/python"), quick_ears="auto", quick_pictures=False)  # nobody has measured the pictures yet
+    if fake:
+        for key, name in SUPPLIED.items():
+            if not PINNED[name][0].is_dir():
+                chosen[key] = None
+        chosen["line_reader_python"] = chosen["line_reader"] and chosen["line_reader_python"]
     if motion == "none":  # enough to tuck a head, ready in seconds: no Gemma, no senses, no camera
         chosen.update(body_controller="classic", body_checkpoint=None, speech_director=None, body_mirror_policy=None, body_face_follow=False, body_idle_motion=False, body_assist="off",
                       body_mirror_tilt=None, body_mirror_distance=False, body_hud=False, body_camera_fps=None, recorded_moves=False, sounds=False, hud="off",
@@ -489,7 +496,10 @@ def brief(command):
 
 def inside_left():
     """What this run may have started in the Linux machine: the wake word's worker and the rehearsal's room."""
-    found = subprocess.run(["orb", "-m", "dev", "pgrep", "-fa", "loopy[.]behavior[.]wake_worker|preflight[.]py _scene"], capture_output=True, text=True).stdout
+    try:
+        found = subprocess.run(["orb", "-m", "dev", "pgrep", "-fa", "loopy[.]behavior[.]wake_worker|preflight[.]py _scene"], capture_output=True, text=True).stdout
+    except FileNotFoundError:  # this Mac has no Linux machine
+        return {}
     return {f"in Linux {line.split(None, 1)[0]}": brief(line.split(None, 1)[1]) for line in found.splitlines()}
 
 
@@ -646,8 +656,8 @@ def link_note(route, awdl):
     return "UNEVEN: AirDrop's radio link is on, and Loopy will tremble. In a Terminal: sudo ifconfig awdl0 down (up brings AirDrop back)"
 
 
-def local_rows(settings, *, fake=False, minutes=0.):
-    """What can be told without starting anything."""
+def local_rows(settings, *, fake=False, minutes=0., practice=False):
+    """What can be told without starting anything. ``practice`` goes without what the public downloads do not have, and says so."""
     from loopy.devices.devices import owner_lock_path
     from loopy.motion.bank import Bank
     from loopy.runtime.config import readiness
@@ -655,12 +665,24 @@ def local_rows(settings, *, fake=False, minutes=0.):
     def row(name, ok, detail=""):
         return dict(name=name, ok=ok, detail=detail)
 
-    copy = json.loads((ROOT / "COPY.json").read_text()) if (ROOT / "COPY.json").exists() else {}
+    if (ROOT / "COPY.json").exists():
+        copy = json.loads((ROOT / "COPY.json").read_text())
+    else:  # a plain clone
+        copy = {}
+        with contextlib.suppress(OSError, subprocess.CalledProcessError):
+            copy = dict(commit=git(ROOT, "rev-parse", "HEAD"), changed=git(ROOT, "status", "--porcelain").splitlines())
     yield row("this tree", True, f"{copy.get('commit', '?')[:8]}, {len(copy.get('changed', []))} files not committed")
     bank = ROOT / "research/body-gym/body_gym/v70/starter_bank.npz"
     clips = Bank(bank).all
     yield row("bank", len(clips) > 100, f"{len(clips)} clips, {len({s for c in clips for s in c.skills})} skills, {hashlib.sha256(bank.read_bytes()).hexdigest()[:12]}")
+    without = [name for key, name in SUPPLIED.items() if practice and settings["body_motion"] == "stream" and not settings[key]]
+    if practice and not gym_there():
+        without.append("the gym's rooms and people (a drawn room and two songs instead)")
+    if without:
+        yield row("not supplied, and gone without", True, ", ".join(without))
     for name, (folder, known) in PINNED.items():
+        if name in without or practice and settings["body_motion"] != "stream" and name in SUPPLIED.values():
+            continue
         found = digest(folder) if folder.is_dir() else "missing"
         yield row(name, found == known, found[:12] if found == known else f"{found} and not {known[:12]}")
     from loopy.sound.names import SHA256, fetched
@@ -669,7 +691,8 @@ def local_rows(settings, *, fake=False, minutes=0.):
     blocked = readiness(settings)
     yield row("Play's own check", not blocked, "; ".join(f"{k}: {v['remedy']}" for k, v in blocked.items()))
     bodies = default_body()
-    yield row("plans stays the default", bodies == {"plans"}, ", ".join(sorted(bodies)))
+    if not practice:  # whoever has chosen the streaming body for good may practise too
+        yield row("plans stays the default", bodies == {"plans"}, ", ".join(sorted(bodies)))
     free, load = free_gb(), os.getloadavg()[0]
     yield row("memory", free > NEEDS_GB, f"{free:.0f} GB free, {NEEDS_GB:.0f} needed")
     yield row("load", load < os.cpu_count(), f"{load:.1f} on {os.cpu_count()} cores")
@@ -678,6 +701,8 @@ def local_rows(settings, *, fake=False, minutes=0.):
     power = subprocess.run(["pmset", "-g", "batt"], capture_output=True, text=True).stdout
     yield row("mains power", "AC Power" in power, power.splitlines()[0] if power else "?")
     lock = owner_lock_path(ROOT, HARDWARE)
+    if practice and lock.name == ".reachy-app.lock" and not lock.exists():  # Play makes it at its first start
+        os.close(os.open(lock, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600))
     yield row("the project's lock", lock.name == ".reachy-app.lock" and lock.exists() and lock_free(lock), str(lock))
     talking = connections(subprocess.run(["netstat", "-an", "-p", "tcp"], capture_output=True, text=True).stdout)
     yield row("nobody here talks to the robot", not talking, ", ".join(talking))
@@ -795,7 +820,7 @@ def plain(text):
     return re.findall(r"[a-z']+", text.lower())
 
 
-async def check(settings, *, host=None, fake=False, parts=True, minutes=0., tell=say):
+async def check(settings, *, host=None, fake=False, parts=True, minutes=0., practice=False, tell=say):
     """Rows of what was looked at. All of them have to be true."""
     began, rows = time.monotonic(), []
 
@@ -809,7 +834,7 @@ async def check(settings, *, host=None, fake=False, parts=True, minutes=0., tell
     def look():
         found = []
         try:
-            for row in local_rows(settings, fake=fake, minutes=minutes):
+            for row in local_rows(settings, fake=fake, minutes=minutes, practice=practice):
                 found.append(row)
         except Exception as exc:
             found.append(broken("what comes after this", exc))
@@ -867,6 +892,15 @@ def scene_part(seeds):
         data = cv2.imencode(".jpg", picture[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 92])[1].tobytes()
         out.write(struct.pack("<I", len(data)) + data)
         out.flush()
+
+
+def gym_there():
+    """Whether the Linux machine and in it the gym's rooms and people can be reached. They are not in the public downloads."""
+    orb = ["orb", "-m", "dev"] if sys.platform == "darwin" else []
+    try:
+        return subprocess.run([*orb, "bash", "-c", f"test -r {GUEST}"], capture_output=True, stdin=subprocess.DEVNULL, timeout=20).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
 
 
 class Scene:
@@ -954,7 +988,11 @@ def app_part(argv):
 
     sim = Path(os.environ["LOOPY_REHEARSAL"])
     (sim / "audio/mic").mkdir(parents=True, exist_ok=True)
-    scene = Scene()
+    if gym_there():
+        scene = Scene()
+    else:
+        from tools.robot.drawn_room import DrawnScene
+        scene = DrawnScene()
     film = Film(scene)
     (sim / "script.json").write_text(json.dumps(scene.head))
     (sim / "own.pcm").write_bytes(scene.own)
@@ -1000,14 +1038,14 @@ def app_part(argv):
     @contextlib.asynccontextmanager
     async def open_senses(**options):
         async def note(found):
-            eyes, ears, words, reader = found["eyes"], found["ears"], found["words"], found["mind"].reader
+            eyes, ears = found["eyes"], found["ears"]
+            there = {"ears": ears, "namer": ears.namer, "quick words": found["words"], "line reader": found["mind"].reader}
             with (sim / "senses.jsonl").open("w") as f:
                 while True:
-                    names = sorted(ears.namer.took)
+                    names = sorted(ears.namer.took) if ears.namer else []
                     f.write(json.dumps(dict(
                         t=time.monotonic(), scene=film.origin, eyes=eyes.status(), namer_ms=dict(p50=names[len(names) // 2], worst=names[-1]) if names else None,
-                        fault={"eyes": eyes.status()["fault"], "ears": ears.fault, "namer": ears.namer.fault, "quick words": words.fault,
-                               "line reader": reader.fault})) + "\n")
+                        fault={"eyes": eyes.status()["fault"]} | {name: one.fault for name, one in there.items() if one})) + "\n")
                     f.flush()
                     await asyncio.sleep(.25)
 
@@ -1404,7 +1442,7 @@ async def launch(args):
     say("Keys in the environment: " + ", ".join(lend_keys(fake=args.dry_run)))
     try:
         ready = await unless(stop, check(settings, host=None if args.dry_run else args.robot, fake=args.dry_run or args.check and not args.robot,
-                                         parts=not (args.skip_parts or args.dry_run), minutes=args.minutes if real else 0.))
+                                         parts=not (args.skip_parts or args.dry_run), minutes=args.minutes if real else 0., practice=args.dry_run))
     except Stopped:
         say("Stopped before anything was started")
         return 1
@@ -1455,7 +1493,11 @@ async def launch(args):
         run = Run(run.root)
     if "end" not in report:
         report["end"] = await finish(run, tell=tell)
-    return 0 if await wind_up(run, report, tell=tell, settled=settled) else 3
+    tidy = await wind_up(run, report, tell=tell, settled=settled)
+    if args.dry_run and not args.trouble and report["why"] != "time is up" and not str(report["why"]).startswith("stopped"):
+        tell(f"The practice did not go through. What the app said about it is in {run.root / 'backend.log'}")
+        return 1
+    return 0 if tidy else 3
 
 
 async def guard_part(root):

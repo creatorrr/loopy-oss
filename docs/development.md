@@ -20,7 +20,7 @@ Keep recording fixtures synthetic or redacted; recordings remain outside git.
 See [Loopy in motion](v70.md) for the architecture and the optional models.
 Run the gym tests with `PYTHONPATH=src:research/body-gym python -m pytest tests research/body-gym/tests/test_v70_*.py`. Some use the gym’s optional training dependencies. The three `tests/data/live_*.json` fixtures use scripted harness timings with invented dialogue and local IDs. They contain no media.
 
-The tools under `tools/robot/` are experimental diagnostics for a Mac and, where specified, a Linux guest. Use `--dry-run` for rehearsals. For hardware, export `LOOPY_HARDWARE_ID` and `LOOPY_HOST` in each environment and supply the address with `--robot` and a fresh clearance time. Stage needs `LOOPY_MAC_HOME` pointing to the mounted Mac home. The preflight script checks additional local readers and pinned model directories that are not part of the public downloads.
+The tools under `tools/robot/` are experimental diagnostics for a Mac and, where specified, a Linux guest. Use `--dry-run` for rehearsals. For hardware, export `LOOPY_HARDWARE_ID` and `LOOPY_HOST` in each environment and supply the address with `--robot` and a fresh clearance time. Stage needs `LOOPY_MAC_HOME` pointing to the mounted Mac home. A rehearsal goes without the readers, rooms and people that are not part of the public downloads, and says so. A run with the robot through `launch.sh` still demands the pinned readers. Without them use `loopy play`.
 
 ## Talk to Loopy without the robot
 

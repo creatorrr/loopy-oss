@@ -31,7 +31,8 @@ export PY="$sim/bin/python" REACHY_FACE_PYTHON="$base/simulator-face-venv/bin/py
 export LOOPY_GESTURE_PYTHON="$base/gesture-venv/bin/python"
 export PYTHONPATH="$root/src:$root:$root/research/body-gym:$gst/python3.12/site-packages"
 export GI_TYPELIB_PATH="$gst/girepository-1.0" HF_HUB_OFFLINE=1
-export LOOPY_PYTHON="$PY" LOOPY_WAKE_GUEST="${LOOPY_WAKE_GUEST:-dev}"
+export LOOPY_PYTHON="$PY"
+if [[ "$root" == "$HOME"/OrbStack/dev/* ]]; then export LOOPY_WAKE_GUEST=dev; fi
 umask 077
 cd "$root"
 exec "$PY" -u "$here/preflight.py" "$@"
