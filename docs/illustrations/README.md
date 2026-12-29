@@ -2,7 +2,7 @@
 
 A yellow bird bows. Loopy bows back. Two friends lean in, and Loopy tries to look at both of them.
 
-Open [index.html](index.html) in a browser from a local checkout to explore the collection offline. Select a drawing to play its video, or choose **Files** for the other formats.
+Open [index.html](index.html) in a browser from a local checkout to explore the collection offline. Select a drawing to play its video, or choose **Files** for the MP4 and HTML.
 
 ![All 29 illustrations of Loopy, numbered in the same order as the folders](Loopy%20-%20all%2029.png)
 
@@ -12,6 +12,8 @@ Each folder contains one scene. **Table for three** has a separate subfolder for
 
 - **MP4** plays one scene at 60 frames per second. Each lasts 7½ or 8 seconds.
 - **HTML** contains the drawing code and plays a silent loop. Try guiding the light in *Firefly* or tipping the pear in *Pear pressure*.
+
+For GIFs, transparent WebP loops and PNG stills on white or with no background, choose one of the three zip files in [illustrations-1](https://github.com/creatorrr/loopy-oss/releases/tag/illustrations-1). The little loops and stills used in the guides are in [small/](small/).
 
 ## Find a scene
 
