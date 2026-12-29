@@ -8,6 +8,13 @@
 
 We asked a small robot to say “yes” and nod twice. The pitch trace had two peaks. The audio contained “yes”. We could have declared success. Listening and watching together, the robot had already finished speaking by the time its head moved.
 
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/a-beat-behind-still.webp">
+    <img src="illustrations/small/a-beat-behind.webp" width="400" alt="In the light of a yellow desk lamp, Loopy and her shadow take turns waving an antenna.">
+  </picture></a>
+</p>
+
 Our first scripted test made the result look better than it was. It waited for the movement controller to accept a plan before sending the reply. Measured that way, motion followed speech by just **48 ms**. When we let speech start on its own clock, the plan took **508 ms** to arrive and the head took **694 ms** to move a degree. There was no audible overlap. Both tests counted two nods. [Rehearsal and independent timing](../research/measurements/gpt-live-1.2-simulator.md)
 
 That experience changed how we tested Loopy. A conversation has several timelines. What someone hears in the room, what the language model believes it just said, and what the motors have managed to do can be three different things.
@@ -25,6 +32,13 @@ That experience changed how we tested Loopy. A conversation has several timeline
 ## 1 · Who owns a decision?
 
 A conversation partner should be able to say “turn that way”, change their mind and continue speaking. A webcam stream keeps coming throughout. Letting every reader control the head independently would make the turn compete with the face tracker, the speech rhythm and the next instruction.
+
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/after-you-still.webp">
+    <img src="illustrations/small/after-you.webp" width="400" alt="Loopy and a butter-yellow bird take turns bowing to one another.">
+  </picture></a>
+</p>
 
 ```text
                        conversation, vision, captions
@@ -57,6 +71,13 @@ Important movements generate short, numbered, silent context updates for Live. D
 
 ## 2 · Listening from the other end of the room
 
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/one-small-solo-still.webp">
+    <img src="illustrations/small/one-small-solo.webp" width="400" alt="A mouse plays a little cello. Loopy listens through the last bow stroke, then tips both antennae.">
+  </picture></a>
+</p>
+
 We let Codex use the Mac as a test partner. Its speaker asked a question, Reachy's microphones heard it and the Mac listened to the reply. The room microphone could identify the robot’s output by matching a waveform. A side camera was an additional observer. A separate database kept test conversations out of personal memory.
 
 The room exposed mistakes hidden by a local audio callback. In three checks, the Mac microphone heard the word 409, 406 and 431 ms after the SDK playback estimate. Motion started 299, 205 and 322 ms **early** against the microphone. The direction of the error had reversed from the simulator. We changed scheduling only on the network playback route. A constant correction for every path would have moved the simulator in the wrong direction.
@@ -72,6 +93,13 @@ The most useful spoken probes were follow-ups. “Do that again but slower” re
 We started with a camera problem. Loopy saw a mug, turned away, and got up to three looks to find it. The mug could stay put or move left or right. Each group shared the same history up to relocation. Returning to a pose worked in all eight stationary desk tests and none of the sixteen moved ones. An RGB template finder got 13 of 16 relocations. With blank frames it still got 8. A fixed sweep happened to finish on the correct side half the time.
 
 That control matters. A score above zero was possible with no visual evidence. The paired problem separates a policy that remembers a pose from one that uses an observation to recover. [Camera replay, seeds and geometry](../research/camera-replay/README.md)
+
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/firefly-still.webp">
+    <img src="illustrations/small/firefly.webp" width="400" alt="A golden firefly circles over Loopy’s head. Loopy looks towards the light.">
+  </picture></a>
+</p>
 
 For training we used World Labs Atlas to generate environments, placed calibrated virtual Reachy cameras in them and baked wide backgrounds for fast rollouts. We kept perches of the same room together across splits. A foreground renderer computed object motion, occlusion and instance masks using the moving camera. The fast background approximates parallax during small translations. An alternative MuJoCo desk renders the tabletop and moving geometry directly. These are generated scenes and scripted dynamics. We did not train a model to predict the full physics of a room.
 
@@ -92,6 +120,13 @@ We expanded the curriculum, moved to E4B for spatial and conversational work, ad
 [First results](../research/body-gym/RESULTS.md) · [Expanded curriculum](../research/body-gym/DIVERSE.md) · [Spatial corrections](../research/body-gym/SPATIAL.md) · [Wave study](../research/measurements/elevated-wave-2026-12-04.md) · [Checkpoint lineage](https://huggingface.co/diwank/loopy-controller-research)
 
 ## 5 · Who is sad?
+
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/empty-nest-still.webp">
+    <img src="illustrations/small/empty-nest.webp" width="400" alt="A blue feather drifts down to an empty nest. Loopy lowers one antenna and a breeze carries the feather back up.">
+  </picture></a>
+</p>
 
 Suppose Loopy says “The pilot asked, ‘Can we leave early?’ No, we have to stay until noon.” The question belongs to the pilot. The refusal belongs to Loopy. A classifier using the emotion of the whole sentence has already discarded the structure we need.
 
@@ -114,6 +149,13 @@ A second lesson came at the end of playback. The correct response could already 
 
 ## 6 · When to answer a face
 
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/copycat-still.webp">
+    <img src="illustrations/small/copycat.webp" width="400" alt="An orange kitten peers over the rim of a box and tilts its head. Loopy leans in to match it.">
+  </picture></a>
+</p>
+
 A steady face is helpful until it becomes a reason to cancel every glance away. The conversational tracker waits 240 ms for acquisition and has a 5.5° horizontal comfort zone. In replay a ±4° shift left the aim unchanged. A persistent 20° shift moved the target to 17.75°. Giving gaze priority over the expressive pose reserve helped preserve eye contact while the writer adapted available travel.
 
 The 1,458-parameter mirroring model answers a narrower question. Is a tilt or lean an invitation? It sees noisy, delayed measurements and short histories. Existing geometry handles direction, scale and return. On 3,200 synthetic episodes, tilt hits rose from 574 to 708, lean hits from 728 to 878, and unwanted quiet responses fell from 147 to 94. Labels encode our preferred play convention. We still need evidence from varied real people.
@@ -131,6 +173,13 @@ The host distinguishes conversation history, durable Chord records and optional 
 In a local test on 183 records we used 29 two-word cues, both alone and embedded in longer questions. The old retrieval placed 8 of 29 short cues first and no long questions in the top eight. Frequency weighting and question-word filtering moved all 29 to first place in both forms. The cues came from the records. This is a lexical regression test. It leaves paraphrase, identity and whether the original event was understood unresolved.
 
 Could emotional valence affect which experiences resurface? Could Loopy acquire a consistent account of its own past without treating a guess as an event? These remain research questions. Preserve the source, correction and outcome before giving the character a chance to narrate any of them.
+
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/second-thoughts-still.webp">
+    <img src="illustrations/small/second-thoughts.webp" width="400" alt="A brass key turns into a teaspoon in a thought bubble. Loopy looks away, then does a double take.">
+  </picture></a>
+</p>
 
 [Continuity](../src/loopy/recording/continuity.py) · [Memory design](../research/associative-cognition-design-2026-10-25.md) · [Recall probes](../research/measurements/gpt-live-1.2-play-2026-12-20.md)
 

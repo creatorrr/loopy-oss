@@ -7,6 +7,11 @@
 <p><a href="https://creatorrr.github.io/loopy-oss/films/watch.html">Watch the comparisons</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/notebooks/README.md">Run the cookbook</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/docs/archive.md">Browse the experiments</a></p>
 <h2>The nod that passed the test</h2>
 <p>We asked a small robot to say “yes” and nod twice. The pitch trace had two peaks. The audio contained “yes”. We could have declared success. Listening and watching together, the robot had already finished speaking by the time its head moved.</p>
+<div class="artwork">
+<video class="drawing" width="1440" height="810" muted playsinline loop preload="none"
+  poster="illustrations/posters/a-beat-behind.webp" data-src="illustrations/06%20A%20beat%20behind/06%20A%20beat%20behind.mp4"
+  role="img" aria-label="In the light of a yellow desk lamp, Loopy and her shadow take turns waving an antenna."></video>
+</div>
 <p>Our first scripted test made the result look better than it was. It waited for the movement controller to accept a plan before sending the reply. Measured that way, motion followed speech by just <strong>48 ms</strong>. When we let speech start on its own clock, the plan took <strong>508 ms</strong> to arrive and the head took <strong>694 ms</strong> to move a degree. There was no audible overlap. Both tests counted two nods. <a href="https://github.com/creatorrr/loopy-oss/blob/main/research/measurements/gpt-live-1.2-simulator.md">Rehearsal and independent timing</a></p>
 <p>That experience changed how we tested Loopy. A conversation has several timelines. What someone hears in the room, what the language model believes it just said, and what the motors have managed to do can be three different things.</p>
 <h2>Findings at a glance</h2>
@@ -48,6 +53,11 @@
 </table>
 <h2>1 · Who owns a decision?</h2>
 <p>A conversation partner should be able to say “turn that way”, change their mind and continue speaking. A webcam stream keeps coming throughout. Letting every reader control the head independently would make the turn compete with the face tracker, the speech rhythm and the next instruction.</p>
+<div class="artwork">
+<video class="drawing" width="1440" height="810" muted playsinline loop preload="none"
+  poster="illustrations/posters/after-you.webp" data-src="illustrations/01%20After%20you/01%20After%20you.mp4"
+  role="img" aria-label="Loopy and a butter-yellow bird take turns bowing to one another."></video>
+</div>
 <pre><code class="language-text">                       conversation, vision, captions
                      ┌───────────────────────────────┐
                      │ GPT-Live 1.2 · WebRTC         │
@@ -72,6 +82,11 @@
 <p>Important movements generate short, numbered, silent context updates for Live. Deliberate starts wait for a successful write. Large incidental gestures also need observed motion. An end, interruption, timeout or error closes the action with a measured span when available. Ordinary swaying and gaze updates stay local. Otherwise a 50 Hz body could fill the conversation with details about itself.</p>
 <p><a href="https://github.com/creatorrr/loopy-oss/blob/main/docs/architecture.md">Architecture</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/src/loopy/motion/movement_events.py">Movement events</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/src/loopy/providers/gpt_tools.py">Function tools</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/research/chord-coordination.md">Coordination protocol</a></p>
 <h2>2 · Listening from the other end of the room</h2>
+<div class="artwork">
+<video class="drawing" width="1440" height="810" muted playsinline loop preload="none"
+  poster="illustrations/posters/one-small-solo.webp" data-src="illustrations/16%20One%20small%20solo/16%20One%20small%20solo.mp4"
+  role="img" aria-label="A mouse plays a little cello. Loopy listens through the last bow stroke, then tips both antennae."></video>
+</div>
 <p>We let Codex use the Mac as a test partner. Its speaker asked a question, Reachy's microphones heard it and the Mac listened to the reply. The room microphone could identify the robot’s output by matching a waveform. A side camera was an additional observer. A separate database kept test conversations out of personal memory.</p>
 <p>The room exposed mistakes hidden by a local audio callback. In three checks, the Mac microphone heard the word 409, 406 and 431 ms after the SDK playback estimate. Motion started 299, 205 and 322 ms <strong>early</strong> against the microphone. The direction of the error had reversed from the simulator. We changed scheduling only on the network playback route. A constant correction for every path would have moved the simulator in the wrong direction.</p>
 <p>We also trimmed queued silence after seeing microphone gaps and backwards timestamps. A playback boost with a soft knee brought one recorded comparison from −25.5 to −19 LUFS. Independent room measurements remain useful because a clean transport log can coexist with a cut-off sentence.</p>
@@ -80,6 +95,11 @@
 <h2>3 · Generating a world the policy can change</h2>
 <p>We started with a camera problem. Loopy saw a mug, turned away, and got up to three looks to find it. The mug could stay put or move left or right. Each group shared the same history up to relocation. Returning to a pose worked in all eight stationary desk tests and none of the sixteen moved ones. An RGB template finder got 13 of 16 relocations. With blank frames it still got 8. A fixed sweep happened to finish on the correct side half the time.</p>
 <p>That control matters. A score above zero was possible with no visual evidence. The paired problem separates a policy that remembers a pose from one that uses an observation to recover. <a href="https://github.com/creatorrr/loopy-oss/blob/main/research/camera-replay/README.md">Camera replay, seeds and geometry</a></p>
+<div class="artwork">
+<video class="drawing" width="1440" height="810" muted playsinline loop preload="none"
+  poster="illustrations/posters/firefly.webp" data-src="illustrations/11%20Firefly/11%20Firefly.mp4"
+  role="img" aria-label="A golden firefly circles over Loopy’s head. Loopy looks towards the light."></video>
+</div>
 <p>For training we used World Labs Atlas to generate environments, placed calibrated virtual Reachy cameras in them and baked wide backgrounds for fast rollouts. We kept perches of the same room together across splits. A foreground renderer computed object motion, occlusion and instance masks using the moving camera. The fast background approximates parallax during small translations. An alternative MuJoCo desk renders the tabletop and moving geometry directly. These are generated scenes and scripted dynamics. We did not train a model to predict the full physics of a room.</p>
 <p>The latest room bundle has 14 rooms and 768 replay episodes. The earlier pilot used six rooms. A body decision spans roughly a quarter second. While inference is pending, the virtual world, audio, camera and writer advance. An instruction change creates a new epoch. A delayed result from the previous epoch loses the right to act.</p>
 <p>The observation contains six recent and older 320 × 180 RGB frames, their timestamps and exposure poses, two seconds of audio, current pose and an active plan. The introductory gym's seven-axis proposals and the conversational worker's nine-axis schema differ. The simulated writer uses SDK kinematics and ideal actuators. It can expose stale proposals and planning errors. It cannot establish how a particular physical servo will respond.</p>
@@ -90,6 +110,11 @@
 <p>We expanded the curriculum, moved to E4B for spatial and conversational work, added examples from states the learner actually visited, and kept specialized tracking and gesture readouts. A behavior that succeeds from neutral can fail after looking up at a standing person. For elevated waves we used the writer to rehearse candidate paths from varied poses. Among 689 feasible requests, the first proposal worked 591 times with v62 and 214 times with paced v60. Both ultimately completed all 689 in replay. The improvement was in the proposed path. The original 1,152 requests included infeasible starts.</p>
 <p><a href="https://github.com/creatorrr/loopy-oss/blob/main/research/body-gym/RESULTS.md">First results</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/research/body-gym/DIVERSE.md">Expanded curriculum</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/research/body-gym/SPATIAL.md">Spatial corrections</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/research/measurements/elevated-wave-2026-12-04.md">Wave study</a> · <a href="https://huggingface.co/diwank/loopy-controller-research">Checkpoint lineage</a></p>
 <h2>5 · Who is sad?</h2>
+<div class="artwork">
+<video class="drawing" width="1440" height="810" muted playsinline loop preload="none"
+  poster="illustrations/posters/empty-nest.webp" data-src="illustrations/20%20Empty%20nest/20%20Empty%20nest.mp4"
+  role="img" aria-label="A blue feather drifts down to an empty nest. Loopy lowers one antenna and a breeze carries the feather back up."></video>
+</div>
 <p>Suppose Loopy says “The pilot asked, ‘Can we leave early?’ No, we have to stay until noon.” The question belongs to the pilot. The refusal belongs to Loopy. A classifier using the emotion of the whole sentence has already discarded the structure we need.</p>
 <p>We trained on prefixes. In two lines identical up to a final adjective, the correct answer can be to wait. The speech director uses 7,680 features from the existing v62 speech adapter. A 144-unit layer predicts stance, narration and portrayal. A separate classifier reads the newly audible clause after a quote. The lighter fit used 17,776 examples with 2,640 for development. A separate comparison used three seeds each for a stateless head, a history-aware frozen-feature head and a rank-8 adapter.</p>
 <table>
@@ -144,6 +169,11 @@
 <p>A second lesson came at the end of playback. The correct response could already be in flight when the last sound ended. The app allows up to 120 ms for that pending response under the same turn and clause. An interruption cancels it. Fixed timing reproduced all 109 reference paths on the Mac. Measured worker timing preserved the gesture sequence on 94. The forward set of new final words scored 23/32 under measured timing.</p>
 <p><a href="https://creatorrr.github.io/loopy-oss/films/watch.html">Watch at 13, 19 and 26 seconds</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/research/body-gym/body_gym/interaction/acting/README.md">Study design and limitations</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/notebooks/07-speech.ipynb">Train a readout</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/notebooks/08-ablation.ipynb">Recompute scores</a></p>
 <h2>6 · When to answer a face</h2>
+<div class="artwork">
+<video class="drawing" width="1440" height="810" muted playsinline loop preload="none"
+  poster="illustrations/posters/copycat.webp" data-src="illustrations/03%20Copycat/03%20Copycat.mp4"
+  role="img" aria-label="An orange kitten peers over the rim of a box and tilts its head. Loopy leans in to match it."></video>
+</div>
 <p>A steady face is helpful until it becomes a reason to cancel every glance away. The conversational tracker waits 240 ms for acquisition and has a 5.5° horizontal comfort zone. In replay a ±4° shift left the aim unchanged. A persistent 20° shift moved the target to 17.75°. Giving gaze priority over the expressive pose reserve helped preserve eye contact while the writer adapted available travel.</p>
 <p>The 1,458-parameter mirroring model answers a narrower question. Is a tilt or lean an invitation? It sees noisy, delayed measurements and short histories. Existing geometry handles direction, scale and return. On 3,200 synthetic episodes, tilt hits rose from 574 to 708, lean hits from 728 to 878, and unwanted quiet responses fell from 147 to 94. Labels encode our preferred play convention. We still need evidence from varied real people.</p>
 <p><strong>Release reproduction note.</strong> Re-executing the audit reproduced all three headline counts. In zero-based episode 2067, opposite mode, the archived model trace starts once at 1.76 s. Current code adds an opposite-sign response at 4.38 s. That produces one repeat and one wrong-direction count on the same example. The other 3,199 traces matched. The 900-case stress summaries matched as well. We retain both the original evidence and this discrepancy.</p>
@@ -153,6 +183,11 @@
 <p>The host distinguishes conversation history, durable Chord records and optional personal or workspace retrieval. A correction can invalidate a task revision and its eventual result. Reconstruction should preserve the corrected answer and omit the withdrawn exchange. Background research uses a separate worker. The Mac profile used GPT-6.2 Astra at high effort and Ultrafast speed. GPT-6.3 Astra in Codex helped develop and test the project.</p>
 <p>In a local test on 183 records we used 29 two-word cues, both alone and embedded in longer questions. The old retrieval placed 8 of 29 short cues first and no long questions in the top eight. Frequency weighting and question-word filtering moved all 29 to first place in both forms. The cues came from the records. This is a lexical regression test. It leaves paraphrase, identity and whether the original event was understood unresolved.</p>
 <p>Could emotional valence affect which experiences resurface? Could Loopy acquire a consistent account of its own past without treating a guess as an event? These remain research questions. Preserve the source, correction and outcome before giving the character a chance to narrate any of them.</p>
+<div class="artwork">
+<video class="drawing" width="1440" height="810" muted playsinline loop preload="none"
+  poster="illustrations/posters/second-thoughts.webp" data-src="illustrations/04%20Second%20thoughts/04%20Second%20thoughts.mp4"
+  role="img" aria-label="A brass key turns into a teaspoon in a thought bubble. Loopy looks away, then does a double take."></video>
+</div>
 <p><a href="https://github.com/creatorrr/loopy-oss/blob/main/src/loopy/recording/continuity.py">Continuity</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/research/associative-cognition-design-2026-10-25.md">Memory design</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/research/measurements/gpt-live-1.2-play-2026-12-20.md">Recall probes</a></p>
 <h2>8 · What we would ask from a realtime model</h2>
 <ol>
@@ -163,4 +198,5 @@
 <li><strong>Evaluate with the person in the room.</strong> In the last explicit acting comparison the joyful gesture began 54 ms early and the heartbroken gesture began 1.30 s late. Both finished. A command-completion score would hide the difference.</li>
 </ol>
 <p>The robot has shown deliberate contrast on request. Automatic expression in ordinary conversation, reliable mirroring across people and a fair blinded provider comparison remain open. <a href="https://github.com/creatorrr/loopy-oss/blob/main/research/measurements/stage-c-physical-2026-12-21.md">Physical acceptance notes</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/research/gpt-live-1.2-rfc.md">GPT-Live protocol choices</a> · <a href="https://github.com/creatorrr/loopy-oss/blob/main/docs/archive.md">Everything we tried</a></p>
-</main></html>
+<footer><a href=illustrations/index.html>Drawings</a> by <a href=https://github.com/ijindal1>@ijindal1</a></footer>
+</main><script src=drawings.js></script></html>

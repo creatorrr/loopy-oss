@@ -45,6 +45,13 @@ These are dated experiments. Older paths, provider settings, references to local
 
 ## body-gym
 
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/a-beat-behind-still.webp">
+    <img src="illustrations/small/a-beat-behind.webp" width="400" alt="In the light of a yellow desk lamp, Loopy and her shadow take turns waving an antenna.">
+  </picture></a>
+</p>
+
 - [Conversational body control](../research/body-gym/CONVERSATION.md)
 - [Loopy body curriculum v1](../research/body-gym/DIVERSE.md)
 - [Matched personality demonstrations](../research/body-gym/PERSONALITIES.md)
@@ -118,6 +125,13 @@ These are dated experiments. Older paths, provider settings, references to local
 - [Local body lifecycle and output revocation](../research/body-lifecycle.md)
 
 ## camera-replay
+
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/firefly-still.webp">
+    <img src="illustrations/small/firefly.webp" width="400" alt="A golden firefly circles over Loopy’s head. Loopy looks towards the light.">
+  </picture></a>
+</p>
 
 - [Loopy camera replay](../research/camera-replay/README.md)
 
@@ -234,6 +248,13 @@ These are dated experiments. Older paths, provider settings, references to local
 
 ## lingbot-map
 
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/this-way-up-still.webp">
+    <img src="illustrations/small/this-way-up.webp" width="400" alt="Loopy reads an upside-down map. One gust of wind turns the hills and trees the right way up.">
+  </picture></a>
+</p>
+
 - [LingBot room mapping experiment](../research/lingbot-map/README.md)
 - [annotation revision prompt](../research/lingbot-map/annotation-revision-prompt.md)
 - [annotation worker prompt](../research/lingbot-map/annotation-worker-prompt.md)
@@ -264,6 +285,13 @@ These are dated experiments. Older paths, provider settings, references to local
 - [lovot home](../research/lovot-home.md)
 
 ## measurements
+
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/cherry-time-still.webp">
+    <img src="illustrations/small/cherry-time.webp" width="400" alt="A cherry hangs from each antenna. Loopy nods twice quickly and then twice slowly. The cherries swing on after she stops.">
+  </picture></a>
+</p>
 
 - [Left antenna did not follow wake targets — 2026-09-29](../research/measurements/antenna-wake-2026-09-29.md)
 - [Earlier antenna unfold — 2026-10-10](../research/measurements/antenna-wake-2026-10-10.md)
@@ -429,6 +457,13 @@ These are dated experiments. Older paths, provider settings, references to local
 - [Loopy perception HUD](../research/perception-hud.md)
 
 ## personality
+
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/hat-trick-still.webp">
+    <img src="illustrations/small/hat-trick.webp" width="400" alt="Loopy tips a red hat. The pompom slides over one lens. A quick double shake flips it back up.">
+  </picture></a>
+</p>
 
 - [Loopy: personality research synthesis](../research/personality/README.md)
 - [Pet and animal-like robots: what read as alive, and what happened to the owners](../research/personality/animal-robots.md)

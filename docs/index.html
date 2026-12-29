@@ -9,6 +9,11 @@
 <section class="intro">
 <p class="label">Reachy Mini &nbsp; / &nbsp; Open robotics research</p>
 <h1>When should a<br>robot <em>nod?</em></h1>
+<span class="artwork">
+<video class="drawing" width="1440" height="810" muted playsinline loop preload="none"
+  poster="illustrations/posters/cherry-time.webp" data-src="illustrations/05%20Cherry%20time/05%20Cherry%20time.mp4"
+  role="img" aria-label="A cherry hangs from each antenna. Loopy nods twice quickly and then twice slowly. The cherries swing on after she stops."></video>
+</span>
 <p>Loopy is a little robot learning to listen with its whole body. Watch it act out a quote, wait for a punchline and answer a curious tilt.</p>
 <div class="actions"><a class="button" href="films/watch.html">Play the comparisons ↗</a><a href="report.html">Read the report →</a></div>
 </section>
@@ -18,17 +23,43 @@
 </figure>
 <p><a href="desk.html">Try the six-second MuJoCo replay →</a> Scrub through Loopy’s camera view and body pose as it switches from watching two cars to following the blue one.</p>
 <div class="paths">
-<a href="https://github.com/creatorrr/loopy-oss/blob/main/docs/start.md"><b>Meet Loopy ↗</b>Set up a Mac and Reachy Mini, or start with the offline player.</a>
-<a href="https://github.com/creatorrr/loopy-oss/blob/main/notebooks/README.md"><b>Train a behavior ↗</b>Follow ten lessons from a simulated desk to a local speech director.</a>
-<a href="https://huggingface.co/diwank/loopy-controller"><b>Get the controller ↗</b>Explore Gemma v62 and the learned speech and mirroring models.</a>
+<a href="https://github.com/creatorrr/loopy-oss/blob/main/docs/start.md">
+<span class="artwork">
+<video class="drawing" width="1440" height="810" muted playsinline loop preload="none"
+  poster="illustrations/posters/after-you.webp" data-src="illustrations/01%20After%20you/01%20After%20you.mp4"
+  role="img" aria-label="Loopy and a butter-yellow bird take turns bowing to one another."></video>
+</span>
+<b>Meet Loopy ↗</b>Set up a Mac and Reachy Mini, or start with the offline player.</a>
+<a href="https://github.com/creatorrr/loopy-oss/blob/main/notebooks/README.md">
+<span class="artwork">
+<video class="drawing" width="1440" height="810" muted playsinline loop preload="none"
+  poster="illustrations/posters/copycat.webp" data-src="illustrations/03%20Copycat/03%20Copycat.mp4"
+  role="img" aria-label="An orange kitten peers over the rim of a box and tilts its head. Loopy leans in to match it."></video>
+</span>
+<b>Train a behavior ↗</b>Follow ten lessons from a simulated desk to a local speech director.</a>
+<a href="https://huggingface.co/diwank/loopy-controller">
+<span class="artwork">
+<video class="drawing" width="1440" height="810" muted playsinline loop preload="none"
+  poster="illustrations/posters/stowaway.webp" data-src="illustrations/18%20Stowaway/18%20Stowaway.mp4"
+  role="img" aria-label="A red luggage trolley slows down. A small puppy pops out of the suitcase and Loopy perks up."></video>
+</span>
+<b>Get the controller ↗</b>Explore Gemma v62 and the learned speech and mirroring models.</a>
 </div>
 <section id="archive">
+<div class="notebook">
+<span class="artwork">
+<video class="drawing" width="1440" height="810" muted playsinline loop preload="none"
+  poster="illustrations/posters/first-light.webp" data-src="illustrations/21%20First%20light/21%20First%20light.mp4"
+  role="img" aria-label="Loopy peers into a small brass telescope. A ringed planet appears, and Loopy throws both antennae wide."></video>
+</span>
 <p class="label">Lab notebook</p><h2>Every experiment has a story.</h2>
+</div>
 <input type="search" aria-label="Search research" placeholder="Try mirroring, interruptions, memory…" id="query">
 <p id="count" aria-live="polite"></p><div id="papers"></div><button id="more">Show more</button>
 </section>
-<footer>Loopy / v0.1 &nbsp; · &nbsp; <a href="https://github.com/creatorrr/loopy-oss/blob/main/NOTICE.md">Credits and reuse</a></footer>
+<footer>Loopy / v0.1 &nbsp; · &nbsp; <a href="https://github.com/creatorrr/loopy-oss/blob/main/NOTICE.md">Credits and reuse</a><br><a href="illustrations/index.html">Drawings</a> by <a href="https://github.com/ijindal1">@ijindal1</a></footer>
 </main>
+<script src="drawings.js"></script>
 <script src="archive.js"></script>
 <script>
 const input=document.querySelector('#query'), more=document.querySelector('#more'), list=document.querySelector('#papers');
