@@ -5,6 +5,13 @@ imports are replaced by the subsystem modules listed in architecture.md.
 Tests moved to `tests/`; utility scripts are grouped under `tools/diagnostics`,
 `tools/calibration`, `tools/evaluation` and `tools/dev`.
 
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/laundry-day-still.webp">
+    <img src="illustrations/small/laundry-day.webp" width="400" alt="A pair of tiny socks dries on the line strung between Loopy’s antennae.">
+  </picture></a>
+</p>
+
 Install with `uv sync --extra wake --extra hud`, then activate `.venv`
 (`source .venv/bin/activate`) or prefix commands with `uv run`. Run `loopy-app` (preview),
 `loopy-app --run` (explicit device operation), `loopy-ctl status`, or the managed

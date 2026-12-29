@@ -11,3 +11,10 @@ These motion-only excerpts adapt [Anne-Charlotte/pollen-dance](https://huggingfa
 Run `python tools/dev/prepare_dances.py` in the lab environment to regenerate the local clips from the pinned revision. The script smooths, resamples and scales each take relative to its first frame. Loopy anchors the clip to the current pose, fades in and out, and uses the same writer as other deliberate movements. No music or recorded voices are included.
 
 With recorded moves enabled, try “a little bit of a dance would be nice”, “do the Little Giant dance” or “do a torso twist”. With GPT-Live, say “again” to request a repeat or “do another one” to ask for a different routine. The delegate uses the conversation to resolve follow-ups. “Stop moving” interrupts the performance.
+
+<p align="center">
+  <a href="../../docs/illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/illustrations/small/table-for-three-still.webp">
+    <img src="../../docs/illustrations/small/table-for-three.webp" width="400" alt="Two friends lean in across the table. A bass line gets them both nodding with Loopy.">
+  </picture></a>
+</p>

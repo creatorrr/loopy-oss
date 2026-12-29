@@ -2,6 +2,13 @@
 
 Generate paired RGB-D episodes for a fixed-base Reachy Mini. Loopy sees a mug, looks away, and gets up to three looks to center it again. While the mug is out of view it either stays in place, shifts left, or shifts right. A single initial target box is available to every policy. Replaying the return motion alone solves the stationary case.
 
+<p align="center">
+  <a href="../../docs/illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/illustrations/small/second-thoughts-still.webp">
+    <img src="../../docs/illustrations/small/second-thoughts.webp" width="400" alt="A brass key turns into a teaspoon in a thought bubble. Loopy looks away, then does a double take.">
+  </picture></a>
+</p>
+
 ## First run on the M5 Max
 
 The 2026-11-21 run produced 72 episodes across 24 layouts and 11,742 distinct saved RGB-D observations. Every episode shares its pre-relocation frames with its paired variants. The table shows successes on the eight held-out seeds in each scene.

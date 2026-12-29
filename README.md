@@ -1,5 +1,12 @@
 # Loopy
 
+<p align="center">
+  <a href="docs/illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/illustrations/small/toast-of-the-town-still.webp">
+    <img src="docs/illustrations/small/toast-of-the-town.webp" width="400" alt="A mint toaster pops up a slice of toast with exactly the same pair of round lenses as Loopy.">
+  </picture></a>
+</p>
+
 **A small desk robot with strong opinions about ordinary things.**
 
 Loopy talks, looks around, notices a head tilt and sometimes answers with one of its own. Ask it to nod twice, then ask for the same thing slower. Tell it a story about someone else's terrible day and watch whose feelings it acts out.
@@ -24,6 +31,12 @@ loopy sim --open
 ```
 
 The first command opens the recorded comparisons in your browser. The second runs the scripted teacher through the shared motion writer and an ideal kinematic plant. It saves a self-contained camera and pose replay to `loopy-demo.html`. Use a fresh output name on subsequent runs. Try `loopy sim --desk --output desk.html --open` for the MuJoCo version with OpenGL. Both examples run offline after setup without camera, microphone, API keys or motors.
+<p align="center">
+  <a href="docs/illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/illustrations/small/sea-legs-still.webp">
+    <img src="docs/illustrations/small/sea-legs.webp" width="400" alt="Loopy sails in a folded paper boat under a crescent moon. An orange fish jumps just ahead of the bow.">
+  </picture></a>
+</p>
 
 | If you want to… | Start here |
 |---|---|
@@ -40,6 +53,13 @@ The first command opens the recorded comparisons in your browser. The second run
 
 GPT-Live 1.2 talks and sees. Chord keeps memory, handles corrections and delegates research to GPT-6.2 Astra. Gemma 4 E4B runs locally, with a small speech director and a learned mirroring policy. Python combines gaze, expression and deliberate motion through one 50 Hz writer. Gemini and Duplex experiments remain available. Provider access, availability and billing vary by account.
 
+<p align="center">
+  <a href="docs/illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/illustrations/small/copycat-still.webp">
+    <img src="docs/illustrations/small/copycat.webp" width="400" alt="An orange kitten peers over the rim of a box and tilts its head. Loopy leans in to match it.">
+  </picture></a>
+</p>
+
 The featured profile pairs v62 with Stage C. The v62 Playful baseline is still available. Some of the nicest changes in simulation remain hard to establish in ordinary conversation. Our [comparison](research/body-gym/body_gym/interaction/acting/README.md) and [physical notes](research/measurements/stage-c-physical-2026-12-21.md) separate those results.
 
 ## Downloads
@@ -50,5 +70,14 @@ For exact versions, sizes and verification commands, see the [v0.1.0 download gu
 - [Research checkpoints](https://huggingface.co/diwank/loopy-controller-research) • earlier systems, nine Stage C fits and replay inputs
 - [Body gym](https://huggingface.co/datasets/diwank/loopy-body-gym-oss) • 14 generated rooms and 768 replay episodes
 - [Supervised training](https://huggingface.co/datasets/diwank/loopy-body-sft-oss) • demonstrations, labels, generated performers and features
+
+<p align="center">
+  <a href="docs/illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/illustrations/small/table-for-three-still.webp">
+    <img src="docs/illustrations/small/table-for-three.webp" width="400" alt="Two friends lean in across the table. A bass line gets them both nodding with Loopy.">
+  </picture></a>
+</p>
+
+[Loopy in 29 drawings](docs/illustrations/README.md) by [@ijindal1](https://github.com/ijindal1).
 
 Original Loopy code, documentation and model work are [Apache-2.0](LICENSE). See [third-party terms and credits](NOTICE.md). This is an independent project built on [Pollen Robotics’ Reachy Mini](https://github.com/pollen-robotics/reachy_mini).

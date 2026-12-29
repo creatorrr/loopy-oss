@@ -33,4 +33,11 @@ export ARCHIVE="$PWD/downloads/controller-research/stage-c-replay.tar.zst"
 - [Train in generated rooms](../research/body-gym/README.md) using the room bakes and replay episodes in `releases/v62`. Keep the supplied train, validation and test splits.
 - [Inspect the emotion demonstrations](../research/body-gym/recorded-emotions.md) and [wave supervision](../research/body-gym/wave-motor-distillation.md) using the supervised data.
 
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/odd-sock-still.webp">
+    <img src="illustrations/small/odd-sock.webp" width="400" alt="A luggage trolley stops. Only one striped sock turns up. Loopy lowers one antenna.">
+  </picture></a>
+</p>
+
 The public tree starts with a fresh history. It omits desk credentials and configuration, raw personal sessions, enrollment galleries, local caches and third-party base weights. The [archive](archive.md) preserves historical procedures including references to workstation files. See [terms and credits](../NOTICE.md) before redistributing artifacts.

@@ -5,6 +5,13 @@ environment described in the operating guide. Run `python -m pytest -q`,
 `ruff check src tools tests`, and the coordinator build/tests before delivery.
 Use `python tools/dev/generate_coordination_protocol.py --check` for protocol freshness.
 
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/laundry-day-still.webp">
+    <img src="illustrations/small/laundry-day.webp" width="400" alt="A pair of tiny socks dries on the line strung between Loopy’s antennae.">
+  </picture></a>
+</p>
+
 On Nix hosts, native OpenCV, SciPy and audio wheels require the workstation's
 C++ runtime, zlib, GL and GLib libraries to be visible to the loader.
 GStreamer checks additionally need the GLib/GStreamer typelibs and the installed
@@ -45,3 +52,10 @@ network, `manners` counts what Loopy made of the made-up rooms in
 `tools/dev/talk/rooms.talk`, where people also talk to each other, to a
 telephone and about Loopy, and `--save` cuts it down to a file for a test such as those in
 `tests/test_talk_harness.py`.
+
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/between-us-still.webp">
+    <img src="illustrations/small/between-us.webp" width="400" alt="Two friends lean across the table to look at Loopy. Loopy looks from one to the other, then sneaks in a second glance.">
+  </picture></a>
+</p>

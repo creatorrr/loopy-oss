@@ -69,6 +69,13 @@ Each [routine](../assets/dances/README.md) lasts five seconds and uses the torso
 head and antennas. With GPT-Live, say “again” to repeat or “do another one”
 to switch routines. Recorded moves must be enabled.
 
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/on-the-one-still.webp">
+    <img src="illustrations/small/on-the-one.webp" width="400" alt="Loopy nods twice to a round bass line beside a mint record player, then rolls into the next bar.">
+  </picture></a>
+</p>
+
 Ordinary play can be quick and expressive. Use “give me a big yes” or
 “shake your head like you mean it” to try a clear gesture. Leave room for
 the head, antennas and turning base. There is no need to use small movements
@@ -119,6 +126,13 @@ to tell a story in two voices. Watch for the first tilt, the pause and the
 change of direction. The performance depends on what Loopy actually says
 and the timing of the spoken words. A reaction can finish across a sentence
 break. You can still interrupt it. Requested moves and holds keep priority.
+
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/this-way-up-still.webp">
+    <img src="illustrations/small/this-way-up.webp" width="400" alt="Loopy reads an upside-down map. One gust of wind turns the hills and trees the right way up.">
+  </picture></a>
+</p>
 
 `loopy --json status` shows the running choice under
 `runtime.body_controller.speech_gestures`. The nearby counters
@@ -198,6 +212,13 @@ to finish. “Correct my last saved memory to my toy boat is called Lime”
 targets the latest confirmed save in this conversation for two minutes.
 Correction replaces the live connection so it can drop the superseded
 information. Ask “what do I call my toy boat?” after waking again.
+
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/sea-legs-still.webp">
+    <img src="illustrations/small/sea-legs.webp" width="400" alt="Loopy sails in a folded paper boat under a crescent moon. An orange fish jumps just ahead of the bow.">
+  </picture></a>
+</p>
 
 Try “find and look at my laptop screen”, then “what does the screen say?”
 If the first view misses, Loopy can turn to check nearby views. Large type
@@ -359,6 +380,13 @@ its memory was made smaller, then a few words when somebody begins to speak and 
 are over a minute old, and every five minutes while nobody does. She mentions it when asked.
 In the simulator, `--pretend-time '2026-12-26T23:58 x10'` starts at another moment, and ten
 times as fast.
+
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/suncatcher-still.webp">
+    <img src="illustrations/small/suncatcher.webp" width="400" alt="A stained glass star swings from an antenna. Little amber, rose and blue panes of light move over Loopy’s shell.">
+  </picture></a>
+</p>
 
 With `--body-motion stream` Loopy has pastimes once everybody, herself included, has
 been quiet for 20 seconds. She daydreams, looks at something in the room, lets her eyes
@@ -688,6 +716,13 @@ For the E4B controller with learned tilt and torso alignment, pass
 Watch the line between Loopy's eyes. It should slope while the nose keeps
 pointing in roughly the same direction.
 
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/nose-to-nose-still.webp">
+    <img src="illustrations/small/nose-to-nose.webp" width="400" alt="A little spotted ladybug takes off from the tip of an antenna and lands between Loopy’s two lenses.">
+  </picture></a>
+</p>
+
 The conversational E4B candidate takes separate room and own-speech audio.
 With the mockup daemon running, launch it on the Mac using a fresh directory
 for file-backed audio:
@@ -797,6 +832,13 @@ and viewer. [Phrase-by-phrase results and comparison video](../research/measurem
 To try the correction from the second silent review, substitute
 `~/loopy-body-gym/expressive-v6-evidence` as the checkpoint. It waits for
 stronger evidence of disappointment in Loopy's own words. [Reviewed example and tradeoffs](../research/measurements/body-gym-disappointment-evidence-2026-11-23.md)
+
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/just-crumbs-still.webp">
+    <img src="illustrations/small/just-crumbs.webp" width="400" alt="A blue cover lifts to reveal only crumbs. Loopy slowly lets one antenna fall.">
+  </picture></a>
+</p>
 
 For a more visible expression of doubt during Loopy’s own speech, use
 `~/loopy-body-gym/expressive-v7-uncertainty`. [Watch the simulator comparison and see the recognition results](../research/measurements/body-gym-uncertainty-motion-2026-11-23.md)
@@ -1033,6 +1075,13 @@ has no direct contact measurement in this loop.
 The direct CLI defaults to 28°/s. The physical Play profile allows up to 42°/s and refreshes the target at most every 160 ms. It waits 240 ms to acquire a face. For smaller shifts beyond 5.5° horizontally or 4° vertically, it waits for 180 ms of persistent drift. A displacement of 10° or more can trigger a correction immediately. The tracker sends a short camera observation when one face moves at least 6° sideways or changes apparent distance. A new observation wakes the policy and is available in Gemma's multimodal prompt for 1.25 seconds. While Loopy follows a face, the local tracker maintains gaze, and Gemma can acknowledge a change with its antennas. Distinct moving objects, a separate speaker, room impacts and explicit body requests can still take priority. Private status includes the latest tracker text, room sound admissions, and the source of the last learned plan.
 
 Add `--body-mirror-distance` for a small forward or backward lean along the current gaze. Both face-box dimensions must grow by at least 18% or shrink by the inverse ratio for 180 ms. Loopy can lean up to 7 mm and ease back as the person returns. This uses apparent size from one camera.
+
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/a-little-closer-still.webp">
+    <img src="illustrations/small/a-little-closer.webp" width="400" alt="A green inchworm peeks out of a red apple. Loopy leans close enough for a tiny nose bump.">
+  </picture></a>
+</p>
 
 Add `--body-stub-voice` alongside `--body-stub` to speak short English body commands in the silent Gemma trial. It uses the robot's microphone and the gym environment's cached Whisper base.en weights. For example, “look left,” “nod your head,” “tilt your head to your right and hold it,” and “resume tracking” go through the same body admission as typed requests. Ordinary commands yield back to tracking after five seconds. Explicit holds last up to twenty seconds and “resume tracking” releases them sooner. The stub stays silent and discards ambient transcripts. Its private status reports recognized utterances and accepted command counts.
 
@@ -1325,6 +1374,12 @@ These latest changes passed offline checks and await attended acceptance; see th
 [trial record](../research/measurements/robust-attended-2026-09-20.md).
 Longer-term persona layers remain deferred.
 
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/right-of-way-still.webp">
+    <img src="illustrations/small/right-of-way.webp" width="400" alt="Loopy rides up to a tiny snail, brakes and politely backs up. Two antennae answer two feelers.">
+  </picture></a>
+</p>
 
 ## Chord/Pi coordination and operator UI
 

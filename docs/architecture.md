@@ -34,6 +34,13 @@ Start with `runtime/app.py` for composition, `runtime/host.py` for ownership,
 The latter shares session and playback machinery with `providers/gemini_runtime.py`.
 The coordinator groups protocol, memory, cognition and operator code under its source tree.
 
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/after-you-still.webp">
+    <img src="illustrations/small/after-you.webp" width="400" alt="Loopy and a butter-yellow bird take turns bowing to one another.">
+  </picture></a>
+</p>
+
 `providers/gpt_tools.py` advertises the host's available functions to GPT-6.2
 Astra through GPT-Live Responses delegation. Only a completed function call
 bound to the current speaker turn can authorize an action. The host checks
@@ -76,6 +83,13 @@ a call or a film beside the only one in view is not theirs. With one person ther
 most. A question that was plainly for Loopy and has had no answer for 3.5 s is put
 to the voice once more. A request made by a line for somebody else is not carried
 out, and nobody else's "no" takes one back. A detected stop takes priority even if the speaker is unclear.
+
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/between-us-still.webp">
+    <img src="illustrations/small/between-us.webp" width="400" alt="Two friends lean across the table to look at Loopy. Loopy looks from one to the other, then sneaks in a second glance.">
+  </picture></a>
+</p>
 
 GPT receives
 silent context updates for meaningful motion, the current target, notebook
@@ -145,6 +159,13 @@ recognition, ER, keepsake and the clean camera archive keep their original
 pixels. The recorder saves a separate copy of what the track submitted
 before H.264. Submission cannot tell us which frames the service sampled.
 
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/firefly-still.webp">
+    <img src="illustrations/small/firefly.webp" width="400" alt="A golden firefly circles over Loopy’s head. Loopy looks towards the light.">
+  </picture></a>
+</p>
+
 In Play a `find_object` call assigns the head to Robotics ER. ER sees the
 same camera image and aspect ratio as the local tracker. A proposed point
 needs the original tagged frame. A missing frame, a conflicting label or
@@ -198,6 +219,13 @@ notices when somebody turns or lifts her. The motion sensor in the head only
 raises a doubt, which hides every place. Then the points that a picture
 shares with those from before say by how much Loopy was turned, and all
 places turn with it. If nothing fits for a while, they are let go.
+
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/empty-nest-still.webp">
+    <img src="illustrations/small/empty-nest.webp" width="400" alt="A blue feather drifts down to an empty nest. Loopy lowers one antenna and a breeze carries the feather back up.">
+  </picture></a>
+</p>
 
 `perception/room.py` keeps the pictures of the room and when a look last
 recognised it, the only part of this that is written to the disk. A look works

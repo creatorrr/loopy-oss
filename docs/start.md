@@ -23,6 +23,13 @@ scripts/loopy models download
 | `install_loopy.sh` | Links `~/.local/bin/loopy` to this checkout. An older link is replaced | at once |
 | `models download` | Puts the Loopy heads and the wake word into `~/.local/share/loopy/models`, checks them against the hashes in this checkout, and caches the face detector and Pollen’s emotion and dance libraries. Play downloads no model by itself | half a minute |
 
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/first-light-still.webp">
+    <img src="illustrations/small/first-light.webp" width="400" alt="Loopy peers into a small brass telescope. A ringed planet appears, and Loopy throws both antennae wide.">
+  </picture></a>
+</p>
+
 Each step can be repeated. Run them all again after an update. Only load trusted checkpoint files.
 
 To see that everything works together, even before you have a robot or a key, try a [practice start](#a-practice-start-without-the-robot). For the real one, set the following values in the ignored `.env` **before first start**.
@@ -44,6 +51,13 @@ tools/robot/launch.sh --dry-run
 ```
 
 This starts the whole app on your Mac against a pretended robot, a drawn room with two songs in it and a scripted conversation. It opens no camera, microphone or loudspeaker and needs nothing in `.env`.
+
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/slow-dance-still.webp">
+    <img src="illustrations/small/slow-dance.webp" width="400" alt="A little wooden radio plays a waltz. Loopy sways, the antennae following just a moment later.">
+  </picture></a>
+</p>
 
 1. It looks whether everything is there. What the public downloads do not have is named in one line, and she goes without: a line reader, a quick recogniser and the gym's filmed people ([what you get](v70.md#what-you-get-and-what-you-dont)).
 2. She wakes, talks, nods, dances and looks round for two minutes.
@@ -67,6 +81,13 @@ The doctor marks what is missing with `NO` and says what to do. It should end wi
 
 Try “nod twice”, then “do that again but slower”. Ask for a joyful and a heartbroken reading of the same line. Say “go to sleep” and wait for the wake detector to rearm. Say “Hey Loopy” or use `scripts/loopy wake`. A sleeping companion can still hold its motors. When finished, run `scripts/loopy end` and check the release result. For diagnosis use `scripts/loopy status`.
 
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/cherry-time-still.webp">
+    <img src="illustrations/small/cherry-time.webp" width="400" alt="A cherry hangs from each antenna. Loopy nods twice quickly and then twice slowly. The cherries swing on after she stops.">
+  </picture></a>
+</p>
+
 ## What it costs
 
 These are the project's own estimates, on your accounts. Check the current prices of each service.
@@ -84,5 +105,12 @@ Say “go to sleep” when you stop talking to her, and run `scripts/loopy end` 
 ## Compare behaviors
 
 Use `scripts/loopy config` to get the current revision. After End, switch to the v62 baseline with `scripts/loopy apply --revision N --set speech_director=null --set body_mirror_policy=null`. `apply` starts the app with the new settings, which can take a minute. `scripts/loopy receipt ID`, with the ID it prints, says `completed` when it is there, and `scripts/loopy play` wakes her. Restore the two paths with the same command and a fresh revision, using JSON strings for the absolute paths to `stage-c/director.npz` and `stage-c/mirror.npz` under the model directory. The current public defaults select both add-ons. Historical trials used temporary profiles.
+
+<p align="center">
+  <a href="illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/copycat-still.webp">
+    <img src="illustrations/small/copycat.webp" width="400" alt="An orange kitten peers over the rim of a box and tilts its head. Loopy leans in to match it.">
+  </picture></a>
+</p>
 
 The [full guide](operation.md) covers simulator voice sessions, provider alternatives, optional perception services and recording. Some historical commands reference private workstation paths. Never copy a recorded robot ID into a new profile.

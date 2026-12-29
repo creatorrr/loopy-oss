@@ -15,6 +15,13 @@ The [social gesture experiments](../measurements/body-gym-expressive-gestures-20
 To talk to Loopy while this checkpoint drives its simulated body, follow
 [the Gemini Live simulator instructions](../../docs/operation.md#run-gemini-live-with-the-trained-gemma-body-controller).
 
+<p align="center">
+  <a href="../../docs/illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/illustrations/small/a-beat-behind-still.webp">
+    <img src="../../docs/illustrations/small/a-beat-behind.webp" width="400" alt="In the light of a yellow desk lamp, Loopy and her shadow take turns waving an antenna.">
+  </picture></a>
+</p>
+
 The [conversational curriculum](CONVERSATION.md) adds role-tagged speech, nine-axis actions, matched situations and a closed-loop evaluation for the Gemma E4B simulator controller. The [personality expansion](PERSONALITIES.md) applies eight movement styles to matched conversations.
 
 For offline comparisons of two executions of the same intended gesture, run
@@ -53,6 +60,13 @@ env.close()
 To run the trained policy, load `body_gym.policy.Policy("cuda", checkpoint_directory).eval()` once and call `predict(policy, [obs])[0]` at each decision. Apple Silicon uses device `mps`. The checkpoint includes the adapter and body head. The base model must be present in the Hugging Face cache at revision `4adf15748de9e1a0097b6274cee9c15836c41c37`.
 
 ### Reproduce the learned head-tilt correction
+
+<p align="center">
+  <a href="../../docs/illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/illustrations/small/pear-pressure-still.webp">
+    <img src="../../docs/illustrations/small/pear-pressure.webp" width="400" alt="A pear tips to one side. Loopy tilts in reply, then straightens up while the pear is still leaning.">
+  </picture></a>
+</p>
 
 The tilt checkpoint adds a supervised waypoint head to the original frozen Gemma
 policy. It reads the directive's token embeddings, the original multimodal
@@ -99,6 +113,13 @@ python -m body_gym.sources "$BAKES" "$RUN/episodes" "$RUN/source-video"
 The fast Atlas background rotates a wide SPZ reference view. It approximates background parallax from small head translations. The foreground cars and blocker use the full camera transform including translation. Visibility comes from the final rendered instance mask. The MuJoCo desk is available through `procedural=True`. The 3D car trajectories are scripted and the kinematic plant assumes ideal actuators. The static people in the generated rooms are scenery.
 
 For additional settings, run `research/camera-replay/expand_rooms.py OUTPUT REACHY_CAMERA_JSON` from the checkout with the project Atlas key. This writes simulator-ready rooms, resumable operation receipts and room-disjoint splits. Pass `--splits OUTPUT/splits.json` when baking `OUTPUT/rooms`. The gym samples entries from the resulting `BAKES/room-splits.json`. The corpus generator crosses room, perch and scenario before repeating them with new seeds. Existing bakes without a manifest use the original six-room catalog.
+
+<p align="center">
+  <a href="../../docs/illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/illustrations/small/copycat-still.webp">
+    <img src="../../docs/illustrations/small/copycat.webp" width="400" alt="An orange kitten peers over the rim of a box and tilts its head. Loopy leans in to match it.">
+  </picture></a>
+</p>
 
 The [mirroring experiments](experiments/social_mirroring) use `room_clips.py actors SOURCE CACHE` to extract KTH performer mattes with the face-worker environment and `room_clips.py render BAKES CACHE OUTPUT` to generate room-disjoint clips. The clip catalog records source performance, actor-presence interval, camera sweep and perch. People from the original room splat stay still. Recorded performers occupy a fixed plane in the scene. `score_clips.py CLIPS WAVE_READER_NPZ RESULTS_JSON` evaluates the installed wrist-and-elbow reader at 4 FPS on the held-out composites. The action labels describe each source clip as a whole. Real desk performance requires a separate evaluation.
 
@@ -167,5 +188,12 @@ The extra-corpus sampler includes every newly issued plan alongside a temporal
 sample of decisions, so a short gesture followed by a long hold keeps its onset.
 
 The [personality and instruction-timing experiment](../measurements/body-gym-personality-control-2026-11-24.md) includes a supervised four-personality listening head. Within a conversational gym episode, load its exported weights with `ListeningPerformance(path)` from `body_gym.listening_performance`. Call `action(env, tick, style, arousal)` on an explicit attention cue. It returns a rehearsed nine-axis action or an empty action when neither fitted posture is admitted. The dataset records the later System 2 request in a separate decision.
+
+<p align="center">
+  <a href="../../docs/illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/illustrations/small/still-warm-still.webp">
+    <img src="../../docs/illustrations/small/still-warm.webp" width="400" alt="The blue cover lifts to reveal a warm cinnamon roll. Loopy spreads both antennae.">
+  </picture></a>
+</p>
 
 The [three-part celebration study](../measurements/body-gym-celebration-phrases-2026-11-24.md) includes a trained dip-and-rise motor head and a standalone simulator replay. Load the weights with `CelebrationPerformance(path)` from `body_gym.celebration_performance`. For an active delight request, call `action(env, tick, phase, style, arousal)` at phases 0, 1 and 2 as the previous burst finishes. Cancel pending bursts when a newer request arrives. An empty action at a free boundary means rehearsal declined the burst.

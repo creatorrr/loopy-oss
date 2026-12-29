@@ -10,6 +10,13 @@ Architecture notes for this hackpad. Read these before choosing concurrency, str
 
 Vendored Pollen skills (wrapped under `.agents/skills/`) still govern Reachy Mini motion, torque, and app flavour. This directory is the overlay for *this repo’s* design.
 
+<p align="center">
+  <a href="../docs/illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="../docs/illustrations/small/this-way-up-still.webp">
+    <img src="../docs/illustrations/small/this-way-up.webp" width="400" alt="Loopy reads an upside-down map. One gust of wind turns the hills and trees the right way up.">
+  </picture></a>
+</p>
+
 | Note | What it decides |
 |---|---|
 | [GPT-Live-1.2 RFC](gpt-live-1.2-rfc.md) | Selected for Play with local delegation, real-time video and gestures. [Plan](gpt-live-1.2-implementation-plan.md), [simulator timing](measurements/gpt-live-1.2-simulator.md) and [Mac and Reachy results](measurements/gpt-live-1.2-play-2026-12-20.md) |
@@ -107,3 +114,10 @@ Vendored Pollen skills (wrapped under `.agents/skills/`) still govern Reachy Min
 | [measurements/decisions-trial-2026-10-11.md](measurements/decisions-trial-2026-10-11.md) | Local read cancellation repair and matched Qwen/OpenAI Decisions behavior and face trials |
 
 Update the note, then this table, if a verdict changes. Do not silently contradict these files in code. Retired notes, consults and handoffs are in git history (139f75a).
+
+<p align="center">
+  <a href="../docs/illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="../docs/illustrations/small/second-thoughts-still.webp">
+    <img src="../docs/illustrations/small/second-thoughts.webp" width="400" alt="A brass key turns into a teaspoon in a thought bubble. Loopy looks away, then does a double take.">
+  </picture></a>
+</p>

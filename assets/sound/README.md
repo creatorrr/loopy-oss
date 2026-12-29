@@ -10,6 +10,13 @@ this repository. See [credits and training sources](../../NOTICE.md).
 | `names.npz` | Sound categories such as applause or an animal | Whisper encoder updates and a classifier trained on simulated rooms |
 | `room.npz` | Bangs, taps and applause | Simulated sounds mixed with private room recordings |
 
+<p align="center">
+  <a href="../../docs/illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/illustrations/small/skip-still.webp">
+    <img src="../../docs/illustrations/small/skip.webp" width="400" alt="Two tape reels turn. Loopy flicks an antenna on the high notes and freezes at the last plink.">
+  </picture></a>
+</p>
+
 Only `room.npz` used recordings from home, with the owners' permission for
 its weights. No such recording is distributed.
 

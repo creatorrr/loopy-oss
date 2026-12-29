@@ -24,6 +24,13 @@ For lesson 06 use a machine with sufficient accelerator memory. Also install `uv
 | [09 · Find a timing bug that passes a gesture test](09-timing.ipynb) | CPU, offline |
 | [10 · Design a curious glance](10-behavior.ipynb) | CPU, offline |
 
+<p align="center">
+  <a href="../docs/illustrations/README.md"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="../docs/illustrations/small/a-little-closer-still.webp">
+    <img src="../docs/illustrations/small/a-little-closer.webp" width="400" alt="A green inchworm peeks out of a red apple. Loopy leans close enough for a tiny nose bump.">
+  </picture></a>
+</p>
+
 ## Data and scale
 
 The small speech subset contains 320 training and 96 development rows drawn with seed 937 from the archived mix. It is a teaching exercise. The full study trained on 17,776 examples, selected on 2,640 and checked for overlap with complete evaluation scripts. See the [report](../docs/report.md), [full reproduction instructions](../research/body-gym/body_gym/interaction/acting/reproduce.md) and [third-party credits](../NOTICE.md).
