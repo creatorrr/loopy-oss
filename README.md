@@ -9,7 +9,7 @@
 
 **A small desk robot with strong opinions about ordinary things.**
 
-Loopy talks, looks around, notices a head tilt and sometimes answers with one of its own. Ask it to nod twice, then ask for the same thing slower. Tell it a story about someone else's terrible day and watch whose feelings it acts out.
+Loopy talks, looks around, notices a head tilt and sometimes answers with one of her own. Ask her to nod twice, then ask for the same thing slower. Tell her a story about someone else's terrible day and watch whose feelings she acts out.
 
 [Project site](https://creatorrr.github.io/loopy-oss/) · [Watch four side-by-side experiments](https://creatorrr.github.io/loopy-oss/films/watch.html) · [Technical report](docs/report.md) · [Training cookbook](notebooks/README.md) · [Research archive](docs/archive.md)
 
