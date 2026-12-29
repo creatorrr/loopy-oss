@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Firefly · Loopy at Play</title>
+<meta name="description" content="Guide a tiny firefly with the mouse or your finger. Loopy will follow, and two taps invite a pair of nods.">
+<style>
+:root{font:15px/1.46 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:white;color:#303530}
+*{box-sizing:border-box}
+body,h1,p{margin:0}
+main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-width:1150px;width:89.5vw;height:100vh;height:100svh;min-height:360px;margin:auto}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:clamp(20px,4.7vh,46px) 0 0}
+footer{padding:0 0 max(4.5vh,env(safe-area-inset-bottom),19px)}
+h1{font:400 clamp(28px,3.3vw,38px)/1.08 Georgia,serif;letter-spacing:-.043em}
+p{color:#5e625a;font-size:15px;text-wrap:balance;line-height:1.55}
+button,output{font:inherit}
+button{padding:9px 14px;border:1px solid #dcded5;display:inline-flex;color:#334238;cursor:pointer;background:white;align-items:center;gap:7px;line-height:1.36;border-radius:2em;font-size:14px;touch-action:manipulation;min-height:40px;white-space:nowrap}
+button:hover{background:#f7f8f4}
+button:focus-visible,canvas:focus-visible{outline:2px solid #c55c3b;outline-offset:3px}
+svg{height:17px;width:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#view{display:grid;place-items:center;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);min-height:0;position:relative}
+canvas{width:100%;height:100%;touch-action:none;cursor:crosshair;display:block;-webkit-tap-highlight-color:transparent;user-select:none;outline-offset:-2px}
+#stop[aria-label="Play"] .bars,#stop[aria-label="Pause"] .play{display:none}
+.tip{font-family:Georgia,serif;font-size:20px;font-weight:400;color:#2e342f;margin-right:.34em;letter-spacing:-.02em}
+#save{border-color:transparent;padding-right:6px;color:#435e4c}
+body.embed main{width:100vw;max-width:none;height:100vh;min-height:0;display:block}
+body.embed #view{height:100%}
+body.embed header,body.embed footer{display:none}
+html:has(body.embed),body.embed{background:transparent}
+@media(max-width:635px){.tip{display:block;margin:0;font-size:19px}footer{display:grid;grid-template-columns:1fr auto}p{font-size:13px}button{font-size:13px;padding:8px 12px}main{width:91.5vw;min-height:360px}#save{padding-right:2px}footer p{padding-left:4px}header{padding:21px 4px 0}}
+@media(max-height:525px){header{padding-top:7px}footer{padding-bottom:9px}.tip{font-size:17px}p{font-size:13px}h1{font-size:24px}main{min-height:300px}}
+</style>
+</head>
+<body>
+<main>
+ <header>
+  <h1>Firefly</h1>
+  <button id="stop" aria-label="Pause" title="Pause or play">
+   <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12" stroke-width="3" class="bars"/><path d="M7 4L20 12L7 20Z" fill="currentColor" class="play"/></svg>
+   <span id="toggleText">Pause</span>
+  </button>
+ </header>
+ <div id="view">
+  <canvas id="stage" width="1400" height="900" tabindex="0" aria-label="Loopy and a firefly. Move the light with the pointer or arrow keys. Tap the drawing or press space twice for two nods." role="img"></canvas>
+ </div>
+ <footer>
+  <p><span class="tip">Guide the firefly.</span> Move your cursor or drag a finger. Tap twice for two nods.</p>
+  <button id="save" title="Save a transparent PNG of this moment">
+   <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Save PNG
+  </button>
+ </footer>
+</main>
+<script>
+const AtPlay=(()=>{
+'use strict';
+// All artwork is in pen units, on a 1120 by 296 sheet. Time is in seconds.
+const W=1120,H=296,D=7.5,{sin,cos,sqrt,abs,atan2,PI,min,max,floor,ceil,hypot,pow}=Math, T=2*PI;
+const sat=u=>min(1,max(0,u)), mix=(a,b,u)=>a+(b-a)*u,fract=u=>u-floor(u),mod=(x,p)=>x-p*floor(x/p);
+const smooth=x=>{let u=sat(x);return u*u*(3-2*u)},s=(a,b,v=t)=>smooth((v-a)/(b-a)),rise=(a,b,d,e,v=t)=>s(a,b,v)*(1-s(d,e,v)),tap=(a,b,d,v=t)=>rise(a,b,b,d,v);
+const ink='#3b3734',lead='#595551',pencil='#756c60',paper='#fffefa',snow='#ffffff',fog='#dce1df',butter='#f8db87',
+ honey='#e8a24b',oat='#f3daa4',amber='#cc7835',ginger='#995431',cocoa='#77482d',clay='#a75841',blush='#f5ada0',salmon='#ee9079',vermilion='#e75f42',rust='#b44e32',
+ olive='#718454',darkleaf='#516647',leaf='#87ac6c',moss='#a8bd85',foam='#dae4cf',fern='#618967',sea='#79a89c',ice='#e6f0f2',blue='#98bfd0',denim='#678eab',navy='#465a69',slate='#4e5962',soot='#403d3b';
+let c, t, z, pass, wide, id, tex, mode;
+const pieces=[];
+function group(k,fn){let a=id;id=k*907;fn();id=a}
+function at(x,y,fn,r=0,k=1,ky=k){
+ c.save();c.translate(x,y);if(r)c.rotate(r);if(k!==1||ky!==1)c.scale(k,ky);fn();c.restore()
+}
+function dim(a,fn){if(a<=.0001)return;let k=c.globalAlpha;c.globalAlpha=k*sat(a);fn();c.globalAlpha=k}
+function rand(x){x|=0;x=Math.imul(x^x>>>16,0x21f0aaad);x=Math.imul(x^x>>>15,0x735a2d97);return((x^x>>>15)>>>0)/4294967296}
+function hash(n){return rand(n)*2-1}
+// Grain is fixed to the paper or to the moving part it was drawn on.
+const stocks=new WeakMap();
+function grain(ctx){
+ if(stocks.has(ctx))return stocks.get(ctx);
+ const tile=typeof document==='undefined'?new ctx.canvas.constructor(256,256):document.createElement('canvas');
+ tile.width=tile.height=256;const m=tile.getContext('2d'),p=m.createImageData(256,256),b=p.data;
+ for(let i=0;i<b.length;i+=4){
+   const a=rand(i+13);const col=a>.42?[255,254,242]:[59,41,25];
+   b[i]=col[0];b[i+1]=col[1];b[i+2]=col[2];b[i+3]=floor((.06+.86*pow(rand(i+8989),3))*(a>.42?85:46));
+ }
+ m.putImageData(p,0,0);let pattern=ctx.createPattern(tile,'repeat');stocks.set(ctx,pattern);return pattern;
+}
+const paths=new Map();
+function P(p){
+ if(typeof p!=='string')return p;
+ if(paths.has(p))return paths.get(p);
+ const a=p.match(/[MLCQZ]|-?(?:\d+\.?\d*|\.\d+)/g);let i=0,x=0,y=0,j='M',v=[];
+ const n=()=>+a[i++];
+ while(i<a.length){
+   if(/[MLCQZ]/.test(a[i]))j=a[i++];
+   if(j=='M'||j=='L'){x=n();y=n();v.push(x,y);j='L';continue}
+   if(j==='Z'){if(v.length>1&&hypot(x-v[0],y-v[1])>.01)v.push(v[0],v[1]);break}
+   const ax=n(),ay=n(),bx=j==='C'?n():ax,by=j==='C'?n():ay,xx=n(),yy=n();
+   const N=min(115,max(4,ceil((hypot(x-ax,y-ay)+hypot(ax-bx,ay-by)+hypot(xx-bx,yy-by))/2.65)));
+   for(let h=1;h<=N;h++){const u=h/N,f=1-u;
+    if(j==='Q')v.push(f*f*x+2*f*u*ax+u*u*xx,f*f*y+2*f*u*ay+u*u*yy);
+    else v.push(f*f*f*x+3*f*f*u*ax+3*f*u*u*bx+u*u*u*xx,f*f*f*y+3*f*f*u*ay+3*f*u*u*by+u*u*u*yy)
+   }
+   x=xx;y=yy;
+ }
+ if(!v.length||v.some(q=>!Number.isFinite(q)))throw Error('Bad drawing '+p);
+ if(paths.size<1500)paths.set(p,v);return v;
+}
+const C=(x,y,a,b,bx,by,xx,yy,N=22)=>{const p=[x,y];for(let i=1;i<=N;i++){let u=i/N,v=1-u;p.push(v*v*v*x+3*v*v*u*a+3*v*u*u*bx+u*u*u*xx,v*v*v*y+3*v*v*u*b+3*v*u*u*by+u*u*u*yy)}return p};
+const Q=(x,y,a,b,xx,yy,N=15)=>{const p=[x,y];for(let i=1;i<=N;i++){let u=i/N,v=1-u;p.push(v*v*x+2*v*u*a+u*u*xx,v*v*y+2*v*u*b+u*u*yy)}return p};
+function loop(x,y,a,b=a,r=0,n=0){
+ let pts=[],co=cos(r),si=sin(r);n=n||min(100,max(22,ceil((a+b)*1.5)));
+ for(let j=0;j<n;j++){
+  const u=j*T/n,xx=a*cos(u),yy=b*sin(u);pts.push(x+xx*co-yy*si,y+yy*co+xx*si)
+ }
+ return pts
+}
+function trace(a,close=true){
+ c.beginPath();c.moveTo(a[0],a[1]);for(let j=2;j<a.length;j+=2)c.lineTo(a[j],a[j+1]);if(close)c.closePath()
+}
+function fill(p,col,opacity=1){if(!col)return;let a=c.globalAlpha;if(opacity!==1)c.globalAlpha=a*sat(opacity);trace(P(p));c.fillStyle=col;c.fill();c.globalAlpha=a}
+function clip(p,fn){c.save();trace(P(p));c.clip();fn();c.restore()}
+function spot(x,y,a,b,col=ink,alpha=1,r=0){
+ let k=c.globalAlpha;if(alpha!==1)c.globalAlpha*=sat(alpha);
+ c.fillStyle=col;c.beginPath();c.ellipse(x,y,abs(a),abs(b),r,0,T);c.fill();c.globalAlpha=k
+}
+function jitter(p,tag,amt=.8,cycle=false){
+ let q=[],l=0,A=tag*7.4311,B=tag*1.1893,phase=.065*sin(z*3+tag)+.064*sin(z*5+A);
+ for(let i=0;i<p.length;i+=2){
+ if(i)l+=hypot(p[i]-p[i-2],p[i+1]-p[i-1]);
+ let w=l*.183+A+phase,h=l*.45+B;
+ let x=.68*sin(w)+.255*cos(h)+.11*hash(i+33*tag),y=.61*cos(w*.874+B)+.31*sin(h*.81+A)+.11*hash(i+51*tag);
+ q.push(p[i]+x*amt,p[i+1]+y*amt)
+ }
+ if(cycle&&q.length>10){let j=q.length-2;q[j]=p[j]+.7*(q[0]-p[0])+.3*(q[j]-p[j]);q[j+1]=p[j+1]+.7*(q[1]-p[1])+.3*(q[j+1]-p[j+1])}
+ return q
+}
+// Soft, uneven watercolor edge. A dry second pass lets the paper show through.
+function paint(p,col,alpha=1,rough=.65,under=true){
+ let a=P(p),tag=++id;
+ if(under)fill(a,snow);
+ if(!col||col===snow)return;
+ dim(alpha,()=>{
+  fill(jitter(a,tag*4,rough*1.87,true),col,.53);
+  fill(jitter(a,tag+5,rough*.82,true),col,.84);
+  if(tex&&a.length>7)fill(a,tex,.77)
+ });
+}
+function dab(p,col,a=.6,raw=.63){paint(p,col,a,raw,false)}
+function along(p,step=3.2){
+ let a=[p[0],p[1]];
+ for(let i=2;i<p.length;i+=2){
+  const x=p[i-2],y=p[i-1],dx=p[i]-x,dy=p[i+1]-y,h=hypot(dx,dy);
+  let n=ceil(h/step);
+  for(let j=1;j<n;j++)a.push(x+dx*j/n,y+dy*j/n);if(h>1e-4)a.push(p[i],p[i+1])
+ }return a;
+}
+// Re-sample the stroke in space, then draw each edge of a nib separately.
+function pen(path,w=1.7,col=ink,a=1,cl=false,rough=.68){
+ if(!w||!col||a<=0)return;
+ if(typeof path==='string'&&path.indexOf('M',1)>0){
+  for(let p of path.split(/(?=M)/))pen(p,w,col,a,cl,rough);return
+ }
+ const tag=++id;let orig=along(P(path)),size=orig.length;
+ if(size<4)return;
+ if(cl&&size>5&&hypot(orig[0]-orig[size-2],orig[1]-orig[size-1])<.15)orig.length=size-=2;
+ let r=rough*min(1,w*.52+.21)*(size<=8?.52:1);
+ let g=jitter(orig,tag,r,cl),L=[],R=[],length=0;
+ let offset=tag*1.644,base=c.globalAlpha;
+ for(let i=0;i<size;i+=2){
+  const j=i===0?(cl?size-2:0):i-2,h=i===size-2?(cl?0:i):i+2;
+  let dx=g[h]-g[j],dy=g[h+1]-g[j+1],m=hypot(dx,dy)||1;
+  if(i)length+=hypot(orig[i]-orig[i-2],orig[i+1]-orig[i-1]);
+  let u=i/(size-2),end=cl?1:(size<5?(i?.31:.89):(.105+.895*min(1,u*6.5,(1-u)*6.2)));
+  let pr=(.92+.19*cos(offset+length*.135)+.11*sin(3*offset+length*.38)+.105*hash(tag*293+i))*w*.5*end;
+  let x=dy/m*pr,y=-dx/m*pr;L.push(g[i]+x,g[i+1]+y);R.push(g[i]-x,g[i+1]-y)
+ }
+ c.globalAlpha=base*a;c.fillStyle=col;c.beginPath();c.moveTo(L[0],L[1]);
+ for(let j=2;j<size;j+=2)c.lineTo(L[j],L[j+1]);
+ if(cl){c.lineTo(L[0],L[1]);c.lineTo(R[0],R[1])}
+ for(let j=size-2;j>=0;j-=2)c.lineTo(R[j],R[j+1]);
+ if(cl)c.lineTo(R[size-2],R[size-1]);c.closePath();c.fill('evenodd');
+ if(size>=10&&w>=1.05){
+   const b=jitter(orig,tag*9+17,r*1.96,cl);
+   c.strokeStyle=col;c.lineWidth=.29*w;c.globalAlpha=base*a*.34;trace(b,cl);c.stroke()
+ }
+ c.globalAlpha=base;
+}
+function line(x,y,X,Y,w=1.55,col=ink,a=1){pen([x,y,X,Y],w,col,a)}
+function sh(p,col,w=1.64,col2=ink,rough=.67){let path=P(p);if(col)paint(path,col,1,rough);if(w)pen(path,w,col2,.97,true,rough)}
+function oval(x,y,a,b,col,w=1.64,edge=ink,r=0,rough=.6){sh(loop(x,y,a,b,r),col,w,edge,rough)}
+function rod(p,th,col,outline=1.38,edge=ink){
+ let pts=P(p);c.save();c.lineCap='round';c.lineJoin='round';trace(pts,false);
+ if(outline){c.lineWidth=th+outline*2;c.strokeStyle=edge;c.stroke()}
+ c.strokeStyle=col;c.lineWidth=th;c.stroke();c.restore()
+}
+function blink(...times){let m=1;for(let time of times)m=min(m,1-tap(time-.088,time,time+.108));return m}
+function eye(x,y,size=1,open=1){
+ if(open<.33)group(110,()=>pen(Q(x-2*size,y,x,y+1.9*size,x+2*size,y-.4*size),1.29*size,ink,.98,false,.22));
+ else spot(x,y,1.38*size,max(.5,1.84*open*size),ink,1,-.05)
+}
+function shadow(x,y,a,b=3,color='#a29583',amount=.27){
+ group(592,()=>at(x,y,()=>{
+  dab(loop(.5,0,a,b,-.012),color,amount,.89);
+  dab(loop(.5,-.3,a*.76,b*.58,.009),color,amount*.6,.9);
+  for(let j=0;j<4;j++)line((-1+.2*hash(j))*a,b*hash(j*3+4),a*(1+.22*hash(j+32)),b*hash(j+16),.82,color,.32);
+ }))
+}
+function material(ctx,scene,seconds=0,o={}){
+ c=ctx;phaseSetup(seconds,o);
+ const w=c.canvas.width,h=c.canvas.height;
+ tex=o.flat?null:grain(c);c.save();c.setTransform(1,0,0,1,0,0);
+ c.clearRect(0,0,w,h);if(!o.alpha){c.fillStyle=snow;c.fillRect(0,0,w,h)}
+ const mag=o.scale||1,unit=o.unit||h/H;
+ c.setTransform(unit*mag,0,0,unit*mag,w/2-(o.cx??W/2)*unit*mag,h/2-(o.cy??H/2)*unit*mag);
+ c.lineJoin='round';c.lineCap='round';
+ group(15+scene.id*77,()=>scene.draw());
+ c.restore()
+}
+function phaseSetup(seconds,o){
+ wide=!!o.wide;
+ let dur=wide?D*3:D;
+ pass=mod(seconds,dur);t=mod(pass,D);z=T*t/D;id=0
+}
+
+function moon(x,y,r=1){
+ group(253,()=>at(x,y,()=>{
+  const p='M6 -19 C-19 -20 -27 12 -6 19 Q8 25 19 11 C3 13 -5 -6 6 -19';
+  paint(p,'#ffe6a3',1,1);
+  dab('M-14 10 Q-8 18 12 14 Q3 21 -4 19 Q-12 16 -14 10',honey,.36,.92);
+  pen('M16 12 Q6 23 -6 19 C-28 10 -17 -20 6 -19 Q-1 -7 7 4 Q12 10 20 11',1.47,ink,.92);
+  pen('M-11 -7 Q-7 -13 -3 -13',1.8,snow,.94)
+ },-.101,r))
+}
+function spark(x,y,rad,phi=0){
+ at(x,y,()=>{
+  pen('M-6 0 Q0 0 0 -8 Q0 0 5.5 0 Q0 .1 0 8 Q0 .5 -6 0',1.18,lead,.92,true,.24)
+  spot(.2,.3,1.4,2.1,butter)
+ },.15,rad*(.88+.11*sin(z*2+phi)))
+}
+function leaning(x,y,width=1,scale=1){
+ group(883,()=>at(x,y,()=>{
+  let line1=[];
+  for(let i=-165;i<=168;i+=7)line1.push(i,1.9*pow(i/164,2)+.27*sin(.18*i))
+  pen(line1,1.12,'#766d59',.76,false,.56);
+  pen('M-98 4 L-32 3 M65 4 Q122 2 149 5 M-154 6 L-119 6',.85,'#978570',.38)
+ },0,width,scale))
+}
+function warmcheek(x,y,k=1){spot(x,y,3.5*k,2.3*k,blush,.58);spot(x-.9*k,y-.4*k,2.8*k,1.8*k,salmon,.34,.14)}
+
+
+// Loopy's lenses sit in a single rigid bar. The stalks follow the turn with a short delay.
+function rig(pose,u=t){
+ const {nod=0,lean=0,yaw=0,tilt=0,antenna=0,breath=0,look=0,light=0,wideSet=0,extension=9,left=0,right=0,heave=0}=pose;
+ const neck=-68.4+1.43*nod+breath+heave;
+ const hx=lean+2.9*yaw+4.9*nod*yaw,hy=neck-24+4.65*nod;
+ const roll=tilt+.065*nod*yaw;
+ const ears=[-1,1].map(j=>{
+   const ax=j*30.75-yaw*2,ay=-15.7-j*yaw*.64;
+   const swing=antenna+(j<0?left:right);
+   const dx=j*(11.1+12.6*wideSet)+swing;
+   const reach=44+extension-nod*3;
+   const dy=-sqrt(max(225,reach*reach+118-dx*dx))+2*j*yaw+1.1*sin(T*2*u/D+.5*j);
+   const x=ax+dx,y=ay+dy;
+   return {ax,ay,x,y,swing,tx:hx+x*cos(roll)-y*sin(roll),ty:hy+y*cos(roll)+x*sin(roll)}
+ });
+ return {yaw,look,light,nod,hx,hy,neck,roll,ears}
+}
+function loopy(x,y,pose,extra=null){
+ const {yaw,look,light,nod,hx,hy,neck,roll,ears}=rig(pose);
+ group(202,()=>at(x,y,()=>{
+  if(!pose.noShadow)shadow(-1,1.8,42,3.86,'#938979',.27);
+  // Foot ring, shell, and articulated neck.
+  oval(0,-3,27.5,5.4,'#585b58',1.46,ink);
+  for(let j of [-1,1])rod([j*14,-46,hx+10*j,neck-6],3.6,'#c3cbca',1.36,lead);
+  const body='M-28 -7 C-37 -14 -33 -45 -27 -55 Q-21 -63 0 -63 C17 -64 26 -60 29 -50 Q38 -18 28 -7 C23 2 -18 3 -28 -7';
+  sh(body,'#fffefa',1.89);
+  dab('M-28 -8 C-36 -22 -31 -49 -27 -54 Q-21 -61 -14 -61 C-25 -46 -25 -16 -14 -10 Q-2 -4 25 -9 C18 0 -17 3 -28 -8','#cad8d9',.79);
+  dab('M-27 -53 Q-20 -63 5 -63 Q18 -62 24 -57 Q-4 -49 -27 -53','#aab8bf',.62);
+  dab('M28 -44 Q35 -26 29 -12 Q31 -25 28 -44',blue,.38);
+  pen('M-30 -46 Q-34 -22 -30 -14 M-24 -8 Q-14 -3 -7 -4',1.13,slate,.75);
+  pen('M-24 -29 L-22 -43 M-22 -45 L-21 -48',1.75,snow);
+  let lx=yaw*3;
+  spot(lx,-17,2.5,2.5,sea,.88);
+  spot(lx+.3,-17,1.43,1.53,light>.7?butter:'#b1dfc8',.98);
+  at(hx,hy,()=>{
+    // A little flex at the top of each whip antenna.
+    let ends=[];
+    for(let j of [-1,1])group(j+22,()=>{
+     const {ax,ay,x:endx,y:endy,swing}=ears[(j+1)/2];
+     const bend=Q(ax,ay,mix(ax,endx,.47)-.37*swing,mix(ay,endy,.45),endx,endy);
+     pen(bend,1.73,ink,.97,false,.29);
+     for(let k=0;k<4;k++){
+       let u=.163+k*.031,px=mix(ax,endx,u)-.73*swing*u*(1-u),py=mix(ay,endy,u)-.1*(endy-ay)*u*(1-u);
+       pen(Q(px-2.24,py+.53,px-.41,py+.89,px+2.19,py-.91),1.34,ink,.98,false,.28);
+     }
+     spot(endx,endy,1.32,1.92,ink,.98,-j*.24);
+     ends.push({x:endx,y:endy})
+    });
+    const head='M-36 -14 Q-33 -22 -22 -23 C-3 -25 26 -24 32 -19 Q40 -14 38 4 Q37 20 24 22 C7 24 -16 25 -29 20 Q-41 15 -36 -14';
+    sh(head,'#fffefb',1.93,ink,.71);
+    dab('M-36 -11 Q-32 -20 -21 -21 C-33 -14 -30 8 -22 13 Q-8 21 33 16 C27 25 -20 26 -30 19 Q-41 15 -36 -11','#c5d6d9',.85,.75);
+    dab('M-29 18 Q-1 25 31 17 Q24 25 -10 24',denim,.29,.56);
+    pen('M-30 -16 Q-21 -22 -9 -21',1.4,'#f4eee0',.89);
+    pen('M-35 -6 C-38 14 -33 18 -20 20',1.22,lead,.67);
+    let fx=9.3*yaw,fy=1.1+nod*5+look*1.72;
+    let b=15.6-1.8*abs(yaw);
+    at(fx,fy,()=>{
+      rod([-b+3,0,b-3,-.18],2.79,'#424648',.44,ink);
+      for(let j of [-1,1])group(488+j,()=>{
+       at(j*b,-.23*j*yaw,()=>{
+        let w=10.95-1.33*max(0,j*yaw);
+        oval(0,0,w,11.28,'#41484a',1.81,ink,0,.38);
+        pen('M-9 0 Q-8 -8 -1 -9',1.08,'#899ba1',.92);
+        dab(loop(1,1,6.6,6.84),'#657478',.88,.24);
+        spot(.74+.85*yaw,1.24+1.35*look,4.64,4.96,'#252a2b',.96);
+        spot(-1.38,-2.13,2.14,2.04,'#dcebf2',.98);
+        spot(2.2,.56,.87,.83,snow,.89);
+        pen('M0 9 Q6 8 8 4',1.06,denim,.84)
+       },-.01*j)
+      })
+    },-.035*yaw);
+    if(extra)extra(ends[0],ends[1])
+  },roll)
+ }))
+}
+
+// When no one is guiding her, the firefly curls over Loopy's head.
+pieces.push({id:9,slug:'09-firefly',title:'Firefly',source:'Responsive gaze',cover:.5,alt:'A golden firefly circles over Loopy’s head. Loopy looks towards the light.',
+ flight(u){
+  const q=T*u/D;
+  return {x:122*cos(q)+9*sin(3*q),y:132-90*sin(q)**2+9.35*cos(3*q)+4.5*sin(4*q)}
+ },
+ draw(){
+  const f=this.state||this.flight(t),point=this.state?.eye||this.flight(t-.17);
+  const {x,y,nod=0,flash=0,perk=0}=f;
+  const ux=Math.tanh(point.x/83),uy=Math.tanh((point.y-133)/91);
+  const light=.51+.32*sin(3*z-.4)+.13*cos(5*z)+.61*flash;
+  const base=230,pose={yaw:ux*1.04,look:.92*uy,nod:.52*uy+.99*nod,tilt:ux*(.112+.18*uy)+.046*sin(2*z),lean:5.8*ux+.91*sin(3*z),heave:1.28*uy+.65*cos(2*z),antenna:2.3*sin(2*z)+1.96*ux-2.83*nod,left:-9.6*perk+6.5*min(0,ux),right:9.6*perk+6.5*max(0,ux),light};
+  loopy(560,base,pose);
+  const m=rig(pose);
+  at(560+m.hx,base+m.hy,()=>{
+   for(let j of [-1,1]){
+     const rx=9.3*pose.yaw+(15.6-1.8*abs(pose.yaw))*j+4.34*ux,ry=1.1+5*pose.nod+1.72*pose.look+3.3*uy;
+     spot(rx,ry,2.1,1.9,butter,.51*light);
+     spot(rx,ry,.93,.97,'#fff2b6',.84);
+   }
+  },m.roll);
+  const facing=-Math.tanh(x/32);
+  group(944,()=>at(560+x,y,()=>{
+   const pulse=sat(light),spread=4*pulse+2*flash;
+   dab(loop(0,0,14+spread,14.4+spread),'#ffda68',.176+.08*pulse,1.65);
+   dab(loop(.6,.7,10+spread*.34,11+spread*.37),'#ffda68',.48+.15*pulse,1.18);
+   at(0,0,()=>{
+    const wiggle=.5+.5*sin(48*z);
+    for(let j of [-1,1])at(1.94*facing,-3.24,()=>{
+       oval(0,-4.81,3.47,6.64,'#e4f3f2',1.04,lead,.015,.34);
+       pen('M0 -2 L0 -7',.84,blue,.89)
+    },j*(.38+.69*wiggle),1,.81+.19*wiggle);
+    oval(-1.52*facing,-.12,6.32,5.96,'#ffdb54',1.25,lead);
+    spot(-1.93*facing,.06,4.06,3.87,'#fff6ab',.82+.19*pulse);
+    oval(4.35*facing,-2.02,3.33,3.74,'#554631',1.28);
+    spot(5.35*facing,-3.1,.89,.81,snow);
+    pen(Q(4.3*facing,-3.6,8.28*facing,-8.41,9.32*facing,-6.72),.94,ink,.96,false,.24);
+   },-.18*facing+.097*sin(6*z));
+   group(465,()=>dim(.26+.74*pulse,()=>{
+    for(let j=0;j<5;j++){
+     const a=.26+1.09*j+.084*sin(z*4),a0=12+spread,a1=a0+3.72+4*flash;
+     pen([cos(a)*a0,sin(a)*a0,cos(a)*a1,sin(a)*a1],1.45,amber,.91)
+    }
+   }))
+  }))
+ }})
+
+return {pieces,draw:material,W,H,D}})();
+</script>
+<script>
+(()=>{
+ const cv=document.getElementById('stage'),holder=document.getElementById('view'),ctx=cv.getContext('2d');
+ const btn=document.getElementById('stop'),label=document.getElementById('toggleText'),out=document.getElementById('save');
+ const show=AtPlay.pieces[0],{min,max,exp,hypot,cos,sin,PI}=Math;
+ const embed=location.hash.includes('embed');
+ if(embed)document.body.classList.add('embed');
+ let paused=matchMedia('(prefers-reduced-motion: reduce)').matches||location.hash.includes('still');
+ let secs=show.cover,lastFrame=null,job=null,unit=1,hold=false,target=null,until=-1,prevTap=-10,nodTime=-5,perkTime=-4;
+ let pos=show.flight(secs),eye=show.flight(secs-.17),manual=0;
+ const clamp=(v,a,b)=>max(a,min(b,v)),smooth=a=>{let x=clamp(a,0,1);return x*x*(3-2*x)};
+ const pulse=(v,len)=>v<0||v>len?0:.5-.5*cos(2*PI*v/len);
+ function bound(p){
+   let x=max(0,.5*cv.width/unit-24),y=max(0,.5*cv.height/unit-24);
+   return {x:clamp(p.x,-x,x),y:clamp(p.y,148-y,148+y)}
+ }
+ function nudge(p,q,g){
+   p.x+=(q.x-p.x)*g;
+   p.y+=(q.y-p.y)*g;
+ }
+ function draw(){
+   const a=secs-nodTime,b=secs-perkTime;
+   show.state={x:pos.x,y:pos.y,eye,nod:1.095*pulse(a-.081,.519)+.96*pulse(a-.666,.604),flash:pulse(b,.383),perk:pulse(b,.37)-.32*pulse(b-.37,.31)+.46*pulse(a-.091,.52)+.49*pulse(a-.65,.53)};
+   AtPlay.draw(ctx,show,secs,{unit,alpha:embed})
+ }
+ function step(dt){
+   const active=target&&(hold||secs<until);
+   const free=show.flight(secs);
+   manual=active?1:max(0,manual-dt/1.16);
+   const dest=active?target:free;
+   const g=active?.084:.22;
+   nudge(pos,dest,1-exp(-dt/g));
+   nudge(eye,pos,1-exp(-dt/.155));
+   if(!active){
+     const ease=1-smooth(manual);
+     nudge(pos,free,ease);
+     nudge(eye,show.flight(secs-.17),ease)
+   }
+   pos=bound(pos)
+ }
+ function refresh(ms){
+   if(document.hidden||paused)return;
+   const dt=lastFrame===null?0:clamp((ms-lastFrame)/1000,0,.075);
+   secs+=dt;lastFrame=ms;step(dt);draw();
+   job=requestAnimationFrame(refresh)
+ }
+ function update(){
+   if(job!==null)cancelAnimationFrame(job);
+   lastFrame=null;
+   label.textContent=paused?'Play':'Pause';
+   btn.setAttribute('aria-label',label.textContent);
+   draw();
+   if(!paused&&!document.hidden)job=requestAnimationFrame(refresh)
+ }
+ function resize(){
+   const w=holder.clientWidth,h=holder.clientHeight;
+   if(!(w*h))return;
+   const k=min(2.5,max(1.2,window.devicePixelRatio||1),2600/w,2250/h);
+   cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+   unit=min(cv.width/375,cv.height/296);
+   pos=bound(pos);eye=bound(eye);if(target)target=bound(target);
+   draw()
+ }
+ function guide(p){
+   target=bound(p);until=secs+2.65;
+   if(paused){pos={...target};eye={...target};draw()}
+ }
+ function point(event){
+   const r=cv.getBoundingClientRect();
+   guide({x:((event.clientX-r.left)/r.width-.5)*cv.width/unit,y:148+((event.clientY-r.top)/r.height-.5)*cv.height/unit})
+ }
+ function hello(){
+   if(paused){paused=false;update()}
+   let interval=secs-prevTap;
+   if(interval>.04&&interval<.84&&secs-nodTime>1.24){nodTime=secs;prevTap=-10}else prevTap=secs;
+   perkTime=secs
+ }
+ cv.addEventListener('pointermove',e=>{if(e.isPrimary!==false)point(e)});
+ cv.addEventListener('pointerdown',e=>{
+   if(e.isPrimary===false||e.button!==0)return;
+   e.preventDefault();cv.focus?.({preventScroll:true});hold=true;cv.setPointerCapture(e.pointerId);point(e);hello()
+ });
+ function release(){hold=false;until=secs+2.65}
+ cv.addEventListener('pointerup',release);
+ cv.addEventListener('pointercancel',()=>{hold=false;until=secs});
+ cv.addEventListener('lostpointercapture',()=>{hold=false});
+ cv.addEventListener('keydown',e=>{
+   if(e.ctrlKey||e.metaKey||e.altKey)return;
+   let q={...(target&&until>secs?target:pos)};
+   switch(e.key){
+    case 'ArrowLeft':q.x-=24;break;
+    case 'ArrowRight':q.x+=24;break;
+    case 'ArrowUp':q.y-=24;break;
+    case 'ArrowDown':q.y+=24;break;
+    case ' ':case 'Enter':e.preventDefault();if(!e.repeat)hello();return;
+    case 'Escape':until=secs;hold=false;return;
+    default:return
+   }
+   e.preventDefault();guide(q)
+ });
+ btn.onclick=()=>{paused=!paused;update()};
+ out.onclick=()=>{
+   const picture=document.createElement('canvas'),k=2160/cv.width;
+   picture.width=2160;picture.height=Math.round(cv.height*k);
+   AtPlay.draw(picture.getContext('2d'),show,secs,{alpha:true,unit:unit*k});
+   picture.toBlob(blob=>{
+     if(!blob)return;
+     const a=document.createElement('a'),url=URL.createObjectURL(blob);
+     a.href=url;a.download='Loopy and the firefly.png';document.body.append(a);a.click();a.remove();
+     setTimeout(()=>URL.revokeObjectURL(url),10000)
+   },'image/png')
+ };
+ document.addEventListener('visibilitychange',update);
+ window.addEventListener('blur',()=>{hold=false});
+ new ResizeObserver(resize).observe(holder);
+ resize();update()
+})();
+
+</script>
+</body>
+</html>
