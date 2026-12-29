@@ -23,27 +23,27 @@
 </figure>
 <p><a href="desk.html">Try the six-second MuJoCo replay →</a> Scrub through Loopy’s camera view and body pose as it switches from watching two cars to following the blue one.</p>
 <div class="paths">
-<a href="https://github.com/creatorrr/loopy-oss/blob/main/docs/start.md">
+<a href="https://github.com/creatorrr/loopy-oss/blob/main/docs/start.md" aria-labelledby="start">
 <span class="artwork">
 <video class="drawing" width="1440" height="810" muted playsinline loop preload="none"
   poster="illustrations/posters/after-you.webp" data-src="illustrations/01%20After%20you/01%20After%20you.mp4"
   role="img" aria-label="Loopy and a butter-yellow bird take turns bowing to one another."></video>
 </span>
-<b>Meet Loopy ↗</b>Set up a Mac and Reachy Mini, or start with the offline player.</a>
-<a href="https://github.com/creatorrr/loopy-oss/blob/main/notebooks/README.md">
+<span id="start"><b>Meet Loopy ↗</b>Set up a Mac and Reachy Mini, or start with the offline player.</span></a>
+<a href="https://github.com/creatorrr/loopy-oss/blob/main/notebooks/README.md" aria-labelledby="train">
 <span class="artwork">
 <video class="drawing" width="1440" height="810" muted playsinline loop preload="none"
   poster="illustrations/posters/copycat.webp" data-src="illustrations/03%20Copycat/03%20Copycat.mp4"
   role="img" aria-label="An orange kitten peers over the rim of a box and tilts its head. Loopy leans in to match it."></video>
 </span>
-<b>Train a behavior ↗</b>Follow ten lessons from a simulated desk to a local speech director.</a>
-<a href="https://huggingface.co/diwank/loopy-controller">
+<span id="train"><b>Train a behavior ↗</b>Follow ten lessons from a simulated desk to a local speech director.</span></a>
+<a href="https://huggingface.co/diwank/loopy-controller" aria-labelledby="controller">
 <span class="artwork">
 <video class="drawing" width="1440" height="810" muted playsinline loop preload="none"
   poster="illustrations/posters/stowaway.webp" data-src="illustrations/18%20Stowaway/18%20Stowaway.mp4"
   role="img" aria-label="A red luggage trolley slows down. A small puppy pops out of the suitcase and Loopy perks up."></video>
 </span>
-<b>Get the controller ↗</b>Explore Gemma v62 and the learned speech and mirroring models.</a>
+<span id="controller"><b>Get the controller ↗</b>Explore Gemma v62 and the learned speech and mirroring models.</span></a>
 </div>
 <section id="archive">
 <div class="notebook">
@@ -76,5 +76,6 @@ function search(){
  }
  more.hidden=limit>=hits.length;
 }
+if(reduce.matches)document.querySelector('figure video').pause();
 input.oninput=()=>{limit=12;search()};more.onclick=()=>{limit+=24;search()};search();
 </script></html>

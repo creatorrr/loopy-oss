@@ -25,7 +25,6 @@ drawings = {
     "camera-replay": ("firefly", "A golden firefly circles over Loopy’s head. Loopy looks towards the light."),
     "lingbot-map": ("this-way-up", "Loopy reads an upside-down map. One gust of wind turns the hills and trees the right way up."),
     "measurements": ("cherry-time", "A cherry hangs from each antenna. Loopy nods twice quickly and then twice slowly. The cherries swing on after she stops."),
-    "personality": ("hat-trick", "Loopy tips a red hat. The pompom slides over one lens. A quick double shake flips it back up."),
 }
 
 records = []

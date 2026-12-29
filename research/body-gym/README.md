@@ -17,8 +17,8 @@ To talk to Loopy while this checkpoint drives its simulated body, follow
 
 <p align="center">
   <a href="../../docs/illustrations/README.md"><picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/illustrations/small/a-beat-behind-still.webp">
-    <img src="../../docs/illustrations/small/a-beat-behind.webp" width="400" alt="In the light of a yellow desk lamp, Loopy and her shadow take turns waving an antenna.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/illustrations/small/hat-trick-still.webp">
+    <img src="../../docs/illustrations/small/hat-trick.webp" width="400" alt="Loopy tips a red hat. The pompom slides over one lens. A quick double shake flips it back up.">
   </picture></a>
 </p>
 

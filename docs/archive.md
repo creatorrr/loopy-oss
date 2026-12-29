@@ -458,13 +458,6 @@ These are dated experiments. Older paths, provider settings, references to local
 
 ## personality
 
-<p align="center">
-  <a href="illustrations/README.md"><picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/hat-trick-still.webp">
-    <img src="illustrations/small/hat-trick.webp" width="400" alt="Loopy tips a red hat. The pompom slides over one lens. A quick double shake flips it back up.">
-  </picture></a>
-</p>
-
 - [Loopy: personality research synthesis](../research/personality/README.md)
 - [Pet and animal-like robots: what read as alive, and what happened to the owners](../research/personality/animal-robots.md)
 - [Blend craft: making one original character (Loopy) from a Snoopy base and a WALL-E overlay](../research/personality/blend-craft.md)
