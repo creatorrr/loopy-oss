@@ -17,7 +17,7 @@ charger inside Loopy, or is it the adapter on the wall?
 | | Known | Source |
 | --- | --- | --- |
 | Input range | 6.8–7.6 V | [Pollen's hardware page](https://github.com/pollen-robotics/reachy_mini/blob/main/docs/source/platforms/reachy_mini/hardware.md) |
-| Adapter | "7V-5A" in Pollen's FAQ. Seeed sells [7.3 V, 5 A, 5.5 × 2.5 mm](https://www.seeedstudio.com/AC-DC-Power-Adapter-DC5525-Male-7-3V-5A-p-6850.html) for it | They disagree |
+| Adapter | Ours is a separate unit outside her, on the cable. "7V-5A" in Pollen's FAQ. Seeed sells [7.3 V, 5 A, 5.5 × 2.5 mm](https://www.seeedstudio.com/AC-DC-Power-Adapter-DC5525-Male-7-3V-5A-p-6850.html) for it | They disagree |
 | Battery | Two LiFePO4 cells, 6.4 V, 2000 mAh, 12.8 Wh | Pollen's hardware page |
 | Replacement pack | Charge at up to 7.3 V. At most 1 A from 15 to 45 °C, 0.6 A from 5 to 15 °C, 0.4 A from 0 to 5 °C. No charging outside 0–45 °C. Cut-off at 4.0 V | [A reseller's listing](https://www.pakronics.com.au/products/lithium-ion-battery-for-reachy-mini-wireless-kit-ss100052655) |
 | Rear USB-C | An output. It doesn't charge her | Pollen's hardware page |
@@ -27,8 +27,9 @@ Not known: where charge control sits, the adapter's polarity and own current
 limit, what current she draws while running and charging, whether the jack is live
 when unplugged, and whether she stays up when power comes and goes.
 
-If the adapter is itself the charger, any part in the line that blocks reverse
-current could stop it from starting.
+That the adapter sits outside her doesn't settle it. It could be a plain supply or
+the charger itself. Its label should tell. If it is the charger, any part in the line
+that blocks reverse current could stop it from starting.
 
 ## Milestone 0 · Measure with the cable she came with
 

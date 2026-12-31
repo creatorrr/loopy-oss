@@ -94,7 +94,7 @@ Prices and stock seen on 31 December 2026 at US suppliers.
 
 | Part | Price | Why |
 | --- | ---: | --- |
-| [Seeed XIAO nRF52840](https://www.seeedstudio.com/Seeed-XIAO-BLE-nRF52840-p-5201.html) | $9.90 | Bluetooth at about 1 mA |
+| [Seeed XIAO nRF52840](https://www.seeedstudio.com/Seeed-XIAO-BLE-nRF52840-p-5201.html) | $10.99 | Bluetooth at about 1 mA. The plain board, without pin headers so that it lies flat. It has no battery socket, so add a JST-PH lead for the cell |
 | [Adafruit CAP1188](https://www.adafruit.com/product/1602) | $7.95 | Eight inputs, readable levels, 0.02 pF minimum shift |
 | [Copper foil sheet, conductive adhesive](https://www.adafruit.com/product/4607) | $4.95 | Pads and the grounded layer |
 | [350 mAh protected cell](https://www.adafruit.com/product/4237) | $5.95 | 7 g, 32.5 × 25 × 5 mm |
