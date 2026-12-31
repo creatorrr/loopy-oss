@@ -19,6 +19,7 @@ Vendored Pollen skills (wrapped under `.agents/skills/`) still govern Reachy Min
 
 | Note | What it decides |
 |---|---|
+| [Touch, pickup and power RFC](../rfcs/touch/rfc.md) | Proposed: feeling a hand, holding still in somebody's hands, waking on a pat and knowing what she runs on. New RFCs live in [rfcs/](../rfcs/README.md) |
 | [GPT-Live-1.2 RFC](gpt-live-1.2-rfc.md) | Selected for Play with local delegation, real-time video and gestures. [Plan](gpt-live-1.2-implementation-plan.md), [simulator timing](measurements/gpt-live-1.2-simulator.md) and [Mac and Reachy results](measurements/gpt-live-1.2-play-2026-12-20.md) |
 | [Gemini Live Duplex RFC](gemini-live-duplex-rfc.md) | Simulator integration, context handoff, voice and body qualification, and [initial evidence](measurements/gemini-live-duplex.md) |
 | [body-gym/](body-gym/README.md) | Multimodal System 1 gym, timed body waypoints, Gemma SFT and closed-loop camera/audio evaluation |
