@@ -9,41 +9,45 @@ It looks possible. **This plan asks for approval to measure, not to build.** A
 first circuit was drafted for this RFC and then checked. It couldn't meet its own
 limits. What it got wrong is below so that nobody has to find out again.
 
-The hardest question is simple and nobody has published the answer: is the
-charger inside Loopy, or is it the adapter on the wall?
+The hardest question is where charging is controlled. Everything published points
+inside Loopy, and nothing says it outright.
 
 ## What is known
 
 | | Known | Source |
 | --- | --- | --- |
 | Input range | 6.8–7.6 V | [Pollen's hardware page](https://github.com/pollen-robotics/reachy_mini/blob/main/docs/source/platforms/reachy_mini/hardware.md) |
-| Adapter | Ours is a separate unit outside her, on the cable. "7V-5A" in Pollen's FAQ. Seeed sells [7.3 V, 5 A, 5.5 × 2.5 mm](https://www.seeedstudio.com/AC-DC-Power-Adapter-DC5525-Male-7-3V-5A-p-6850.html) for it | They disagree |
+| Adapter | A separate brick on the cable. The label on the one Seeed sells for her reads "AC/DC ADAPTER", 7.3 V, 5 A, centre pin positive, and "Power Supply" beside the UL mark. The plug is 5.5 × 2.5 mm. The Lite, which has no battery, gets the same rating | The photo in [Seeed's datasheet](https://files.seeedstudio.com/Bazaar/product_pdf/100007503.pdf) and [its parts list](https://www.seeedstudio.com/Reachy-Mini-Wireless-Kit-p-6724.html). Pollen's FAQ says "7V-5A" |
+| Rating on the Wireless certificate | 7.3 V, 5 A | [FCC report](https://files.seeedstudio.com/Seeed_Certificate/documents_certificate/100090917-FCC.pdf) |
+| Charger | "Wireless includes a proper battery charger." It doesn't say where | [Pollen's troubleshooting page](https://huggingface.co/docs/reachy_mini/en/troubleshooting) |
 | Battery | Two LiFePO4 cells, 6.4 V, 2000 mAh, 12.8 Wh | Pollen's hardware page |
 | Replacement pack | Charge at up to 7.3 V. At most 1 A from 15 to 45 °C, 0.6 A from 5 to 15 °C, 0.4 A from 0 to 5 °C. No charging outside 0–45 °C. Cut-off at 4.0 V | [A reseller's listing](https://www.pakronics.com.au/products/lithium-ion-battery-for-reachy-mini-wireless-kit-ss100052655) |
 | Rear USB-C | An output. It doesn't charge her | Pollen's hardware page |
 | Voltage while plugged in | 7.2–7.3 V at the motors, read with the motors off. She has also run while plugged in, without a labelled reading | [Our note of 30 November](../../research/measurements/body-gym-v53-physical-contact-2026-11-30.md) |
 
-Not known: where charge control sits, the adapter's polarity and own current
-limit, what current she draws while running and charging, whether the jack is live
-when unplugged, and whether she stays up when power comes and goes.
+Not known: where charge control sits, the adapter's own current limit, what current
+she draws while running and charging, whether the jack is live when unplugged, and
+whether she stays up when power comes and goes.
 
-That the adapter sits outside her doesn't settle it. It could be a plain supply or
-the charger itself. Its label should tell. If it is the charger, any part in the line
-that blocks reverse current could stop it from starting.
+The adapter looks like a plain power supply. That would leave charging to her own
+board. Two cautions remain. 7.3 V is exactly what two full LiFePO4 cells need, so her
+board may lean on the adapter for that limit. **Use only this adapter, or one with the
+same rating.** And until Pollen confirms it, treat a part that blocks reverse current
+as something that could stop charging.
 
 ## Milestone 0 · Measure with the cable she came with
 
 Do this before buying contacts. Somebody stays with her throughout, with a hand near
 her head in step 4.
 
-1. Photograph the adapter's label. Measure its voltage and polarity with nothing
-   attached, then its voltage at 1, 2, 3 and 5 A on an electronic load.
-2. Unplug her. Measure the voltage at **her** jack with the robot off, on, and
-   just after a full charge. Don't short the leads.
-3. Log volts and amps with the robot off, idle, talking, dancing, and charging
-   from low.
-4. Plug and unplug ten times with torque off, then ten times idle in Play. Watch
-   for a restart, a shutdown, lost sound or a motor error.
+1. Compare the adapter's label with the one above. Measure its voltage and polarity
+   with nothing attached, then its voltage at 1, 2, 3 and 5 A on an electronic load.
+2. Unplug her. Measure the voltage at **her** jack with the robot off, on, and just
+   after a full charge. Don't short the leads.
+3. Log volts and amps with the robot off, idle, talking, dancing, and charging from
+   low.
+4. Plug and unplug ten times with torque off, then ten times idle in Play. Watch for
+   a restart, a shutdown, lost sound or a motor error.
 5. Read each motor's raw error register before and after. The daemon hides the
    voltage error below 7.8 V.
 6. Write down the light's colour each time.

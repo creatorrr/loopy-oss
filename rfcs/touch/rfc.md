@@ -80,8 +80,8 @@ them. The pads stay on the shell, so clothes can slip without moving them, and t
 jumper hides the board and its battery. The first trial is only tape.
 
 **The charging base** would let somebody put her down and have her charge, with no
-plug. Nobody has published whether the charger is inside her or in the adapter, so we
-measure first.
+plug. Her adapter looks like a plain supply, but nobody has published how she
+charges, so we measure first.
 
 **Power** comes from one motor's voltage: plugged in, on her battery, low or unknown.
 She mentions a low battery once.
