@@ -310,7 +310,7 @@ async def attended(args, lib, plan: list[dict]) -> Path:
     from reachy_mini import ReachyMini
 
     from loopy.runtime.app import health_snapshot
-    from loopy.devices.devices import owner_lock_path, robot_owner
+    from loopy.devices.devices import robot_locks, robot_owner
     from loopy.motion.body import BodyState
     from loopy.motion.expression import Offsets, PoseSpec
     from loopy.devices.health import RobotHealth
@@ -339,7 +339,7 @@ async def attended(args, lib, plan: list[dict]) -> Path:
     targets = (out / "targets.jsonl").open("a", encoding="utf-8")
     poller = Poller(args.host, out / "robot_state.jsonl")
     announcer = Announcer() if args.announce else None
-    with robot_owner(owner_lock_path(HERE.parents[1], EXPECTED_ID)), RobotHealth(args.host) as health:
+    with robot_owner(*robot_locks(HERE.parents[1], EXPECTED_ID)), RobotHealth(args.host) as health:
         state = await asyncio.to_thread(health_snapshot, health, EXPECTED_ID)
         if state.get("control_mode") != "enabled":
             raise SystemExit("motors are not enabled; enable them (with the user's confirmation) first")

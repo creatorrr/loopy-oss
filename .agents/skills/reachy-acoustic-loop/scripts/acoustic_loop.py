@@ -3,7 +3,6 @@
 import argparse
 import asyncio
 import contextlib
-import fcntl
 import hashlib
 import io
 import json
@@ -352,11 +351,14 @@ def main():
     if not (args.repo / "reachy_audio.py").is_file():
         parser.error("--repo must point to this Reachy project")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
-    with (args.repo / ".reachy-app.lock").open("a") as lock:
+    sys.path.insert(0, str(args.repo / "src"))
+    from loopy.devices.devices import RobotTaken, robot_locks, robot_owner
+
+    with contextlib.ExitStack() as held:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            parser.error("Reachy app or another acoustic test owns the project lock")
+            held.enter_context(robot_owner(*robot_locks(args.repo, args.expected_id)))
+        except RobotTaken:
+            parser.error("Reachy app or another acoustic test owns the project's or the robot's lock")
         robot = Robot(args)
         robot.preflight()
         report(

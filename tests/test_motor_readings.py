@@ -2,9 +2,11 @@
 
 import json
 import struct
+import subprocess
 
 import pytest
 
+from loopy.devices.devices import RobotTaken, robot_owner, shared_lock_path
 from tools.diagnostics import reachy_motor_readings as readings
 
 
@@ -115,6 +117,7 @@ def install_bridge(monkeypatch, tmp_path, *, hardware_id="fixture-robot"):
         # These HTTP stubs are immediate; executor scheduling is not under test.
         return func(*args)
 
+    subprocess.run(["git", "init", "-q", tmp_path], check=True)  # a checkout, or its lock would be the one for folders without Git
     monkeypatch.setattr(readings, "ROOT", tmp_path)
     monkeypatch.setattr(readings.http.client, "HTTPConnection", HTTPConnection)
     monkeypatch.setattr(readings, "connect", connect)
@@ -176,6 +179,13 @@ async def test_identity_mismatch_closes_http_without_opening_serial_bridge(monke
     assert not ws_urls
     assert not packets
     assert connections[0].closed
+
+
+async def test_a_robot_that_another_repository_has_is_not_even_asked(monkeypatch, tmp_path):
+    requests, _, _, ws_urls = install_bridge(monkeypatch, tmp_path)
+    with robot_owner(shared_lock_path("fixture-robot")), pytest.raises(RobotTaken):
+        await readings.collect("192.0.2.123", "fixture-robot")
+    assert not requests and not ws_urls
 
 
 @pytest.mark.parametrize("motor,address,count", [(9, 0, 7), (19, 0, 7), (10, 0, 256), (10, 64, 1)])

@@ -1039,7 +1039,7 @@ def _pose_deg(state: dict) -> dict:
 
 def cmd_keyframe(args) -> int:
     plan = (f"Attended keyframe capture from {args.host}. Verifies hardware id {args.expected_id}; takes the "
-            "repo's .reachy-app.lock (refuses while Loopy or another client holds it: one camera reader); reads "
+            "repo's .reachy-app.lock and the robot's own (refuses while Loopy or another client holds one: one camera reader); reads "
             f"GET /api/state/full before and after each of {args.count} camera frame(s) read through the SDK media "
             "client (WebRTC); writes JPEG + sha256 + the bracketing head pose under a new E02 run folder. Sends no "
             "motion, torque, gain or volume command, and suppresses the SDK's automatic-body-yaw setup command.")
@@ -1090,14 +1090,14 @@ def cmd_keyframe(args) -> int:
                                        "hardware_id": args.expected_id}, notes=["keyframe capture; read-only"]))
     rows = []
     paths.repo_imports()
-    from loopy.devices.devices import (  # the app's lock, shared across worktrees
-        owner_lock_path,
+    from loopy.devices.devices import (  # the app's locks, shared across worktrees and repositories
+        robot_locks,
         robot_owner,
     )
 
     owner = contextlib.ExitStack()
     try:
-        owner.enter_context(robot_owner(owner_lock_path(paths.REPO, args.expected_id)))
+        owner.enter_context(robot_owner(*robot_locks(paths.REPO, args.expected_id)))
     except RuntimeError:
         manifest.finish(man, "BLOCKED", notes=["app lock held: stop Loopy first"])
         print("the app lock is held (Loopy or another client is running); nothing captured")

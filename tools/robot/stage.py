@@ -254,14 +254,14 @@ def others(address, health):
 
 async def nobody_else(args):
     """The identity of the robot, and that it lies there with its motors off and nobody uses it."""
-    from loopy.devices.devices import robot_owner
+    from loopy.devices.devices import robot_owner, shared_lock_path
     from loopy.devices.health import RobotHealth
     from loopy.runtime.app import health_snapshot
     from loopy.runtime.session import Paths, load_config, runtime_status
 
     if await runtime_status(load_config(Paths())):
         raise RuntimeError("Play is running. End it first")
-    with robot_owner(the_lock()), RobotHealth(args.robot) as health:
+    with robot_owner(the_lock(), shared_lock_path(ROBOT_ID)), RobotHealth(args.robot) as health:
         states = [health_snapshot(health, ROBOT_ID)]
         if who := others(args.robot, health):
             raise RuntimeError("Somebody else uses the robot: " + ", ".join(who))
@@ -328,7 +328,7 @@ async def watch(args, folder):
     """Eyes only. Without a film yet it shows the card and says where the display stands, otherwise it shows the film."""
     from reachy_mini import ReachyMini
 
-    from loopy.devices.devices import robot_owner
+    from loopy.devices.devices import robot_owner, shared_lock_path
     from loopy.motion.motion import pose_from_measurement
     from loopy.perception.watching import Watching
 
@@ -337,7 +337,7 @@ async def watch(args, folder):
             """Opening the SDK would set this policy. It is not ours to change."""
 
     before = await nobody_else(args)
-    with robot_owner(the_lock()):
+    with robot_owner(the_lock(), shared_lock_path(ROBOT_ID)):
         with Listens(host=args.robot, connection_mode="network", spawn_daemon=False, media_backend="webrtc", log_level="WARNING") as mini:
             def read_pose():
                 joints, ears = mini.get_current_joint_positions()
@@ -1480,18 +1480,18 @@ def dry_run(args, folder):
 
 def on_the_robot(args, words):
     """Draw here, show there, work out here."""
-    import fcntl
+    from loopy.devices.devices import RobotTaken, robot_owner, shared_lock_path
 
     name = args.script or ("eyes" if args.eyes_only else "company")
     folder = MAC_HOME / "loopy-data/sessions" / (args.put_away.name if args.put_away else f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}-stage-{name}-{args.seed}")
     if args.put_away and not (folder / "config").is_dir():
         say(f"Nothing was started. {folder} is no run of this tool in which Loopy was woken")
         return 2
-    # The Mac does not see a lock taken here, nor the other way round. The app holds the one on the Mac.
-    with the_lock().open("a+") as lock:
+    # The Mac does not see a lock taken here, nor the other way round. The app holds the ones on the Mac.
+    with contextlib.ExitStack() as held:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
+            held.enter_context(robot_owner(the_lock(), shared_lock_path(ROBOT_ID), here_only=True))
+        except RobotTaken:
             say("Nothing was started. Something in the Linux machine holds the robot's lock")
             return 2
         tree = copy_tree(ROOT, COPIES)

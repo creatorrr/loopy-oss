@@ -192,7 +192,7 @@ under ignored `wake/local/`; only sanitized measurements enter git.
 Use the robot's native `MediaManager.get_audio_sample()` stream, mono-averaged at
 16 kHz, the same canonical capture the runtime uses. Never start a second reader beside
 a running Loopy app. Stop the app, refresh identity/ownership, and use the shared
-`robot_owner(owner_lock_path(...))` lock. `MediaManager` avoids `ReachyMini`
+`robot_owner(*robot_locks(...))` locks. `MediaManager` avoids `ReachyMini`
 construction's automatic body-yaw policy write; no Motion object, target writer,
 model session or motor command is needed. `prepare_media` establishes the existing
 WebRTC stream; it does not play a test sound. Keep the current motor state.
@@ -212,14 +212,14 @@ import numpy as np
 from reachy_mini.media.media_manager import MediaBackend, MediaManager
 
 from loopy_app import health_snapshot
-from loopy_devices import owner_lock_path, prepare_media, robot_owner
+from loopy_devices import prepare_media, robot_locks, robot_owner
 from reachy_health import RobotHealth
 
 ROOT = Path.cwd()
 RAW = ROOT / "wake/local/recordings/calibration-001.wav"
 HOST, ID = "reachy-mini.local", "configure-your-reachy"
 RAW.parent.mkdir(parents=True, exist_ok=True)
-with robot_owner(owner_lock_path(ROOT, ID)), RobotHealth(HOST) as health:
+with robot_owner(*robot_locks(ROOT, ID)), RobotHealth(HOST) as health:
     health_snapshot(health, ID)
     media = MediaManager(backend=MediaBackend.WEBRTC, signalling_host=HOST,
                          daemon_url=f"http://{HOST}:8000", log_level="WARNING")

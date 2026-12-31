@@ -752,12 +752,11 @@ class Real:
         self.ours, self.motors, self.drawn = False, "nobody has read them", {}
 
     async def open(self, tell):
-        from loopy.devices.devices import robot_owner
+        from loopy.devices.devices import robot_owner, shared_lock_path
         from loopy.devices.health import RobotHealth
         from loopy.runtime.session import Paths, runtime_status
 
-        for lock in project_locks():
-            self.owned.enter_context(robot_owner(lock))
+        self.owned.enter_context(robot_owner(*project_locks(), shared_lock_path(HARDWARE)))
         paths = Paths()
         if paths.config.exists() and await runtime_status(json.loads(paths.config.read_text())):
             raise Trouble("Play is running. End it first")

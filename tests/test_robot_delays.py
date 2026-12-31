@@ -491,6 +491,15 @@ async def test_a_second_copy_does_not_start(day):
     assert day.daemon.asked == [] and day.seen == []
 
 
+async def test_nor_does_it_start_beside_an_app_of_another_repository(day):
+    from loopy.devices.devices import robot_owner, shared_lock_path
+
+    with robot_owner(shared_lock_path(delays.HARDWARE)), pytest.raises(RuntimeError, match="owns the robot"):
+        await day.run()
+    assert day.daemon.asked == [] and day.seen == []
+    all_closed(day, connected=False)  # and it has let go of the project's lock again
+
+
 @pytest.mark.parametrize("when", ("the robot is ours", "the Mac's microphone", "the dial is on", "sound and pictures", "the camera reads", "round 1"))
 async def test_ctrl_c_at_any_time_and_again_while_it_closes_leaves_nothing_open(day, when):
     task = asyncio.create_task(day.run(), name="a run")

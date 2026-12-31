@@ -370,6 +370,7 @@ class LoopyHost:
         snap = self.runtime.snapshot
         return {"state": snap.state, "scope": asdict(snap.scope),
                 "connection_mode": getattr(self, "connection_mode", None),
+                "owner_lock": getattr(self, "owner_lock", None),  # the first that it took and the last that it gives back
                 "configuration": getattr(self, "configuration", None),
                 "hardware": self.hardware.status() if getattr(self, 'hardware', None) is not None else None,
                 "desired_awake": snap.desired_awake, "resources_closed": snap.resources_closed,
