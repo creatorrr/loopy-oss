@@ -34,6 +34,15 @@ Start with `runtime/app.py` for composition, `runtime/host.py` for ownership,
 The latter shares session and playback machinery with `providers/gemini_runtime.py`.
 The coordinator groups protocol, memory, cognition and operator code under its source tree.
 
+Only one app may have the robot. `devices/devices.py` names the two locks for that in `robot_locks`: the
+checkout's `.reachy-app.lock`, which every worktree of a repository shares, and after it the robot's own in
+`~/.local/share/loopy/locks`, named after its hardware ID, which every repository on the computer shares.
+`robot_owner` holds both or neither. The app and the tools that need the robot to themselves take them there.
+The simulator and a rehearsal have another robot and leave the robot's own lock alone. The Linux machine beside
+a Mac doesn't see the Mac's locks, nor the Mac those in there. So in there `robot_owner` takes each of them on the
+Mac too. `launch.sh` and `stage.py` go on on the Mac, where the app takes them, and hold only those in there. After
+a stop the manager waits for the lock that the app has named as its first, since that one is given back last.
+
 <p align="center">
   <a href="illustrations/README.md"><picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="illustrations/small/after-you-still.webp">

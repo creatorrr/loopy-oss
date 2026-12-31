@@ -958,7 +958,7 @@ async def attended(args) -> Path:
     from reachy_mini import ReachyMini
 
     from loopy.runtime.app import health_snapshot
-    from loopy.devices.devices import owner_lock_path, robot_owner
+    from loopy.devices.devices import robot_locks, robot_owner
     from loopy.devices.health import RobotHealth
     from loopy.motion.motion import Motion, initial_pose
 
@@ -982,7 +982,7 @@ async def attended(args) -> Path:
     say = lambda text: asyncio.to_thread(announcer.say, text)  # noqa: E731 - never block the writer's loop
     outcome = None
     try:
-        with robot_owner(owner_lock_path(ROOT, EXPECTED_ID)), RobotHealth(args.host) as health:
+        with robot_owner(*robot_locks(ROOT, EXPECTED_ID)), RobotHealth(args.host) as health:
             state = await asyncio.to_thread(health_snapshot, health, EXPECTED_ID)
             if state.get("control_mode") != "enabled":
                 raise SystemExit("motors are not enabled; enable them (with the user's confirmation) first")

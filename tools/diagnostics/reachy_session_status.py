@@ -1,36 +1,26 @@
 """Read-only robot/owner check; no SDK, media, credentials, or motor commands.
 
 Run with Python 3 from any directory. Exit 0 means identity and daemon readiness
-were verified, not permission to take over another client. The local lock cannot
-detect SDK clients in other workspaces. Request timeout is three seconds each.
+were verified, not permission to take over another client. The locks show apps of
+this account on this computer: local_app_lock those of this checkout, robot_lock
+those of any checkout. They cannot detect SDK clients elsewhere. An app from
+before robot_lock existed shows only in its own checkout. In the Linux machine
+beside a Mac these are not the Mac's locks, and locks_seen says so. Request
+timeout is three seconds each.
 """
 
 import argparse
-import fcntl
 import ipaddress
 import json
-import os
+import sys
 import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
 
-
-def owner_lock():
-    try:
-        descriptor = os.open(ROOT / ".reachy-app.lock", os.O_RDONLY)
-    except FileNotFoundError:
-        return "absent"
-    try:
-        try:
-            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            return "held"
-        fcntl.flock(descriptor, fcntl.LOCK_UN)
-        return "free"
-    finally:
-        os.close(descriptor)
+from loopy.devices.devices import GUEST, lock_state, robot_locks  # noqa: E402
 
 
 def main():
@@ -46,9 +36,13 @@ def main():
             return json.load(response)
 
     try:
-        result["local_app_lock"] = owner_lock()
+        if GUEST:
+            result["locks_seen"] = "of the Linux machine only. An app on the Mac does not show here"
+        result["local_app_lock"], result["robot_lock"] = map(lock_state, robot_locks(ROOT, args.expected_id))
         status = get("/api/daemon/status")
         result["hardware_id"] = status.get("hardware_id")
+        if isinstance(result["hardware_id"], str):  # then the lock of the robot that is there, whichever was expected
+            result["robot_lock"] = lock_state(robot_locks(ROOT, result["hardware_id"])[1])
         result["identity_matches"] = result["hardware_id"] == args.expected_id
         if not result["identity_matches"]:
             print(json.dumps(result, indent=2))

@@ -6,11 +6,28 @@ import contextlib
 import fcntl
 import http.client
 import os
+import pwd
+import re
 import subprocess
 import sys
 import time
 from dataclasses import astuple
 from pathlib import Path
+
+NOWHERE = "/nowhere"  # as GIT_DIR it says that this app belongs to a rehearsal, whose robot is a stand-in (tools/robot/preflight.py)
+SIMULATED = "mockup-sim"  # the simulator's robot (runtime/arguments.py)
+UNNAMED = "", "configure-your-reachy"  # what a robot is called until somebody has said which one it is
+SHARED_LOCKS = ".local/share/loopy/locks"  # in the account's home folder
+GUEST = Path("/opt/orbstack-guest").exists()  # this is the Linux machine beside a Mac, and Play runs on the Mac
+# What the Mac's own perl does with a lock: it takes it, says so and holds it until its input ends. The robot's own it makes if need be.
+# While it is held the Mac stays awake: asleep, it would stop the Linux machine too, in the middle of a movement and with the motors on.
+ON_THE_MAC = """exec /usr/bin/perl -MFcntl -MFile::Path -MFile::Basename -e '
+my ($lock, $at_home) = @ARGV;
+if ($at_home) { umask 077; chdir((getpwuid($<))[7]) or die; mkpath(dirname($lock)) }
+sysopen(F, $lock, O_RDWR | O_NOFOLLOW | ($at_home ? O_CREAT : 0), 0600) or die;
+flock(F, 6) or exit 75;
+system("/usr/bin/caffeinate -dims -w $$ >/dev/null 2>&1 &");
+$| = 1; print "held\\n"; <STDIN>' "$0" "$@" """
 
 
 def owner_lock_path(root: Path, identity: str) -> Path:
@@ -26,17 +43,102 @@ def owner_lock_path(root: Path, identity: str) -> Path:
         return runtime_dir / f"loopy-{identity}.lock"
 
 
-@contextlib.contextmanager
-def robot_owner(path: Path):
+class RobotTaken(RuntimeError):
+    """Somebody else has one of the robot's locks, or nobody can tell."""
+
+
+def shared_locks() -> Path:
+    """The folder with one lock for each robot, in the home folder of the account. Nothing moves it, not even HOME, or two apps could
+    look at two different locks."""
+    return Path(pwd.getpwuid(os.getuid()).pw_dir) / SHARED_LOCKS
+
+
+def shared_lock_path(identity: str) -> Path:
+    """The robot's own lock. A checkout's lock says nothing to a checkout of another repository, and this one does.
+
+    Apps that cannot name their robot share one lock. So two of them never drive the same robot, though they also keep each other
+    from two different ones. Such an app cannot drive beside one that knows the ID either: everybody who takes these locks asks the
+    daemon for its ID before anything moves, and stops unless it is the expected one. No robot has the placeholder for an ID.
+    """
+    name = re.sub(r"[^A-Za-z0-9._-]", "_", identity.strip())[:100]
+    return shared_locks() / f"robot-{'unnamed' if name in UNNAMED else name}.lock"
+
+
+def robot_locks(root: Path, identity: str, *, mode: str = "network", host: str | None = None) -> tuple[Path, ...]:
+    """Every lock that an app or a tool holds while it has the robot to itself, in the order in which all of them take them.
+
+    The checkout's comes first. It is all that an app knows which is older than the second one. The robot's own comes after it.
+    The simulator has another robot, and so has a rehearsal: it says so in GIT_DIR and talks to this computer. Neither of them
+    touches the robot's own lock, so neither keeps anybody from the robot or has to wait for it.
+    """
+    if mode == "simulator":
+        return (owner_lock_path(root, SIMULATED),)
+    own = owner_lock_path(root, identity)
+    if mode == "network" and host == "127.0.0.1" and os.environ.get("GIT_DIR") == NOWHERE:
+        return (own,)
+    return own, shared_lock_path(identity)
+
+
+def open_lock(path: Path) -> int:
+    """The file of a lock, made if it is not there yet."""
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     # Refuse symlink tricks; the lock itself never contains credentials.
-    fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-    try:
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as exc:
-            raise RuntimeError("Another application owns the robot") from exc
+    return os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+
+
+@contextlib.contextmanager
+def robot_owner(path: Path, *more: Path, here_only: bool = False):
+    """Holds all of these locks, taken in this order, or none of them. The first one is given back last.
+
+    A lock that is taken on the Mac is not seen in the Linux machine beside it, nor the other way round. So in there each of them is
+    taken on the Mac too, unless the robot is a stand-in and its own lock is not among them. ``here_only`` is for a launcher that goes
+    on on the Mac, where the app takes them itself.
+    """
+    locks, shared = (path, *more), shared_locks()
+    both = GUEST and not here_only and any(lock.parent == shared for lock in locks)
+    with contextlib.ExitStack() as held:
+        for lock in locks:
+            held.callback(os.close, fd := open_lock(lock))
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise RobotTaken(f"Another application owns the robot. It holds {lock}. Stop that application. "
+                                 "The file is never a stale one, and without it two of them could drive her") from exc
+            if both:
+                held.enter_context(owned_on_the_mac(lock, at_home=lock.parent == shared))
         yield
+
+
+@contextlib.contextmanager
+def owned_on_the_mac(path, *, at_home: bool = False):
+    """The same lock once more as the Mac sees it, from the Linux machine beside it. ``at_home`` is for the robot's own: there it lies in
+    another home folder than here. A checkout's is found by the folder in which this starts, as ``launch.sh`` finds its copy."""
+    lock = Path(path)
+    job = subprocess.Popen(["mac", "sh", "-c", ON_THE_MAC, *((f"{SHARED_LOCKS}/{lock.name}", "1") if at_home else (lock.name,))], cwd=lock.parent,
+                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, start_new_session=True)  # or Ctrl-C would take the lock away before the End
+    try:
+        if job.stdout.readline() != "held\n":
+            raise RobotTaken("Another application on the Mac owns the robot, or its lock cannot be reached")
+        yield
+    finally:
+        job.stdin.close()
+        job.stdout.close()
+        job.wait(10)
+
+
+def lock_state(path: Path) -> str:
+    """Whether anybody has this lock now: held or free, absent while nobody has made it, or unreadable. To find out it takes a free one for an instant."""
+    try:
+        fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW)
+    except FileNotFoundError:
+        return "absent"
+    except OSError:
+        return "unreadable"
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return "free"
+    except BlockingIOError:
+        return "held"
     finally:
         os.close(fd)
 

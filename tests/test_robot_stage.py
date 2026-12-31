@@ -456,6 +456,25 @@ def test_the_robot_must_be_the_right_one_and_nobodys(tmp_path, monkeypatch, chan
             asyncio.run(job)
 
 
+def test_an_app_of_another_repository_keeps_both_halves_from_the_robot(tmp_path, monkeypatch, capsys):
+    from loopy.devices.devices import lock_state, robot_owner, shared_lock_path
+
+    async def nobody(_):
+        return None
+    monkeypatch.setattr("loopy.runtime.session.load_config", lambda _: {})
+    monkeypatch.setattr("loopy.runtime.session.runtime_status", nobody)
+    monkeypatch.setattr("loopy.devices.health.RobotHealth", lambda _: pytest.fail("it asked the robot"))
+    monkeypatch.setattr(stage, "the_lock", lambda: tmp_path / ".reachy-app.lock")
+    monkeypatch.setattr(stage, "MAC_HOME", tmp_path)
+    monkeypatch.setattr(stage, "copy_tree", lambda *_: pytest.fail("it got as far as a copy"))
+    with robot_owner(shared_lock_path(stage.ROBOT_ID)):
+        with pytest.raises(RuntimeError, match="owns the robot"):
+            asyncio.run(stage.nobody_else(SimpleNamespace(robot=stage.ROBOT)))
+        assert stage.main(["--robot", stage.ROBOT, "--yes-the-robot-is-clear", time.strftime("%H:%M")]) == 2
+    assert "Something in the Linux machine holds the robot's lock" in capsys.readouterr().out
+    assert lock_state(tmp_path / ".reachy-app.lock") == "free"
+
+
 class Lying:
     """The SDK of a Loopy that lies there and sees the display with its real camera's lens. Anything that could move it is refused."""
 

@@ -4,7 +4,7 @@ set -euo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 root="$(cd -- "$here/../.." && pwd -P)"
 if [[ $(uname -s) != Darwin ]]; then
-    # In the Linux machine: copy the tree, take this side of the project's lock, and go on on the Mac.
+    # In the Linux machine: copy the tree, take this side of the robot's two locks, and go on on the Mac.
     copies="${LOOPY_COPIES:-$HOME/.local/share/loopy/rehearsals/copies}"
     main="$(dirname "$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)")"
     case " $* " in
@@ -14,9 +14,12 @@ if [[ $(uname -s) != Darwin ]]; then
             (cd "$copy/coordinator" && node node_modules/typescript/bin/tsc -p tsconfig.json)
             ln -sfn "$(basename "$copy")" "$copies/latest"
             if [[ " $* " == *" --yes-the-robot-is-clear "* ]]; then
-                # A lock taken on the Mac is not seen in here, and the other way round. The app takes the one on the Mac.
-                exec 9<>"$main/.reachy-app.lock"
-                flock -n 9 || { echo "Something in the Linux machine holds the robot's lock" >&2; exit 2; }
+                # A lock taken on the Mac is not seen in here, and the other way round. The app takes the ones on the Mac,
+                # and so does every tool that somebody starts in here (robot_owner in devices.py).
+                # The project's comes first, then the robot's own, at which the checkouts of other repositories look too.
+                shared="$(PYTHONPATH="$root/src" "$main/.venv/bin/python" -P "$here/preflight.py" _lock)"
+                exec 9<>"$main/.reachy-app.lock" 8<>"$shared"
+                flock -n 9 && flock -n 8 || { echo "Something in the Linux machine holds the robot's lock" >&2; exit 2; }
             fi
             ;;
     esac

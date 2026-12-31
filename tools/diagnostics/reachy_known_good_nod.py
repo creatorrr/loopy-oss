@@ -11,7 +11,6 @@ On failure outgoing targets stop; the last bounded target remains in the robot.
 import argparse
 import asyncio
 import dataclasses
-import fcntl
 import http.client
 import importlib
 import json
@@ -34,6 +33,10 @@ else:
     from reachy_motor_readings import read_registers
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+
+from loopy.devices.devices import robot_locks, robot_owner  # noqa: E402
+
 BASELINE = "7e9bddd74b3950ccf09807f8e83cc6c6ec05ef17"
 HOST = IDENTITY = None
 HEAD_IDS = tuple(range(11, 17))
@@ -259,8 +262,7 @@ async def run(module, output, *, expressions=False):
     for sig in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(sig, current.cancel)
     try:
-        with (ROOT / ".reachy-app.lock").open("r+") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with robot_owner(*robot_locks(ROOT, IDENTITY)):
             async with asyncio.timeout(50 if expressions else 35):
                 await health()
                 state = await get("/api/state/full")

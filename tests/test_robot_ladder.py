@@ -12,12 +12,18 @@ import sys
 import tempfile
 import threading
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from loopy.devices.devices import robot_owner
+from loopy.devices.devices import (
+    lock_state,
+    owned_on_the_mac,
+    robot_owner,
+    shared_lock_path,
+)
 from loopy.motion import reach
 from loopy.motion.expression import FIELDS, SLEW
 from loopy.motion.reach import CLEARANCE_MM
@@ -556,16 +562,50 @@ def test_the_lock_is_the_one_that_play_takes_whatever_the_tree(monkeypatch, tmp_
                 pass
 
 
+def test_an_app_of_another_repository_has_the_robot_by_its_own_lock(monkeypatch, tmp_path):
+    monkeypatch.setattr(ladder, "GUEST", False)
+    monkeypatch.setattr(ladder, "owner_lock_path", lambda *_: tmp_path / ".reachy-app.lock")
+    monkeypatch.setattr(ladder, "ROOT", tmp_path)
+    shared = shared_lock_path(ladder.ROBOT_ID)
+    with robot_owner(shared), pytest.raises(RuntimeError, match="Another application"), ladder.owned():
+        pass
+    assert lock_state(tmp_path / ".reachy-app.lock") == "free"  # what it had already is given back
+    with ladder.owned():
+        assert lock_state(tmp_path / ".reachy-app.lock") == lock_state(shared) == "held"
+    assert lock_state(shared) == "free"
+
+
+@pytest.mark.skipif(not Path("/usr/bin/perl").exists(), reason="the Mac's own perl takes the lock there")
+def test_from_the_linux_machine_it_takes_the_locks_of_both_homes(monkeypatch, tmp_path, the_mac):
+    main, tree = tmp_path / "loopy", tmp_path / "loopy-test"
+    (main / ".git/worktrees/loopy-test").mkdir(parents=True)
+    tree.mkdir()
+    (tree / ".git").write_text("gitdir: /somewhere/else/loopy/.git/worktrees/loopy-test\n")
+    here = [tmp_path / "fallback/.reachy-app.lock", main / ".reachy-app.lock", shared_lock_path(ladder.ROBOT_ID)]  # with the one that is looked for beside it
+    monkeypatch.setattr(ladder, "ROOT", tree)
+    monkeypatch.setattr(ladder, "owner_lock_path", lambda *_: here[0])
+    locks = here + [the_mac.path(lock) for lock in here]
+    with ladder.owned():  # nobody has made the robot's own yet
+        assert [lock_state(path) for path in locks] == ["held"] * 6
+    for one in locks[3:]:
+        with robot_owner(one), pytest.raises(RuntimeError, match="on the Mac"), ladder.owned():
+            pass
+    assert [lock_state(path) for path in locks] == ["free"] * 6
+    with pytest.raises(RuntimeError, match="cannot be reached"), owned_on_the_mac(tree / ".reachy-app.lock"):  # it makes only the robot's own
+        pass
+    assert not the_mac.path(tree / ".reachy-app.lock").exists()
+
+
 @pytest.mark.skipif(not (ladder.GUEST and ladder.SESSIONS.parent.is_dir()), reason="needs the Mac around this machine, and a folder that it sees")
 def test_the_lock_is_held_on_the_mac_too():
     if subprocess.run(["mac", "true"], capture_output=True).returncode:
         pytest.skip("the Mac is not to be used now")
     with tempfile.NamedTemporaryFile(dir=ladder.SESSIONS.parent) as lock:
-        with ladder.owned_on_the_mac(lock.name):
-            with pytest.raises(RuntimeError, match="on the Mac"), ladder.owned_on_the_mac(lock.name):
+        with owned_on_the_mac(lock.name):
+            with pytest.raises(RuntimeError, match="on the Mac"), owned_on_the_mac(lock.name):
                 pass
             assert subprocess.run(["mac", "sh", "-c", "ps ax -o command | grep '^/usr/bin/caffeinate -dims -w'"], capture_output=True).stdout  # nor may it sleep
-        with ladder.owned_on_the_mac(lock.name):
+        with owned_on_the_mac(lock.name):
             pass
 
 

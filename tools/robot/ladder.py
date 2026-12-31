@@ -51,7 +51,12 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT), str(ROOT / "research/body-gym")]
 from body_gym.v70.plant import SERVO, Plant, Servo, joints, shake, world  # noqa: E402
 
 from loopy.contracts.performance import read_performance  # noqa: E402
-from loopy.devices.devices import owner_lock_path, robot_owner  # noqa: E402
+from loopy.devices.devices import (  # noqa: E402
+    GUEST,
+    owner_lock_path,
+    robot_owner,
+    shared_lock_path,
+)
 from loopy.devices.health import RobotHealth  # noqa: E402
 from loopy.motion import reach  # noqa: E402
 from loopy.motion.bank import Bank  # noqa: E402
@@ -86,7 +91,6 @@ from tools.robot.looked import just_now  # noqa: E402
 
 LOG = logging.getLogger("loopy.ladder")
 ROBOT_ID = os.environ.get("LOOPY_HARDWARE_ID", "configure-your-reachy")
-GUEST = Path("/opt/orbstack-guest").exists()  # the Linux beside the Mac, where Play runs
 BANK = ROOT / "research/body-gym/body_gym/v70/starter_bank.npz"
 ROLL, PITCH, YAW, BODY, RIGHT, LEFT, X, Y, Z = range(9)
 
@@ -146,38 +150,15 @@ def lines_open(address):
 
 @contextlib.contextmanager
 def owned():
-    """The project's lock. A linked worktree seen from the Mac cannot name the checkout that Play locks, so that one is looked for beside it."""
+    """The project's lock, and after it the robot's own, which other repositories look at too. A linked worktree seen from the Mac cannot
+    name the checkout that Play locks, so that one is looked for beside it."""
     locks, link = {owner_lock_path(ROOT, ROBOT_ID).resolve()}, ROOT / ".git"
     if link.is_file():
         main = ROOT.parent / Path(link.read_text().split("gitdir:")[-1].strip()).parents[2].name
         if (main / ".git").is_dir():
             locks.add((main / ".reachy-app.lock").resolve())
-    with contextlib.ExitStack() as held:
-        for path in sorted(locks):
-            held.enter_context(robot_owner(path))
-            if GUEST:
-                held.enter_context(owned_on_the_mac(path))
+    with robot_owner(*sorted(locks), shared_lock_path(ROBOT_ID)):
         yield
-
-
-@contextlib.contextmanager
-def owned_on_the_mac(path):
-    """The same lock once more as the Mac sees it. Neither side sees the other's, and Play takes it there.
-
-    While it is held the Mac stays awake: asleep, it would stop this machine too, in the middle of a movement and with the motors on.
-    """
-    take = ("""exec /usr/bin/perl -e 'open(F, "+<", $ARGV[0]) or die; flock(F, 6) or exit 75; """
-            """system("/usr/bin/caffeinate -dims -w $$ >/dev/null 2>&1 &"); $| = 1; print "held\\n"; <STDIN>' "$0" """)
-    job = subprocess.Popen(["mac", "sh", "-c", take, str(path)], cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
-                           start_new_session=True)  # or Ctrl-C would take the lock away before the End
-    try:
-        if job.stdout.readline() != "held\n":
-            raise RuntimeError("Another application on the Mac owns the robot, or its lock cannot be reached")
-        yield
-    finally:
-        job.stdin.close()
-        job.stdout.close()
-        job.wait(10)
 
 
 class Robot:

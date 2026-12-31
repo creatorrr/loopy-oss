@@ -102,6 +102,16 @@ def test_the_webcam_of_the_simulator_is_no_robot(run, opened):
     assert opened and not left_over(opened)
 
 
+def test_the_app_names_the_lock_that_it_gives_back_last(run, opened):
+    from loopy.devices import devices
+
+    async def serve(host):
+        assert host.lifecycle_status()["owner_lock"] == str(devices.robot_locks(app.ROOT, devices.SIMULATED, mode="simulator")[0])
+
+    run(serve)
+    assert opened
+
+
 def test_quick_words_are_off_unless_asked_for_and_hear_what_the_ears_hear_while_loopy_is_awake(run, opened, monkeypatch, tmp_path):
     from loopy.sound.words import QuickWords
 

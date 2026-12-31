@@ -15,16 +15,20 @@ the daemon tolerates its deliberately higher supply voltage up to 7.8 V.
 
 import argparse
 import asyncio
-import fcntl
 import http.client
 import ipaddress
 import json
 import struct
+import sys
 from pathlib import Path
 
 from websockets.asyncio.client import connect
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+
+from loopy.devices.devices import robot_locks, robot_owner  # noqa: E402
+
 READ_RANGES = {(0, 7), (10, 2), (20, 36), (60, 1), (63, 1), (64, 7), (80, 6), (100, 16), (116, 31)}
 DIAGNOSTIC_MODELS = {1190: "XL330-M077", 1200: "XL330-M288"}
 
@@ -106,8 +110,7 @@ async def collect(host, expected_id):
             raise RuntimeError("Daemon movement is active")
 
     try:
-        with (ROOT / ".reachy-app.lock").open("a+") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with robot_owner(*robot_locks(ROOT, expected_id)):
             await health()
             async with connect(
                 f"ws://{host}:8000/api/move/ws/raw/write",

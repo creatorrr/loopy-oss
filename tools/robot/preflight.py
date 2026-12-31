@@ -606,16 +606,6 @@ def default_body():
     return {saved, parser().parse_args([]).body_motion, defaults()["body_motion"], play_defaults()["body_motion"]}
 
 
-def lock_free(path):
-    import fcntl
-    with open(path, "r+") as f:
-        try:
-            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            return False
-    return True
-
-
 def connections(text, host=ROBOT):
     """Whoever on this computer, the Linux machine included, is talking to the robot now. ``text`` is netstat's."""
     return [line.split()[3] for line in text.splitlines() if line.startswith("tcp") and "ESTABLISHED" in line and line.split()[4].startswith(host + ".")]
@@ -658,7 +648,7 @@ def link_note(route, awdl):
 
 def local_rows(settings, *, fake=False, minutes=0., practice=False):
     """What can be told without starting anything. ``practice`` goes without what the public downloads do not have, and says so."""
-    from loopy.devices.devices import owner_lock_path
+    from loopy.devices.devices import lock_state, owner_lock_path, shared_lock_path
     from loopy.motion.bank import Bank
     from loopy.runtime.config import readiness
 
@@ -703,7 +693,10 @@ def local_rows(settings, *, fake=False, minutes=0., practice=False):
     lock = owner_lock_path(ROOT, HARDWARE)
     if practice and lock.name == ".reachy-app.lock" and not lock.exists():  # Play makes it at its first start
         os.close(os.open(lock, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600))
-    yield row("the project's lock", lock.name == ".reachy-app.lock" and lock.exists() and lock_free(lock), str(lock))
+    yield row("the project's lock", lock.name == ".reachy-app.lock" and lock_state(lock) == "free", str(lock))
+    if settings["host"] == ROBOT:  # a rehearsal has another robot, and does not even look at this lock
+        shared = shared_lock_path(HARDWARE)  # which the first app makes that takes it
+        yield row("the robot's own lock", (found := lock_state(shared)) in ("free", "absent"), f"{found}, {shared}")
     talking = connections(subprocess.run(["netstat", "-an", "-p", "tcp"], capture_output=True, text=True).stdout)
     yield row("nobody here talks to the robot", not talking, ", ".join(talking))
     sockets = [p for p in (Path(f"/private/tmp/loopy-{os.getuid()}/control.sock"), Path(f"/private/tmp/loopy-{os.getuid()}/session.sock")) if p.exists()]
@@ -1645,10 +1638,22 @@ def quiet():
     os.close(noise)
 
 
+def lock_part():
+    """For launch.sh in the Linux machine, which takes it: the file of the robot's own lock, made if need be."""
+    from loopy.devices.devices import UNNAMED, open_lock, shared_lock_path
+    if HARDWARE.strip() in UNNAMED:  # nobody who can name the robot would look at that one
+        print("Nothing was started. Set LOOPY_HARDWARE_ID in the Linux machine too, or the robot's own lock has no name", file=sys.stderr)
+        sys.exit(2)
+    os.close(open_lock(lock := shared_lock_path(HARDWARE)))
+    print(lock)
+
+
 if __name__ == "__main__":
     part, rest = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else ("", [])
     if part == "_copy":
         print(copy_tree(ROOT, Path(rest[0])))
+    elif part == "_lock":
+        lock_part()
     elif part == "_scene":
         scene_part([int(s) for s in rest])
     elif part == "_robot":

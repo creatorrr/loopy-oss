@@ -526,6 +526,7 @@ class SessionManager:
 
     async def finish_stop(self, runtime, identity, managed):
         self.progress = 'stopping'
+        told = [lock] if (lock := (runtime or {}).get('owner_lock')) else []
         # Stop through the host too: coordinator failure must not trap a healthy
         # local application. Older externally launched hosts use the console.
         try:
@@ -547,30 +548,22 @@ class SessionManager:
         while time.monotonic() < deadline:
             if (await runtime_status(self.config) is None and
                     not Path(self.config['control_socket']).exists() and
-                    (not managed or not matches_process(identity['process'])) and self.owner_released()):
+                    (not managed or not matches_process(identity['process'])) and self.owner_released(*told)):
                 self.set_state('backend', None)
                 await self.stop_dependencies()
                 return
             await asyncio.sleep(.2)
         raise RuntimeError('Shutdown not confirmed; no replacement was started')
 
-    def owner_released(self):
-        import fcntl
+    def owner_released(self, lock=None):
+        """Whether the app that was stopped has let go of the robot. It gives back last the lock that it took first, so that one speaks for both.
 
-        from loopy.devices.devices import owner_lock_path
-        path = owner_lock_path(ROOT, self.config['settings']['hardware_id'])
-        try:
-            fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW)
-        except OSError:
-            return False
-        try:
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                return True
-            except BlockingIOError:
-                return False
-        finally:
-            os.close(fd)
+        ``lock`` is the one that the app itself named while it ran. The saved settings may be newer than it, and it may be another
+        checkout's. An app from before they told takes the lock of this checkout. Without the file nobody can say. The robot's own
+        lock is not asked, since another repository's app may rightly have it by now.
+        """
+        from loopy.devices.devices import lock_state, owner_lock_path
+        return lock_state(Path(lock) if lock else owner_lock_path(ROOT, self.config['settings']['hardware_id'])) == 'free'
 
     async def start_dependencies(self, settings):
         local_keys = []

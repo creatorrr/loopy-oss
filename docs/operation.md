@@ -1279,6 +1279,18 @@ Startup holds the supplied pose. It does not enable motors or alter torque,
 gains or daemon control policy. Wake and wind-down use the local body routines.
 Keep Loopy upright with her head and antennas clear during attended testing.
 
+Two checkouts can't drive her at the same time, whether they belong to one repository or to two. An app takes the lock of its
+checkout, `.reachy-app.lock`, and then the robot's own, `~/.local/share/loopy/locks/robot-<hardware ID>.lock`. If either is
+taken, it stops before it connects. `tools/robot/launch.sh --check` says whether the robot's own lock is free. Update every
+checkout and worktree before you keep two repositories side by side. One from before the second lock takes only the first,
+so it doesn't notice an app of another repository and isn't noticed there. The simulator and `launch.sh --dry-run` leave the
+robot's own lock alone. The locks count for one account on one computer and say nothing of an app on another. The Linux
+machine beside a Mac belongs to that computer: a tool that starts in there takes the Mac's locks as well.
+
+A lock is free again as soon as its app has stopped or crashed, so its file is never a stale one to clear away. Stop the app that
+holds it. If you delete the file meanwhile, a second app can take her. The robot's own lies in the home folder of your account,
+whatever `HOME` says.
+
 Normal startup loads `GEMINI_API_KEY` or `GOOGLE_API_KEY` from the environment or
 existing ignored configuration. No cloud session opens until wake. Manual wake
 is the default. A trained **Hey Loopy** candidate is available for an explicit

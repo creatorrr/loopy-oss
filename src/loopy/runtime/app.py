@@ -819,8 +819,8 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
     from loopy.devices.devices import (
         VerifiedPlayerClear,
         camera_capture,
-        owner_lock_path,
         prepare_media,
+        robot_locks,
         robot_owner,
     )
     from loopy.devices.health import RobotHealth
@@ -884,7 +884,8 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
 
     simulator = args.mode == "simulator"
     local = args.mode in ("local", "simulator")
-    with robot_owner(owner_lock_path(ROOT, args.hardware_id)), RobotHealth(args.host) as health:
+    locks = robot_locks(ROOT, args.hardware_id, mode=args.mode, host=args.host)
+    with robot_owner(*locks), RobotHealth(args.host) as health:
         state = await asyncio.to_thread(health_snapshot, health, args.hardware_id, simulator=simulator)
         with HeldPolicyMini(host=args.host, connection_mode="localhost_only" if local else "network",
                             spawn_daemon=False, media_backend="local" if local else "webrtc",
@@ -1070,7 +1071,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                     audio.interrupt_listener = body_policy.interrupt_playback
                     if body_policy.marked_playback is not None:
                         audio.marked_chunk_listener = body_policy.marked_playback.schedule
-            host.connection_mode = args.mode
+            host.connection_mode, host.owner_lock = args.mode, str(locks[0])
             host.live_settings = live_settings(args)
             if args.live_model == GPT_LIVE_MODEL:
                 host.live_settings.update(memstore_configured=bool(memstore_token),
