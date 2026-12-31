@@ -180,7 +180,7 @@ for a turn or a dance comes back with the reason.
 
 | Step | Go on when |
 | --- | --- |
-| 0. Bring the working version over | Its tests pass here |
+| 0. Bring the working version over | Its tests for being held, for stopping in somebody's hands and for being moved pass here |
 | 1. Record hands | The session below, on the [shared feed](built-in-plan.md#milestone-1--one-feed-recorded) |
 | 2. Sleep, End and the writer's hold | At 43° in somebody's hands, sleep moves the torso by less than 0.1° |
 | 3. Wondering, in log mode | 9 of 10 ordinary silent lifts make her wonder. Ten hours of Play show how often she wonders for nothing |

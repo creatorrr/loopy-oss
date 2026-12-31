@@ -160,7 +160,7 @@ miss.
 
 | Stage | Work | Evidence to go on |
 | --- | --- | --- |
-| 0 | Finish bringing the working version into this repository | Ordinary Play runs from here |
+| 0 | Finish bringing the working version into this repository | The full test suite passes here. Both ways of starting her run from this checkout, with one lock on the robot |
 | 1 | Shared feed, recording, replay. Stop a stalled link from looking like a lift | Offline tests. A read-only count on the robot |
 | 2 | The recording session | Labels line up with readings |
 | 3 | Antenna push in log mode, then give way to a hand. Hold the torso through sleep, waking and End | Ten quiet hours for the antennas. No motion fault from a ten-second hand. The torso stays still in every state |
@@ -181,10 +181,11 @@ robot, and the checks run for this RFC overturned several. Tune nothing to them.
 
 ## Where it applies
 
-Play uses the planned body unless somebody chooses `--body-motion stream`. The feed,
-giving way, the torso hold, waking and the notes are for both. The full reaction to
-a pat belongs to the streaming body, where the judgment lives. The planned body gets
-a small authored answer only if it is still the default when touch ships.
+`loopy play` uses the planned body unless somebody chooses `--body-motion stream`.
+The launcher in `tools/robot` starts with the streaming body. The feed, giving way,
+the torso hold, waking and the notes are for both. The full reaction to a pat
+belongs to the streaming body, where the judgment lives. The planned body gets a
+small authored answer only if it is still the default when touch ships.
 
 Simulators have no motion sensor and follow every command perfectly, so nothing
 here can fire in them by itself. Tests play recorded or made-up readings.

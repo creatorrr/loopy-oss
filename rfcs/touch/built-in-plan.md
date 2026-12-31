@@ -295,8 +295,9 @@ decides whether step 1 can work without the skin.
 `--give-way off|on` and `--touch off|log|on`, both off by default. Giving way can be
 on while touch still only logs, and stays on if the reactions are switched off. It
 runs the detectors it needs. Saved profiles take the parser's default, so turning
-either on needs an explicit `loopy apply`. With `--touch off` there is no reaction,
-no note and no prompt paragraph.
+either on needs an explicit `loopy apply`. `tools/robot/launch.sh` doesn't read the
+saved profile, so every new switch has to be added there too. With `--touch off` there
+is no reaction, no note and no prompt paragraph.
 
 The feed has no switch. It only listens. Reverting its commit brings back the two
 readers it replaces.
