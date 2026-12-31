@@ -9,8 +9,8 @@ It looks possible. **This plan asks for approval to measure, not to build.** A
 first circuit was drafted for this RFC and then checked. It couldn't meet its own
 limits. What it got wrong is below so that nobody has to find out again.
 
-The hardest question is where charging is controlled. Everything published points
-inside Loopy, and nothing says it outright.
+Charging is controlled inside Loopy. Her owner confirms it. Nothing published says so
+outright. So a base only has to pass the adapter's power on to her.
 
 ## What is known
 
@@ -25,15 +25,12 @@ inside Loopy, and nothing says it outright.
 | Rear USB-C | An output. It doesn't charge her | Pollen's hardware page |
 | Voltage while plugged in | 7.2–7.3 V at the motors, read with the motors off. She has also run while plugged in, without a labelled reading | [Our note of 30 November](../../research/measurements/body-gym-v53-physical-contact-2026-11-30.md) |
 
-Not known: where charge control sits, the adapter's own current limit, what current
-she draws while running and charging, whether the jack is live when unplugged, and
-whether she stays up when power comes and goes.
+Not known: the adapter's own current limit, what current she draws while running and
+charging, whether the jack is live when unplugged, and whether she stays up when power
+comes and goes.
 
-The adapter looks like a plain power supply. That would leave charging to her own
-board. Two cautions remain. 7.3 V is exactly what two full LiFePO4 cells need, so her
-board may lean on the adapter for that limit. **Use only this adapter, or one with the
-same rating.** And until Pollen confirms it, treat a part that blocks reverse current
-as something that could stop charging.
+7.3 V is exactly what two full LiFePO4 cells need, so her board may still lean on the
+adapter for that limit. **Use only this adapter, or one with the same rating.**
 
 ## Milestone 0 · Measure with the cable she came with
 
@@ -63,7 +60,6 @@ documented.
 | --- | --- |
 | Restart, shutdown or a new motor error | Stop. She can only be docked switched off |
 | The jack is live when unplugged | Exposed contacts need protection on her side |
-| The adapter waits to sense a battery | No blocking part in the line. Ask Pollen first |
 | Unloaded voltage is above 7.6 V | Stop and find out why |
 | All clean | Go on to Milestone 1 |
 
@@ -75,10 +71,14 @@ plug](https://www.digikey.com/en/products/detail/tensility-international-corp/10
 to measure. Borrow an electronic load. The meter's own resistance changes the drop
 being measured, so take it out for that test.
 
-Ask Pollen three things as well: where charge control sits, whether running while
-charging is supported, and whether the jack is live.
+Ask Pollen two things as well: whether running while charging is supported, and whether
+the jack is live.
 
 ## The likely shape
+
+Think of a charging cradle for a portable speaker: a shallow dish with a raised guide,
+contacts underneath, and the cable in the dish. A speaker has its contacts built in.
+Loopy has only a jack at the back, so she needs an adapter for that.
 
 A small printed **boot** sits against the flat back of the foot and plugs into the
 existing jack. Its contacts face down. The base holds the matching spring contacts

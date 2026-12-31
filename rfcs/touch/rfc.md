@@ -80,8 +80,8 @@ them. The pads stay on the shell, so clothes can slip without moving them, and t
 jumper hides the board and its battery. The first trial is only tape.
 
 **The charging base** would let somebody put her down and have her charge, with no
-plug. Her adapter looks like a plain supply, but nobody has published how she
-charges, so we measure first.
+plug. Charging is controlled inside her, so the base only passes power on. We
+measure first.
 
 **Power** comes from one motor's voltage: plugged in, on her battery, low or unknown.
 She mentions a low battery once.
@@ -225,7 +225,8 @@ a word.
    leave it off.
 5. If the battery is critical while she's being held, should she only ask to be put
    down? These plans say yes.
-6. May we ask Pollen to publish motor voltage, and to say where the charger is?
+6. May we ask Pollen to publish motor voltage, and to say whether she may run while she
+   charges?
 
 ## Credit
 
