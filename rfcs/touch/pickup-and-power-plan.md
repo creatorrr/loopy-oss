@@ -26,7 +26,7 @@ anybody announcing it.
 | --- | --- | --- |
 | Notices that she was moved | Yes, with the streaming body and a camera | The same, and it learns what the sensor reads at rest |
 | Knows she is still being held | No | Yes, once **somebody says so** and the sensor feels it |
-| Keeps her torso still | No | Yes, while the streaming body runs |
+| Keeps her torso still | No | Yes, by itself with the streaming body and a camera |
 | Tells the voice | One note that she was moved | Once at each end, with how far she was turned |
 | Knows she has been put down | No | Yes. She rests for a few seconds and feels for sway |
 
@@ -117,7 +117,9 @@ needs a stronger sign to begin than to go on, so she doesn't flicker.
   that moment useful for tuning. What was said follows the usual recording rules.
 
 The app already reads every line as it is spoken, so this needs a small parser and
-no new function for the voice model.
+no new function for the voice model. Where a hosted model may read what is said, the
+working version already understands "up you go" without a list of phrases. Let it take
+the answer there too, and keep the parser for everywhere else.
 
 She can use the same manners when the room no longer matches what she remembers:
 "Did you turn me round?" She never asks about a pat.
@@ -183,12 +185,13 @@ for a turn or a dance comes back with the reason.
 | 0. Bring the working version over | Its tests for being held, for stopping in somebody's hands and for being moved pass here |
 | 1. Record hands | The session below, on the [shared feed](built-in-plan.md#milestone-1--one-feed-recorded) |
 | 2. Sleep, End and the writer's hold | At 43° in somebody's hands, sleep moves the torso by less than 0.1° |
-| 3. Wondering, in log mode | 9 of 10 ordinary silent lifts make her wonder. Ten hours of Play show how often she wonders for nothing |
+| 3. Wondering, only written down | 9 of 10 ordinary silent lifts make her wonder. Ten hours of Play show how often she wonders for nothing |
 | 4. Wondering, switched on | In 20 lifts of at least half a minute, some with a braced arm, her torso never comes free in the hand. After each set-down on a table she stands again within 30 s. At most one false hold in ten hours. She neither promises nor claims a turn in ten tries |
 | 5. Asking | At most one question per pickup. None in ten hours without one |
 
-Log mode can judge only the first sign. She doesn't rest for it there, so she feels
-neither hands nor the desk.
+Written down, wondering can be judged only by its first sign. She doesn't rest for it
+then, so she feels neither hands nor the desk. The hold that starts from words stays on
+meanwhile.
 
 **Record**, with somebody present: a minute held still with motors on, busy Play
 with body turns, a dance, petting, desk knocks and a shove, turning her in place,
@@ -284,7 +287,10 @@ The automatic tuck stays off until the discharge has been measured and approved.
 
 ## Settings and rollback
 
-Being held keeps the switch it has in the working version: off, log or on.
-`--power-watch off|on` is new. Both start off. Off removes the hold, the notes and
-the prompt lines. The motion readings are still recorded. With the power watch off, no
-motor is asked for its voltage.
+Being held keeps the switch it has in the working version, where it is on by itself
+with the streaming body. Off removes the hold, the notes and the prompt lines. The
+motion readings are still recorded.
+
+Two switches are new, and both start off. `--wonder off|log|on` is for silent lifts, so
+that trying them never turns off the hold that works. `--power-watch off|on` is for
+power. With it off, no motor is asked for its voltage.
