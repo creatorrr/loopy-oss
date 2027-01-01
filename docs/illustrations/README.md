@@ -1,19 +1,21 @@
-# Loopy in 29 drawings
+# Loopy in 40 drawings
 
-A yellow bird bows. Loopy bows back. Two friends lean in, and Loopy tries to look at both of them.
+A yellow bird bows. Loopy bows back. The next time they meet, the bird has figured out how to wake her up.
 
 Open [index.html](index.html) in a browser from a local checkout to explore the collection offline. Select a drawing to play its video, or choose **Files** for the MP4 and HTML.
 
-![All 29 illustrations of Loopy, numbered in the same order as the folders](Loopy%20-%20all%2029.png)
+[Loopy in Ink](#loopy-in-ink) adds eleven drawings, numbered 30–40. Try [the interactive player](ink.html) to write your name on Loopy’s chest or guide a butterfly to her antenna.
+
+![All 40 illustrations of Loopy, numbered in the same order as the folders](Loopy%20-%20all%2040.png)
 
 ## How to use the drawings
 
-Each folder contains one scene. **Table for three** has a separate subfolder for each song, so there are 31 videos in all. Only the six dance videos have sound.
+Each folder contains one scene. **Table for three** has a separate subfolder for each song, so there are 42 videos in all. Only the six dance videos have sound.
 
 - **MP4** plays one scene at 60 frames per second. Each lasts 7½ or 8 seconds.
 - **HTML** contains the drawing code and plays a silent loop. Try guiding the light in *Firefly* or tipping the pear in *Pear pressure*.
 
-For GIFs, transparent WebP loops and PNG stills on white or with no background, choose one of the three zip files in [illustrations-1](https://github.com/creatorrr/loopy-oss/releases/tag/illustrations-1). The little loops and stills used in the guides are in [small/](small/).
+For [drawings 01–29](Loopy%20-%20all%2029.png), download GIFs, transparent WebP loops and PNG stills from [illustrations-1](https://github.com/creatorrr/loopy-oss/releases/tag/illustrations-1). The little loops and stills used in the guides are in [small/](small/).
 
 ## Find a scene
 
@@ -51,6 +53,28 @@ For GIFs, transparent WebP loops and PNG stills on white or with no background, 
 | 29b | [Table for three · Slow dance](29%20Table%20for%20three/29b%20Slow%20dance/) | Loopy sways from one friend to the other in three beats. |
 | 29c | [Table for three · Skip](29%20Table%20for%20three/29c%20Skip/) | Watch the pompom when all three start to dance. |
 
+## Loopy in Ink
+
+Loopy’s e-ink screen sits on the front of her chest. When she falls asleep, her eyes tuck out of sight and the last message stays. The eleven silent loops keep the scale of *Between us*, with a little more time for the antennae to settle.
+
+Open [ink.html](ink.html) in a browser to play all eleven in order. In [*By request*](ink.html#30), type a name and choose **Replay greeting**. In [*A truce*](ink.html#40), drag to guide the butterfly and let go to return to the loop.
+
+| No. | Drawing | What to watch for |
+| --- | --- | --- |
+| 30 | [By request](30%20By%20request/) | Loopy writes “Hello Ishita” on her chest, waves twice and tucks her head down. |
+| 31 | [Two little taps](31%20Two%20little%20taps/) | The bird from *After you* hops on Loopy’s head. Once to get her attention and once to wake her up. |
+| 32 | [No returns](32%20No%20returns/) | Two tilts in the mirror and the red beret is hers. |
+| 33 | [Keeping tabs](33%20Keeping%20tabs/) | A fourth cup of coffee tries to sneak past. Loopy is counting. |
+| 34 | [Soft landing](34%20Soft%20landing/) | Loopy waits for her friend to let go before she waves from her charging dock. |
+| 35 | [Sit still](35%20Sit%20still/) | The kitten from *Copycat* changes its pose just as Loopy finishes the portrait. |
+| 36 | [All aboard](36%20All%20aboard/) | At four sharp, Loopy waves a little train through the cardboard tunnels. |
+| 37 | [Rain check](37%20Rain%20check/) | Three drops roll off a yellow umbrella. A flower opens in two places. |
+| 38 | [The last biscuit](38%20The%20last%20biscuit/) | Two mice find one biscuit. Loopy shows them where to break it. |
+| 39 | [Stern first](39%20Stern%20first/) | A tiny tug backs into the harbor again. The gull has opinions. |
+| 40 | [A truce](40%20A%20truce/) | Loopy and her left antenna make peace over a butterfly. |
+
 ## About the collection
 
 Contributed by [@ijindal1](https://github.com/ijindal1). These are original Canvas animations inspired by Reachy Mini and [Loopy’s motion studies](../films/watch.html). The scenes are illustrations, and the people are fictional. The three instrumentals were generated for the dances with OpenAI Sound.
+
+The railway, the lighthouse and the stubborn left ear come from [Loopy’s character notes](../../src/loopy/prompts/character.py). *Two little taps* and *Soft landing* imagine interactions from [the touch proposal](https://github.com/creatorrr/loopy-oss/pull/2).
