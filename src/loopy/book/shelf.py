@@ -13,6 +13,10 @@ A folder has these files, for this user alone and in no repository:
     gone.json    what was to be forgotten: the store's name for it and how far that is. No word of it, but for something that has yet to be found there
     threads.json the threads of her store and of the wiki that are still open
     said.json    when she last brought something up
+    over.json    which cards and memories tell of something that is over, a day that has passed or a promise that was kept. They come back when she is asked, and not by themselves
+    moments.json what has happened to her (``moment.py``)
+    visits.json  what her nights made of the last visits: how many turns, whether it was a heavy one, and for a week what was left out and why
+    quiz.json    what she surely knows, asked once a week, quizzes.json how that went, and halt.json why nothing is written until somebody has looked (``quiz.py``)
     days/        the talk of a visit until it has become cards
 
 One rule says who hears a line: whoever may is written on it, and it is told only while nobody else is there. And one says what goes to the store: only what
@@ -23,11 +27,14 @@ from __future__ import annotations
 
 import contextlib
 import fcntl
+import functools
 import json
 import math
 import os
+import re
 import time
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from loopy.providers.talk_notes import alike, gist
@@ -35,6 +42,8 @@ from loopy.providers.talk_notes import alike, gist
 ANYONE = "anyone"
 RESTS_S = 21 * 86400.  # what she has brought up once is left alone for so long
 MOST = 8  # lines of a page, and as many that are newer
+DAYS = "monday tuesday wednesday thursday friday saturday sunday".split()
+PASSES = re.compile(r"\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|today|tonight|tomorrow|yesterday|(?:this|that|last|next) (?:morning|afternoon|evening|night|week|weekend|month))\b", re.I)
 
 
 def place():
@@ -61,6 +70,18 @@ class Line:
     bring: bool = False  # something to come back to with them
 
 
+@functools.lru_cache(maxsize=10000)  # asked twice a second of every line there is
+def dated(text, at, today):
+    """"Ada's nervous about Friday's duel" is true until Friday, and what is over is only found out in the night after the next visit. So such a line says when it was told, and
+    whether that day has passed: left to work it out, a voice model may wish somebody luck for a day that is long over."""
+    if not (named := {w.casefold() for w in PASSES.findall(text)}):
+        return text
+    told = (datetime.fromisoformat(at) if type(at) is str else datetime.fromtimestamp(at)).date()
+    ahead = {"tomorrow": 1, "next week": 13, "next weekend": 13, "next month": 61} | {name: (n - told.weekday()) % 7 or 7 for n, name in enumerate(DAYS)}
+    over = told + timedelta(max(ahead.get(w, 0) for w in named)) < today
+    return f"{text} (told on {told:%A, %-d %B}{', and that day is over' * over})"
+
+
 def strictest(hears):
     """Who may hear something that is made of several things."""
     named = [set(h) for h in hears if h != ANYONE]
@@ -80,6 +101,9 @@ class Shelf:
         self.cards = [c for c in self._file("cards", []) if c["state"] != "unwanted"]
         self.gone = {row["id"]: row for row in self._file("gone", [])}
         self.threads = dict(hers="", wiki="") | self._file("threads", {})  # that are open there, so that nobody waits for one
+        over = set(self._file("over", []))
+        self.over = over | {i for card in self.cards if over & {card["id"], *card.get("ids", ())} for i in (card["id"], *card.get("ids", ()))}
+        self.visits, self.halt = self._file("visits", []), self._file("halt", {})
 
     def _file(self, name, empty):
         try:
@@ -132,24 +156,32 @@ class Shelf:
         return [p["subject"] for p in self.book["pages"] if p.get("person")]
 
     def lines(self, subject=None):
-        """Everything there is, the newest first, without what was to be forgotten. A card counts until the page has been written from the store that has it."""
+        """Everything there is, the newest first, without what was to be forgotten. A card counts until the page has been written from the store that has it, and one that is to stay
+        close (``night.look_again``) as long as no line of the page says it."""
+        today = date.fromtimestamp(time.time())
         for card in reversed(self.cards):
             for page in card["pages"]:
-                if subject in (None, page) and (card["state"] != "sent" or card["sent_at"] > self.pages.get(page, {}).get("made", 0)):
-                    line = Line(card["line"], page, _hear(card["hear"]), (card["id"], *card.get("ids", ())), card.get("bring", False))
+                there = self.pages.get(page, {})
+                if subject in (None, page) and (card["state"] != "sent" or card["sent_at"] > there.get("made", 0) or card.get("stays") and not any(set(card.get("ids", ())) & set(one["of"]) for one in there["lines"])):
+                    said = card["line"] if "dream" in card else dated(card["line"], card["at"], today)
+                    line = Line(said, page, _hear(card["hear"]), (card["id"], *card.get("ids", ())), card.get("bring", False))
                     if not self.gone.keys() & set(line.of):
                         yield line
         for page, row in self.pages.items():
             if subject in (None, page):
                 for one in row["lines"]:
                     if not self.gone.keys() & set(one["of"]):
-                        yield Line(one["text"], page, _hear(one["hear"]), tuple(one["of"]), one.get("bring", False))
+                        yield Line(dated(one["text"], row["made"], today), page, _hear(one["hear"]), tuple(one["of"]), one.get("bring", False))
 
     def read(self, subject, room):
         """The page, and as many cards that are newer. What her store never gets stays a card for good, and a few weeks of that would push the page out."""
-        lines = [line for line in self.lines(self.called(subject) or subject) if room.may_hear(line.hear)]
+        lines = [line for line in self.lines(self.called(subject) or subject) if room.may_hear(line.hear) and not self._is_over(line)]
         cards = [line for line in lines if line.of[:1] and line.of[0].startswith("c-")]
         return cards[:MOST] + [line for line in lines if line not in cards][:MOST]
+
+    def _is_over(self, line):
+        rests = {i for i in line.of if i.startswith(("c-", "M-"))}
+        return bool(rests) and rests <= self.over
 
     def used(self, line, now=None):
         """Whether she has brought that up lately."""
@@ -183,10 +215,12 @@ class Shelf:
         for a thread, and whether the store has some of it. A page is made anew from memories each time, so none of it comes back. ``listed``: it is so much that somebody at
         home has to say yes to it before the store is asked (``python -m loopy.book erase``)."""
         ids, now = set(ids), time.time()
-        ids |= {i for card in self.cards if ids & {card["id"], *card.get("ids", ())} for i in (card["id"], *card.get("ids", ()))}
+        for more in ("ids", "of"):  # the cards of these memories, and then the dreams that are made of them
+            ids |= {i for card in self.cards if ids & {card["id"], *card.get(more, ())} for i in (card["id"], *card.get("ids", ()))}
         rows = [dict(id=i, why=why, asked=now, state="listed" if listed else "asked") for i in sorted(ids) if i.startswith("M-") and i not in self.gone]
         unsure = [card for card in self.cards if card["id"] in ids and card["state"] == "sending"]  # nobody knows yet whether the store has it
         self.gone |= {row["id"]: row for row in rows}
+        noted = {card.get("moment") for card in self.cards if card["id"] in ids}
         self.cards = [card for card in self.cards if card["id"] not in ids]
 
         def write():
@@ -197,6 +231,19 @@ class Shelf:
             with self.change("pages", dict) as pages:
                 for page in pages.values():
                     page["lines"] = [line for line in page["lines"] if not ids & set(line["of"])]
+            from loopy.book.moment import Moments
+            moments = Moments(self)
+            early = {m.id for m in moments.all if m.id in noted and not any(i.startswith("c-") for i in m.of)}  # the night was broken off before the moment had its card
+            pictures = {m.id: m.picture for m in moments.all if m.picture and (m.id in ids | early or ids & set(m.of))}
+            for name in pictures.values():  # the picture first, or the power might leave it without a moment to tell of it
+                (self.folder / "album" / Path(name).name).unlink(missing_ok=True)
+            moments.forget(ids | early)
+            self._leave_out(ids)
+            if pictures:  # and last what the album knows of them, since everything else has to go even if that file cannot be read. Her store may have a copy of its own
+                from loopy.book.album import Album
+                other = Shelf(self.folder)  # a list of its own, because she may be talking meanwhile
+                Album(other).take_out(pictures, why, listed)
+                self.gone |= other.gone
         return write, bool(unsure) or any(i.startswith("M-") for i in ids)
 
     def forget_about(self, what, by=(), others=False):
@@ -207,8 +254,15 @@ class Shelf:
 
         def write():
             with self.change("gone") as gone:
-                gone.append(row)
+                gone += [row] * (row["id"] not in {g["id"] for g in gone})
+            self._leave_out()
         return write
+
+    def _leave_out(self, ids=()):
+        """What was left out at night is in words, too, and nobody can tell which of them they meant."""
+        if self._file("visits", []):
+            with self.change("visits") as rows:
+                rows[:] = [dict(row, left=[], **(dict(made=[card for card in row["made"] if card["id"] not in ids]) if "made" in row else {})) for row in rows]
 
     def status(self):
         """Counts for the operator. No name and no word."""

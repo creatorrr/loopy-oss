@@ -7,6 +7,7 @@ from pathlib import Path
 
 from loopy.paths import CHECKOUT_ROOT as ROOT
 from loopy.prompts.texts import MODEL
+from loopy.providers import live_voice
 from loopy.providers.gemini_contracts import DUPLEX_MODEL, LIVE_MODELS
 
 GPT_LIVE_MODEL = "gpt-live-1.2"
@@ -109,14 +110,23 @@ def parser() -> argparse.ArgumentParser:
                    help="GPT-Live reply timing (default high)")
     p.add_argument("--character", choices=("classic", "new"), default="classic",
                    help="Who Loopy is with GPT-Live, for comparison")
+    p.add_argument("--voice", default="marin", help="GPT-Live's voice: marin, another English one of its own, or one that you have designed yourself, by the name of its file in "
+                   "~/.local/share/loopy/live-voices. docs/operation.md tells how to make one")
     p.add_argument("--mouth", choices=("clean", "cheeky"), default="clean",
                    help="cheeky: with --character new Loopy swears now and then, in fun, and is told not to before children, guests or anybody who is low")
     p.add_argument("--decide", choices=("off", "shadow", "on"), default="off",
                    help="A quick decision of Gemini Decision 2 about every line near Loopy: whom it is for, and which look or small movement it asks "
                         "for. shadow only writes it down beside the rules, on gives it a word in whom a line is for and begins plain looks. The words of "
                         "the last lines go to Google for it, with how many people are in view, where the voice comes from and whether whoever speaks looks "
-                        "at her. Only the names of people she has seen and can name are taken out, so it is off unless you choose it. Needs "
-                        "--er-paid-tier and GEMINI_API_KEY")
+                        "at her. The names of people she knows become letters, also of those who aren't there. Every other name goes along, so it is off unless you choose it. "
+                        "Needs --er-paid-tier and GEMINI_API_KEY")
+    p.add_argument("--feel", choices=("off", "shadow", "on"), default="off",
+                   help="How Loopy feels and why, asked with every line of --decide. Google then also gets that somebody came in, that everybody has gone, that a song began or ended, and that it was quiet "
+                        "for a minute. shadow only writes it into her log and, with --her-memory on, into the moments of her life on this computer. "
+                        "on also ends a hurt or a sorrow of the body that was none, begins one that it missed, and lets her say how she feels when she is asked. Needs --decide")
+    p.add_argument("--inner", choices=("off", "write", "look"), default="off",
+                   help="What Loopy wants without saying it, one wish at a time. In pauses the last minute of the talk goes to OpenAI for it (GPT-6.2 Astra, about a cent each time), with the names of who said what "
+                        "and who is there, and how she feels if --feel is not off. write only notes the wish, and she can tell it when she is asked. look lets her look where the wish says as well, at most once in two minutes. Needs --decide")
     p.add_argument("--live-model", choices=(*LIVE_MODELS, GPT_LIVE_MODEL), default=MODEL,
                    help="Live voice model used for the conversation")
     p.add_argument("--thinking-level", choices=("LOW", "MEDIUM", "HIGH"), default="LOW",
@@ -188,6 +198,9 @@ def parser() -> argparse.ArgumentParser:
                         "money, and they go to that store (python -m loopy.book night). python -m loopy.book seed begins a book. Ask everybody at home first. It takes the place "
                         "of the notebook in the conversation")
     p.add_argument("--memory-folder", type=Path, help="Where that is. By default in ~/loopy-data/her-book")
+    p.add_argument("--album", choices=("off", "on"), default="off",
+                   help="Let Loopy take pictures for an album of her own, when somebody asks for one or says yes to her. They lie beside what she knows from before, on this computer (loopy album shows "
+                        "them), and OpenAI's voice sees each as it sees her camera. In the night they also go to her own store, if she has a key for one, but for what was told in confidence. Ask everybody first. Needs --her-memory")
     p.add_argument("--web", choices=("auto", "on", "search", "off"), default="auto",
                    help="Let GPT-Live look things up, tell the weather and the news, and know its town, all within seconds. "
                         "auto does that with --body-motion stream, and search is without the weather and the news. It takes the place of Background research in the conversation")
@@ -271,7 +284,8 @@ def er_input_settings(args: argparse.Namespace) -> tuple[str, float]:
     return arm, heartbeat
 
 
-def validate_args(args: argparse.Namespace) -> None:
+def validate_args(args: argparse.Namespace, *, saved: bool = False) -> None:
+    """``saved``: they come from a profile that was accepted once. Then a voice whose file has gone since is for ``config.readiness`` to tell, or no command could mend it."""
     from urllib.parse import urlparse
     if urlparse(args.hud_fibo_url).hostname not in ('localhost', '127.0.0.1', '::1'):
         raise ValueError('HUD FIBO must use a local service')
@@ -285,6 +299,8 @@ def validate_args(args: argparse.Namespace) -> None:
         raise ValueError("--line-reader needs --body-motion stream and --line-reader-python")
     if args.look_reader is not None and (args.body_motion != "stream" or args.look_reader_python is None):
         raise ValueError("--look-reader needs --body-motion stream and --look-reader-python")
+    if args.live_model == GPT_LIVE_MODEL and not saved:
+        live_voice.chosen(args.voice)
     if args.decide != "off":
         missing = [name for name, there in ((f"--live-model {GPT_LIVE_MODEL}", args.live_model == GPT_LIVE_MODEL), ("a camera", not args.no_camera),
                                             ("--body-motion stream", args.body_motion == "stream"), ("--er-paid-tier", args.er_paid_tier)) if not there]
@@ -292,8 +308,12 @@ def validate_args(args: argparse.Namespace) -> None:
             raise ValueError(f"--decide needs {' and '.join(missing)}." + (
                 "" if args.er_paid_tier else " It sends the last lines of the talk and a few words about the people there to Google, which may use them on a free tier. If your Google "
                 "project has paid billing, say so with LOOPY_ER_PAID_TIER=1 in .env or the environment before the first start, or with --set er_paid_tier=true in a saved profile"))
+    if args.decide == "off" and (args.feel != "off" or args.inner != "off"):
+        raise ValueError("--feel and --inner need --decide shadow or on, which reads the lines and keeps the log")
     if args.her_memory != "off" and (args.live_model != GPT_LIVE_MODEL or args.body_motion != "stream" or args.talk_notes != "on" or args.keepsake == "off"):
         raise ValueError("--her-memory needs GPT-Live, --body-motion stream, --talk-notes on and a keepsake: they know who is there")
+    if args.album != "off" and (args.her_memory == "off" or args.keepsake != "on" or args.no_camera):
+        raise ValueError("--album needs --her-memory, --keepsake on and a camera: a picture is something that she remembers")
     if args.quick_words is not None and args.body_motion != "stream":
         raise ValueError("--quick-words needs --body-motion stream")
     if args.quick_pictures and args.body_motion != "stream":

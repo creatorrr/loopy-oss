@@ -5,6 +5,7 @@
     read(answers), read_hers(answers)   a ``Decision``, or None if they are not whole
     quick = Quick(decider, "shadow")    keeps up with the lines of a ``meant.Listener`` and writes down what it would have made of them
     Quick(decider, "on")                also has a word in ``meant``, and has ``deeds``: looks for the body, at once
+    Quick(decider, .., feel="shadow")   asks with every line what it does to her, see ``mood``, and also after something that no line tells (``event``)
 
 It says what a line means and never moves anything itself. ``providers.decide.Decider`` does the asking. Where no answer comes in time, or
 none that is sure enough, ``meant`` and the voice's own helper judge as before.
@@ -18,6 +19,7 @@ import re
 from collections import deque
 from dataclasses import dataclass, replace
 
+from loopy.judgment import mood
 from loopy.judgment.happened import Happened
 from loopy.judgment.meant import ABOUT as ABOUT_HER
 from loopy.judgment.meant import (
@@ -230,6 +232,7 @@ SIDED = re.compile(r"(?<!\w)(?:left|right|(?:other|wrong) (?:way|side|one)|more|
 OPEN = re.compile(r"(?:(?<!\w)(?:to|towards?|above|behind|near|the|your|my|a|an|of|and|or|at|in|on|for|with|you|can|could|will|look|turn|face|find|see|watch|follow|over|that|this|मेरी|अपने|की|के|को)|[,–—-])\W*$", re.I)
 LATE_S = 3.5  # and for a look or a nod it is too late after this
 FURTHER_DEG, FURTHER_S = 8., 2.  # "turn left", and then "ten degrees": from such a difference on, and for so long, a look that has begun is put right
+MOOD_S = 1.  # the log tells no sooner of another mood
 TURNED_S = 15.  # a turn is there to be put right for so long
 STILL_S, SWAYS_DEG = .3, 6.  # so long she looks at one place before that is where she looks, and so much she sways there
 AT_ONCE = {"look": {"left", "right", "around", "voice", "back", "ahead"}, "move": {"nod", "shake", "wave", "look_up", "look_down", "tilt"}}
@@ -261,8 +264,14 @@ class _Asked:
 class Quick:
     """The quick decision beside the rules (``shadow``), or before them (``on``). In the shadow nothing but the log knows that it is there."""
 
-    def __init__(self, decider, mode="shadow"):
-        self.decider, self.mode = decider, mode
+    def __init__(self, decider, mode="shadow", feel="off"):
+        self.decider, self.mode, self.feel, self.mood = decider, mode, feel, mood.Mood()
+        self.second = mood.Second(self.mood) if feel == "on" else None  # for ``feel.Feelings``
+        self.questions = QUESTIONS if feel == "off" else QUESTIONS | mood.QUESTIONS
+        self.private = tuple  # called for more names that stay in this house: whoever she remembers may be spoken of without being here
+        self.kept = None  # a ``mood.Kept``, if she has a book for the moments of her life
+        self.heard = lambda at: True  # whether everybody who is here now was here then, too
+        self.called = lambda who: ""  # what somebody is called, for the log and for her moments, which stay in this house as well
         self.wake()
 
     def wake(self):
@@ -271,6 +280,13 @@ class Quick:
         self.held = self.for_them = self.song = False  # whether somebody wants her to stay as she is, whether her last turn was asked for, and whether music plays
         self.voices, self.helped = {}, -math.inf  # whose face goes with a voice, and until when what was said has been answered with a look by the helper
         self.t, self.lines, self.asked_for = 0., {}, False
+        self.felt_when = None  # when the news came for which she last did not feel fine
+        self.touches, self.felt, self.felt_at = {}, mood.Felt(0., mood.REST, "", "", "fine"), -math.inf  # what each line does to her, and the mood that the log has last told of
+        self.mood.wake()
+        if self.kept is not None:
+            self.kept.wake()
+        if self.second is not None:
+            self.second.lines, self.second.ended = {}, {}
         self.facing, self.rest, self.turned, self.turned_at, self.moved_at = 0., 0., 0., -1e9, -1e9  # where she looks, where she last kept still, and where before that
 
     def _look(self, t, facing, asked=False):
@@ -292,9 +308,15 @@ class Quick:
         "freeze" or in a look that was asked for, nothing that she says herself moves her: "I'm looking left now" would turn her further each time.
         ``asked`` is whether a request has the body, and ``song`` whether music plays."""
         self._look(t, facing, asked or held)
-        self.t, self.held, self.song, self.lines = t, held, song, listener.lines
+        self.t, self.held, self.song, self.lines, self.listener = t, held, song, listener.lines, listener
         for key, words, answers, ms in self.decider.answers():
-            if (asked := self.asked.get(key)) is not None:
+            if key[0] == "event":
+                self._touched(t, key, answers)
+            elif (asked := self.asked.get(key)) is not None:
+                if self.feel != "off" and key[0] == "room":
+                    self.touches[key], answers = answers, {k: answers[k] for k in QUESTIONS}
+                    if self.second is not None and (line := listener.lines.get(key[1])) is not None:
+                        self.second.judged(line, answers | self.touches[key], asked.at, asked.over)
                 decision = read(answers, words) if key[0] == "room" else read_hers(answers)
                 if decision is not None:
                     self.known[key] = decision, words, ms, t, asked.over
@@ -304,11 +326,40 @@ class Quick:
         for o in own:
             if (whole := o.get("whole")) and re.search(r"\w", whole) and o["ended"] < OLD_S:
                 self._ask(t, self._hers(t - o["ago"]), whole, True, lambda whole=whole, at=t - o["ago"]: moment(self._talk(listener, at), self._bare(whole, listener), who="Loopy"), HER_QUESTIONS)
-        for old in (self.asked, self.known, self.told, self.done, self.since, self.ruled):
+        for old in (self.asked, self.known, self.told, self.done, self.since, self.ruled, self.touches):
             for key in [k for k in old if t - k[1] > 60.]:
                 del old[key]
         for key in tuple(self.known):
             self._made_of(t, key, listener)
+        if self.feel != "off":
+            self._tell_mood(t)
+
+    def event(self, t, what):
+        """Something has happened that no line tells: a song ends, somebody comes in. What that does to her is asked by itself."""
+        if self.feel != "off":
+            self.decider.ask(("event", t), what, dict(moment(self._talk(self.listener, t), ""), happened=what), mood.AFTER)
+
+    def _touched(self, t, key, answers, who="", when=None):
+        """``who`` it was of, and ``when``. What is said to somebody else is neither kind nor mean to her, nor fun with her: "I love you" between two people, or a telephone that is shouted at."""
+        because = answers["because"]["probabilities"]
+        if (others := answers["for_whom"]["probabilities"]["others"] if "for_whom" in answers else 0.) > .5:
+            because = {c: p * (1 - others) if c in ("kind_to_her", "mean_to_her", "in_fun") else p for c, p in because.items()}
+        self.mood.touch(t, key, because, mood.strength(answers), who, when)
+
+    def _tell_mood(self, t):
+        """In the log, when it has changed. Not in what goes to the net, since it has names, and her next mood would hang on her last one."""
+        felt = self.mood.at(t)
+        if self.kept is not None:
+            try:
+                self.kept.step(t, felt)
+            except Exception as wrong:
+                LOG.error("No more moments are written (%s)", type(wrong).__name__)
+                self.kept = None
+        if (felt.word, felt.because, felt.whom) != (self.felt.word, self.felt.because, self.felt.whom) and (felt.word, self.felt.word) != ("fine", "fine") and t - self.felt_at > MOOD_S:
+            self.felt, self.felt_at = felt, t
+            self.felt_when = self.felt_when if felt.word == "fine" else self._news(felt.because)
+            self.happened.note("she", str(felt), t)
+            LOG.info("Her mood at %.1f: %s, pleased %.2f, stirred %.2f%s", t, felt.word, felt.pleased, felt.stirred, f", {felt.because}" if felt.because else "")
 
     def _line(self, t, key, line, listener, people, doing):
         over = t - line.ended > OVER_S
@@ -316,7 +367,7 @@ class Quick:
         ago = next((max(0., line.began - ended) for _, ended, _ in reversed(listener.own) if ended < line.began + .3), None)
         self._ask(t, key, line.words, over, lambda: moment(
             self._talk(listener, line.began), self._bare(line.words, listener), who=self._name(who), over=over, looks=line.looks, bearing=None if line.bearing is None else line.bearing - self.facing,
-            hidden=line.hidden, people=people, doing=doing, ago=ago, facing=self.facing, turned=self._before(t), asked=self.for_them, lately=[(who, self._bare(what, listener)) for who, what in self.happened.lately(t)]), QUESTIONS)
+            hidden=line.hidden, people=people, doing=doing, ago=ago, facing=self.facing, turned=self._before(t), asked=self.for_them, lately=[(who, self._bare(what, listener)) for who, what in self.happened.lately(t)]), self.questions)
 
     def _hers(self, began):
         """The key of a sentence of hers. When it began is told in hundredths of a second, and not quite the same each time."""
@@ -345,10 +396,10 @@ class Quick:
             self.names.append(who)
         return f"person {self.names.index(who) + 1}" if who else ""
 
-    @staticmethod
-    def _bare(words, listener):
-        """Without the names of people whom she has seen since she woke up and can name. Every other name goes along with the words."""
-        for n, name in enumerate(sorted({n for n in listener.names if n})):
+    def _bare(self, words, listener):
+        """Without the names of people she knows: whom she has seen since she woke up and can name, and whoever is enrolled or in her book, also when they are not there.
+        A letter stands for each. Every other name goes along with the words."""
+        for n, name in enumerate(sorted({n for n in (*listener.names, *self.private()) if n})):
             words = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", chr(65 + n % 26), words, flags=re.I)
         return words
 
@@ -418,6 +469,8 @@ class Quick:
         if not hers and t - self.since[key][1] < SETTLES_S and (OPEN.search(words) or decision.verb == "look" and decision.way in ("left", "right") and not SIDED.search(words)):
             return  # "look to your": it would have to guess, and in made-up talks it guessed the wrong side three times of eight
         self.told[key] = words
+        if key in self.touches and not mood.loudspeaker(line):
+            self._touched(t, key, self.touches[key], self.called(self._who(line)), line.ended)
         late = t - (line.ended if line else key[1])
         sure = decision.sure >= (SURE_HERS if hers else SURE) and decision.loopy >= .5
         deed = self._deed(key, decision, line, t, late) if sure else None
@@ -468,5 +521,18 @@ class Quick:
             out.append(deed)
         return out
 
+    def _news(self, cause):
+        """When somebody's news of that kind came, or None if it is no news of theirs."""
+        return self.mood.when.get(cause) if cause in mood.THEIRS else None
+
+    def why(self, t):
+        """Her mood in words, for whoever asks. If it comes from news that one of them has told her, whoever was not there then hears only how she feels."""
+        felt, knows = self.mood.at(t), lambda when: when is None or self.heard(when)
+        if felt.word != "fine":
+            return str(felt if knows(self._news(felt.because)) else felt._replace(because=""))
+        was = next((n.what for n in reversed(self.happened.notes) if n.who == "she" and n.what.startswith("feels ") and "feels fine" not in n.what), "")
+        return str(felt) + (was.replace("feels ", ", and a moment ago she felt ", 1) if knows(self.felt_when) else "")
+
     def status(self):
-        return dict(mode=self.mode, **self.counts, **self.decider.status())
+        felt = {} if self.feel == "off" else dict(feel=dict(mode=self.feel, **dict(zip(mood.Felt._fields, self.mood.at(self.t), strict=True)) | dict(whom=""), **(self.second.counts if self.second else {})))
+        return dict(mode=self.mode, **self.counts, **felt, **self.decider.status())

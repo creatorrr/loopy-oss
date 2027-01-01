@@ -25,12 +25,12 @@ AGAIN_S = .5
 WHOLE_S = 5.  # how often the voice gets a sharp picture while it is only watching
 
 
-def playback_pcm(samples):
-    """Match Marin's WebRTC level to the usual speaker level, before the shared mixer."""
+def playback_pcm(samples, gain_db=0.):
+    """Match Marin's WebRTC level to the usual speaker level, before the shared mixer. ``gain_db`` is what another voice needs on top."""
     # Compared on the same robot at fixed output volume, Marin was about
     # 8 dB quieter. Keep ordinary speech linear. Round off only louder peaks
     # with a continuous slope, leaving headroom for the output resampler.
-    signal = samples.astype(np.float32) * (10 ** (8 / 20) / 32768)
+    signal = samples.astype(np.float32) * (10 ** ((8 + gain_db) / 20) / 32768)
     peaks = np.abs(signal) > .65
     if np.any(peaks):
         level = .65 + .25 * np.tanh((np.abs(signal[peaks]) - .65) / .25)
@@ -123,6 +123,7 @@ LARGEST = 256_000
 class LivePeer:
     view = None
     glances = False  # see CameraTrack
+    gain_db = 0.  # what this voice needs on top of Marin's, see live_voice.py
 
     def __init__(self, key, *, configuration=None):
         self.key = key
@@ -247,7 +248,7 @@ class LivePeer:
                 self.fail("gpt_remote_audio_ended")
                 raise ProviderFault("gpt_remote_audio_ended") from None
             for pcm in resampler.resample(frame):
-                yield playback_pcm(pcm.to_ndarray())
+                yield playback_pcm(pcm.to_ndarray(), self.gain_db)
 
     async def close(self):
         self.closed = True

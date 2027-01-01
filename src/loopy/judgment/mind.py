@@ -13,18 +13,21 @@
 from __future__ import annotations
 
 import logging
+from collections import deque
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import NamedTuple
 
 import numpy as np
 
+from loopy.judgment.decide import place
 from loopy.judgment.facts import HALF_VIEW, Perceived
 from loopy.judgment.live import LiveScene
 from loopy.judgment.log import Log
 from loopy.judgment.looks import spoken
 from loopy.judgment.meaning import SILENT_S, Meanings, Reading, told
 from loopy.judgment.meant import LOOPY, NOT_OURS
+from loopy.judgment.mood import loudspeaker
 from loopy.judgment.reaction import Reaction
 from loopy.judgment.reflexes import Reflexes
 from loopy.judgment.watch import VOICED_S, Judge
@@ -39,6 +42,11 @@ DANCING = frozenset({"groove", "headbang", "sway", "antenna_dance", "copy_rhythm
 KEPT = 400  # rows of the log, about half a minute
 TALKS_S = 120.  # whoever was seen or heard so lately is still in the talk
 LOOKS_S, LOOKS_DEG = 1.6, 16.  # so long a look takes, and so far off it is still at somebody
+EVENTS = dict(music="a song begins", music_stop="the song ends")  # what the feeling asks about by itself. Cues of ``rules``, when they are sure
+GONE_S, QUIET_S, AGAIN_S = 20., 60., 15.  # nobody has been in view for so long, or said anything, and the same kind of event is no news again so soon
+AWAY_S = 15.  # whoever is out of view for less than that has not been away
+EARLY_S = .6  # so much too early at the most the ears say that a line began
+MINUTE_S = 75.  # so much of the talk her inner voice gets
 ASK_S = 4.  # what a line meant that ended longer ago than this nobody needs to know, and an answer would pass for news
 
 
@@ -55,9 +63,9 @@ class Said(NamedTuple):
 
 
 class LiveMind:
-    def __init__(self, reader=None, looks=None, *, room=None, persona="at_home", picks=None, seed=0, quick=None):
-        """``room`` is whoever has ``curios``, what there is to look at in it, as ``perception.watching.Watching``, and ``quick`` a ``decide.Quick``."""
-        self.reader, self.looks, self.persona, self.picks, self.seed, self.quick = reader, looks, persona, picks, seed, quick
+    def __init__(self, reader=None, looks=None, *, room=None, persona="at_home", picks=None, seed=0, quick=None, inner=None):
+        """``room`` is whoever has ``curios``, what there is to look at in it, as ``perception.watching.Watching``, ``quick`` a ``decide.Quick``, and ``inner`` an ``inner.Inner``."""
+        self.reader, self.looks, self.persona, self.picks, self.seed, self.quick, self.inner = reader, looks, persona, picks, seed, quick, inner
         self.room, self.thing_at = room, lambda yaw, pitch: ""  # and what a thing in that direction is called, for whoever has heard
         self.scene, self.late_s = LiveScene(persona), SOUND_LATE_S
         self.wake(0.)
@@ -79,6 +87,14 @@ class LiveMind:
             self.looks.forget(now)
         if self.quick is not None:
             self.quick.wake()
+            self.quick.called = lambda who: self.judge.read.watcher.names.called(who)
+            self.told_of, self.seen_at, self.away, self.spoke_at, self.hushed = {}, None, False, 0., -np.inf  # when the feeling was told of each kind of event, when somebody was last in view, whether they have gone, when anybody last spoke, and the silence that it was told of
+            if self.quick.second is not None:
+                self.judge.read.watcher.feel.second = self.quick.second
+            self.near, self.company_then, self.quick.heard = {}, deque([(-np.inf, frozenset())], maxlen=100), self._heard  # who is there or was a moment ago, and who was there from when on
+            if self.inner is not None:
+                self.inner.wake()
+                self.inner.heard = self._heard
             if self.quick.mode == "on":
                 self.judge.read.watcher.listener.second, self.judge.read.watcher.listener.pending = self.quick.meant, self.quick.pending
 
@@ -99,13 +115,99 @@ class LiveMind:
         decided = self.judge.decide(SimpleNamespace(quick=SimpleNamespace(seen_at=t, scene=scene), log=self.log, mirror=stream.mirror, now=t))
         if self.quick is not None:
             self._ask_quickly(t, scene, held, asked)
+        if self.inner is not None and self.quick is not None:
+            self._wonder(t, scene, held, asked)
         reflex = self.reflexes(t, None, scene)
         partner = self.company.partner(scene, self.judge.read.watcher.names, self.judge.whom)
         share = 0. if held or asked else self.judge.mirror
         tracks = {name: (self.began + at, yaw, pitch) for name, (at, yaw, pitch) in self.judge.tracks.items()}
         self._trim()
         return Said(decided[0][1] if decided else None, reflex, partner, share, self.company.at_ease(share, self.mood),
-                    None if held or asked else self.judge.carriage, tracks, scene, self.judge.hush and not (held or asked))
+                    None if held or asked else self._carriage(t), tracks, scene, self.judge.hush and not (held or asked))
+
+    def _carriage(self, t):
+        second = self.judge.read.watcher.feel.second
+        return self.judge.carriage if second is None or not self.quick.decider.up else second.carriage(t, self.judge.carriage)
+
+    def _tell_events(self, t, scene):
+        """What no line tells, for the feeling. What the body's rules know for certain is not asked about: a bang, and whether anybody has laughed at her joke."""
+        quick, feel = self.quick, self.judge.read.watcher.feel
+        for c in self.judge.cues:
+            if c.kind in (*EVENTS, "bang") and c.sure >= .5:
+                known, self.told_of[c.kind] = self.told_of.get(c.kind, -np.inf), t
+                if t - known < AGAIN_S:  # it goes on
+                    continue
+                if c.kind == "bang":
+                    quick.mood.touch(t, None, dict(fright=1.))
+                else:
+                    quick.event(t, EVENTS[c.kind])
+        if feel.show and feel.show[0].landed is not None and self.told_of.get("show") != feel.show[1]:
+            self.told_of["show"] = feel.show[1]
+            quick.mood.touch(t, None, dict(she_won=.9) if feel.show[0].landed else dict(she_failed=.6))
+        if self.here():
+            if self.away:
+                quick.event(t, "somebody comes in")
+            self.seen_at, self.away = t, False
+        elif self.seen_at is not None and not self.away and t - self.seen_at > GONE_S:
+            self.away = True
+            quick.event(t, "everybody has gone")
+        if self.spoke_at > self.hushed and t - self.spoke_at > QUIET_S:  # once, until somebody speaks again
+            self.hushed = self.spoke_at
+            quick.event(t, "nobody has said anything for a minute")
+
+    def _wonder(self, t, scene, held, asked):
+        """What she would like and does not say. Whatever goes wrong there ends it and nothing else."""
+        try:
+            music = any(m.kind == "music" and m.going for m in scene.music)
+            self.inner.step(t, self.spoke_at, not (held or asked or music or self.downcast), lambda: self._minute(t, scene), lambda words: self.quick.happened.note("she", words, t))
+        except Exception as wrong:
+            LOG.error("Her inner voice failed (%s). She goes on without it", type(wrong).__name__)
+            self.inner = None
+
+    def somebody_since(self, now):
+        """Whether somebody has begun to speak after that, or just as it was. The ears date a line a little too early."""
+        return any(x.began > now - EARLY_S for x in self.scene.lines[-3:])
+
+    def _note_company(self, t):
+        """Who can hear her now: whoever is in view or was a moment ago, and a voice from where she sees nobody."""
+        lines, here = self.judge.read.watcher.listener.lines, {name: t for name, *_ in self.here()}
+        last = max((x for x in lines.values() if not loudspeaker(x)), key=lambda x: x.ended, default=None)
+        if spoke := last is not None and t - last.ended < AWAY_S and (last.hidden or not here):
+            here.setdefault(last.who or last.voice or "somebody", last.ended)
+        self.near = {who: at for who, at in (self.near | here).items() if t - at < AWAY_S}
+        if (now := frozenset(self.near)) != self.company_then[-1][1]:
+            self.company_then.append((min(t, last.began) if spoke else t, now))
+
+    def _heard(self, at):
+        """Whether everybody who is here now was here then, too, by their names if they have got one since."""
+        names, voices = self.judge.read.watcher.names, self.quick.voices if self.quick is not None else {}
+        now, then = self.company_then[-1][1], next((who for since, who in reversed(self.company_then) if since <= at), frozenset())
+        now, then = ({names.called(voices.get(w, w)) or voices.get(w, w) for w in who} for who in (now, then))
+        return now <= then
+
+    def _minute(self, t, scene):
+        """The last minute as she knows it, and {place: where it is, her left positive, or "up" or "down"}. It goes where the talk goes, names and all."""
+        names, quick = self.judge.read.watcher.names, self.quick
+        listener = self.judge.read.watcher.listener
+        rows = [(x.ended, f"{names.called(quick._who(x)) or 'somebody'}: {x.words}") for x in listener.lines.values() if x.words] + [(ended, f"Loopy: {words}") for _, ended, words in listener.own if words]
+        said = [at for at, _ in rows if t - at < MINUTE_S]
+        rests = [at for at in said if self._heard(at)]
+        rows = [row for row in rows if row[0] in rests]  # what one of them has told her while another was away stays out of what she wishes now
+        rows += [(n.at, f"{n.who}: {n.what}") for n in tuple(quick.happened.notes) if n.who in ("ears", "body")]
+        rows = [(at, what) for at, what in sorted(rows) if t - at < MINUTE_S][-14:]
+        if not rows:
+            return None, {}
+        here, places = self.here(), {}
+        for words, (_, _, bearing, _) in zip(from_left([known for _, known, *_ in here]), here, strict=True):
+            places[words] = bearing
+        for who in {*self.judge.read.watcher.seen, *self.judge.read.watcher.unseen} - {name for name, *_ in here}:
+            if (known := names.called(who)) and (at := self.judge.read.watcher.lost(who)) and t - at[0] < TALKS_S:
+                places[f"where {known} was"] = at[1]
+        places |= {s.name: s.bearing for s in scene.spots if s.name and abs(s.bearing) < 66} | {"to her left": scene.facing[0] + 35., "to her right": scene.facing[0] - 35., "up": "up", "down at the desk": "down"}
+        now = dict(silent_for=f"{t - self.spoke_at:.0f} s", here=[f"{words}, {place(places[words] - scene.facing[0])}" for words in list(places)[:len(here)]] or "nobody is in view", lately_she_wished=list(self.inner.lately) if rests == said else [])
+        if quick.feel != "off":
+            now["she_feels"] = quick.why(t).removeprefix("feels ")
+        return dict(minute=[f"{t - at:.0f} s ago: {what}" if t - at >= 1 else f"just now: {what}" for at, what in rows], now=now, places=list(places)), places, rests
 
     def _ask_quickly(self, t, scene, held=False, asked=False):
         """Beside the rules, which know nothing of it unless it is on. Whatever goes wrong there ends it and nothing else."""
@@ -115,11 +217,17 @@ class LiveMind:
             view = {0: "nobody is in view", 1: "one person is in view"}.get(n := len(self.here()), f"{n} people are in view")
             self.quick.happened.now("ears", song, t)
             self.quick.happened.now("eyes", view, t)
+            if self.quick.feel != "off" or self.inner is not None:
+                self._note_company(t)
             self.quick.step(t, listener, scene.own, facing=scene.facing[0], people=len(self.here()), held=held, asked=asked, song=song == "music plays",
                             doing="holding still" if doing in ("freeze", "still") else "dancing" if doing in DANCING else "looking around" if doing in ("scan", "look_around") else "resting")
+            if (self.quick.feel != "off" or self.inner is not None) and (any(v.quiet < 1. for v in scene.voices) or any(o["ended"] < 1. for o in scene.own)):
+                self.spoke_at = t
+            if self.quick.feel != "off":
+                self._tell_events(t, scene)
         except Exception as wrong:
             LOG.error("The quick decision failed (%s). The rules go on without it", type(wrong).__name__)
-            self.quick = listener.second = None
+            self.quick = self.inner = listener.second = self.judge.read.watcher.feel.second = None
             listener.pending = lambda line: False
 
     def hears_after(self, late_s):
@@ -380,5 +488,5 @@ class LiveMind:
     def status(self):
         feel = self.judge.read.watcher.feel
         return dict(persona=self.persona, mood=[round(float(m), 2) for m in feel.mood], partner=self.company.who, meant=self.meant(),
-                    votes=[dict(row, at=round(self.began + row["at"], 2), toward=row["toward"] and round(row["toward"])) for row in [*self.judge.read.watcher.ballots.values()][-6:]], people=len(self.here()), tracks=len(self.scene.people), pastime=self.pastime.kind or "rest", room=getattr(self.room, "curios", None) and self.room.curios.status(), reader=self.reader and self.reader.status(), looks=self.looks and self.looks.status(), **(dict(quick=self.quick.status()) if self.quick is not None else {}),
+                    votes=[dict(row, at=round(self.began + row["at"], 2), toward=row["toward"] and round(row["toward"])) for row in [*self.judge.read.watcher.ballots.values()][-6:]], people=len(self.here()), tracks=len(self.scene.people), pastime=self.pastime.kind or "rest", room=getattr(self.room, "curios", None) and self.room.curios.status(), reader=self.reader and self.reader.status(), looks=self.looks and self.looks.status(), **(dict(quick=self.quick.status()) if self.quick is not None else {}), **(dict(inner=self.inner.status()) if self.inner is not None else {}),
                     heard=[dict(what=h.what, ago=h.ago, bearing=h.bearing and float(h.bearing), loud=h.loud, like_before=h.like_before) for h in self.scene.told])

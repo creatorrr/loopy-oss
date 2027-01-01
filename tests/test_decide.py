@@ -462,6 +462,22 @@ def test_the_names_of_people_she_can_call_become_letters():
     assert quick.decider.asked[0][2]["now"]["just_happened"] == ["body begins to follow A"]  # and not whom her book knows, nor what was looked up
 
 
+def test_nobody_she_remembers_is_named_when_they_are_not_there():
+    ears = room("Did Tom tell you about Aunt Quill")
+    ears.names = ("Petra",)
+    ears.says(.2, .6, "Tom says hello.")
+    quick = Quick(Answers(), "shadow")
+    quick.private = lambda: ("Tom", "Aunt Quill", "", None)
+    goes(quick, ears, 2.5)
+    [(_, _, state)] = quick.decider.asked
+    assert "Tom" not in json.dumps(state) and "Quill" not in json.dumps(state) and state["last_line"]["words"] == "Did C tell you about A"
+    from loopy.runtime.app import known_by_name
+
+    host = SimpleNamespace(memory=SimpleNamespace(names=lambda: ["Tom"]), faces=SimpleNamespace(gallery=SimpleNamespace(people=[SimpleNamespace(name="Petra")])),
+                           diarization=SimpleNamespace(voice=SimpleNamespace(gallery=SimpleNamespace(profiles={"Quill": 1}))))
+    assert known_by_name(host) == ("Tom", "Petra", "Quill") and known_by_name(SimpleNamespace()) == ()
+
+
 # Asking
 
 

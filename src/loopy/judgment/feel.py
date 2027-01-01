@@ -57,6 +57,8 @@ class Feelings:
         self.least, self.lost = LEAST_HURT_S, False  # how long it hurts at least, and whether it is only for a lost game
         self.show, self.led, self.then = None, None, None
         self.child, self.copied, self.huff = False, None, False
+        # For ``mood.Second``, if the feeling is on: whether that hurt is for a sharp word, when somebody's sadness began, and her mood before either
+        self.scolded, self.grief_at, self.was, self.second = False, -math.inf, self.mood, None
 
     def update(self, t, modes, cues, here, *, names=None, acts=(), said="", company_mood=None, copied=None, huff=False):
         """``here`` holds the names of the people around, ``names`` the name behind each track id a cue may carry,
@@ -79,6 +81,8 @@ class Feelings:
             self.copied = copied
             self._pull(MOVES["copied"])
         self._judge_show(fresh, acts)
+        if self.second is not None:
+            self.second(self)
 
     def _pull(self, move):
         *goals, share = move
@@ -121,7 +125,7 @@ class Feelings:
     # Events
 
     def _happen(self, c, who):
-        what = c.detail if c.kind in SPOKEN and c.detail else c.kind
+        what, was = c.detail if c.kind in SPOKEN and c.detail else c.kind, self.mood
         if what in MOVES and c.kind != "own_speech":
             *goals, share = MOVES[what]
             self._pull((*goals, share * min(1.0, c.sure / SURE) / (1 + c.repeats)))
@@ -131,10 +135,12 @@ class Feelings:
         huff = c.detail == "huff" and c.age < 1 and not self.hurt_until > self.t or what == "scold" and self.huff
         if what == "scold" or lost or huff:
             self.hurt_at, self.hurt_until, self.hurt_by, self.lost = self.t, self.t + (HUFF_S if huff else HURT_S), (c.about, c.bearing), lost
+            self.scolded, self.was = not lost and not huff, was
             self.least = LEAST_LOST_S if self.lost else LEAST_HURT_S
             self._warm(who, 0.0 if self.lost else -0.12)
         elif what == "bad_news":
-            self.grief_until, self.grief_of = self.t + GRIEF_S, who
+            self.grieves(who)
+            self.was = was
         elif what == "laugh" and self.grief_until > self.t and c.sure < SURE - 0.1:  # sobs pass for laughter
             pass
         elif what in KIND_COMPANY | KIND_WORDS or what in ("ask", "call") and self.hurt_until > self.t:  # being spoken to nicely mends it too
@@ -143,6 +149,13 @@ class Feelings:
             self._mends()
             if what in ("laugh", "good_news", "excited"):
                 self.grief_until = min(self.grief_until, self.t)
+
+    def grieves(self, who):
+        self.grief_until, self.grief_of, self.grief_at = self.t + GRIEF_S, who, self.t
+
+    def hurts(self, about, bearing):
+        """A sharp word that only the quick decision has understood. By then the moment for a wince is over."""
+        self.hurt_at, self.hurt_until, self.hurt_by, self.lost, self.scolded, self.least = self.t, self.t + HURT_S, (about, bearing), False, True, LEAST_HURT_S
 
     def _mends(self):
         self.hurt_until = min(self.hurt_until, max(self.t, self.hurt_at + self.least))

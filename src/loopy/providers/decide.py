@@ -70,9 +70,9 @@ class Decider:
     DOWN = 3  # failures in a row, after which nobody relies on it
     REST_S = 20.  # and for so long nothing is asked. Then one question tells whether it is back
 
-    def __init__(self, client, *, context="", usd=2., clock=time.monotonic, apart=False):
-        """``apart`` asks from a thread of its own, since only to open the line takes 15 ms, in which the body would stand still."""
-        self.client, self.context, self.budget, self.clock, self.loop = client, context, usd, clock, None
+    def __init__(self, client, *, context="", usd=2., clock=time.monotonic, apart=False, price=USD, what="The quick decision"):
+        """``apart`` asks from a thread of its own, since only to open the line takes 15 ms, in which the body would stand still. ``price`` is for one of what the client counts."""
+        self.client, self.context, self.budget, self.clock, self.loop, self.price, self.what = client, context, usd, clock, None, price, what
         if apart:
             self.loop = asyncio.new_event_loop()
             threading.Thread(target=self.loop.run_forever, name="quick decision", daemon=True).start()
@@ -87,7 +87,7 @@ class Decider:
         """Whether the question was taken."""
         if self.usd >= self.budget and not self.spent:
             self.spent = True
-            LOG.warning("The quick decision has used up its %.2f dollars. The rules go on without it until the app starts again", self.budget)
+            LOG.warning("%s has used up its %.2f dollars. The rules go on without it until the app starts again", self.what, self.budget)
         if self.clock() < self.rests_until or self.spent:
             return False
         if self.loop is None:
@@ -122,7 +122,7 @@ class Decider:
         except Exception as wrong:  # whatever it is, the rules go on without it. What was asked is not told
             self._failed(f"{type(wrong).__name__} {getattr(getattr(wrong, 'response', None), 'status_code', '')}".strip())
             return
-        self.usd += tokens * USD
+        self.usd += tokens * self.price
         if answers is None:
             self._failed("an answer that is not whole")
             return
@@ -135,7 +135,7 @@ class Decider:
         if self.failed >= self.DOWN:
             self.rests_until = self.clock() + self.REST_S
             self.waiting.clear()
-            LOG.warning("The quick decision does not answer (%s). The rules go on without it, and it is asked again in %.0f s", why, self.REST_S)
+            LOG.warning("%s does not answer (%s). The rules go on without it, and it is asked again in %.0f s", self.what, why, self.REST_S)
 
     def answers(self):
         found = []

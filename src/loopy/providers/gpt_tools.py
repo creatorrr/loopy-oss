@@ -192,13 +192,23 @@ for 'where are we?' and 'how do you know where we are?'."""
 NEAR = "Only if it depends on the town they are in, as in ‘near here’."
 
 
+TAKE_PICTURE = """Take a picture with Loopy's own camera for the album that she keeps on this computer, or take the last one out again. take is for 'take a picture of us', \
+'one more', 'again' after a picture, and a clear yes when she has asked whether she may. If they don't answer her, or say 'not now' or 'maybe later', call nothing. \
+Never because she only said that she would. not_that_one is for 'not that one', 'delete it' and 'I blinked, throw that away', right after it was taken. Any other picture is forgotten with keep_in_mind, by what is on it. If they want another in the same breath, call it again with take. \
+of is people if anybody is meant to be in it, and thing for a cake or a view. She holds still, counts and gets to see it by herself, so add no movement."""
 THINK_BACK = """What Loopy has lived, heard, said and played before today, for 'do you remember', 'what did we do last time?', 'who won?', 'what do you know about \
 me?', for people she has met, and for how her body works and what to do when something is wrong with it. question is one whole question in plain English, with the \
 names of whom and what it is about, as she would ask herself. What comes back goes to her, seconds later. Not for what was said in this talk, nor for what people ask each other, and never answer it for her."""
 
 
+OWN_MIND = """What goes on in Loopy herself just now: her mood and where it comes from, and what she has been wishing for without saying it. For 'what are you \
+thinking?', 'how do you feel?', 'are you all right?' and 'why did you look there?', said to her. Not for a 'how are you?' in a hello. Pass on what it says and add nothing."""
+OWN_WISHES = """What Loopy has been wishing for just now without saying it. For 'what are you thinking?' and 'why did you look there?', said to her. Not for how she \
+is or feels. Pass on what it says and add nothing."""
+
+
 def catalog(config, names, *, reader=False, memstore=False, workspace=False, objects=False, composes=False,
-            cues=ALL_CUES, people=False, looks=False, keepsake=False, outside=(), memory=False):
+            cues=ALL_CUES, people=False, looks=False, keepsake=False, outside=(), memory=False, album=False):
     """Only expose capabilities the running host can actually serve. ``outside`` are the names of those that ask the world outside."""
     tools = []
 
@@ -261,8 +271,12 @@ def catalog(config, names, *, reader=False, memstore=False, workspace=False, obj
             " Leave them out for a thing that cannot be seen there. Then it is kept as something Loopy has only been told of." * composes, ("action", "called"),
             action=choice("person", "thing", "forget"), called=text(60), x=number(0, 1000), y=number(0, 1000),
             **({"mobile": described(dict(type="boolean"), "True when held or moving. Give x and y to mark a stationary thing.")} if composes else {}))
+    if getattr(config, "own_mind", ""):
+        add("own_mind", OWN_WISHES if config.own_mind == "wishes" else OWN_MIND)
     if memory:
         add("think_back", THINK_BACK, ("question",), question=text(300))
+    if album:
+        add("take_picture", TAKE_PICTURE, ("what", "of"), what=choice("take", "not_that_one"), of=choice("people", "thing"))
     if "feedback" in names:
         add("feedback", "Leave a private note for the developers without identifying details.", ("note",), note=text())
     if outside:
@@ -389,9 +403,9 @@ def _normalize(name, args):
 
 OUTSIDE = frozenset({"look_up", "weather", "news", "whereabouts"})  # what comes from outside the house, see ``outside.py``
 LOOKS_UP = OUTSIDE | {"think_back"}  # answers that take seconds and go to the voice by themselves
-OUTLASTS = frozenset({"follow_person", "keep_in_mind"})  # still wanted when people have talked on meanwhile, and more than once in a turn
+OUTLASTS = frozenset({"follow_person", "keep_in_mind", "take_picture"})  # still wanted when people have talked on meanwhile, and more than once in a turn
 MOVES = frozenset({"direct_body", "find_object", "face_tilt", "set_body_state"})  # and these, if nobody takes them back and nothing newer is asked for
-READS = LOOKS_UP | {"recall_memory", "read_text", "memstore_recall", "memstore_personal_briefing", "memstore_workspace_briefing"}  # nor does it do any harm to look something up
+READS = LOOKS_UP | {"own_mind", "recall_memory", "read_text", "memstore_recall", "memstore_personal_briefing", "memstore_workspace_briefing"}  # nor does it do any harm to look something up
 GLANCES = frozenset({"look", "glance", "inspect", "follow", "scan", "check_in", "peek", "side_eye", "double_take"})  # steps of a performance that only turn her eyes somewhere
 BODY = frozenset({"move", "look_around", "body_action", "set_body_state", "dance", "perform", "find_object", "follow_person"})  # their names for the backend
 WORDS_LATE_S = 1.  # the words of a request can arrive after the delegation that they led to
@@ -413,6 +427,12 @@ CALLED_OFF = re.compile(
     r"(?<!\w)(?:stop|wait|not (?:now|any ?more)|no\W+(?:need|thanks|thank you)|actually\W+no(?=\W*$)|forget (?:it|about|the|that)|don['’]?t(?=\W*$|\W*[.!?,;]| (?:look|turn|move|bother|do (?:it|that)))|never ?mind|cancel|hold (?:on|still|it)|freeze|enough|leave (?:it|\w+ alone)|let it go|drop it|skip it|too late|doesn['’]?t matter|be quiet|shut up"
     r"|रुको|रुक|मत|बस|छोड़ो|रहने दो|जाने दो|ruko|ruk|mat|bas|chhodo|rehne do|jaane do)(?!\w)", re.I)
 STOPS = re.compile(r"(?<!\w)(?:stop|freeze|hold still|don['’]?t move|enough|रुको|रुक|बस|ruko|ruk|bas)(?!\w)", re.I)  # obeyed whoever says them to whomever
+POSES = re.compile(
+    r"(?<!\w)(?:(?:hold|keep|stay|stand|sit|be) (?:\w+ ){0,2}still|hold (?:it|that)|(?:do not|don['’]?t) (?:you |anybody |anyone )?(?:move|blink|breathe)|(?:nobody|no one) moves?|freeze"
+    r"|stop (?:moving|laughing|giggling|fidgeting|wriggling|wiggling|blinking|squinting|talking|(?:making|pulling) \w+))(?!\w)", re.I)
+REFUSES = re.compile(
+    r"(?<!\w)(?:not me|leave me out|without me|(?:i['’]d|i would) rather not|(?:do not|don['’]?t) (?:want|like) (?:to be (?:in|on)|(?:a|any|my|this|that|your|the) (?:picture|photo)|pictures|photos|one|you to)"
+    r"|(?:do not|don['’]?t) (?:take|photograph|film)|no (?:more )?(?:picture|photo|photograph)s?|no\W+no(?=\W*$)|no\W+(?:please|i))(?!\w)", re.I)
 _DO = r"(?:look|turn|nod|shake|dance|wave|tilt|bow|follow|find|come|face|wiggle|jump|laugh|sigh|sneeze|yawn|peek|point|lean|show me)(?!\w)"
 # Words that ask a body for something, where a wish has them. "The point is, it's my turn to cook" is none. GPT-Live often begins a sentence with
 # a capital or two spaces and no more. A stop is not among them, since that is obeyed without the voice.
@@ -433,6 +453,18 @@ def takes_back(before, words, how=TAKES_BACK):
     both = before + words
     stops = lambda text: sum(order in ("stop", "hold") for order in found(text)[0])  # what the body itself obeys, such as "keep still"  # noqa: E731
     return stops(both) > stops(before) or any(m.start() >= len(before) and not LATER.search(both[max(0, m.start() - 60):m.start()]) for m in how.finditer(both))
+
+
+def no_picture(before, words, everything):
+    """Whether somebody has changed their mind while she is about to take a picture: "stop", which the body has obeyed already, or "wait", or False. "Hold still!" and "stop laughing!" are for whoever
+    is in it, and nobody who wants none has to say so to her: ``everything`` is what was said to each other as well."""
+    if REFUSES.search(everything):
+        return "wait"
+    words = POSES.sub(" ", words)
+    both, halts = before + words, lambda text: found(text)[0].count("stop")
+    if halts(both) > halts(before) or any(m.start() >= len(before) and not LATER.search(both[max(0, m.start() - 60):m.start()]) for m in CALLED_OFF.finditer(both)):
+        return "stop" if STOPS.search(words) else "wait"
+    return False
 
 
 def holds_still(request):
@@ -505,16 +537,22 @@ class Functions:
             request.utterance = next((c.ident for c in reversed(self.turns) if c.start <= request.offset and c.scope == request.scope), None)
         return next((cap for cap in self.turns if cap.ident == request.utterance), None)
 
-    def since(self, cap, offset):
+    def since(self, cap, offset, until=float("inf")):
         """What was said up to a moment of this turn, what after it, in it and in those that follow, and the later turns. What people have
         said to each other after it is left out, since nobody else's "no" takes a request back. A stop is never weighed like that."""
         turns = list(self.turns)
         later = turns[turns.index(cap) + 1:] if cap in turns else []
-        after = [(at, w) for c in (cap, *later) for at, w in c.pieces if c is not cap or at >= offset]
+        after = [(at, w) for c in (cap, *later) for at, w in c.pieces if (c is not cap or at >= offset) and at < until]
         if not STOPS.search("".join(w for _, w in after)):
             after = [(at, w) for at, w in after if self.ours(at - 300, at + 300)]
         parts = "".join(w for at, w in cap.pieces if at < offset), "".join(w for _, w in after)
         return *(" ".join(p.split()) + " " * bool(p.strip()) for p in parts), later
+
+    def everything(self, cap, offset, until=float("inf")):
+        """All that was said between a moment of this turn and another one, to whomever."""
+        turns = list(self.turns)
+        later = turns[turns.index(cap) + 1:] if cap in turns else []
+        return " ".join("".join(w for c in (cap, *later) for at, w in c.pieces if (c is not cap or at >= offset) and at < until).split())
 
     def news(self, cap, request, breath=0):
         """All that the backend knew when it called or has been told since, what was said after that, and the later turns."""
@@ -545,6 +583,8 @@ class Functions:
             return "Not done, because something else was asked for later."
         gone_on = bool(new.strip()) and not looks and now - request.created > GONE_ON_S
         doubtful = gone_on or takes_back(before, new, CALLED_OFF if looks else TAKES_BACK) if moves else bool(new.strip())
+        if name == "take_picture" and parsed[1]["what"] == "take":  # whoever poses talks, to the others above all
+            gone_on, doubtful = False, bool(no_picture(before, new, new))
         if doubtful and request.asked < 2:  # somebody who never stops talking says "no" all the time
             request.told, request.asked = request.told + new, request.asked + 1
             return (f"Not done yet, because more was said meanwhile. All of it: “{(before + new).strip()[-300:]}”. If they still want it, "

@@ -97,12 +97,24 @@ def test_a_start_without_a_book_or_a_store_says_what_is_missing_and_goes_on(monk
     assert not told()
 
 
+def test_she_keeps_an_album_only_if_she_remembers_and_nobody_is_made_up():
+    chosen = day.choose()
+    assert (chosen["album"], args().album, day.remembering(chosen, "read", "on")["album"], day.remembering(chosen, "off", "on")["album"], day.remembering(chosen, "on")["album"]) == ("off", "off", "on", "off", "off")
+    robot = "--robot", day.ROBOT, "--yes-the-robot-is-clear", NOW, "--album", "on"
+    assert "album" in day.refused(args(*robot)) and "album" in day.refused(args(*robot, "--memory", "read", "--partner", "scripted")) and day.refused(args(*robot, "--memory", "on")) is None
+
+
 def test_her_night_begins_beside_whatever_comes_next(monkeypatch, tmp_path):
+    from loopy.book import shelf
+    monkeypatch.setattr(shelf, "place", lambda: tmp_path / "book")
     begun = []
     monkeypatch.setattr(day.subprocess, "Popen", lambda words, **more: begun.append((words, more)))
     day.her_night(tmp_path, lambda text: begun.append(text))
     (words, more), said = begun
     assert words[-3:] == ["-m", "loopy.book", "night"] and more["start_new_session"] and str(tmp_path / "night.log") in said
+    shelf.Shelf(tmp_path / "book").write("halt", dict(at=1., why="Asked “Who am I?” she said “bowline”."))
+    day.her_night(tmp_path, lambda text: begun.append(text))
+    assert "STOPPED WRITING" in begun[-1] and "bowline" not in begun[-1]  # whoever starts her need not read it all
 
 
 def test_forget_that_reaches_her_store_also_after_a_visit_of_which_nothing_is_kept(monkeypatch, tmp_path):
@@ -152,6 +164,9 @@ def test_the_run_has_everything_new_and_nothing_that_the_owner_saved(monkeypatch
     for how in ("shadow", "on"):
         assert (chosen["decide"], day.choose(decide=how)["decide"], day.choose(decide=how, fake=True)["decide"]) == ("off", how, "off")
         assert (day.choose("plans", decide=how)["decide"], day.choose("none", decide=how)["decide"]) == ("off", "off")
+    felt = [(c["feel"], c["inner"]) for c in (chosen, day.choose(decide="on", feel="on", inner="look"), day.choose(decide="on", feel="on", inner="look", fake=True), day.choose("plans", feel="on", inner="look"))]
+    assert felt == [("off", "off"), ("on", "look"), ("off", "off"), ("off", "off")] and (args().feel, args().inner) == ("off", "off")
+    assert [day.rehearsed(m) for m in ("off", "read", "on")] == ["off", "read", "read"]  # and nothing that a rehearsal says is kept
     fake = day.choose(fake=True)
     assert fake["host"] == "127.0.0.1" and fake["er"] == "off" and fake["identity_gallery"] is None and fake["body_motion"] == "stream"
 
@@ -365,10 +380,10 @@ async def test_a_loopy_in_bed_waits_for_her_name_and_not_into_the_night(monkeypa
     def clock(hour, minute):
         monkeypatch.setattr(day.time, "localtime", lambda *_: time.struct_time((2026, 12, 28, hour, minute, 0, 0, 362, 0)))
 
-    async def lies(states, real=True, stop=None):
+    async def lies(states, real=True, stop=None, late=""):
         run = fake_run(states=states)
         run.real = real
-        return await day.from_bed(run, 600, stop or asyncio.Event(), tell=lines.append, each=.001)
+        return await day.from_bed(run, 600, stop or asyncio.Event(), tell=lines.append, each=.001, late=late)
 
     monkeypatch.setattr(day, "watch", watch)
     clock(14, 0)
@@ -377,11 +392,36 @@ async def test_a_loopy_in_bed_waits_for_her_name_and_not_into_the_night(monkeypa
     assert await lies([bed, up]) == "time is up" and watched[-1] == 120  # she is to be in bed again by then
     clock(day.HOURS[1], 0)
     assert await lies([bed]) == "nobody woke her, and it is late" and len(watched) == 2
+    clock(day.HOURS[1], 0)
+    assert await lies([bed, up], late="21:05") == "time is up" and watched.pop() == 300
     assert await lies([bed, up], real=False) == "time is up" and watched[-1] == 600  # a rehearsal has no hours
     assert await lies([bed, dead], real=False) == "motor_control_changed" and await lies([bed, None], real=False) == "the app is gone"
     stop = asyncio.Event()
     stop.set()
     assert await lies([bed], stop=stop) == "stopped" and len(watched) == 3
+
+
+def test_late_makes_one_run_longer_and_only_to_the_limit():
+    assert day.closes() == 21 * 60 and day.closes("22:30") == 22 * 60 + 30 and day.closes("23:00") == 23 * 60
+    for wrong in ("21:00", "20:30", "23:01", "09:30", "24:00", "22.30", "9:45", "late", "22:75"):
+        with pytest.raises(ValueError):
+            day.closes(wrong)
+
+
+def test_whoever_types_a_wrong_late_is_told_what_a_right_one_is(capsys):
+    assert day.arguments().parse_args(["--late", "22:30"]).late == "22:30" and day.arguments().parse_args([]).late == ""
+    for wrong in ("21:00", "23:30", "late"):
+        with pytest.raises(SystemExit):
+            day.arguments().parse_args(["--check", "--late", wrong])
+        assert "--late is a time between 21:01 and 23:00, typed as HH:MM" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("now,late,may", [((20, 30), "", True), ((20, 40), "", False), ((21, 45), "", False), ((21, 45), "22:30", True), ((22, 10), "22:30", False), ((9, 59), "22:30", False), ((22, 50), "23:00", False)])
+def test_the_hour_is_the_window_or_what_late_says(now, late, may):
+    begin = time.mktime((2026, 5, 4, *now, 0, 0, 0, -1))
+    ok, words = day.allowed(time.localtime(begin), time.localtime(begin + 25 * 60), late)
+    assert ok is may and ("tonight only" in words) is bool(late)
+    assert not day.allowed(time.localtime(begin), time.localtime(begin + 86400), late)[0]  # never through a night
 
 
 async def test_it_starts_asleep_without_asking_for_a_motor(monkeypatch):

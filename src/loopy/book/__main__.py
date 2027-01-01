@@ -1,12 +1,15 @@
-"""Loopy's memory from a shell. She has to be asleep for all but the first.
+"""Loopy's memory from a shell. She has to be asleep for all but the first two.
 
     python -m loopy.book show [WHOSE]       what she knows, and what is on its way. What somebody told her alone is only counted
-    python -m loopy.book night [--every]    make cards of the last visits, send them to her store, write her pages anew. --every: also those of today
+    python -m loopy.book morning [--mine]   the page of the morning: what she kept last night, what she left out and why, her dream, what waits. Strike any line of it by its number
+    python -m loopy.book night [--every]    make cards of the last visits, send them and her pictures to her store, write her pages anew. --every: also those of today
     python -m loopy.book strike CARD...     that is no memory: take a card out, also where it has gone
     python -m loopy.book erase              "forget me" was a lot. Ask her store for all of it now
+    python -m loopy.book looked             she had said something wrong in her weekly questions, and somebody has looked. She writes again, and is asked again tonight
+    python -m loopy.book dreams on|off      whether she dreams. Off until you say on
     python -m loopy.book seed --home "Ada,Bruno" --reads Ada [--known FILE]   a new book: who lives here, who can read in her store, and what is in there already
 
-Begin with seed, and ask everybody whose name you write there. The talk goes to OpenAI at night (OPENAI_API_KEY), the cards to her store at mem.store (LOOPY_MEMSTORE_TOKEN).
+Begin with seed, and ask everybody whose name you write there. The talk goes to OpenAI at night (OPENAI_API_KEY), the cards and her pictures to her store at mem.store (LOOPY_MEMSTORE_TOKEN).
 Without a key that part waits, and night says so. LOOPY_WIKI_TOKEN is for a wiki beside that store, and nobody needs one.
 """
 
@@ -16,6 +19,9 @@ import argparse
 import asyncio
 import json
 import os
+import re
+import sys
+from datetime import datetime
 from pathlib import Path
 
 from loopy.book.shelf import ANYONE, Shelf, place
@@ -42,6 +48,8 @@ def show(shelf, whose):
     """For whoever stands at the computer, and that may be anybody at home."""
     if not shelf.book["home"]:
         print(f"There is no book in {shelf.folder} yet. seed begins one")
+    if shelf.halt:
+        print(f"SHE HAS STOPPED WRITING. {shelf.halt['why']}")
     room = [line for line in shelf.lines() if not whose or line.subject == (shelf.called(whose) or whose)]
     alone = [line for line in room if line.hear != ANYONE and len(line.hear) < len(shelf.book["home"])]
     for subject in dict.fromkeys(line.subject for line in room):
@@ -55,6 +63,72 @@ def show(shelf, whose):
     for row in shelf.gone.values():
         print(f"to be forgotten: {row['id']} {row['state']} {row.get('reason', '')}")
     print(", ".join(f"{n} {what}" for what, n in shelf.status().items()))
+
+
+STRUCK = "Somebody at home has read this note and says that it is not a true memory of Loopy's. A correction would keep something that never was."
+NUMBER = "no one two three four five six seven eight nine ten".split()
+
+
+def counted(n, one, more):
+    return f"  And {NUMBER[n] if n < len(NUMBER) else n} {one if n == 1 else more}" if n else None
+
+
+def morning(shelf, mine=False, plain=False):
+    """What came of the last night, for whoever can read in her store. What is not theirs to read is only counted, and so is what they told her in confidence, since others may
+    look on. Returns the lines, and what each number is. ``plain``: the names of the cards instead of numbers."""
+    owner, visits, struck = set(shelf.book["reads"] or ()), shelf.visits, []
+    if not visits:
+        return ["She hasn't slept on anything yet."], struck
+    visits = [row for row in visits if row["sorted"] > visits[-1]["sorted"] - 12 * 3600]
+    slept, days = datetime.fromtimestamp(visits[-1]["sorted"]), {row["id"] for row in visits}
+
+    def whose(row):
+        return "theirs" if row["hear"] != ANYONE and not (owner and owner <= set(row["hear"])) else "own" if row.get("secret") and not mine else "open"
+
+    def line(card, text):
+        struck.append(card["id"])
+        return f"  {card['id'] if plain else f'{len(struck):2d}'}  {text}"
+    kept = [card for card in shelf.cards if card["day"] in days and "dream" not in card]
+    left = [row for visit in visits for row in visit["left"]]
+    dream = next((card for card in reversed(shelf.cards) if card["day"] in days and "dream" in card), None)
+    out = [f"Loopy's night of {slept:%-d %B}, {slept:%-I:%M %p}", ""] + ([f"SHE HAS STOPPED WRITING. {shelf.halt['why']} When you have looked: book.sh looked", ""] if shelf.halt else [])
+    for title, rows, text in (("KEPT", kept, lambda c: line(c, re.sub(r"^On \d+ \w+ \d{4},? (\w)", lambda m: m[1].upper(), c["text"]) + "  (stays at home)" * (c["state"] == "here"))),
+                              ("LEFT OUT", left, lambda row: f"      {row['what'].rstrip('.')}: {row['why']}")):
+        seen = [whose(row) for row in rows]
+        out += [title, *(text(row) for row, who in zip(rows, seen, strict=True) if who == "open")] + ["  Nothing."] * (not rows)
+        out += [*filter(None, [counted(seen.count("theirs"), "thing that is not yours to read.", "things that are not yours to read."),
+                               counted(seen.count("own"), "thing that you told her in confidence (--mine shows it).", "things that you told her in confidence (--mine shows them).")]), ""]
+    if shelf.book.get("dreams"):
+        out += ["HER DREAM", line(dream, dream["dream"]) + ("  (told)" if dream["id"] in shelf.said else "") if dream else "  None. She slept like a stone.", ""]
+    gone, days_left = [row["state"] for row in shelf.gone.values()], len(list((shelf.folder / "days").glob("*.json")))
+    waits = [(sum(c["state"] in ("waiting", "sending") for c in shelf.cards), "card waits for her store", "cards wait for her store"), (days_left, "visit has not been sorted", "visits have not been sorted"),
+             (gone.count("asked") + gone.count("pending"), "thing is still being erased from her store", "things are still being erased from her store"),
+             (gone.count("listed"), "thing to be forgotten waits for your yes (book.sh erase)", "things to be forgotten wait for your yes (book.sh erase)")]
+    out += ["WAITING", *([f"      {n} {one if n == 1 else more}." for n, one, more in waits if n] or ["  Nothing."]), ""]
+    if (asked := shelf._file("quizzes", [])) and asked[-1]["at"] > visits[0]["sorted"] - 3600:
+        last = asked[-1]
+        out += ["HER WEEKLY QUESTIONS", f"      {last['asked'] - len(last['missing']) - len(last['wrong'])} of {last['asked']} fine, {len(last['wrong'])} wrong."] + [f"      She doesn't know any more: {q}" for q in last["missing"][:5]]
+        out += [f"      Nobody had told her when the questions were written: “{one['ask']}” Now she has it from a visit: “{one['line']}” If that is right, take the question out of quiz.json." for one in last.get("news", ())] + [""]
+    return out, struck
+
+
+def strike(shelf, idents):
+    shelf.forget(idents, STRUCK)[0]()
+
+
+def read_morning(shelf, mine):
+    plain = not sys.stdin.isatty()
+    lines, cards = morning(shelf, mine, plain)
+    print("\n".join(lines))
+    if plain or not cards:
+        return
+    numbers = {int(n) for n in re.findall(r"\d+", input("Strike a line? Its number, or Enter for none: "))}
+    if gone := [ident for n, ident in enumerate(cards, 1) if n in numbers]:
+        with shelf.awake() as free:
+            if not free:
+                raise SystemExit("She is awake. Let her sleep first")
+            strike(shelf, gone)
+        print(f"Struck: {len(gone)}. If her store has it, the next night asks for it back.")
 
 
 def seed(shelf, args):
@@ -73,9 +147,12 @@ def main():
     p.add_argument("--folder", type=Path, default=place())
     sub = p.add_subparsers(dest="what", required=True)
     sub.add_parser("show").add_argument("whose", nargs="?", default="")
+    sub.add_parser("morning").add_argument("--mine", action="store_true")
     sub.add_parser("night").add_argument("--every", action="store_true")
     sub.add_parser("strike").add_argument("cards", nargs="+")
     sub.add_parser("erase")
+    sub.add_parser("looked")
+    sub.add_parser("dreams").add_argument("on", choices=("on", "off"))
     new = sub.add_parser("seed")
     new.add_argument("--home", required=True)
     new.add_argument("--reads", help='everybody who can look into her store, or "" for nobody. Without it only what anybody may hear goes there')
@@ -84,6 +161,8 @@ def main():
     shelf = Shelf(args.folder)
     if args.what == "show":
         return show(shelf, args.whose)
+    if args.what == "morning":
+        return read_morning(shelf, args.mine)
     if args.what == "night":
         from loopy.book.night import Helper, night
         from loopy.book.store import Store
@@ -101,7 +180,14 @@ def main():
         if args.what == "seed":
             seed(shelf, args)
         elif args.what == "strike":
-            shelf.forget(args.cards, "Somebody at home has read this note and says that it is not a true memory of Loopy's. A correction would keep something that never was.")[0]()
+            strike(shelf, args.cards)
+        elif args.what == "dreams":
+            with shelf.change("book", dict) as book:
+                book["dreams"] = args.on == "on"
+        elif args.what == "looked":
+            (shelf.folder / "halt.json").unlink(missing_ok=True)
+            with shelf.change("quizzes") as asked:
+                asked[-1:] = [dict(row, at=0.) for row in asked[-1:]]
         else:
             with shelf.change("gone") as gone:
                 for row in gone:

@@ -24,6 +24,7 @@ import unicodedata
 from collections import deque
 from datetime import datetime
 
+from loopy.book.dream import DREAM, last_night
 from loopy.book.shelf import ANYONE, Line, Room
 from loopy.book.store import Lost, Refused
 from loopy.providers.gpt_context import APPEND_BYTES, excerpt
@@ -60,6 +61,12 @@ AWAY = "It won't come just now, which doesn't mean it never happened. Say so in 
 GONE, ON_ITS_WAY = "Gone. Nothing of it is left with you.", "Forgotten here. The rest is on its way out. That's how you say it if they ask, and not that all of it is gone."
 WHICH = "Too much hangs on that, so nothing is gone yet. Ask which one thing they mean."
 LISTED = "Forgotten here. What is kept for good somebody at home has to let go of as well, and that's how you say it."
+DREAMT = MARK + " You dreamed last night, and nothing in it happened. If somebody asks whether you did, tell it once, in these words, and add nothing to it: ‘{text}’{now_and_then}"
+NOW_AND_THEN = " This once you may also come out with it by yourself, late, when nobody is sad or busy and the talk has a hole in it."
+TOLD_IT = MARK + " You've told last night's dream already. Asked for it again, you say so lightly."
+STONE = MARK + " You didn't dream last night. Asked whether you did, you slept like a stone, and you make no dream up."
+ONE_IN = 3  # mornings on which it comes to her by herself
+DREAMED = re.compile(r"\b(?:did|have|has) (?:i|you|she|loopy)(?: \w+)? dream|\bdream\w*(?: \w+){0,3} (?:last night|tonight|today|this morning|just now)\b|\blast night['’]?s dream|\bwhat (?:did|have) (?:i|you|she|loopy) dream", re.I)
 WHOM = r"(?:any(?:one|body)(?: else)?|him|her|them|(?-i:[A-Z])\w+)"
 CONFIDED = re.compile("|".join((  # what people say when it is for her alone. One time too many costs little: then it is for whoever said it, and gone after a nap
     r"(?<!difference )\bbetween (?:us|you and me|the two of us)\b",
@@ -103,6 +110,7 @@ class Memory:
         self.last = deque(maxlen=8)  # (when, line) of what came to her mind lately
         self.turns, self.secret = [], (-math.inf, "")  # the talk of this visit, and until when somebody speaks in confidence
         self.day, self.changed, self.todo = datetime.now().astimezone().strftime("%Y%m%dT%H%M%S"), False, deque()
+        self.again = []  # what could not be written so far
         self.counts = dict(briefs=0, asked=0, found=0, forgotten=0, faults=0)
 
     # Who is here.
@@ -161,7 +169,7 @@ class Memory:
     def brief(self, now, told):
         """New texts for a voice that has been ``told`` {name: the lines so far}. Nothing twice, and nothing that somebody here may not hear."""
         room, texts = self.room(now), []
-        for name in [name for name in told if name and name not in self.faces and name not in self.voices]:
+        for name in [name for name in told if name not in ("", DREAM) and name not in self.faces and name not in self.voices]:
             del told[name]
             texts.append(NOT_THEM.format(name=name))
         for name in self.known(now):
@@ -180,6 +188,10 @@ class Memory:
             if others and ALSO not in told[name]:
                 told[name].add(ALSO)
                 texts.append(ALSO.format(name=name, others=" and ".join(others)))
+        if self.shelf.book.get("dreams") and any(name in told for name in self.known(now)) and TOLD_IT not in told.get(DREAM, ()):
+            if DREAM not in told or (dream := last_night(self.shelf)) and self.shelf.used(dream):
+                texts.append(self.dreamt())
+                told.setdefault(DREAM, set()).add(texts[-1])
         if now - self.stranger_at >= STAYS_S:  # a face in doubt is no reason to speak of company
             told.pop("", None)
         elif "" not in told:
@@ -188,10 +200,38 @@ class Memory:
             told |= {"": set()} if theirs else {}
         return texts
 
+    def dreamt(self):
+        """Last night's dream for the voice, in its own words, or that there was none. Now and then she may begin with it, on a later day than the one it was dreamed on."""
+        line = last_night(self.shelf)
+        if line is None:
+            return STONE
+        if self.shelf.used(line):
+            return TOLD_IT
+        self.offered[line.text] = line
+        day = next(card["at"][:10] for card in self.shelf.cards if card["id"] == line.of[0])
+        mine = day != f"{datetime.fromtimestamp(time.time()):%Y-%m-%d}" and sum(map(ord, line.text)) % ONE_IN == 0
+        note = DREAMT.format(text=line.text, now_and_then=NOW_AND_THEN * mine)
+        return note if len(note.encode()) <= APPEND_BYTES else DREAMT.format(text=line.text, now_and_then="")  # a longer note would never reach her
+
+    def _her_dream(self, question):
+        """Whether it is about what she has dreamed last night, and not about a dream that Ada has told her. The dreamer is the one who stands next to that word."""
+        if not self.shelf.book.get("dreams") or not DREAMED.search(question) or re.search(r"\b(?:so far|ever|all|before)\b", question):
+            return False
+        words = [re.sub(r"['’]s$", "", w) for w in re.findall(r"[\w'’]+", question)]
+        n, home = next(n for n, w in enumerate(words) if "dream" in w.casefold()), {name.casefold() for name in self.names()}
+        for at in (*range(n - 1, -1, -1), *range(n + 1, len(words))):
+            if (word := words[at]).casefold() in ("i", "you", "my", "your", "loopy"):
+                return True
+            if word.casefold() in home | {"he", "she", "they", "his", "her", "their"} or at and word[0].isupper():
+                return False
+        return True
+
     async def run(self, _name, args):
         """As ``outside.Outside`` answers: a ``status``, the words, and how to take them."""
         question, room, era = args["question"], self.room(self.clock()), self.era
         self.counts["asked"] += 1
+        if self._her_dream(question):
+            return dict(status="found", text=self.dreamt().removeprefix(MARK).removesuffix(NOW_AND_THEN).strip())
         fits = await asyncio.to_thread(self.shelf.find, question, room)
         near = [line for fit, line in fits if fit >= max(FITS, .8 * fits[0][0])][:3]
         only = [line for line in near if not any(ident.startswith("M-") for ident in line.of)]  # what her store does not have
@@ -265,7 +305,7 @@ class Memory:
         said = gist(text)
         for key, line in [*self.offered.items()]:
             telling = [w for w in gist(line.text) if not alike(w, line.subject.casefold())]
-            if sum(any(alike(w, k) for k in said) for w in telling) >= min(2, len(telling)):
+            if sum(any(alike(w, k) for k in said) for w in telling) >= (.4 * len(telling) if line.subject == DREAM else min(2, len(telling))):
                 del self.offered[key]
                 self.last.append((now, line))
                 today = dict.fromkeys(line.of, time.time())
@@ -324,23 +364,28 @@ class Memory:
             while True:
                 await asyncio.sleep(.5)
                 while self.todo:
-                    await self._try(self.todo.popleft())
+                    if not await self._try(work := self.todo.popleft()):
+                        self.again.append(work)
                 if self.changed and self.keeps and self.clock() - last > WRITES_S:
                     last, self.changed = self.clock(), False
-                    await self._try(self._day())
+                    self.changed = not await self._try(self._day()) or self.changed
         finally:
-            for work in (*self.todo, *([self._day()] if self.changed and self.keeps else ())):
+            for work in (*self.again, *self.todo, *([self._day()] if self.changed and self.keeps else ())):
                 self._now(work)
 
     async def _try(self, work):
-        await asyncio.to_thread(self._now, work)
+        return await asyncio.to_thread(self._now, work)
 
     def _now(self, work):
+        """Whether it went through. Whatever is wrong with those files, the talk goes on. What was not written is tried once more when she goes to bed, or what she has
+        forgotten would be back tomorrow."""
         try:
             work()
-        except OSError as wrong:
+        except Exception as wrong:
             self.counts["faults"] += 1
             LOG.error("Her memory could not be written (%s)", type(wrong).__name__)
+            return False
+        return True
 
     def _day(self):
         ahead = time.time() - self.clock()

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Loopy's memory on the Mac, while she sleeps: book.sh show, night, strike, erase or seed, as python -m loopy.book --help tells.
+# Loopy's memory on the Mac, while she sleeps: book.sh morning, show, night, strike, erase, looked, dreams or seed, as python -m loopy.book --help tells.
 set -euo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 root="$(cd -- "$here/../.." && pwd -P)"

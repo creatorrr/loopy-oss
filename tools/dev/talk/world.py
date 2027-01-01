@@ -14,6 +14,7 @@ import threading
 import time
 from collections import deque
 from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -282,8 +283,9 @@ def book_from(path, folder):
     pages = {name: dict(made=time.time(), lines=[dict(text=line["text"], of=[of(line)], hear=line.get("hear", "anyone"), bring=line.get("bring", False)) for line in lines]) for name, lines in told["pages"].items()}
     store = [(of(line), line["text"]) for line in told["store"]]
     shelf.write("pages", pages)
-    shelf.write("cards", [dict(id=f"c-{n}", state="here", kind="fact", day="d0", at="2026-05-20T18:00:00-07:00", bring=False, **card) for n, card in enumerate(told.get("cards", ()), 1)])
-    shelf.write("book", dict(home=told["home"], reads=told["reads"], ids=hears, pages=[dict(subject=name, person=name in told["home"], ask=f"What about {name}?") for name in pages]))
+    night = datetime.fromtimestamp(time.time() - 12 * 3600).astimezone().isoformat(timespec="seconds")  # when she dreamed, if a card says that
+    shelf.write("cards", [dict(dict(id=f"c-{n}", state="here", kind="fact", day="d0", at=night if "dream" in card else "2026-05-20T18:00:00-07:00", bring=False), **card) for n, card in enumerate(told.get("cards", ()), 1)])
+    shelf.write("book", dict(home=told["home"], reads=told["reads"], ids=hears, dreams=told.get("dreams", False), pages=[dict(subject=name, person=name in told["home"], ask=f"What about {name}?") for name in pages]))
     return shelf.folder, [*store, *((line["of"][0], line["text"]) for page in pages.values() for line in page["lines"])]
 
 

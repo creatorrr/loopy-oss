@@ -83,7 +83,7 @@ class FakePeer:
 
 
 @asynccontextmanager
-async def rig(*, recorded_moves=False, character="classic", **options):
+async def rig(*, recorded_moves=False, character="classic", own_mind="", **options):
     peer = FakePeer()
 
     async def connect():
@@ -93,7 +93,7 @@ async def rig(*, recorded_moves=False, character="classic", **options):
     outputs = Outputs(runtime)
     provider = GPTLiveProvider(runtime, outputs, ObservationHub(), connect,
                                config=GPTConfig(gemma_body=True, conversational_body=True,
-                                                recorded_moves=recorded_moves, character=character), **options)
+                                                recorded_moves=recorded_moves, character=character, own_mind=own_mind), **options)
     try:
         runtime.wake()
         await runtime.wait_for(lambda s: s.state == State.ENGAGED)
@@ -453,6 +453,23 @@ async def test_a_look_is_not_put_off_because_people_talk_on(name, args, later, d
         await until(lambda: peer.results, timeout=2.5)
         assert (peer.results[0]["status"] != "superseded") is done, peer.results
         assert bool(looked or outputs.effects) is done or name == "perform"  # which the body of this test can't do
+
+
+@pytest.mark.parametrize("later, taken", [(" Hold still, Ada! Closer, no, the other way.", True), (" Stop laughing, Bruno.", True), (" Wait, not yet!", False), (" No, I don't want to be in your album.", False)])
+async def test_a_picture_is_not_put_off_because_people_pose_for_it(later, taken):
+    """Whoever poses says "hold still". Asked again whether it is still wanted, the picture would come seconds late."""
+    wished = []
+    album = SimpleNamespace(wish=lambda what, of, **how: wished.append(how["called_off"]) or dict(accepted=True, status="pending", result="Soon."), forget=lambda called: None, left=lambda called: "")
+    async with patient_rig(album=album) as (provider, peer, _):
+        peer.user("Take a picture of us.", 100, 900)
+        peer.delegate("one", 900)
+        await until(lambda: provider._decided_user)
+        peer.user(later, 2000, 9900)
+        await until(lambda: provider._user_number == 2)
+        provider.functions.requests["one"].created -= 12
+        late_call(peer, "one", "take_picture", what="take", of="people")
+        await until(lambda: peer.results, timeout=2.5)
+        assert (peer.results[0]["status"] == "pending") is taken is bool(wished) and not any(off() for off in wished), peer.results
 
 
 @pytest.mark.parametrize("later", [" No wait, don't.", " Not now.", " No."])

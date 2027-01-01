@@ -452,6 +452,17 @@ remains a simulator option. See the [physical results](../research/measurements/
 
 With GPT-Live, `--character new` (or `--set character=new`) selects the alternative voice prompt. The default is `classic`. See [the v70 comparison](v70.md) for setup.
 
+`--voice` (or `--set voice=...`) chooses what she sounds like with GPT-Live. `marin` is the default, also for `tools/robot/launch.sh`. Its other English voices are `gleam`, `meridian`, `halo`, `vesper`, `willow`, `stone`,
+`pearl`, `quartz`, `ripple`, `aabha`, `delta`, `cinder` and `beacon`. **A voice that somebody designed isn't supplied**, because it belongs to one OpenAI account. To give her one of your own, design it from a description in the
+account of your `OPENAI_API_KEY`. Then save the id that OpenAI gives it, and the description, as `~/.local/share/loopy/live-voices/foghorn.json`:
+
+```json
+{"id": "voice_...", "prompt": "the description it was made from", "gain_db": 1.5}
+```
+
+Start her with `--voice foghorn`. A name has small letters, digits and dashes. The description also goes into her instructions. `gain_db` is how much louder than Marin she has to be played to sound as loud, 16 at most, and you can
+leave it out. If there's no voice of that name, or its file is broken, Play says so and doesn't start. Put the file right, or choose another voice with `loopy apply --revision N --set voice=marin`.
+
 `--mouth cheeky` (or `--set mouth=cheeky`) lets the new character swear now and then, the way a small child does who's proud of the word. `clean` is the default everywhere, also for `tools/robot/launch.sh`.
 She's told to be well-behaved by herself with children, strangers, guests on a call and anybody who is sad, hurt, frightened or really angry. **That's an instruction to the voice model and no filter.** Nothing
 listens for the words and takes them out, so ask everybody who can hear her first. Asked to leave it, she leaves it for that talk. With `clean` she says ‘rats’, also when somebody asks her for worse.
@@ -466,10 +477,23 @@ and may be sung. Movements and her own words are only written down. If there is 
 **This sends words from your room to Google, and something about the people in it.** The model is Gemini Decision 2. With each line that Loopy hears, and not only those for her, it gets up to eight
 lines of the talk before it, hers as well, with a number for whoever spoke. About the people it gets how many are in view, where the voice comes from, whether she sees anybody there and whether
 whoever speaks looks at her. It also gets whether music plays, where she looks, whether somebody has just asked her to turn there, when she last spoke, and what she is doing and has just done, such as taking
-a picture. With each sentence of her own it gets the lines before it. It gets no sound and no picture. A name is replaced by a letter if Loopy has seen that person since she woke up and can call them by it.
-Every other name goes along as it was heard, also that of somebody she knows who is not there or whom she only hears. Ask everybody in the room first. It uses the key of Robotics ER (`GEMINI_API_KEY`) and
+a picture. With each sentence of her own it gets the lines before it. It gets no sound and no picture. The name of anybody she knows is replaced by a letter,
+also when they aren't there: whoever she has seen since she woke up and can name, whoever is in the gallery of faces or voices, and whoever has a page in her book, as far as those are switched on. Every other name goes along as it
+was heard, and so does a name that was written down in another way. Ask everybody in the room first. It uses the key of Robotics ER (`GEMINI_API_KEY`) and
 needs a Google project with paid billing, because on a free tier Google may use what it is sent. If `er_paid_tier` is not set, Loopy says so and does not start: put `LOOPY_ER_PAID_TIER=1` into `.env` before the
 first start, or use `--set er_paid_tier=true`. It costs about 30 cents an hour and stops at 2 dollars until the app starts again.
+
+**How she feels, and what she wants and doesn't say, are two more switches.** Both need `--decide`, and both are off until you choose them.
+
+With `--feel shadow` the quick decision also says what each line does to Loopy: whether somebody is kind to her, teases her, is mean and means it, is sad, and so on. It fades by itself. Her mood goes into the log
+(`loopy.decide`), without words or names, and with `--her-memory on` the clear ones go into [her book](#her-book-a-memory-from-before-today) as moments. `--feel on` also ends a sulk or a sorrow of her body that was none, begins
+one that it missed, chooses among the poses of rest that she has, and lets her say how she feels when somebody asks. It begins no movement of its own. Google then also gets that somebody came in, that everybody has gone, that a song
+began or ended, and that nobody has said anything for a minute.
+
+With `--inner write` GPT-6.2 Astra is asked in a pause what she would like and hasn't said. She keeps that wish for a minute and can tell it when somebody asks what she's thinking. `--inner look` also lets her look where the wish
+says, while nobody talks and at most once in two minutes. Whoever begins to speak has her eyes again at once. **The last minute of the talk goes to OpenAI for this**, with the names of who said what, who is there and where, what she has
+heard and done, and with `--feel` how she feels. GPT-Live has heard that talk anyway, and OpenAI is asked not to store this. It costs about a cent each time and stops at a dollar until the app starts again. A wish never goes
+into her book, but the recording of a session has it. A wish, and somebody's own news behind her mood, she tells only while everybody who is there was also there when it was said.
 
 ### Her book, a memory from before today
 
@@ -481,22 +505,29 @@ have said yes and whom you [put in](#gestures-while-loopy-talks). With anybody e
 | --- | --- | --- |
 | The words of a session, everybody's, with the name or number of whoever spoke and who was there. Only with `on` | This computer, `~/loopy-data/her-book/days/` | Until a night has made cards of them |
 | Cards of a sentence or two, and pages of a few short lines about each person, her games, her music and herself | This computer, `~/loopy-data/her-book/` | Until you take them out |
+| Moments, in `moments.json`: when something happened, who was there and what it was. With `--feel` also how she felt and because of whom | This computer, `~/loopy-data/her-book/` | Until you take them out. Nothing goes because it's old |
+| A few words about what a night left out, and why | This computer, `~/loopy-data/her-book/` | A week, or until anything is to be forgotten |
+| Pictures, only with `--album on` | See [her photo album](#her-photo-album) | Until you take them out |
 | Most cards. Not what somebody told her in confidence, nor what those who can read in her store haven't heard themselves | Her own store at [mem.store](https://mem.store), if you give her a key | Until it's erased there |
 
 | What goes out | To whom | When |
 | --- | --- | --- |
 | What she knows of whoever is there, as quiet notes for her voice | OpenAI, GPT-Live | While she is awake, with `read` and `on` |
 | "Do you remember ...?" as a question, with the names of whoever is there | Her store at mem.store | When somebody asks and no page answers it, with `read` and `on` |
-| The whole talk of a session with its names, also what was said in confidence, and what she knows already | OpenAI, GPT-6.2 Astra, paid. OpenAI is asked not to store it | In the night, twice at most, only after `on` |
+| The whole talk of a session with its names, also what was said in confidence, her moments of it, and what she knows already | OpenAI, GPT-6.2 Astra, paid. OpenAI is asked not to store it | In the night, twice at most, only after `on` |
+| Cards of a week ago that stood out, and what came since | The same | In the night, when there are any |
+| Three or four things that anybody may hear, for a dream | The same. The dream itself goes to her store as a dream | In the night, only after `book.sh dreams on` |
+| Her weekly questions, what is right and what she said | The same. Her store gets the questions alone | Once a week, only if you write a `quiz.json` |
 | The cards, and what is to be forgotten there. If nothing on this computer says it, that is the wish itself in its own words, also when it's about something told in confidence | Her store at mem.store | In the night |
 | What her store says for each page | OpenAI, GPT-6.2 Astra, paid | In the night |
+| Her pictures, each with its line, its day and the names on it | OpenAI's voice when she looks at one, and her store at mem.store | See [her photo album](#her-photo-album) |
 
-The night costs about 10 cents for the pages and 5 to 15 for each session, by our own estimate. MemStore has its own price. `OPENAI_API_KEY` is the one that GPT-Live uses. `LOOPY_MEMSTORE_TOKEN` in `.env` opens her
+The night costs about 15 cents for the pages and 5 to 10 for each session, by our own estimate. Fifty weekly questions add about 6 cents. MemStore has its own price. `OPENAI_API_KEY` is the one that GPT-Live uses. `LOOPY_MEMSTORE_TOKEN` in `.env` opens her
 store. Make an account at mem.store for her alone. It is the same key as for [MemStore and rollups](#memstore-and-rollups), so if you have put your own there, her cards go into **your** store. A key that begins with
 `msa_` belongs to everybody in an organization and is not used for her book. `LOOPY_WIKI_TOKEN` is for the wiki of such an organization, and you don't need it.
 
 **If something is missing she says so in the log and goes on.** Without a book, or with one that can't be read, she wakes up without a memory. Without the key for her store nothing goes there: the
-cards stay on this computer and come to her mind from there, but no page is written anew. Without `OPENAI_API_KEY` the words of a session wait in `days/`. Without a net, or when the store's money for the day is used up, the rest waits for the next night.
+cards and pictures stay on this computer and come to her mind from there, but no page is written anew. Without `OPENAI_API_KEY` the words of a session wait in `days/`. Without a net, or when the store's money for the day is used up, the rest waits for the next night.
 
 Begin a book while she sleeps, and name everybody who is at home and has said yes:
 
@@ -515,15 +546,68 @@ took 3.8 to 6.1 s in our trials on 28 December 2026. If nothing comes back she s
 `tools/robot/book.sh night`. Each card is checked against the words by code and by a second look of the model, at most eight are kept of a session, and then its words are deleted. Each card goes to her store once, and
 a second time if it never arrived. Then her pages are written anew from there.
 
+Beside the talk the night sees her moments. What moved her is kept more often, and a card gives its moment the words. If neither the talk nor the log tells what happened, the moment stays without words. A week later the strong ones
+are looked at once more, and some stay close for good. What is over, such as a regatta that has been rowed, only comes back when somebody asks. A line with a weekday in it says when it was told, and whether that day has passed.
+
+`tools/robot/book.sh morning` is a page for whoever can read in her store: what she kept last night, what she left out and why, her dream, and what still waits. It asks for the number of any line that you want struck. What somebody
+else told her alone is only counted there. So is what you told her in confidence, until you add `--mine`.
+
+`tools/robot/book.sh dreams on` lets her dream. After a session that left something behind, and never after a sad day or a quarrel, the night makes one dream of three or four things that anybody may hear. A second look throws it away if
+somebody could take it for true or be hurt by it. She tells it in those words when somebody asks, now and then by herself, and once. Otherwise she slept like a stone. Off is the default.
+
+With a file `quiz.json` in `~/loopy-data/her-book` she is asked once a week what she surely knows, and a few things that nobody ever told her. Write it as `[{"ask": "...", "right": "..."}]`, with `"right": ""` for the second kind. If
+she says something wrong and says it again when she is asked once more, **all writing stops**, and `show`, `morning` and `night.log` say why. Forgetting goes on. Strike or correct what is wrong, and then run `tools/robot/book.sh looked`. If
+somebody has told her since what nobody had told her before, that's no alarm, and `morning` names the question so that you can take it out.
+
 | To | Use |
 | --- | --- |
 | see what she knows and what is on its way | `tools/robot/book.sh show`, with a name for one page. What is for one person alone is only counted |
-| take one thing out | Say "forget that" to her, or `tools/robot/book.sh strike CARD`. It's gone from this computer at once, and the next night asks her store to erase it |
+| take one thing out | Say "forget that" to her, or `tools/robot/book.sh strike CARD`. It's gone from this computer at once, with its moment, its picture, the page `album.html` if that showed it, and a dream of it. The next night asks her store to erase it. `strike m-3` takes out a moment by its number in `moments.json` |
 | take out everything about you | Say "forget me" while she sees you, and nobody else is there. It's closed at once. If it's more than three things, her store is asked only after `tools/robot/book.sh erase`, because that can't be undone |
-| take out all of it | `loopy end`, then delete `~/loopy-data/her-book`. What her store has stays there until you erase it at mem.store |
+| take out all of it | `loopy end`, then delete `~/loopy-data/her-book`. Her pictures go with it. What her store has stays there until you erase it at mem.store |
 
-`show` also lists what is "listed": a "forget me", or a memory that says only half of what was to be forgotten. `erase` says yes to all of those. She has to be asleep for everything but `show`. The recording of a
+`show` also lists what is "listed": a "forget me", or a memory that says only half of what was to be forgotten. `erase` says yes to all of those. She has to be asleep for everything but `show` and reading `morning`. The recording of a
 session is another copy of the talk. It's in its own folder, and nothing of this touches it.
+
+### Her photo album
+
+With `--album on` beside `--her-memory` (`--album on --memory on` for `tools/robot/launch.sh`) Loopy takes pictures for an album of her own. **Off is the default. Ask everybody at home first**, and whoever comes by while it's on.
+Pictures of people are the most private thing she makes.
+
+**She takes none without a yes.** "Take a picture of us" is one, and so is a clear yes when she asks. She may ask by herself once in a visit, for a first hat, somebody new or a game that she has won. She doesn't while somebody is sad or cross,
+nor for a quarter of an hour after that or after something told in confidence. Silence and "not now" are a no. One person's yes is enough for her, so settle it among yourselves. "Wait", "not me" and "no, thanks" call it off, also
+when they are written down only after the picture was taken, and then she asks nobody any more in that visit. "Hold still!" and "stop laughing!" are for whoever is in it. A no that falls right on her counting may never be written down. So say
+it again, or say "not that one". If somebody in view has asked to be forgotten, she takes none.
+
+She counts down or doesn't, and holds still the way she does for "stay like that". The best of about 18 camera pictures is kept: everybody's eyes open, faces sharp and whole, her own head at rest. The others are gone at once. Then she sees
+it in the camera's place, and what she says about it is its line. The names under it are those of faces that this computer knew. No model puts a name there.
+
+| Where a picture goes | Who can see it there | When |
+| --- | --- | --- |
+| This computer: a file in `~/loopy-data/her-book/album/`, and the page `album.html` beside that folder | Whoever uses your account on this computer | At once, until you take it out |
+| OpenAI, by the camera's way to GPT-Live, with its line and the names | OpenAI, as with all that her camera sends | Right after it was taken, and whenever she looks at it again |
+| Her own store at mem.store, if `LOOPY_MEMSTORE_TOKEN` is set, with its line, its day and the names | Everybody who can look into that store | In the night, eight at most in each |
+
+What was told in confidence, and what you have put away, never goes to her store. A picture of people goes only if you have said with `--reads` who can look in there, and all of them are at home or on it. If you live alone, pictures of you
+stay here. A picture of a thing alone counts as one for anybody, and goes. **Without the key none goes.** After `loopy play` nobody starts a night, and after `launch.sh --memory read` only if something is to be forgotten. Then they wait until you run
+`tools/robot/book.sh night`.
+
+Awake, she speaks of a picture with people only while everybody there is at home or on it. A guest who asks hears that she keeps an album, and not what is in it. "Do you remember when ...?" may bring a picture back. She looks at it for some
+seconds in the camera's place, with a strip that says from which day it is.
+
+`loopy album` writes the page and opens it: her pictures, the newest first, with her lines in her own hand. A picture from a talk in confidence isn't on it, since anybody may be looking, and `loopy album` only gives its number.
+
+| To | Use |
+| --- | --- |
+| take out the one she has just taken | Say "not that one". "One more" takes another |
+| take out one by what is on it | Say "forget the picture of the boat". "That picture" is only one that was taken or looked at in the last three minutes, and otherwise she asks which |
+| take out any other | `loopy album --strike m-3`. Under each picture the page has "Strike out" and "Put away", which put the command together |
+| take out those of you | Say "forget me" while she sees you. Those of this session are gone. Older ones are put away until somebody at home strikes them out, and `loopy album` gives their numbers. If she can't tell whose voice that was, she only puts yours of this session away |
+| put one away, and bring it back | `loopy album --hide m-3` and `--show m-3`. The file stays |
+| put one in that somebody else has taken | `loopy album --add FILE --line "..." --words hat --who Ada`. Without `--who` it counts as one that anybody may see, and goes to her store |
+
+What is taken out is gone for good: the file at once, with its line, its moment and the page `album.html`, and the next night asks her store to erase its copy. A card about the same event stays until you strike that as well. Nothing takes back what OpenAI has seen. "Forget that" is about what was said, and not about a picture. She
+has to be asleep for every `loopy album` that changes something. If `album.json` or `moments.json` can't be read, she wakes up without her album and the log says so.
 
 ### A hat with a sensor
 

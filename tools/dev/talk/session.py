@@ -20,7 +20,7 @@ from body_gym.v70 import ledger
 
 from loopy.paths import CHECKOUT_ROOT
 
-from . import voices, world
+from . import pictures, voices, world
 from .script import Step, step_of
 
 LIVE_USD = .07 / 60  # a second with the camera on
@@ -307,12 +307,12 @@ class Conversation:
         await self.until(lambda: not calls() and self.host.motion.movements.active is None, 25)
 
 
-def options(folder, sockets, character="classic", clock="", place="off", web="auto", decide="off", mouth="clean"):
+def options(folder, sockets, character="classic", clock="", place="off", web="auto", decide="off", mouth="clean", voice="marin"):
     """Play's own choices for the streaming body, on the stand-ins. No notebook and no installed profile."""
     return ["--run", "--mode", "simulator", "--sim-room", str(folder), "--sim-audio-dir", str(folder), "--socket", str(sockets / "control.sock"),
             "--body-controller", "gemma", "--body-motion", "stream", "--body-face-follow", "--body-idle-motion", "--body-mirror-distance", "--body-mirror-tilt", "mirror",
             "--body-assist", "on", "--body-camera-fps", "4", "--tracking-speed", "42", "--reach-model", "refined", "--recorded-moves", "--sounds",
-            "--live-model", "gpt-live-1.2", "--character", character, "--mouth", mouth, "--pretend-time", clock, "--place", place, "--web", web, "--media-resolution", "high", "--video-format", "jpeg", "--playback-reserve-ms", "800",
+            "--live-model", "gpt-live-1.2", "--character", character, "--mouth", mouth, "--voice", voice, "--pretend-time", clock, "--place", place, "--web", web, "--media-resolution", "high", "--video-format", "jpeg", "--playback-reserve-ms", "800",
             "--er", "on", "--er-track", "on", "--er-track-seconds", "20", "--er-heartbeat", "0", "--er-paid-tier", "--er-budget-usd", "2",
             "--motion-bank", str(CHECKOUT_ROOT / "research/body-gym/body_gym/v70/starter_bank.npz"),
             "--diarization", "on", "--behavior", "off", "--no-motion-recovery", "--decide", decide]
@@ -330,7 +330,7 @@ class Told(logging.Handler):
             self.notes.tell("log", at=time.monotonic(), who=record.name, text=record.getMessage()[:400])
 
 
-async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ultrafast", usd=1.5, character="classic", decide="off", mouth="clean"):
+async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ultrafast", usd=1.5, character="classic", decide="off", mouth="clean", whose="marin", more=()):
     """Hold one conversation and leave everything about it in ``folder``. Returns the notes and what it cost."""
     import reachy_mini
 
@@ -351,6 +351,8 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
         os.environ["LOOPY_MEMSTORE_TOKEN"] = "made up"  # what it opens is ``world.store_class``
     await voices.prepare(talk.lines)
     _, remembered = world.book_from(talk.book, folder / "book") if talk.book else (None, ())
+    if talk.album not in ("", "on"):
+        pictures.album_from(talk.album, folder / "book")
     entry = ledger.reserve("judge", usd, f"{voices.BOOK}: a made-up conversation with GPT-Live, {talk.name}"[:120])
     sockets = Path(tempfile.mkdtemp(prefix="loopy-talk-"))
     motors, notes = world.Motors(), Notes(folder)
@@ -393,10 +395,11 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
         told["responses"]["service_tier"] = tier
         return told
 
-    args = parser().parse_args(options(folder, sockets, character, talk.clock, talk.place, talk.web, decide, mouth)
+    args = parser().parse_args(options(folder, sockets, character, talk.clock, talk.place, talk.web, decide, mouth, whose) + [*more]
                                + (["--room-file", str(folder.parent / f"{talk.memory}.npz")] if talk.memory else [])
                                + (["--voice-gallery", str(world.gallery_of_voices(sockets, talk.hears))] if talk.hears else [])
-                               + (["--her-memory", talk.remembers, "--memory-folder", str(folder / "book")] if talk.book else []))
+                               + (["--her-memory", talk.remembers, "--memory-folder", str(folder / "book")] if talk.book else [])
+                               + (["--album", "on"] if talk.album else []))
     validate_args(args)
     args.coordination, args.live_history_mode = "off", "native"  # no notebook, and nothing of an earlier talk
     telling, log = Told(notes), logging.getLogger("loopy")

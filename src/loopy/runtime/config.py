@@ -9,6 +9,7 @@ import shutil
 from pathlib import Path
 
 from loopy.paths import CHECKOUT_ROOT
+from loopy.providers import live_voice
 from loopy.runtime.app import parser, validate_args
 
 ROOT = CHECKOUT_ROOT
@@ -27,8 +28,9 @@ LABELS = {'motion': 'Motion commands', 'camera': 'Cloud camera', 'face_tracking'
           'recording': 'Session recording', 'laptop_mic': 'Record laptop microphone',
           'reach_model': 'Head clearance model', 'coordination': 'Coordination mode'}
 LABELS['her_memory'] = 'What she knows from before'
+LABELS['album'] = 'Her photo album'
 LABELS.update({'memstore': 'Personal MemStore', 'media_resolution': 'Live video detail', 'include_thoughts': 'Live thinking summaries',
-               'live_model': 'Live voice model', 'character': 'Character', 'mouth': 'Swearing', 'decide': 'Quick decision about every line', 'web': 'Web, weather and news', 'web_budget_usd': 'Web spending limit a day', 'place': 'Town',
+               'live_model': 'Live voice model', 'character': 'Character', 'voice': 'Voice', 'mouth': 'Swearing', 'decide': 'Quick decision about every line', 'feel': 'How she feels', 'inner': 'What she wants', 'web': 'Web, weather and news', 'web_budget_usd': 'Web spending limit a day', 'place': 'Town',
                'live_history_mode': 'Live conversation history',
                'hud_sound_direction': 'HUD sound direction (experimental)',
                'behavior_provider': 'Behavior inference', 'identity_provider': 'Face matching inference',
@@ -53,6 +55,7 @@ LABELS.update({'memstore': 'Personal MemStore', 'media_resolution': 'Live video 
                'quick_words': 'Quick words Python', 'quick_ears': 'Body hears sooner', 'quick_pictures': 'Pictures without waiting', 'hats': 'A hat with a sensor',
                'look_reader': 'Look reader model', 'look_reader_python': 'Look reader Python'})
 DESCRIPTIONS = {
+    'voice': 'Marin is the default. Another English voice of GPT-Live by its name, or one that you have designed yourself, by the name of its file in ~/.local/share/loopy/live-voices.',
     'mouth': 'Clean is the default. Cheeky lets the new character swear now and then, in fun. She is told not to before children and guests, or with anybody who is sad, hurt or angry. That is no filter: nothing takes the words out.',
     'live_history_mode': 'Native keeps provider compression. Shadow prepares and measures local conversation history without switching sessions. Reconstruct uses that history for fresh-session handoffs. Shadow and Reconstruct require the coordinator. Apply through the managed restart; sleep ends the conversation.',
     'worker_model': 'OpenAI model used for background research and memory consolidation. Requires a matching verified pricing card; separate from the live voice model and local behavior.',
@@ -71,6 +74,7 @@ DESCRIPTIONS = {
     'memory': 'Save completed user transcripts and sourced notes in a local database across sessions. Review, correct or forget them in Memory; consolidation needs Autonomous work.',
     'memstore': 'Use MemStore MCP for requested notes, recall, briefings and personal rollups. Ordinary memories stay in the local notebook.',
     'her_memory': 'What Loopy knows from before today, about the people she lives with and herself. It is off until you choose it, and everybody at home should be asked. Read: it comes to her mind when she sees somebody or is asked, and then the question goes to her own store at mem.store, if LOOPY_MEMSTORE_TOKEN is set. On also keeps the talk on this computer until she sleeps. A large OpenAI model then makes a few notes of it, which costs money, and they go to that store. Begin a book with python -m loopy.book seed. It takes the place of the notebook in the conversation.',
+    'album': 'Loopy takes a picture when somebody asks for one, or says yes when she asks, once in a visit at most. It is off until you choose it, and everybody at home should be asked. The pictures lie on this computer, and loopy album shows them and takes them out. The voice of OpenAI sees each of them, as it sees her camera. While she sleeps they go to her own store too, if LOOPY_MEMSTORE_TOKEN is set, but for what was told in confidence. Needs what she knows from before.',
     'cognition': 'Enable a separate research worker to search the web and summarize findings. Jobs can continue while Loopy sleeps; this does not enable self-directed jobs.',
     'autonomy': 'Let Loopy start research and consolidate saved notes during quiet time or sleep, within her daily budget. Does not grant autonomous movement.',
     'hardware_id': 'The expected physical robot ID. Connection checks reject a different robot; this is not a person or face identity.',
@@ -88,7 +92,9 @@ DESCRIPTIONS = {
     'allow_image_contention': 'Allow experimental local vision features to share the decision service. This can increase latency; it does not enable a camera or upload images by itself.',
     'er_arm': 'Auto sends Gemini Live transcripts during conversation and microphone speech in ER-only mode. Select transcript in ER-only mode for typed prompts only.',
     'er_paid_tier': 'Confirm the Google project used by Robotics ER already has paid billing. This switch does not enable billing or change your Google account.',
-    'decide': 'A quick decision by Gemini Decision 2 about each line that somebody says near Loopy. The last lines of the talk go to Google for it, with how many people are in view, where the voice comes from and whether whoever speaks looks at her. Only the names of people she has seen and can name are taken out, so it is off until you choose it. It needs the streaming body, GPT-Live, a camera, GEMINI_API_KEY and confirmed paid billing (er_paid_tier). Shadow writes down what it would do and changes nothing. On gives it a word in whom a line is for, beside the rules, and she begins a look sooner where somebody plainly asks her for one.',
+    'decide': 'A quick decision by Gemini Decision 2 about each line that somebody says near Loopy. The last lines of the talk go to Google for it, with how many people are in view, where the voice comes from and whether whoever speaks looks at her. The names of people she knows become letters, also of those who are not there. Every other name goes along, so it is off until you choose it. It needs the streaming body, GPT-Live, a camera, GEMINI_API_KEY and confirmed paid billing (er_paid_tier). Shadow writes down what it would do and changes nothing. On gives it a word in whom a line is for, beside the rules, and she begins a look sooner where somebody plainly asks her for one.',
+    'feel': 'With every line of the quick decision, which it needs: what the line does to her. Google also gets that somebody came in, that everybody has gone, that a song began or ended, and that it was quiet for a minute. Shadow writes her mood into her log and the clear ones into the moments of her life, if she keeps any. On also corrects the sulking and the sorrow of the body, and she can say how she feels.',
+    'inner': 'In a pause, what she would like and does not say. The last minute of the talk goes to OpenAI for it, with the names of who said what and who is there, about a cent each time. Write only notes the wish for a minute, and she can tell it when she is asked. Look lets her look there too, at most once in two minutes. It needs the quick decision.',
     'er_calibration': 'Convert image positions into gaze directions using camera calibration: sdk uses supplied values; measured uses local measurements; measured-pitch changes only vertical aim.',
     'pointer': 'Ask Perceptron to locate an object named by Robotics ER in the camera image. ER and local object tracking work with this off.',
     'pointer_mode': 'Choose whether visual pointing only compares and logs results (shadow), or can refine approved gaze targets (on). Requires Visual pointing and Robotics ER.',
@@ -183,7 +189,8 @@ def active(value) -> bool:
     return value is not None and value is not False and value not in ('off', '')
 
 
-def validate(settings: dict) -> dict:
+def validate(settings: dict, *, saved: bool = False) -> dict:
+    """``saved``: read again from the disk and not chosen just now, see ``validate_args``."""
     if not isinstance(settings, dict):
         raise ValueError('Settings must be an object')
     known = {row['key']: row for row in catalog()}
@@ -234,7 +241,7 @@ def validate(settings: dict) -> dict:
         check.wake_trial = False
     if (check.er != 'off' or check.er_only) and check.er_trace is None:
         check.er_trace = Path('managed-er.jsonl')
-    validate_args(check)
+    validate_args(check, saved=saved)
     return result
 
 
@@ -327,6 +334,10 @@ def readiness(settings: dict) -> dict[str, dict]:
     if settings.get('live_model') == GPT_LIVE_MODEL:
         if not keys['OPENAI_API_KEY']:
             block('session', 'credentials_missing', 'Set OPENAI_API_KEY in the project .env for GPT-Live')
+        try:
+            live_voice.chosen(settings.get('voice', 'marin'))
+        except ValueError as why:
+            block('session', 'voice_missing', f'{why}. Put that right, or choose another voice with loopy apply --revision N --set voice=marin')
         if settings['er'] != 'off' and not (keys['GEMINI_API_KEY'] or keys['GOOGLE_API_KEY']):
             block('er', 'credentials_missing', 'Set GEMINI_API_KEY or GOOGLE_API_KEY for Robotics ER')
         if settings.get('decide', 'off') != 'off' and not (keys['GEMINI_API_KEY'] or keys['GOOGLE_API_KEY']):
