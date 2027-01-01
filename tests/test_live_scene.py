@@ -187,6 +187,54 @@ def test_a_sound_is_as_loud_as_it_stands_out_and_gets_its_name_later(scene):
     assert scene.at(109.2, AHEAD, MODES).sounds[-1].loud == "loud"  # without a level to go by
 
 
+def sounds(scene, begin, until, level, speech=0., voice=math.inf, mine=-math.inf):
+    """Something stands out from the quiet at ``begin``. When that was first told, or None. ``voice`` is when the ears are sure that somebody speaks."""
+    first = None
+    for at in np.arange(begin - 1., until, .02):
+        on = at >= begin
+        scene.room([Hark(at, level if on else -55., speech * on, 0., mine)], at >= voice)
+        if on and at - .02 < begin:
+            scene.begin(begin)
+        if first is None and scene.at(at + LATE, AHEAD, MODES).sounds:
+            first = round(at - begin, 2)
+    return first
+
+
+def test_the_first_syllable_of_a_line_is_no_odd_noise_and_a_real_one_is_told_almost_as_soon(scene):
+    """A voice is known for one .2 to .5 s after it began, and until then sounded like something odd."""
+    assert sounds(scene, 103., 105., -15., speech=.9, voice=103.45) is None
+    scene.name(103., "odd", .9)
+    assert not scene.at(105., AHEAD, MODES).sounds
+    scene.wake(110.)
+    assert sounds(scene, 113., 115., -15.) == pytest.approx(.22, abs=.03)
+    scene.wake(120.)
+    assert sounds(scene, 123., 125., -15., speech=.9) == pytest.approx(.52, abs=.03)  # a rustle can pass for speech and never gets a voice
+
+
+def test_her_own_motors_are_no_odd_noise_and_hide_no_laugh(scene):
+    assert sounds(scene, 103., 105., -25., mine=-20.) is None
+    scene.name(103., "odd", .9)
+    assert not scene.at(105., AHEAD, MODES).sounds
+    scene.name(103., "laugh", .9)
+    assert [h.what for h in scene.at(105., AHEAD, MODES).sounds] == ["laughter"]
+    scene.wake(110.)
+    assert sounds(scene, 113., 115., -25., mine=-20.) is None
+    scene.name(113., "odd", .9)
+    assert sounds(scene, 118., 120., -15., mine=-20.) is not None
+    scene.name(118., "odd", .9)
+    (real,) = scene.at(120., AHEAD, MODES).sounds
+    assert real.what == "an odd noise" and real.like_before == 0  # and what she made herself takes nothing away from it
+    scene.wake(125.)
+    assert sounds(scene, 127., 128., -15., mine=-10.) is None
+    scene.hear(Seen("bang", 127.))  # the ears have weighed that already
+    assert [h.what for h in scene.at(128.2, AHEAD, MODES).sounds] == ["a sudden loud noise"]
+    scene.wake(130.)
+    for at in (132., 133.):  # with a second of sound missing nobody can say whose it was
+        scene.room([Hark(at, -55., 0., 0., -20.)], False)
+    scene.name(132.5, "odd", .9)
+    assert [h.what for h in scene.at(133.2, AHEAD, MODES).sounds] == ["an odd noise"]
+
+
 def told(scene, now):
     seen = scene.at(now, AHEAD, MODES)
     return [h.what for h in seen.sounds], [m.kind for m in seen.music]

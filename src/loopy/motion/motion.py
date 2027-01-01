@@ -35,6 +35,7 @@ from loopy.motion.expression import (
     ant,
     persona_allowed,
 )
+from loopy.motion.gentle import PACE, calm
 from loopy.motion.movement_events import Movement, MovementEvents
 from loopy.motion.reach import (
     CLEARANCE_MM,
@@ -307,6 +308,8 @@ class Motion:
         self._view_tail = ()
         self._view_completed = 0
         self.view_optical = OPTICAL_TO_HEAD.copy()
+        self.hat = None  # a ``perception.hat.Hat`` that she may be wearing. With it on nothing is fast or deep, and she does not lie down
+        self.hat_held = self.waits_for_hat = False  # whether she keeps still for it, and whether she is to lie down once it is off
 
     def view_status(self):
         return {'held': self._view_hold is not None,
@@ -375,6 +378,19 @@ class Motion:
         v = self.vel
         return max(abs(v.roll), abs(v.pitch), abs(v.yaw), abs(v.body), *(1000 * abs(m) for m in (v.x, v.y, v.z))) < 1.
 
+    def _mind_the_hat(self, now):
+        """Hands at her hat, or a sleep that waits for it to come off, end whatever goes on. And once it is off, she lies down if that was asked for."""
+        still = self.hat.still(now)
+        if still and not self.hat_held and self.body.state == BodyState.AWAKE and self.body_policy is not None:
+            self.body_policy.rest("she waits for her hat to come off" if self.hat.waited_for else "somebody's hands are at her hat")
+        self.hat_held = still
+        if self.body.state == BodyState.WINDING_DOWN and self.hat.keeps_her_up(now):  # somebody puts it on her as she lies down
+            self.hold_body()
+            self.waits_for_hat = True
+        if self.waits_for_hat and self.enabled and not self.hat.keeps_her_up(now):
+            self.waits_for_hat = False
+            self.wind_down()
+
     def _permits(self, effect: Effect | None) -> bool:
         return self.effect_permitted(effect) if self.effect_permitted else effect is None
 
@@ -438,6 +454,8 @@ class Motion:
             return False
         if effect.source == Source.PRIMARY:
             return True
+        if self.hat is not None and self.hat.still(self.now):
+            return False
         if self.body_policy is not None and self.body_policy.request_owns_body():
             return False
         if not self.intents.empty():
@@ -568,23 +586,33 @@ class Motion:
             if self.active is not None and self.active.effect == effect:
                 self.active = self._applied = None
 
-    def wake_body(self, rates: dict | None = None) -> bool:
-        """Lift out of the shell to the awake pose. ``rates`` (deg/s, m/s) slow it (default SLEW)."""
+    def wake_body(self, rates: dict | None = None, again=False) -> bool:
+        """Lift out of the shell to the awake pose. ``rates`` (deg/s, m/s) slow it (default SLEW), and ``again`` is for a body that was up a moment ago."""
+        waited, self.waits_for_hat = self.waits_for_hat, False
         if not self.enabled:
             if self.body.before == BodyState.AWAKE:
                 self.body.before = BodyState.WAKING  # a new day, and it begins with the lift once the body can move
             return False
-        changed = self.body.request(True, self.now, self.pose, rates or SLEW)
+        if waited and self.body.before == BodyState.AWAKE:  # she never lay down, so she has no need to rise
+            self.body.go_on()
+            changed = True
+        else:
+            changed = self.body.request(True, self.now, self.pose, rates or SLEW)
         if changed:
             self.reset_view()
             self.revoke_outputs()
             if self.body_policy is not None:
-                self.body_policy.wake()
+                self.body_policy.wake(again)
         return changed
 
     def wind_down(self, rates: dict | None = None) -> bool:
         """Clear the shell, bring the body home, then tuck. ``rates`` slow it (default SLEW)."""
         if not self.enabled:
+            return False
+        if self.hat is not None and self.hat.keeps_her_up(self.now) and self.body.state not in (BodyState.ASLEEP, BodyState.WINDING_DOWN):
+            if not self.waits_for_hat:
+                self.hold_body()
+                self.waits_for_hat = True
             return False
         self.reset_view()
         if self.body_policy is not None:
@@ -653,7 +681,7 @@ class Motion:
             self.body.go_on()
             return "go_on"
         if awake:
-            return "wake_lift" if self.wake_body() else "hold"
+            return "wake_lift" if self.wake_body(again=before == BodyState.AWAKE) else "hold"
         return "lie_down" if streams and before not in (None, BodyState.ASLEEP) and self.wind_down() else "hold"
 
     def _note_unclear(self, pose: dict, reason: str) -> None:
@@ -1229,6 +1257,8 @@ class Motion:
             self._applied = a
         self.now = now
         dt = min(max(dt, 0), 0.04)
+        if self.hat is not None:
+            self._mind_the_hat(now)
         body_target = self.body.target(now, self.pose)
         doubt = body_target is None and getattr(self.body_policy, "in_doubt", False)
         if doubt:
@@ -1397,7 +1427,7 @@ class Motion:
             target = body_target
         elif self.tracking_relief is not None:
             target = self.tracking_relief
-        elif self._braking or doubt:
+        elif self._braking or doubt or self.hat_held and not getattr(self.body_policy, "streaming", False):  # the stream keeps still by itself
             target = self.body_policy.brake(now) if getattr(self.body_policy, "stops_itself", False) else self._brake_target(dt)
         elif self.generating is not None and self._permits(self.generating):
             target = self._authored_pose()
@@ -1548,13 +1578,16 @@ class Motion:
             self.idle_motion.reset()
         if self._waited is not None and not doubt:
             target = self._set_off_again(target, now, dt)
-        goals = {}
+        goals, slew = {}, SLEW
         for field in Pose.__dataclass_fields__:
             goal = getattr(target, field)
             if body_target is None:
                 limit = (GAZE_YAW_MAX if self._view_hold is not None else self.expression.yaw_limit) if field == "yaw" else CLAMP[field]
                 goal = max(-limit, min(limit, goal))
             goals[field] = goal
+        if self.hat is not None and body_target is None and self.hat.worn(now) and not self.hat.still(now):  # while she is to keep still she brakes as ever
+            calm(goals, self.pose)
+            slew = PACE
         self.reach.now = now  # the shell check reads candidates for this tick
         authored_body = goals["body"]
         shell_body = goals["body"]
@@ -1580,7 +1613,7 @@ class Motion:
                 goals["roll"], goals["pitch"], goals["yaw"], goals["x"], goals["y"], goals["z"] = pose_clamp(
                     goals["roll"], goals["pitch"], goals["yaw"], b, goals["x"], goals["y"], goals["z"],
                     gap=self.reach.goal_gap)
-        values = {field: approach(getattr(self.pose, field), goals[field], SLEW[field] * dt)
+        values = {field: approach(getattr(self.pose, field), goals[field], slew[field] * dt)
                   for field in Pose.__dataclass_fields__}
         if (body_target is None and self.body_policy is not None and not self._braking
                 and not self.parking and not self.paused and not embodied

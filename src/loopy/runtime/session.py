@@ -376,7 +376,7 @@ class SessionManager:
             elif command == 'play':
                 result = await self.play()
             elif command == 'end':
-                result = await self.end()
+                result = await self.end(bare=payload.get('bare') is True)
             elif command == 'hardware':
                 result = await self.hardware(payload)
             else:
@@ -454,7 +454,8 @@ class SessionManager:
                 raise RuntimeError(f'{exc}. Shutdown unconfirmed: {cleanup}') from exc
             raise
 
-    async def end(self):
+    async def end(self, *, bare=False):
+        """``bare`` is the word of somebody who has looked that she has no hat on, whatever its sensor says."""
         runtime = await runtime_status(self.config)
         if runtime is None:
             await self.stop_backend()
@@ -463,6 +464,8 @@ class SessionManager:
         simulator = runtime.get('connection_mode') == 'simulator'
         if not simulator:
             self.progress = 'tucking and releasing motors'
+            if bare:
+                await self.hardware({'id': str(uuid.uuid4()), 'action': 'bare_head'})
             operation = str(uuid.uuid4())
             await self.hardware({'id': operation, 'action': 'release_all'})
             # Parking an engaged host advances its epoch. Address full_stop to
@@ -569,7 +572,8 @@ class SessionManager:
         local_keys = []
         if settings['behavior'] != 'off' and settings.get('behavior_provider', 'local') == 'local':
             local_keys.append('behavior')
-        if settings.get('identity_gallery') and settings.get('identity_provider', 'local') == 'local':
+        from loopy.perception.faces import chosen
+        if settings.get('identity_gallery') and settings.get('identity_provider', 'local') == 'local' and not chosen(settings.get('body_motion'), 'local'):
             local_keys.append('identity_gallery')
         if not local_keys:
             return

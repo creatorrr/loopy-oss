@@ -13,7 +13,7 @@ from loopy.runtime.app import parser, validate_args
 
 ROOT = CHECKOUT_ROOT
 NO_HOST, NO_ROBOT = 'configure-your-reachy.invalid', 'configure-your-reachy'  # until .env names one
-SPECIAL = {'run', 'seconds', 'socket', 'coordination_socket', 'coordination_database', 'room_file',
+SPECIAL = {'run', 'seconds', 'socket', 'coordination_socket', 'coordination_database', 'room_file', 'hats_file',
            'operator_config',
            'coordination_promote', 'wake_model', 'wake_manifest', 'wake_trial',
            'no_motion', 'no_camera', 'no_face_tracking'}
@@ -49,7 +49,7 @@ LABELS.update({'memstore': 'Personal MemStore', 'media_resolution': 'Live video 
                'er_only': 'Robotics ER without Gemini Live', 'er_arm': 'Robotics ER speech input', 'er_calibration': 'Robotics ER camera calibration',
                'pointer_mode': 'Visual pointing mode', 'body_motion': 'Body motion engine', 'body_fixes': 'Repairs to the planned body',
                'motion_bank': 'Motion clips file', 'line_reader': 'Line reader model', 'line_reader_python': 'Line reader Python',
-               'quick_words': 'Quick words Python', 'quick_ears': 'Body hears sooner', 'quick_pictures': 'Pictures without waiting',
+               'quick_words': 'Quick words Python', 'quick_ears': 'Body hears sooner', 'quick_pictures': 'Pictures without waiting', 'hats': 'A hat with a sensor',
                'look_reader': 'Look reader model', 'look_reader_python': 'Look reader Python'})
 DESCRIPTIONS = {
     'live_history_mode': 'Native keeps provider compression. Shadow prepares and measures local conversation history without switching sessions. Reconstruct uses that history for fresh-session handoffs. Shadow and Reconstruct require the coordinator. Apply through the managed restart; sleep ends the conversation.',
@@ -57,7 +57,7 @@ DESCRIPTIONS = {
     'worker_effort': 'How much reasoning the research worker uses: low is quicker; higher levels spend more time and tokens on analysis. Applies to search, synthesis and memory consolidation.',
     'worker_speed': 'Use the selected model’s rate card. Ultrafast on GPT-6.2 Astra costs 3× the standard token rate through February 28, 2027 Pacific. The autonomous spending limit stays in place.',
     'behavior_provider': 'Local uses Qwen on this laptop. OpenAI uses the Decisions API with GPT-6 Luna; Celeris reads each incoming/outgoing transcript delta with recent context and can react during speech. OpenAI runs in Shadow only; Celeris can run actively with the celeris behavior gate.',
-    'identity_provider': 'Local shares Qwen with behavior. OpenAI and Celeris send enrolled reference images and a current face crop to their Decisions APIs, freeing local inference capacity.',
+    'identity_provider': 'Local shares Qwen with behavior. With the streaming body it is this computer’s own gallery of faces if there is one, and no picture leaves the computer. Celeris sends enrolled reference images and a current face crop to its Decisions API, freeing local inference capacity.',
     'include_thoughts': 'Ask Gemini for thinking summaries and show any returned summaries in Pi. Availability depends on the model; not every turn includes one.',
     'camera': 'Let the live conversation model see camera frames while Loopy is awake. Local face tracking has its own switch.',
     'laptop_mic': 'Save a separate Mac room recording to check audible replies. Loopy still listens through Reachy. The Mac test partner has its own recording.',
@@ -188,6 +188,8 @@ def validate(settings: dict) -> dict:
     if unknown:
         raise ValueError('Unknown settings: ' + ', '.join(sorted(unknown)))
     result = defaults() | settings
+    if result['identity_provider'] == 'openai':  # was a choice once. No picture goes there to find out who somebody is
+        result['identity_provider'] = 'local'
     if 'live_history_mode' not in settings and result['coordination'] == 'off':
         result['live_history_mode'] = 'native'
     # Migrate this repository's former default only. Custom operator rate cards
@@ -371,8 +373,6 @@ def readiness(settings: dict) -> dict[str, dict]:
             block('voice_gallery', 'voice_assets_invalid', 'Prepare the local voice worker and reviewed profiles; see research/voice-recognition.md')
     if settings.get('behavior_provider', 'local') == 'openai' and settings['behavior'] != 'off' and not keys['OPENAI_API_KEY']:
         block('behavior', 'credentials_missing', 'Set OPENAI_API_KEY for OpenAI Decisions')
-    if settings.get('identity_provider', 'local') == 'openai' and settings.get('identity_gallery') and not keys['OPENAI_API_KEY']:
-        block('identity_gallery', 'credentials_missing', 'Set OPENAI_API_KEY for OpenAI face comparisons')
     if settings.get('behavior_provider', 'local') == 'celeris' and settings['behavior'] != 'off' and not keys['CELERIS_API_KEY']:
         block('behavior', 'credentials_missing', 'Set CELERIS_API_KEY for Celeris Decisions')
     if settings.get('identity_provider', 'local') == 'celeris' and settings.get('identity_gallery') and not keys['CELERIS_API_KEY']:

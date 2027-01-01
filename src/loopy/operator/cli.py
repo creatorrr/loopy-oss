@@ -47,8 +47,11 @@ def parser():
     sim.add_argument('--desk', action='store_true', help='Render with MuJoCo (needs OpenGL)')
     sim.add_argument('--open', action='store_true', help='Open the rollout in a browser')
     sub.add_parser('play', help='Prepare the motors and wake Loopy')
-    sub.add_parser('end', help='Tuck Loopy, verify motor release and close the app')
+    end = sub.add_parser('end', help='Tuck Loopy, verify motor release and close the app')
+    end.add_argument('--bare', action='store_true', help='You have looked and she has no hat on, whatever the sensor in it says')
     sub.add_parser('status', help='Show progress and anything that needs attention')
+    hats = sub.add_parser('hats', help='Show in big letters whether her hat is on, and learn its sensor. Moves nothing')
+    hats.add_argument('--forget', action='store_true', help='Learn another sensor')
     feedback = sub.add_parser('feedback', help='Read private notes for Loopy’s programmers')
     feedback.add_argument('--limit', type=int, default=20)
     for command in ('start', 'snapshot', 'config', 'wake', 'sleep', 'interrupt', 'tui', 'manager', 'ensure-manager', 'logs', 'autonomy-pause', 'autonomy-resume'):
@@ -236,6 +239,11 @@ async def execute(args, paths):
         payload.update(settings=settings, expected_revision=args.revision, adopt=args.adopt)
     elif command in ('stop', 'restart'):
         payload['adopt'] = args.adopt
+    elif command == 'end':
+        if args.bare:
+            payload['bare'] = True
+        elif not args.json and hat_on(await runtime_status(load_config(paths))):
+            print('She has her hat on, and waits for somebody to take it off.', file=sys.stderr, flush=True)
     elif command == 'hardware':
         payload['action'] = args.action
     result = await manager_request(paths, payload)
@@ -262,6 +270,11 @@ async def execute(args, paths):
         print('Opening Pi; /loopy shows startup progress and controls.', file=sys.stderr, flush=True)
         launch_pi(paths)
     return result
+
+
+def hat_on(runtime):
+    hat = (runtime or {}).get('hat') or {}
+    return hat.get('last_word') == 'on' and not hat['said_to_be_bare']
 
 
 def launch_pi(paths):
@@ -297,6 +310,9 @@ def play_message(command, result):
             text += ' Say “Hey Loopy” to wake up.'
         if manager.get('managed'):
             text += ' Run loopy end to put Loopy away.'
+        if hat := runtime.get('hat'):
+            text += f"\nHer hat is {'on' if hat['state'] == 'on' else 'off' if hat['state'] == 'off' else 'nobody knows where'}."
+            text += ''.join(f' {hat[key]}.'.replace('..', '.') for key in ('stays_up', 'why') if hat.get(key))
     for row in result.get('features', []):
         if row['state'] in ('Blocked', 'Fault'):
             text += f"\n{row['label']} is {row['state'].lower()} ({row['reason']})."
@@ -320,6 +336,10 @@ def main():
     paths = Paths()
     if args.command == 'tui':
         launch_pi(paths)
+    if args.command == 'hats':
+        from loopy.operator.hats import main as show_hats
+        show_hats(forget=args.forget)
+        return 0
     try:
         result = asyncio.run(execute(args, paths))
     except (OSError, ValueError, RuntimeError, TimeoutError, ConnectionError) as exc:

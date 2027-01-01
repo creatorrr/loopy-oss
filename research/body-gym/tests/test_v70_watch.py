@@ -29,6 +29,7 @@ from loopy.judgment.facts import Heard, Orders, Perceived, Sight, Tune, Voice
 from loopy.judgment.log import Log
 from loopy.judgment.reflexes import Reflexes
 from loopy.judgment.rules import BY_ITSELF, Answer, Context, Cue, Doing, react
+from loopy.judgment.whom import plainly
 from loopy.motion import reach
 
 
@@ -740,6 +741,67 @@ def test_it_forgives_the_one_who_said_it_and_looks_them_in_the_face():
     assert abs(end[2] - 10) < 8 and end[1] < 4  # up at the face, not at the shirt
 
 
+def sulked(trace):
+    """Seconds from the first sulk to the look back, and what it is told as."""
+    rows = [r for r in trace.issued if r["phase"] in ("start", "revise")]
+    first = next((r for r in rows if r["skill"] == "sulk"), None)
+    back = next((r for r in rows if r["skill"] in ("forgive", "peek")), None)
+    return first and (back["t"] - first["t"], first["note"], back["note"])
+
+
+@pytest.mark.parametrize("words", ["Wait, no, I was asking about the anchor.", "No, it's a harp.", "No, no, I meant the striped one.", "Not that oar, the other one.",
+                                   "Oh, no, I wanted to know about the regatta.", "Oh no, not that, I wanted the wooden one."])
+def test_whoever_puts_something_right_does_not_scold(words):
+    assert plainly(words, "scold") == "correction" and plainly(words, "ask") == "ask"
+    trace = in_company(scene(12.0, **spoken((1.0, "scold", words, 3.6, "p1"))))
+    assert sulked(trace) is None and "flinch" not in [s for _, s in did(trace)]
+
+
+@pytest.mark.parametrize("words", ["No, that was a stupid place for a ladder.", "No, it's your fault that the kite is wet.", "I told you to stop.", "Bad robot!", "No, you broke the weathervane.",
+                                   "No, that was mean of you.", "Loopy, no! That's nasty.", "No, I asked you to guard the kiln.", "I'm talking to you, captain!"])
+def test_a_sharp_word_is_a_scolding_however_it_begins(words):
+    assert plainly(words, "scold") == "scold"
+
+
+def test_a_sulk_ends_soon_when_they_simply_talk_on():
+    more = (6.0, "chat", "so I went down to the harbour and got us some rope for tomorrow", 30.0, "p1")  # nobody can say what that is for
+    long, _, _ = sulked(in_company(scene(34.0, **spoken(SCOLD))))
+    short, _, _ = sulked(in_company(scene(34.0, **spoken(SCOLD, more))))
+    assert long > 18 and short < 8
+
+
+def test_a_lost_game_is_sulked_over_for_its_own_sake_and_not_cut_short_by_the_next_word():
+    lost = 1.0, "plain", "Fine you win", 1.9, "loopy"
+    more = (5.0, "chat", "so I went down to the harbour and got us some rope for tomorrow", 30.0, "p1")
+    trace = in_company(scene(34.0, **spoken(lost, (3.0, "plain", "Another loss, blame the gulls", 4.2, "loopy"), more)))
+    seconds, note, after = sulked(trace)
+    assert [s for _, s in did(trace)][:3] == ["sulk", "glance", "sulk"] and 15 < seconds < 21
+    assert (note, after) == ("a lost game", "a lost game, earlier")
+    again, _, _ = sulked(in_company(scene(20.0, **spoken(lost, (4.0, "play", "let us play another round right now", 5.0, "p1")))))
+    assert again < 7  # nobody sulks through the next game
+    assert sulked(in_company(scene(12.0, **spoken((1.0, "plain", "You win some regattas by napping", 2.6, "loopy"))))) is None
+
+
+@pytest.mark.parametrize("words", ["Mind you, if I lose, the walrus gets my drum.", "If you win, you name the next ship.", "A parade with no sense of direction. The geese hope you won.", "Did you win?", "You win?"])
+def test_a_game_that_is_only_talked_about_is_not_lost(words):
+    assert not judged.LOST.search(words)
+
+
+@pytest.mark.parametrize("words", ["You win.", "A walrus, of all things. Well, you win this round.", "I lost. Again.", "If you say so. You win.", "Two losses. I blame the goat.", "You’ve won, and I’m not clapping."])
+def test_and_a_game_that_is_lost_is(words):
+    assert judged.LOST.search(words)
+
+
+def test_she_sulks_when_they_say_that_they_have_won():
+    """Her own words may be as dry as "By one feather. Recorded.", which nobody could take for a defeat."""
+    def after(words, act="chat"):
+        return [r["note"] for r in in_company(scene(8.0, **spoken((1.0, act, words, 3.4, "p1")))).issued if r["skill"] == "sulk"][:1]
+    assert after("No it was a butter churn. I win.") == after("Wrong again. You lost, Loopy.") == ["a lost game"]
+    for words in ("If you miss it I win.", "I win most of the time at marbles.", "Have you lost?", "You lost me there."):
+        assert not after(words), words
+    assert not after("I win. Shall we play another round?", "play")
+
+
 def test_a_scolding_with_its_name_in_it_is_no_friendly_call():
     trace = in_company(scene(8.0, **spoken((1.0, "scold", "I can not believe you missed that alert Loopy", 3.4, "p1"))))
     assert [s for _, s in did(trace, 3.4 + DELAYS.words)][:2] in (["flinch", "sulk"], ["freeze", "sulk"])
@@ -772,7 +834,7 @@ def test_a_kind_word_ends_the_sulk_early():
     trace = in_company(scene(16.0, **spoken(SCOLD, (8.2, "praise", "you are such a wonderful little thing", 9.6, "p1"))))
     order = did(trace, 2.6 + DELAYS.words)
     back = next(t for t, s in order if s in ("forgive", "peek"))
-    assert "sulk" in [s for _, s in order] and 9.6 + DELAYS.words < back < 11.9
+    assert "sulk" in [s for _, s in order] and 8.2 + judged.TALKS_ON_S < back < 11.9  # it need not wait until it knows what the word is for
 
 
 def test_its_ears_stay_down_through_the_silence_after_bad_news():

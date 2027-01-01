@@ -18,7 +18,7 @@ from loopy.sound.catalog import library_root
 from loopy.sound.hearing import BANDS, HZ, RATE, TICK
 from loopy.sound.motors import Expected
 from loopy.sound.names import ASK, LAYER, STOP, WINDOW_S, Namer, fetched
-from loopy.sound.room import WEIGHTS, Named, NamerWorker, RoomEars
+from loopy.sound.room import WEIGHTS, Hark, Named, NamerWorker, RoomEars
 from loopy.sound.room_worker import (
     FORGET,
     HEADER,
@@ -31,6 +31,7 @@ from loopy.sound.room_worker import (
     QUICK_LATE_S,
     QUICK_LOOP_S,
     Music,
+    Own,
     Pitch,
     Room,
     Same,
@@ -540,6 +541,95 @@ class Inline:
             self.room.forget()
 
 
+def ears_flung(seconds, at, motors, settled=0.):
+    """What her own motors should sound like, in (when, power): nothing, or running for ``settled`` seconds, and once with all their might."""
+    return [(i / HZ, 10 ** (motors / 10) if at - .1 - settled < i / HZ < at + .2 else 0.) for i in range(round(seconds * HZ))]
+
+
+def told_while(moved, x):
+    room, out = Room(NETS), []
+    for i in range(len(x) // TICK):
+        room.moved(START + i / HZ, moved[i][1])
+        out.append(room.hear(START + i / HZ + MIC_LATE_S, x[i * TICK:(i + 1) * TICK]))
+    return [round(at, 1) for _, at in seen(out, "bang") if at > 1.]
+
+
+@needs_nets
+def test_her_own_ears_are_no_bang_as_long_as_the_microphone_may_be_loud_and_a_real_one_always_is():
+    """After a wake they can come to -14 dBFS where the table has -40, and later they do not."""
+    burst, still = add(hiss(20), .7 * bang(), 16.0), ears_flung(20, 16.0, -200)
+    assert told_while(still, burst) == [16.0]  # with her body at rest it can only be somebody else
+    assert told_while(ears_flung(20, 16.0, -40), burst) == []
+    assert told_while(ears_flung(20, 16.0, -40), add(hiss(20), 1.9 * bang(), 16.0)) == [16.0]
+    heard = add(hiss(20), hiss(16, -42, seed=3), 0.)  # she has moved for a while by now, and was no louder than the table has her
+    assert told_while(ears_flung(20, 16.0, -40, settled=16.), add(heard, .7 * bang(), 16.0)) == [16.0]
+
+
+def test_her_motors_are_taken_to_be_as_loud_as_they_are_heard():
+    own, made = Own(), 1e-4
+    woken = own(0., made)
+    for _ in range(12 * HZ):
+        own.alone(-45., made)
+    assert own(0., made) == -40 + Own.CLICKS_DB and woken == -40 + Own.WAKES_DB + Own.CLICKS_DB
+    for _ in range(12 * HZ):  # the microphone has turned itself up again
+        own.alone(-25., made)
+    assert own(0., made) > -40 + Own.CLICKS_DB + 12
+
+
+@needs_nets
+def test_the_scene_is_told_how_loud_she_may_be_herself():
+    room = Room(NETS)
+    for i, (_, power) in enumerate(ears_flung(1, .9, -40)):
+        room.moved(START + i / HZ, power)
+        answer = room.hear(START + i / HZ + MIC_LATE_S, hiss(1 / HZ, seed=i))
+    assert -25 < Hark(answer["at"], *answer["room"]).mine < -5
+
+
+@needs_nets
+def test_the_first_moment_of_her_own_voice_is_no_bang():
+    """In it the array has yet to take her out of the room, so she comes back much louder than later."""
+    own = add(np.zeros(8 * RATE), 1.9 * bang(), 4.0)
+    x = add(hiss(8), .35 * own[4 * RATE:5 * RATE], 4.0 + .67 - MIC_LATE_S)
+    assert [round(at, 1) for _, at in seen(listen(Room(NETS), x), "bang")] == [4.3]  # from anybody else it would be one
+    room, out = Room(NETS), []
+    for i in range(len(x) // TICK):
+        room.played(START + i / HZ, own[i * TICK:(i + 1) * TICK], RATE)
+        out.append(room.hear(START + i / HZ + MIC_LATE_S, x[i * TICK:(i + 1) * TICK]))
+    assert not seen(out, "bang")
+
+
+@needs_nets
+def test_a_loud_word_is_no_bang_and_a_bang_among_words_is():
+    """The net for bangs is made to cry one twice a second here, as it may at a loud word."""
+    def told(x):
+        room, count = Room(NETS), iter(range(10**6))
+        room.named = lambda _: np.array([float(next(count) % 50 < 4), 0., 0., 0.])
+        return [at for _, at in seen(listen(room, x), "bang") if at > 3.]
+    x = add(hiss(9), .3 * talk(8), 1.)
+    assert len(told(x)) <= 3 and len(told(hiss(9))) > 8
+    assert len([at for at in told(add(x, 1.9 * bang(), 6.0)) if abs(at - 6.) < .1]) == 1
+
+
+@needs_nets
+@pytest.mark.parametrize("plain, told", [(.9, []), (.1, ["bang"])])
+def test_what_has_a_plain_pitch_where_it_is_loudest_is_a_word(plain, told):
+    """A word may be louder than all the talk before it. By the time it passes for a bang its pitch may have gone again."""
+    room = Room(NETS)
+    room.named = lambda _: np.array([.9, 0., 0., 0.])
+    room.levels.extend([-30.] * 40 + [-5., -3., -8.])
+    room.plainly.extend([.1] * 6 + [plain, .1])
+    room.rises.extend([0.] * 20 + [30., 5.])
+    assert [kind for kind, _ in room._named(1., .95, -math.inf, [np.zeros(BANDS)] * 2)] == told
+
+
+@needs_nets
+def test_a_clap_no_louder_than_the_words_before_it_is_a_bang_all_the_same():
+    """Somebody claps while they talk, some 14 dB below the loudest that the microphone can tell. No word begins as loud as that without a pitch."""
+    x = add(hiss(9), .3 * talk(8), 1.)
+    assert not seen(listen(Room(NETS), x), "bang")
+    assert [round(at, 1) for _, at in seen(listen(Room(NETS), add(x, 1.2 * bang(), 6.0)), "bang")] == [6.0]
+
+
 @needs_nets
 @pytest.mark.parametrize("why, loud", [("full", 0.05), ("new", 0.08)])
 def test_an_echo_whose_playback_was_lost_is_no_bang(why, loud):
@@ -562,7 +652,7 @@ def test_an_echo_whose_playback_was_lost_is_no_bang(why, loud):
         return [round(e.at - START, 1) for e in ears.heard(0)], [round(at - START, 1) for at in ears.taps]
 
     assert told(None) == ([], []) and told(why) == ([], [])
-    assert told(why, bangs=(3.5,))[0] == [3.5] and told(None, bangs=(2.0,))[0] == [2.0]
+    assert told(why, bangs=(3.5,))[0] == [3.5] and told(None, bangs=(2.3,))[0] == [2.3]
 
 
 class Answers:

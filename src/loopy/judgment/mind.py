@@ -31,6 +31,7 @@ from loopy.judgment.with_whom import Company, Diary
 
 SOUND_LATE_S = .45  # a sound is this old before anything here can know of it. The gym has the same in ``contract.DELAYS``
 QUICK_SOUND_LATE_S = .24  # and by the quick way (``devices.quick_media``), as in its set there
+GLANCES_S = 8.  # between two glances at people on a screen at the least
 KEPT = 400  # rows of the log, about half a minute
 ASK_S = 4.  # what a line meant that ended longer ago than this nobody needs to know, and an answer would pass for news
 
@@ -64,6 +65,7 @@ class LiveMind:
         self.judge.reset(SimpleNamespace(persona=self.persona, modes=tuple(modes), seed=self.seed), self.meanings)
         self.pastime.rng.seed(f"{self.seed} {now}")  # no two days are alike
         self.starts, self.asked, self.mood = [], {}, "calm"
+        self.on_screen, self.greeted, self.glanced = 0, None, -np.inf  # how many people on a screen she is shown to, their last line that got a glance, and when that was
         if self.reader is not None:
             self.reader.forget()
         if self.looks is not None:
@@ -133,12 +135,13 @@ class LiveMind:
         if not here and not who:
             return None
         found, kind = self._call(who, here), whom.asked.kind if whom.asked else ""
+        screen = dict(on_a_screen=self.on_screen) if self.on_screen else {}
         if whom.chosen and (whom.missing or not found):
             found = (self.judge.read.watcher.names.called(who) or "whoever was chosen") + ", out of sight. Waiting where they were"
         elif not found and len(here) == 1:  # the same one, by another track
             found = self._call(here[0][0], here)
         return dict(from_left=from_left([known for _, known, *_ in here]), following=found or "nobody",
-                    because=dict(one="asked to", each="asked to take turns", talking="asked to follow whoever talks").get(kind, "own choice"))
+                    because=dict(one="asked to", each="asked to take turns", talking="asked to follow whoever talks").get(kind, "own choice"), **screen)
 
     def called(self, track):
         """What whoever is on this track is called, or "" if nobody has met them."""
@@ -152,6 +155,16 @@ class LiveMind:
     def shown(self, now):
         """Whether Loopy is being shown to people, by ``meant.Listener.shown``."""
         return self.judge.read.watcher.listener.shown(now - self.began)
+
+    def sees_on_screen(self, now, faces):
+        """People on a screen to whom Loopy is shown. Returns whether they are worth a glance now: when they turn up, and again when one of
+        them has said something to it."""
+        new, line = self.glanced < self.began, self.judge.read.watcher.from_a_screen()
+        self.on_screen = faces
+        if not faces or not new and (line is None or line == self.greeted or now - self.glanced < GLANCES_S):
+            return False
+        self.greeted, self.glanced = line, now
+        return True
 
     def breaks_in(self, now):
         """When the line began with which somebody now interrupts Loopy, or None."""
@@ -279,5 +292,5 @@ class LiveMind:
     def status(self):
         feel = self.judge.read.watcher.feel
         return dict(persona=self.persona, mood=[round(float(m), 2) for m in feel.mood], partner=self.company.who, meant=self.meant(),
-                    people=len(self.scene.people), pastime=self.pastime.kind or "rest", room=getattr(self.room, "curios", None) and self.room.curios.status(), reader=self.reader and self.reader.status(), looks=self.looks and self.looks.status(),
+                    people=len(self.here()), tracks=len(self.scene.people), pastime=self.pastime.kind or "rest", room=getattr(self.room, "curios", None) and self.room.curios.status(), reader=self.reader and self.reader.status(), looks=self.looks and self.looks.status(),
                     heard=[dict(what=h.what, ago=h.ago, bearing=h.bearing and float(h.bearing), loud=h.loud, like_before=h.like_before) for h in self.scene.told])

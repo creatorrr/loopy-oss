@@ -577,6 +577,17 @@ def test_a_gesture_without_room_waits_instead_of_playing_unseen():
     assert waited and played > .8 and np.ptp(rows[:, ROLL]) > 5 and stream.seen("tilt")
 
 
+@pytest.mark.parametrize("aside, up", [(-44.4, -19.), (-44.4, -26.), (-63., -26.)])
+def test_she_comes_back_from_far_aside_to_somebody_who_sits_high_however_little_time_there_is(aside, up):
+    """The way there leads close to the shell. The first tries fail and use up the time. A next refresh that began with the same ones
+    would leave her frozen where she is."""
+    ticks = itertools.count()
+    robot = Robot(StarterBank(STARTER), seed=1, start=Pose(pitch=-2.6, yaw=aside, body=-41.1, right=-31., left=3., x=.0029, z=.0043), budget_s=.006, clock=lambda: .0035 * next(ticks))
+    robot.stream.react(0., reaction("look", about="p1", intensity=.4))
+    rows = robot.run(3., tracks=lambda now: {"p1": (now, -4., up)})
+    assert abs(rows[-1, YAW] + 4) < 4 and rows[-1, PITCH] < up + 8, rows[::25, [YAW, PITCH]].round(1)
+
+
 def test_a_stop_forgets_the_target_but_a_new_reaction_moves_again():
     robot = Robot()
     robot.stream.react(0., reaction("look", bearing=40.))

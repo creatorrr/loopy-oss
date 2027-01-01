@@ -8,6 +8,7 @@ import json
 import time
 from collections import deque
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -18,6 +19,7 @@ from loopy.contracts.performance import Seen
 from loopy.devices.devices import camera_capture
 from loopy.judgment.lines import LineReader
 from loopy.judgment.mind import LiveMind
+from loopy.judgment.reaction import Reaction as Answer
 from loopy.motion.body import BodyState
 from loopy.motion.dance import SAID
 from loopy.motion.motion_stream import MUSICAL, Beat
@@ -577,7 +579,8 @@ def test_the_last_name_that_is_said_counts_and_nobody_is_named_who_wants_to_be_f
                 p.host.keepsake = Told(told)
                 await asyncio.sleep(.5)
                 assert company(p)["from_left"] == names and v.mind.judge.read.watcher.names == dict(p1="p1", p2="p2")
-            p.host.perception = SimpleNamespace(met=lambda: [("Grace", left["head"], 4.), ("Bea", right["head"], 4.)], person_box=lambda name: None)
+            p.host.perception = SimpleNamespace(met=lambda: [("Grace", left["head"], 4.)], person_box=lambda name: None)
+            p.host.faces = SimpleNamespace(met=lambda: [("Bea", right["head"], 4.)])  # the gallery on this computer
             p.host.keepsake = Told(hidden=(left["head"],))
             p.body.forget_names()
             await asyncio.sleep(.5)
@@ -1091,5 +1094,96 @@ def test_a_dance_is_told_by_the_name_of_its_move(bank, virtual):  # noqa: F811
             told = [e for e in p.events("start") if e.get("doing") in MUSICAL]
             assert told and all(e["note"] in {words for _, words in SAID} for e in told)
             assert len(words - {None}) >= 2 and p.doing in MUSICAL
+
+    virtual(run())
+
+
+@pytest.mark.parametrize("about, bearing", [("sound", -40.), ("sound", -11.), ("aside~9", -14.), ("sound and a tilt", -40.)])
+def test_with_an_answer_on_its_way_no_look_at_something_else_lasts(bank, virtual, about, bearing):  # noqa: F811
+    """An answer is for whoever asked, and not for the wall where the noise was."""
+    async def run():
+        turned = {}
+        for speaks in (False, True):
+            async with visit(bank, Crowd(p1=5.), seed=2) as (p, v):
+                now, reaction = p.host.clock(), Answer("start", "look", about.split()[0], bearing, "curious", .6)
+                v.mind.pastime.tracks["aside~9"] = now - v.mind.began, -14., -5.
+                await asyncio.sleep(.1)
+                assert p.body.react(now, reaction)
+                v.mind.took(now, reaction)
+                await asyncio.sleep(.5)
+                if "tilt" in about:  # it wonders what that was, and that is about nobody
+                    tilt = Answer("start", "tilt", mood="curious", hold_s=2.)
+                    assert p.body.react(p.host.clock(), tilt)
+                    v.mind.took(p.host.clock(), tilt)
+                if speaks:
+                    p.say("It", "is", "about", "half", "past", "four.", at=.45, gap=.3)
+                    await asyncio.sleep(.2)  # she knows that she is about to speak before it sounds
+                    assert v.mind.judge.read.watcher.answers and not p.motion.expression.env.is_speaking(p.host.clock())
+                await asyncio.sleep(.7 if speaks else .9)
+                turned[speaks] = p.motion.pose.yaw
+        assert turned[False] < .7 * bearing and turned[True] > turned[False] + 9, turned
+
+    virtual(run())
+
+
+@pytest.mark.parametrize("seen_before", [False, True])
+def test_whoever_asks_her_from_the_side_is_looked_at_while_she_answers(bank, virtual, seen_before):  # noqa: F811
+    """Also when she has been with somebody else before: her first word must not turn her back to them."""
+    async def run():
+        eyes, half = Crowd(p1=10., p2=-65.), [33.]
+        async with visit(bank, eyes, reader=Knows(), film=False) as (p, v):
+            async def film():  # sees whoever is in view, as the camera on her head does
+                while True:
+                    eyes.look()
+                    n, at, yaw, shown = eyes.picture
+                    eyes.picture = n, at, yaw, tuple(replace(who, contact=3., mouth=.2 if who.id == "p1" else 1.3) for who in shown if abs(who.bearing - p.motion.pose.yaw) < half[0])
+                    await asyncio.sleep(1 / 15)
+            camera = asyncio.create_task(film())
+            await asyncio.sleep(2.)
+            half[0] = 180. if seen_before else 33.
+            await asyncio.sleep(2.)
+            half[0] = 33.
+            await asyncio.sleep(3.)
+            await says(p, v, "Hi Loopy!", 10., late=.6)
+            await asyncio.sleep(4.)
+            assert abs(p.motion.pose.yaw - 10) < 5
+            await says(p, v, "Loopy, what do you think?", -65., seconds=1.8, late=.6)
+            await asyncio.sleep(1.)
+            p.say("I", "think", "that", "is", "fine.", at=.4)
+            await asyncio.sleep(2.2)
+            assert p.motion.pose.yaw < -35
+            camera.cancel()
+
+    virtual(run())
+
+
+@pytest.mark.parametrize("words", ["Loopy, say hi to my friends.", "Loopy, look at me!"])
+def test_friends_on_a_screen_get_a_glance_while_she_is_shown_to_them_and_are_not_followed(bank, virtual, words):  # noqa: F811
+    async def run():
+        eyes = Crowd(p1=8.)
+        eyes.on_screen, eyes.closer = lambda now: ((-22., -4.), (-30., -4.)), False
+        async with visit(bank, eyes, reader=Knows()) as (p, v):
+            assert not eyes.closer and "on_a_screen" not in v.mind.company_for_system_2()  # a picture on a wall is nobody
+            shown, since = "friends" in words, p.host.clock()
+            await says(p, v, words, 8., late=1.4)
+            await asyncio.sleep(8.)
+            yaw = p.robot.since(since)[:, YAW]
+            glances = [x for x in p.body.looks if x["why"] == "people on a screen"]
+            assert eyes.closer == shown == (yaw.min() < -8) == (len(glances) == 1), (yaw.min(), glances)
+            assert v.mind.company_for_system_2().get("on_a_screen", 0) == 2 * shown
+            assert v.mind.company.who == v.mind.judge.whom.who == "p1" and abs(yaw[-50:] - 8).max() < 8  # and she stays with whoever shows her
+
+    virtual(run())
+
+
+def test_the_status_counts_people_and_not_the_tracks_they_have_had(bank, virtual):  # noqa: F811
+    """One person alone may have had several tracks in the last twelve seconds."""
+    async def run():
+        async with visit(bank, Crowd(p1=5.)) as (p, v):
+            for k in range(2, 5):
+                v.eyes.people = {f"p{k}": 5. + k}
+                await asyncio.sleep(1.5)
+            said = v.mind.status()
+            assert (said["people"], said["tracks"]) == (1, 4), said
 
     virtual(run())

@@ -61,6 +61,12 @@ RULE_GAP_S = 4.    # one laugh sets off one giggle
 ONCE = frozenset({"music_start", "music_stop"})  # told once each time, so the next one is another however soon it comes
 
 
+def keeps_still(args):
+    """Whether a request to the body asks for nothing but to be still."""
+    steps = args["perform"].get("steps") if "perform" in args else None
+    return all(step.get("skill") in FREEZES for step in steps) if steps else bool(args.get("hold_across_interruptions")) and not args.get("movement")
+
+
 def _number(value, low, high):
     return type(value) in (int, float) and isfinite(value) and low <= value <= high
 

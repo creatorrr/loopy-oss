@@ -7,7 +7,9 @@ What a line means comes from ``script``: any object with ``persona``, ``modes``,
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, replace
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -30,6 +32,7 @@ from loopy.judgment.reaction import (
 )
 from loopy.judgment.rules import (
     AWAY,
+    FRIGHTS,
     PLAIN,
     RESTING,
     SHORT,
@@ -52,7 +55,9 @@ from loopy.judgment.whom import (
     GREETING,
     HINT_DEG,
     LATELY_S,
+    REST,
     SURE_DEG,
+    TALKS,
     Whom,
     Whose,
     plainly,
@@ -72,6 +77,11 @@ ROLLED = COMES | {"leave", "look_away", "tilt_head"}  # what a chair that rolls 
 BOTH = frozenset({"laugh", "clap"})  # seen as well as heard
 TWICE_S = 2.0  # told of by both senses within this time, it is the same laugh
 NEW_S = 5.0  # somebody who has been here for longer has not just arrived, and before that coming closer is part of coming in
+# What she says when a game has gone against her, and what they say then. "If I lose, I sulk", "Never say you won" and "You win?" are only talk.
+OVER = (r"(?:^|[.!?;…—–])(?:(?!\b(?:if|when\w*|once|until|till|unless|before|whether|did|do you|have you|say you|hope|wish|would|could|might|never|nobody)\b)[^.!?;…—–])*?"
+        r"\b(?:(?:%s)(?: again| this (?:one|round)| the game)?(?=[^\w?]*$|\s*[.!,;…—–-])%s)")
+LOST = re.compile(OVER % (r"i(?:['’]ve| have)? (?:lose|lost)|you(?:['’]ve| have)? (?:win|won)", r"|you beat me|(?:another|one|two|three|four|five) loss(?:es)?\b"), re.I)
+BEATEN = re.compile(OVER % (r"i win|you(?:['’]ve| have)? (?:lose|lost)", ""), re.I)
 SPOKEN = dict(quoted_command="quoted", correction="correction", joke="punchline")
 DANCES = frozenset({"groove", "headbang", "sway", "antenna_dance"})
 ENCORE_S = 4.0  # a silence so long ends a song
@@ -83,6 +93,8 @@ SIDE_DEG = 24.0  # as far off as one reading of the direction sensor may be and 
 OFF_BACK = 18.0  # a person this far from the middle of the view is worth going back to
 AWAY_S = 1.7  # a look at a sound, a thing or an empty place, the turn included, before going back to a person
 TURN_DPS = 60.0  # how fast its gaze goes from one place to another
+ANSWERS_S = 0.6  # and with an answer on its way no look at anything else lasts longer than this, or she would tell it to a wall
+ANSWERS_DEG = 12.0  # nor may she stand so far from them
 BEYOND_DEG = 10.0  # how far past the place where a moving thing vanished to look for it
 REST_S = 2.0  # the last pose of a request is left alone this long
 VOICE_S = 1.5  # and as long until the diarizer has told whose voice it is
@@ -93,6 +105,7 @@ SLIGHT = frozenset({"reach", "approach", "tilt_head", "look_away"})  # what peop
 GAZED_S = 60.0  # nobody looks into her eyes for longer without a word
 CLAPS_S = 3.0  # hands that move together and apart and have made no sound for so long only fidget
 PASSING = frozenset({"phone", "argue", "count_in"})  # words for somebody else
+TALKS_ON_S = 1.5  # by so long after a line began a scolding is known for one
 STRAIGHT = frozenset({*URGENT_WORDS, "bad_news"})  # and those that are answered toward whoever said them, seen or not
 RECENT_S = 120.0  # what it did itself this lately it would rather not do again and again
 # What it has begun by itself so many times within ``OFTEN_S`` it leaves alone for a while, each time for longer: at once again,
@@ -325,6 +338,8 @@ class Watcher:
         self.voices, self.said_by = {}, {}  # whose each voice was last taken to be, and who said each line, by when it began, and whether that is settled
         self.lively = None  # how much the person it is with moves about, 0..1, over the last few seconds
         self.along_at = self.nod_at = self.with_at = -math.inf  # when they last moved their head as people do to somebody, nodded once, or wanted it for anything
+        self.answers = False  # whether her own next words are about to sound, which she knows half a second before
+        self.turned_at = math.inf  # since when their eyes and their face are elsewhere
         self.moved_at = -math.inf  # and when their head last moved in any way that Loopy's goes along with
         self.people = []  # everybody seen lately
         self.talking, self.voiced_at = None, 0.0  # who is saying something to it now, and when a voice last sounded
@@ -381,9 +396,11 @@ class Watcher:
             doing = replace(doing, left=max(doing.left, self.feel.hurt_until - p.t))
         self._settle_dance(p, doing, speaking)
         last = self.body.acts[-1] if self.body.acts else None
-        astray = bool(near and not (tender or music or busy) and self._astray(near, together))  # beside somebody busy it stays where it is
+        answers = speaking or self.answers
+        astray = bool(near and not (tender or music or busy) and self._astray(near, together, answers))  # beside somebody busy it stays where it is
         heard_out = doing.skill == "listen" and doing.since > 1 and not tender and all(v.quiet for v in p.voices)
-        if heard_out or astray and self._aimed() and doing.about == self._aimed().about:
+        elsewhere = self._aimed() and (doing.about == self._aimed().about or answers and self.names.get(doing.about) != self.near)
+        if heard_out or astray and elsewhere:
             doing = replace(doing, left=0.0)
         looking = [s for s in people if not self.whom.chosen and s.ago < 1 and regards(s.moves) and 12 < self._off(s) and abs(s.bearing) < 50]
         eyes = min(looking, key=lambda s: s.distance, default=None)
@@ -397,11 +414,11 @@ class Watcher:
             tired |= MUSICAL
         spoke_at = p.t - min((o["ended"] for o in p.own), default=math.inf)  # whoever says something waits for the answer
         context = Context(tuple(cues), doing, recent, tired=tired, speaking=speaking, hush=hush, quiet_for=p.t - self.busy_at, held=held, company=near and (near.id, near.bearing),
-                          eyes=eyes and (eyes.id, eyes.bearing), tender=tender, astray=astray, aside=self._aside(near), rested=p.t - min(last.end, p.t) if last else math.inf,
+                          eyes=eyes and (eyes.id, eyes.bearing), tender=tender, astray=astray, answers=answers, aside=self._aside(near), rested=p.t - min(last.end, p.t) if last else math.inf,
                           facing=p.facing[0], hurt_by=self._where(self.feel.hurt_by, people),
                           dance=self.dance, company_mood=company_mood, together=together, busy=busy, spoken_to=self.talking,
                           moving=near is not None and p.t - self.moved_at < STILL_S, taken=math.inf if self.body.copied is None else p.t - self.body.copied,
-                          left_alone=p.t - (self.with_at if doing.skill in AWAY else max(self.with_at, self.nod_at, spoke_at)), stays=self.whom.asked is not None,
+                          elsewhere=self._elsewhere(near), left_alone=p.t - (self.with_at if doing.skill in AWAY else max(self.with_at, self.nod_at, spoke_at)), stays=self.whom.asked is not None,
                           met=self._met(near),
                           **self.feel.facts())
         context = replace(context, then=self.feel.follow(context, self.body.acts, free=not held))
@@ -449,7 +466,7 @@ class Watcher:
         or the nearest person known. Two at one distance must not take turns."""
         def rank(s):
             who = self.names[s.id]
-            return s.ago > HERE_S or abs(s.bearing) > REACH_DEG, who != self.feel.back_to, who != self.whom.who, not s.moves.get("contact"), s.distance * (0.75 if who == self.near else 1.0)
+            return s.ago > HERE_S or abs(s.bearing) > REACH_DEG, not self.names.somebody(s), who != self.feel.back_to, who != self.whom.who, not s.moves.get("contact"), s.distance * (0.75 if who == self.near else 1.0)
         there = [s for s in people if self.whom.chosen in ("", self.names[s.id])]
         near = min(there, key=rank, default=None)
         self.near = self.names[near.id] if near else ""
@@ -490,6 +507,15 @@ class Watcher:
         met = self.t if s.moves.get("contact") else met
         self.eyes_at[name] = met, there
         return self.t - met < FACES_S and self.t - there <= NOD_S
+
+    def _elsewhere(self, near):
+        """Whether whoever it is with has eyes and face on something else, for longer than a nod or a shake takes: they think, or look at a
+        screen. To copy them then is no company, and her chin would go up and down with every look at the ceiling."""
+        moves = near.moves if near is not None and near.ago < 1 else {}
+        gone = moves.get("contact") == 0 and moves.get("aside", 0) > TURNED_DEG
+        gone = gone or moves.get("facing", 1) < 0.5 and not self.body.rolls  # whoever goes round on a chair shows her their back, and wants her along
+        self.turned_at = min(self.turned_at, self.t) if gone else math.inf
+        return self.t - self.turned_at > NOD_S
 
     def _rolls(self, people, cues):
         """``cues`` with what somebody does on their chair, which the body goes along with by itself. While they roll about they neither
@@ -557,7 +583,7 @@ class Watcher:
         """The last act that left the gaze somewhere."""
         return next((a for a in reversed(self.body.acts) if a.about and a.skill not in THERE_AND_BACK), None)
 
-    def _astray(self, near, together):
+    def _astray(self, near, together, answers=False):
         """Its last look went to a sound, a thing or an empty place, and has lasted long enough. A daydream may last as it likes, unless somebody moves with it."""
         last = self._aimed()
         if last is None:  # it has never looked at them properly
@@ -566,12 +592,14 @@ class Watcher:
         there = self.seen.get(who)
         found = AWAY_S + (1.5 if there and there.name == "person" else 0.0)  # and somebody has to be found first
         found += max(0.0, abs(self.facing[0] - near.bearing) - OFF_BACK) / TURN_DPS  # a long way there leaves less time to look
+        asked = who == self.spoke[0] or last.about == "speaker" and last.t > self.spoke[1]  # whoever she answers may be somebody else than she is with
+        found = min(found, ANSWERS_S) if answers and not asked and last.skill not in FRIGHTS else found
         if last.about in self.pastime.tracks:  # it is where it wants to be, unless somebody wants something. From a look aside it comes back
-            wanted = last.over if last.about.startswith("aside") else together
-            return (wanted or self.t - self.pastime.talked_at < SHORT) and self._off(near) > OFF_BACK
+            wanted = answers or (last.over if last.about.startswith("aside") else together)
+            return (wanted or self.t - self.pastime.talked_at < SHORT) and self._off(near) > (ANSWERS_DEG if answers else OFF_BACK)
         if last.about == "self" and not (last.skill in AWAY and (together or last.over)) or last.skill in MUSICAL or self.t - last.t < found or self.t - self.body.freed < REST_S:
             return False
-        return who != self.near and self._off(near) > OFF_BACK
+        return who != self.near and self._off(near) > (ANSWERS_DEG if answers else OFF_BACK)
 
     def _note(self, kind, who, clear):
         """Seconds since this began and how many like it came before."""
@@ -758,11 +786,30 @@ class Watcher:
             self.whose.watch(line, self.gap, {self.names[s.id]: s.moves.get("mouth") for s in here})
         lean = {s.id: self._likely(line, v.voice, s, here) for s in here}
         who, bearing = self._heard_from(v, here, lean)
+        if who is None and bearing is not None:  # the array is off by 25 degrees now and then, and what is not where it says seems to be behind
+            talks = [s for s in here if self._seen_to_talk(line, s, len(here) == 1 and not self._lately(here))]
+            who, bearing = (talks[0], None) if len(talks) == 1 and lean[talks[0].id] >= 0 else (None, bearing)
         if who:
             self._learn(line, v, who, here)
         if not done and (who or not v.quiet) and (theirs or not whose):  # it stays theirs when they have gone
             self.said_by[line] = who and self.names[who.id], v.again is not None and bool(v.voice or not self.whose.era or v.ago > 2), v.voice
         return who, bearing
+
+    def _seen_to_talk(self, line, s, alone):
+        """Whether it is plain to see who says this: their lips move, or they look into her eyes, too little of their lips was seen and
+        nobody else has been about. Lips that have kept still so far are somebody who listens, or a call from the next room would pass for theirs."""
+        name = self.names[s.id]
+        moved, so_far = self.whose.moved(line, name), self.whose.moved(line, name, 0.05)
+        if moved is None:
+            return alone and s.moves.get("contact", 0) > 0 and (so_far is None or so_far >= REST)
+        return moved > TALKS
+
+    def from_a_screen(self):
+        """When the newest line for Loopy began, if it comes out of a loudspeaker or everybody in view kept their lips still meanwhile, or None."""
+        line = next(iter(reversed(self.listener.lately(self.t, WORD_S))), None)
+        moved = [self.whose.moved(began, name) for began, name in self.whose.lips if line is not None and abs(began - line.began) < 0.1]
+        still = bool(moved) and all(m is not None and m < REST for m in moved)
+        return line.began if line is not None and line.meant.kind == LOOPY and (line.loud or still) else None
 
     def _certain(self, v, who):
         """Whether they are known by their voice, or both readings say that it came from there."""
@@ -874,6 +921,10 @@ class Watcher:
                 continue
             if who and not v.quiet and act not in PASSING and (not song or v.near or v.words) and (act or not song or v.ago < LONG_S):
                 self.talking = who.id, who.bearing
+                if act != "scold" and v.ago > TALKS_ON_S and p.t - v.ago > self.feel.hurt_at:
+                    self.feel.talked_to()
+            if v.quiet and act not in STRAIGHT | {"scold", "play"} and BEATEN.search(v.words):  # they may go on: "I win most of these"
+                act, since, sure = "lost", self._first("lost", v, p.t), 0.9
             found = v.again is not None and v.other is None and self._wondered()
             unseen = who is None and not v.quiet and act not in STRAIGHT and self._note("voice_found" if found else "voice_offscreen", v.id, True)
             if act:
@@ -976,6 +1027,9 @@ class Watcher:
         out, near = [], near if near and near.ago < 3 else None
         for o in p.own:
             act, since, sure = self.meaning(p.t - o["ago"], p.t, True)
+            whole = o.get("whole") or ("" if o["speaking"] else o["words"])  # she may go on: "You win some"
+            if LOST.search(o["words"]) and LOST.search(whole):
+                act, since, sure = "lost", self._first("lost", SimpleNamespace(ago=o["ago"]), p.t), 0.95
             if act or o["speaking"]:
                 out.append(Cue("own_speech", since if act else o["ago"], near.id if near else "self", near.bearing if near else None,
                                0.7, sure if act else 0.3, detail=act))
@@ -1058,6 +1112,7 @@ class Judge:
     def reset(self, situation, meaning=None):
         self.read, self.rng = Reader(situation, self.picks, meaning, self.late_s), np.random.default_rng(situation.seed)
         self.tracks, self.decided, self.cues, self.mirror, self.carriage, self.hush = {}, {}, (), 0.0, None, False
+        self.why = ""  # which rule the latest answer comes from, for whoever looks into it later
         self.later = None  # (matter, answer) while the pause before an answer has yet to pass
 
     def decide(self, obs):
@@ -1068,7 +1123,7 @@ class Judge:
         if mirror := getattr(obs, "mirror", None):
             mirror.names = self.read.watcher.names  # who is who is settled here for everybody
         self._track(p)
-        self.cues, self.mirror, self.carriage, self.hush = context.cues, answer.mirror, carriage(context), context.hush
+        self.cues, self.mirror, self.carriage, self.hush, self.why = context.cues, answer.mirror, carriage(context), context.hush, answer.key
         chosen = self._decide(answer, context, p.t)
         return [(obs.quick.seen_at, chosen)] if chosen.phase in ("start", "revise", "finish") else []
 

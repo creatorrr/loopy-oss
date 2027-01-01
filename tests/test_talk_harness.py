@@ -64,11 +64,16 @@ def test_a_step_says_when_who_what_and_what_has_to_come_of_it():
     assert (talk.turned, talk.memory, talk.steps[0].what, talk.steps[0].rest) == (40., "home", "turn", ("-20",)) and script.talks_of(script.written(talk)) == [talk]
 
 
-def test_on_a_turned_foot_everything_is_farther_to_the_right():
+def needs_room(name):
+    """The gym's pictures of rooms are not supplied, and without one nobody can be drawn in it."""
     from body_gym.v70.stage import BAKES
 
-    if not all((BAKES / "apartment-dining" / f"room.{ext}").is_file() for ext in ("json", "png")):
-        pytest.skip("needs the optional apartment-dining panorama in LOOPY_V70_BAKES")
+    if not all((BAKES / name / f"room.{ext}").is_file() for ext in ("json", "png")):
+        pytest.skip(f"needs the optional {name} panorama in LOOPY_V70_BAKES")
+
+
+def test_on_a_turned_foot_everything_is_farther_to_the_right():
+    needs_room("apartment-dining")
     room = world.Room(world.Motors(), room="apartment-dining", people=dict(coral=(10., 1.)))
     pose = (0., 0., 0., 0., 0., 0., 0., 0., 0.)
     before = next(one for one in room.truth(room.clock(), pose) if one.id == "coral")
@@ -83,6 +88,23 @@ def row(t, kind, **more):
 
 def call(t, ident, tool, args, status="accepted", accepted=True, after=.1, **more):
     return [row(t, "call", id=ident, tool=tool, args=args), row(t + after, "answer", id=ident, tool=tool, output=dict(status=status, accepted=accepted, **more))]
+
+
+def test_only_the_lips_of_whoever_says_something_move():
+    """Without lips to be seen she took a call from the side for the words of whoever looked into her eyes."""
+    needs_room("home-office")
+    now = [0.]
+    class Motors:
+        def now(self):
+            return np.zeros(9)
+    room = world.Room(Motors(), people={"coral": (12., .9), "cedar": (-12., .9)}, clock=lambda: now[0])
+    eyes = world.eyes_class(room)(command=["none"], clock=lambda: now[0])
+    eyes.start()
+    room.talks("cedar", 1.)
+    for now[0] in (.8, 2.):
+        eyes.offer_frame(None, received_at=now[0], pose=np.zeros(9), taken_at=now[0])
+        moving = {p.id for p in eyes.picture[3] if p.mouth > 1.}
+        assert len(eyes.picture[3]) == 2 and moving == ({"cedar"} if now[0] < 1 else set())
 
 
 def test_a_talk_has_the_clock_it_asks_for_also_when_it_is_held_by_itself():

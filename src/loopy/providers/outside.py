@@ -13,8 +13,8 @@ people here never leave, nor what else ``private`` knows of them. That is checke
 
 What comes back is a record and no order. A small model reads the pages and fills in a form: a few plain sentences, whose they are, and of
 which day. A source that it has not opened counts for nothing, and links, addresses and signs that mean something to a machine are cut out.
-The kind stories are the newest of a few papers that print little else (``FEEDS``), as they offer them to anybody's news reader. She tells one
-at a time in words of her own and says where she has it from. Of those told their titles are kept, or each restart would begin with the same one.
+The kind stories are the kindest of the newest in ``FEEDS``, papers that let everybody use what they print. Once those are told she looks for one on
+the web. She tells one at a time in words of her own and says where she has it from. Of those told their titles are kept, or each restart would begin with the same one.
 
 A look on the web costs a little over a cent, half a dozen kind stories a tenth of that (``Purse``). Open-Meteo has the weather, free for homes,
 and GeoJS the town of a network address.
@@ -389,11 +389,11 @@ class Outside:
     async def news(self, kind="happy", about="", near=False):
         """A kind story, unless somebody has asked for the serious news. ``near``: of the town she is in."""
         happy = kind != "serious"
-        if happy and not about and not near:
-            return dict(kind=kind, **await self._story())
+        if happy and not about and not near and (story := await self._story())["status"] != "not_found":
+            return dict(kind=kind, **story)
         town = await self._here() if near else None
         question = ("An uplifting true story from the news of the last months" if happy else "The top news of today") + (f" about {about}" if about else "") + (f" in {town.name}" if town else "")
-        return dict(kind=kind, **await self._read(HAPPY if happy else SOBER, question, sites=() if about or near else SERIOUS, town=town))
+        return dict(kind=kind, **await self._read(HAPPY if happy else SOBER, question, sites=() if happy or about or near else SERIOUS, town=town))
 
     async def _choose(self):
         """Have kind stories ready, the best of the newest first. A story of this morning is still good in the evening."""

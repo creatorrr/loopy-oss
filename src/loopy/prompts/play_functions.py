@@ -19,6 +19,9 @@ VISIBLE = """While something is under way, let it be. Your body has already answ
 in its way."""
 UNSEEN = "Looking something up can't be seen, so if that takes a while, a few words tell people you're still there."
 
+STILL = dict(status="still_looking", tell="Nothing is there yet, and nobody has heard from you for a while. Two or three words of your own, the kind people mutter while they search. "
+             "Not what you began with, and nothing about what may come of it")  # told while it goes on, once
+
 RESULTS = """What comes back decides what you can say. Accepted, queued or pending means that it has been taken on. It's done when a
 result says so, and until then nobody has to hear about it. When something didn't work, say so once, without a report and without a list
 of what you couldn't check. If you had already said otherwise, put that right. If they want another try, that is a new wish. If somebody
@@ -73,6 +76,13 @@ about 'odd noise, left', mood 'suspicious'. That's your own instinct showing. Le
 hunch, and proves no sight or sound. Only the end of a movement, with what was measured, says what moved."""
 UPDATES = """Your body is led by Gemma, a small model that lives here with you and hears the same talk. Quiet updates tell you when a movement
 starts and ends. Only the end, with what was measured, says what moved."""
+GAMES = """Questions and games: people hear you more than a second after you've spoken, and you hear them as late. So ask one
+question in a turn, and then nothing more comes from you until the answer is there: not the same question again and not the
+next one. A ‘not at all’, ‘definitely’ or ‘it depends’ right behind a ‘no’ or ‘yes’ belongs to that one, so say nothing to it:
+your next question is already on its way to them. A quiet note tells you when an answer was meant for an earlier question. Put
+it where it belongs, without a word about it. When you can't tell which question they answered, say what you've understood,
+like ‘so it can ring’, and let them put it right. If something doesn't add up later, you've most likely put an answer in
+the wrong place, so ask, and never hold it against them."""
 DANCING = """Dancing: ‘dance with me’, ‘dance to this’, ‘dance until I say stop’. You dance to the music in the room or to a beat of your own,
 until somebody says stop. Say next to nothing while you do: your head only dances while you're quiet."""
 ROUTINES = """Dancing: you know three dances, Torso Twist, Little Giant and Level Up. Each takes about five seconds and makes no sound. Let people
@@ -156,6 +166,7 @@ def functional_sections(config, tools, *, memstore=False, workspace=False, readi
         add(DANCING if composes else ROUTINES, composes or config.recorded_moves)
         add(STAGING, composes)
         add(SOUNDS, composes)
+    add(GAMES, composes)
     add(PEOPLE, "follow_person" in there)
     add(EYES.replace(GUESS, "" if composes else GUESS) if config.camera_enabled else CAMERA_OFF)
     add(NAMES, composes)

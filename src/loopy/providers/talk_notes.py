@@ -26,6 +26,7 @@ import re
 import time
 import unicodedata
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 from functools import lru_cache
 
 import httpx
@@ -97,6 +98,13 @@ POLITE = re.compile(  # said to somebody, and not "I just forget", "we come home
 ASIDE = re.compile(r"[,;–—]|\s-\s|\b(?:and|so|but|because|if) (?:let|then|just|please|now|tell|can|we|i|you|it)\b", re.I)
 SELF = re.compile(r"\s*(?:about )?(?:me|us|my name|my face|who (?:i am|we are))\b(?! \w+ing)|.*(?:मुझे|मुझको|हमें|mujhe|hume)", re.I)
 ALL = re.compile(r"\s*(?:about )?(?:everything|all of (?:it|this|that)|(?:this |the |our )?(?:whole )?(?:conversation|talk))\b|.*(?:सब(?!\w)|sab )", re.I)
+NOT_ME = re.compile(  # what somebody says who was taken for somebody else
+    r"\b(?:that|this|it)(?:(?:['’]s| is) not|(?: is|)n['’]t) (?:me|my name)\b|\bnot my name\b|\bwrong (?:name|person|guy|girl|man|woman)\b"
+    r"|\bi(?:['’]m| am) (?:(?:somebody|someone) else|(?:his|her|their|\w+['’]s) (?:twin|sister|brother|cousin))\b|\b(?:confus|mistak|mistook|mix)\w* me (?:with|for|up)\b|\b(?:don['’]t|do not|stop) call(?:ing)? me that\b"
+    r"|\b(?:(?:i['’]m|i am|he['’]s|he is|she['’]s|she is|that['’]s|that is|this is|my name['’]s|my name is) not|(?:that|this|he|she) isn['’]t"
+    r"|(?:don['’]t|do not|stop) call(?:ing)? me)(?: (?:really|actually|called|named))? (?!that\b)(?P<who>\w+)|^(?:no[,.]? )?not (?P<called>\w+)"
+    r"|(?:ये|यह|वो|वह) मैं नहीं|\b(?:ye|yeh|vo|woh) (?:main|mai) nah(?:i|in)\b"
+    r"|(?:मैं|मेरा नाम|\bmai?n?|\bmera naam) (?P<naam>[\w\u0900-\u0963]+) (?:नहीं|nah(?:i|in)\b)", re.I)
 EMPTY = frozenset("that this it its what which who the a an i we you he she they said just about thing things last told asked say ever was were is are am be my your our me us his her him their them "
                   "please one ones part and or of to for in on with from did do does have has had all loopy okay now never mind can could would will actually "
                   "no not yes yeah oh ah uh um hm hmm hey wait sorry so well but haha let "
@@ -146,6 +154,12 @@ def sound(name):
 def same(a, b):
     """Whether that is one name, also when one of them is written in the other script."""
     return a.casefold() == b.casefold() or a.isascii() != b.isascii() and len(sound(a)) > 1 and sound(a) == sound(b)
+
+
+def may_be(word, name):
+    """Whether somebody who said this word may have meant this name. A name is written down as it sounds, so Aida may be Ada."""
+    return any(same(word, part) or SequenceMatcher(None, word.casefold(), part.casefold()).ratio() > .7
+               or sound(word) == sound(part) and (len(sound(part)) > 1 or sound(part) != "" and word.isascii() != part.isascii()) for part in (name, *name.split()))
 
 
 def short(text, most=LINE_LONG):
@@ -239,6 +253,7 @@ class TalkNotes:
         self.asked = "", -math.inf  # what somebody asked to forget last, and when
         self.hush, self.hushed = -math.inf, False  # until then Loopy's next words only confirm it, and it has said some
         self.leaving = []  # who the faces have to forget as well
+        self.denied = []  # names that somebody has just said they don't have, "" for whichever they were given
         self.room = False  # whether the app keeps pictures of the room
         self.steps = self.refused = 0
         self.useless = 0  # answers in a row that were none
@@ -269,6 +284,7 @@ class TalkNotes:
         if self.hushed:
             self.hush, self.hushed = -math.inf, False
         self.latest, what = turn, to_forget(text, self.room)
+        self.denied += [next(filter(None, no.groups()), "") for no in NOT_ME.finditer(spoken(text))]
         if what == "the room":  # the app does it, whatever the voice makes of it, and nothing that was said is taken back
             self.leaving.append(what)
         if what in (None, "the room"):
@@ -333,13 +349,19 @@ class TalkNotes:
         """A face that was given a misheard name gets the right one, and who asked to be forgotten has no face here either."""
         for old, (new, _) in self.wrong.items():
             for person in keepsake.people:
-                if person.by == "said" and same(person.name, old) and not any(same(n.name, old) for n in self.names):
-                    person.name = new
+                if person.by and same(person.name, old) and not any(same(n.name, old) for n in self.names):
+                    if person.by == "gallery":
+                        keepsake.unsaid.add(person.name.casefold())
+                    person.name, person.by = new, "said"
+        denied, self.denied = self.denied, []
+        for word in denied:
+            for name in [name for name in keepsake.gave if may_be(word, name)] if word else [""]:
+                keepsake.mistaken(name)
         if self.leaving:
             leaving, self.leaving = self.leaving, []
             done = [keepsake.forget(now, name) == "forgotten" for name in leaving if name != "me"]
-            person = keepsake.meant(now)[0]  # if only one can be meant, and it is nobody else we know
-            if "me" in leaving and not any(done) and person is not None and not any(same(n.name, person.name) for n in self.names):
+            person = keepsake.meant(now)[0]  # if only one can be meant, it is nobody else we know. Of several the keepsake names none by the face any more
+            if "me" in leaving and not any(done) and (person is None or not any(same(n.name, person.name) for n in self.names)):
                 keepsake.forget(now, "me")
 
     def _may_be(self, who, voices, names):

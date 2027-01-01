@@ -160,8 +160,9 @@ eyes' exposure estimate or a synchronized simulator pose at camera ingress.
 One worker keeps only the latest waiting picture. It draws on a private copy
 while the camera encodes the original, first the line and then names and
 things. A second worker adds the optional MuJoCo figure, so that graphics that
-hang cost nothing else. Names come from the keepsake alone, and each stays with
-the eyes' track that it was given to until it is said again. `CameraTrack`
+hang cost nothing else. Names come from the keepsake, where people say them, and
+from `perception/faces.py`, and each stays with the eyes' track that it was given
+to until it is said again or the face is another. `CameraTrack`
 takes a ready picture only for the same wake, source sequence, time and size,
 and none from before something was forgotten. It never waits for marks. Reading,
 recognition, ER, keepsake and the clean camera archive keep their original
@@ -222,6 +223,13 @@ held has no place. Close things shift by a few degrees when the head turns,
 because the camera swings with it. `Calibration.settle` allows for that.
 `Keepsake.marks` gives the names of people and things and their places in a
 picture, for whoever draws them.
+
+`perception/faces.py` knows people by the face, on this computer alone and only
+those in the gallery, who have said yes. The eyes find the heads, YuNet the
+points of a face and SFace makes 128 numbers of it, in a thread of its own and at
+most four times a second for each head. Three clear views that agree give the
+eyes' track a name. The keepsake takes it over, tells the voice once in a quiet line
+and lets what people say count more. The keepsake has no picture of anybody.
 
 Every direction is measured from Loopy's foot. `perception/footing.py`
 notices when somebody turns or lifts her. The motion sensor in the head only

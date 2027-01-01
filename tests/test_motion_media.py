@@ -447,10 +447,11 @@ def test_playback_timestamps_absorb_jitter_and_recover_after_long_gap():
     assert buffers[0].has_flags(Gst.BufferFlags.DISCONT)
     assert not buffers[1].has_flags(Gst.BufferFlags.DISCONT)
     # If the reserve is exhausted, restart ahead of the mixer instead of
-    # submitting stale samples that it can silently discard.
+    # submitting stale samples that it can silently discard, and further
+    # ahead than before.
     now[0] = 1_600_000_000
     playback.push(chunk)
-    assert buffers[-1].pts == 1_750_000_000
+    assert buffers[-1].pts == 1_950_000_000
     assert buffers[-1].has_flags(Gst.BufferFlags.DISCONT)
     assert playback.rebuffers == 1
     assert playback.stats()["playback_max_late_ms"] == 150
@@ -743,6 +744,33 @@ async def test_five_minutes_quiet_then_catchup_at_accepted_reserve(capacity_medi
     assert playback.max_scheduled_ahead_ns <= 2_500_000_000
     assert all(b.pts >= a.pts + a.duration
                for a, b in zip(buffers, buffers[1:], strict=False))
+
+
+def test_a_small_reserve_grows_after_a_gap_in_a_word_and_not_after_a_pause(capacity_media):
+    media, now, _ = capacity_media
+    playback, word, pause = BufferedPlayback(media, lead_ms=400), np.full(320, .1, np.float32), np.zeros(320, np.float32)
+
+    def say(piece, late_ms=20):
+        now[0] += late_ms * 1_000_000
+        return playback.push(piece)
+
+    assert [say(word) for _ in range(3)] == pytest.approx([.4] * 3)
+    say(pause)
+    assert say(word, 3000) == pytest.approx(.4)  # the next thing it says
+    assert say(word, 500) == pytest.approx(.6)  # this was a gap
+    assert say(word, 700) == say(word, 900) == pytest.approx(.8)  # never more than that
+    assert playback.stats()["playback_reserve_ms"] == 800 and playback.stats()["speech_rebuffers"] == 3
+    say(pause, 1000)
+    assert playback.push(pause, .1) == pytest.approx(.82)  # a sound of the app's own changes nothing about it
+    assert playback.stats()["playback_reserve_ms"] == 800
+    own = BufferedPlayback(media, lead_ms=400)
+    for late_ms in (20, 500):
+        now[0] += late_ms * 1_000_000
+        assert own.push(word, .1) == pytest.approx(.1) and own.stats()["playback_reserve_ms"] == 400  # nor does a gap in such a sound
+    patient = BufferedPlayback(media, lead_ms=1200)
+    for late_ms in (20, 1500):
+        now[0] += late_ms * 1_000_000
+        assert patient.push(word) == pytest.approx(1.2)
 
 
 @pytest.mark.asyncio

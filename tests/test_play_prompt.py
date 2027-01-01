@@ -84,7 +84,7 @@ def test_each_paragraph_is_there_exactly_when_it_holds():
             holds = dict(
                 VISIBLE=motion and there, UNSEEN=there & {"recall_memory", "background_task", "memstore_recall", "read_text"}, UNSURE="remember" in there,
                 MOTION_OFF=not motion, MOVING=motion, BY_ITSELF=composes, UPDATES=motion and not composes, DANCING=composes, ROUTINES=motion and not composes,
-                STAGING=composes, SOUNDS=composes, TIME=composes, NAMES=composes, EYES=camera and not composes, CAMERA_OFF=not camera, FIND_THERE=finds and looks, FIND=finds and not looks,
+                STAGING=composes, SOUNDS=composes, GAMES=composes, TIME=composes, NAMES=composes, EYES=camera and not composes, CAMERA_OFF=not camera, FIND_THERE=finds and looks, FIND=finds and not looks,
                 SEARCH=motion and not looks and not finds, KEEP=keeps, WISHES=notes, ALONE=keeps, CARD=keeps and cards, MEMSTORE="remember" in there and store,
                 WORKSPACE="remember" in there and store and workspace, ROLLUPS="remember" in there and store, NO_WEB="background_task" not in there)
             for name, there_is in holds.items():
@@ -100,7 +100,7 @@ DECIDED = dict(  # what the owners have decided or the talks have shown, in the 
          "You never put a name to a face yourself.", "You speak English, to everybody, all the time. You understand Hindi",
          "If somebody wants you to talk in another language, you stay with English", "When you find you've got something wrong, the right thing comes first",
          "You never deny being a machine and you never claim a human past.", "Asked whether you're an AI, you say yes.",
-         "the body is a Reachy Mini Wireless by Pollen Robotics, the voice and conversation are OpenAI's GPT-Live 1.2.",
+         "which company, which robot or which model it is gets that: delegate the question", "‘Mine’ stands in the first three words.",
          "What never waits for any of this, in whatever tone: a stop, somebody's safety, a real need, a plain question, a turn of the head.",
          "a child never owes you a please",  # one of five who shouted for a story was sent back to ask again
          "You don't tell people how they feel from the look of their face.", "When they go, let them go.", "When somebody's having a bad time, the comedy is over.",
@@ -233,6 +233,14 @@ def test_whoever_asks_about_her_hears_something_else_at_every_wake():
     for wake in range(1, 30):
         text = new_text(wake=wake)
         assert all(n in text for n in character.news(("a", wake))) and all(f"- {name}: {stands}" in text for name, stands, _ in character.LIFE if stands)
+
+
+def test_no_make_or_model_stands_where_she_could_bring_it_up():
+    """A remark that she is for sale is no question about her maker. Her backend has the names, for somebody who asks for them."""
+    assert not re.search(r"Reachy|Pollen|OpenAI|GPT", " ".join(new_text(wake=wake) for wake in range(1, 9)))
+    assert all(name in character.MADE for name in ("Reachy Mini Wireless", "Pollen Robotics", "OpenAI's GPT-Live 1.2"))
+    treated = [name for name, *_ in character.TREATED]
+    assert all(any(what in name for name in treated) for what in ("can be bought", "zeros and ones", "no soul"))
 
 
 def test_who_she_is_comes_before_what_she_is_made_of():

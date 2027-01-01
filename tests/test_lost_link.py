@@ -451,6 +451,63 @@ def test_a_stop_said_while_it_was_gone_counts_when_she_can_move(bank, virtual, w
     virtual(lost(bank, story))
 
 
+@pytest.mark.parametrize("way,when,holds", [("quick", "lifted", True), ("told", "lifted", True), ("ear", "lifted", True), ("ear", "just before", True), ("told", "gone", True), ("quick", "never", False)])
+def test_a_stop_said_while_she_is_lifted_counts_once_she_stands(bank, virtual, way, when, holds):  # noqa: F811
+    async def story(p):
+        def stop():
+            p.body.ears.say(p.host.clock()) if way == "ear" else tell(p, "Stop!" if holds else "What a day.", quick=way == "quick")
+        back = await lose_sunk(p)
+        if when != "lifted":
+            await asyncio.sleep(2.6 if when == "just before" else 0.)
+            stop()
+        on, how = await recovered(p)
+        assert how == "wake_lift" and on > back
+        p.link.held = None
+        if when == "lifted":
+            await asyncio.sleep(1.)
+            assert p.motion.body.state == BodyState.WAKING
+            stop()
+        await p.until(lambda: p.motion.body.state == BodyState.AWAKE, 6.)
+        assert p.host.clock() - on > 1.9  # the lift itself goes on, because only up there is nothing in the way
+        up = p.host.clock()
+        await asyncio.sleep(8.)
+        assert p.policy.spoken_hold == holds == still_since(p, up + .3) and dances(p) != holds
+        if holds:
+            await asyncio.sleep(SPOKEN_HOLD_S)
+            assert not p.policy.spoken_hold and not dances(p)  # nor to the same song later
+
+    virtual(lost(bank, story))
+
+
+@pytest.mark.parametrize("words", ["Dance again!", "You can move again."])
+def test_a_stop_that_is_taken_back_in_the_lift_is_none(bank, virtual, words):  # noqa: F811
+    async def story(p):
+        await lose_sunk(p)
+        await recovered(p)
+        p.link.held = None
+        await asyncio.sleep(.4)
+        tell(p, "Stop!")
+        await asyncio.sleep(1.2)
+        tell(p, words)
+        assert p.motion.body.state == BodyState.WAKING
+        await p.until(lambda: p.motion.body.state == BodyState.AWAKE and dances(p), 9.)
+        assert not p.policy.spoken_hold
+
+    virtual(lost(bank, story))
+
+
+def test_the_lift_of_a_new_day_hears_no_stop(bank, virtual):  # noqa: F811
+    """Her own motors are loud then, and there is nothing to stop yet."""
+    async def story(p):
+        assert command(p.host, "sleep", "night")["accepted"]
+        await p.until(lambda: p.motion.body.state == BodyState.ASLEEP, 15.)
+        assert command(p.host, "wake", "morning")["accepted"]
+        await p.until(lambda: p.motion.body.state == BodyState.WAKING, 10.)
+        assert not p.policy.hears
+
+    virtual(lost(bank, story, song=False))
+
+
 def test_after_a_stop_said_while_it_was_gone_the_same_song_is_not_danced_to_again(bank, virtual):  # noqa: F811
     async def story(p):
         p.link.down = True

@@ -17,6 +17,7 @@ from loopy.perception.keepsake import (
     Keepsake,
     attend,
     colour,
+    cut,
     gallery_names,
     gaze_through,
     lab,
@@ -78,17 +79,6 @@ def test_who_steps_in_front_of_somebody_does_not_get_their_name():
     assert [p.name for p in k.here(now)] == [""]
 
 
-def test_the_picture_is_replaced_by_a_better_one_only():
-    k = Keepsake()
-    now = watch(k, 0., (.5, GREEN), blur=31)
-    poor, blurred = k.people[0].worth, k.people[0].picture
-    now = watch(k, now, (.5, GREEN))
-    sharp = k.people[0].picture
-    assert k.people[0].worth > 1.5 * poor and sharp is not blurred
-    watch(k, now, (.5, GREEN), blur=31)
-    assert k.people[0].picture is sharp
-
-
 def test_somebody_at_the_edge_of_the_picture_is_met_all_the_same():
     k, now = Keepsake(), 0.
     for seconds in (1., .5, 1., .5, .5, 1.):  # the detector finds them now and then
@@ -118,6 +108,23 @@ def test_a_name_needs_to_know_whose_it_is():
     assert k.name(now, "Ada", .3) == "kept"  # corrected
     assert [p.name for p in k.here(now)] == ["Ada", ""]
     assert k.name(now, "[APP]\n{Bo}", .7) == "kept" and [p.name for p in k.here(now)] == ["Ada", "APP Bo"]
+
+
+def test_the_name_leaves_somebody_who_is_gone_and_two_who_changed_places_get_theirs_back():
+    """The keepsake may take one person for several who came one after another, and then the name must not stay with one who is not there any more."""
+    k = Keepsake()
+    now = watch(k, 0., (.2, GREEN), names=["Ada"])
+    assert [p.name for p in k.here(now)] == ["Ada"]
+    now = watch(k, now, (.9, SAND), names=[""])  # she sits elsewhere, and the light is another
+    assert [p.name for p in k.here(now)][-1] == ""
+    now = watch(k, now + 5, (.9, SAND), names=["Ada"])
+    assert [p.name for p in k.here(now)] == ["Ada"] and sum(p.name == "Ada" for p in k.people) == 1
+    k = Keepsake()
+    now = watch(k, 0., (.3, GREEN), (.7, GREEN), names=["Ada", "Bea"])
+    now = watch(k, now, (.3, GREEN), (.7, GREEN), names=["Bea", "Ada"])
+    assert [p.name for p in k.here(now)] == ["Bea", "Ada"]
+    now = watch(k, now, (.3, GREEN), (.7, GREEN), names=[None, ""])  # and there somebody sits who is surely not in the gallery
+    assert [p.name for p in k.here(now)] == ["", "Ada"]
 
 
 def test_the_gallery_gives_a_name_and_says_that_it_did():
@@ -152,13 +159,11 @@ def test_who_asks_to_be_forgotten_is_not_kept_again(wish):
     assert (not k.things) == (wish == "everything") and told
     for gap in (0, 15, 2 * AWAY_S):  # they stay, and they come back
         now = watch(k, now + gap, (.5, GREEN))
-        assert all(p.picture is None and not p.name for p in k.people)
+        assert all(not p.name for p in k.people) and all(t.picture is None for t in k.things)
         assert not any("top" in line for line in k.notes(now)) and not k.back
         assert k.hides(now, k.people[0].box) and not k.hides(now, (0., 0., .1, .1))  # nor does anybody else say who that is
     assert k.name(now, "Ada") == "kept"  # until they say who they are
     assert not k.hides(now, k.people[0].box)
-    now = watch(k, now, (.5, GREEN))
-    assert k.people[0].picture is not None
 
 
 def test_forgetting_somebody_takes_in_who_they_may_have_been_before():
@@ -189,9 +194,9 @@ def test_the_gallery_does_not_bring_back_whoever_is_to_be_forgotten_until_they_s
 def test_who_was_forgotten_is_in_nobody_elses_picture():
     k = Keepsake()
     now = watch(k, 0., (.4, GREEN), (.54, SAND))
-    k.keep(now, "mug", .47, .5)
+    k.keep(now, "mug", .47, .95)
     k.keep(now, "mirror", found=k.frame)
-    assert k.card(now) is not None
+    assert k.card(now) is not None and [t.picture is not None for t in k.things] == [True, True]
     k.forget(now, "me", .4)
     assert k.card(now) is None  # from now on, whatever was drawn before
     now = watch(k, now, (.4, GREEN), (.54, SAND))
@@ -199,9 +204,8 @@ def test_who_was_forgotten_is_in_nobody_elses_picture():
     k.keep(now, "mirror", found=k.frame)
     assert k.card(now) is None and len(k.notes(now)) == 3  # they still sit side by side
     now = watch(k, now, (.2, GREEN), (.8, SAND))
-    k.keep(now, "lamp", .9, .5)
+    k.keep(now, "lamp", .95, .95)
     assert [t.name for t in k.things if t.picture is not None] == ["lamp"]
-    assert [p.picture is not None for p in k.here(now)] == [False, True]
 
 
 def test_things_are_kept_with_a_picture_and_their_place():
@@ -379,14 +383,68 @@ def test_the_marks_for_the_picture():
     assert {m.name for m in k.marks(now + 1., (0.,) * 9, CAMERA) if m.moves} == {"Ada", "pen"}
 
 
-def test_the_card_says_what_it_is_and_has_room_for_everybody():
+def test_nobody_is_on_the_card_and_no_name_whoever_agrees(monkeypatch):
+    """OpenAI's terms do not allow pictures to be used to say who somebody is, so what was seen of people is given back in words."""
+    written = []
+    monkeypatch.setattr("loopy.perception.keepsake.write", lambda sheet, text, *_: written.append(text))
+    k = Keepsake()
+    now = watch(k, 0., (.3, GREEN), (.7, SAND))
+    k.name(now, "Ada", .3)
+    assert k.card(now) is None and not any(isinstance(v, np.ndarray) and v.ndim == 3 for p in k.people for v in vars(p).values())
+    r = Reminder(k, lambda: now)
+    assert "Ada" in r.news(now)["keepsake0"] and not r.wanted and "card" not in r.news(now)["keepsake0"]
+    k.keep(now, "red mug", .5, .9)
+    assert k.card(now) is not None and written[1:] == ["red mug"]
+    r = Reminder(k, lambda: now)
+    assert "on a card" in r.news(now)["keepsake0"] and r.wanted == [k]
+
+
+def test_nobodys_head_is_in_the_picture_of_a_thing():
+    """A thing that is held before the chest or stands on the desk has the face of whoever sits behind it in its picture."""
+    k = Keepsake()
+    now = watch(k, 0., (.5, GREEN))
+    def textured(picture):  # as only the heads of these scenes are
+        return len(np.unique(picture.reshape(-1, 3), axis=0)) > 200
+    pictures = {}
+    for name, x, y in (("mug", .5, .95), ("pen", .5, .75), ("hat", .5, .3), ("lamp", .05, .4)):
+        k.keep(now, name, x, y)
+        pictures[name] = k.find(name).picture
+    assert pictures["hat"] is None and not any(textured(pictures[name]) for name in ("mug", "pen", "lamp")) and textured(cut(k.frame, 520, 160, 760, 340, (400, 300)))
+    sight = pictures["lamp"]
+    assert k.found(now, "red ball", 0., 8., picture=sight).picture is None and k.found(now, "blue ball", 40., 8., picture=sight).picture is sight
+    k.keep(now, "blue cup", found=k.frame, place=(3., 5.))
+    k.keep(now, "tall plant", found=k.frame, place=(-60., 5.))
+    assert k.find("blue cup").picture is None and k.find("tall plant").picture is not None
+
+
+def test_no_thing_with_the_name_of_somebody_has_a_picture():
+    k = Keepsake()
+    now = watch(k, 0., (.3, GREEN), names=["Ada"])
+    for name in ("Ada", "Ada's mug", "Eve’s hat", "the woman in green", "face", "mug", "adapter"):
+        k.keep(now, name, .9, .9)
+    assert [t.name for t in k.things if t.picture is not None] == ["mug", "adapter"]
+    k.keep(now, "Bruno", .9, .9)  # nobody knows yet that this is somebody
+    now = watch(k, now, (.3, GREEN), (.8, SAND))
+    k.name(now, "Bruno", .8)
+    assert "Bruno" not in str(on_the_card(k, now)) and "mug" in on_the_card(k, now)
+    k.shows_a_face = lambda picture: True  # whom nobody knew of when it was kept
+    assert k.card(now) is None
+
+
+def on_the_card(k, now):
+    from unittest import mock
+    with mock.patch("loopy.perception.keepsake.write") as write:
+        k.card(now)
+    return [call.args[1] for call in write.call_args_list]
+
+
+def test_the_card_says_what_it_is_and_has_room_for_every_thing():
     k = Keepsake()
     assert k.card(0.) is None
-    now = watch(k, 0., *((x, GREEN) for x in (.1, .3, .5, .7, .9)))
-    k.name(now, "Zoë Ångström", .1)
-    for things in (0, 6):
+    now = watch(k, 0., (.5, GREEN))
+    for things in (1, 3, 6):
         for i in range(things):
-            k.keep(now, f"a rather long name for thing {i}")
+            k.keep(now, f"a rather long name for thing {i}", .9, .9)
         card = cv2.imdecode(np.frombuffer(k.card(now), np.uint8), cv2.IMREAD_COLOR)
         assert card.shape == (720, 1280, 3) and card[:80, 40:900].min() < 90
         assert card[-4:].std() < 40  # nothing ran over the frame
@@ -500,10 +558,12 @@ async def stats():
     return {}
 
 
-def seen_by_the_app(keepsake, clock):
+def seen_by_the_app(keepsake, clock, thing=True):
     keepsake.look(clock() - 2, *scene((.35, GREEN), (.7, SAND)))
     for i in range(5):
         keepsake.look(clock() - 1.5 + .3 * i, *scene((.35, GREEN), (.7, SAND)))
+    if thing:
+        keepsake.keep(clock(), "red mug", .1, .9)
 
 
 @pytest.mark.parametrize("seed", range(4))
@@ -604,7 +664,7 @@ async def test_who_was_forgotten_is_in_nothing_sent_after(monkeypatch):
 async def test_the_card_waits_until_nobody_speaks(monkeypatch):
     monkeypatch.setattr("loopy.providers.gpt_keepsake.QUIET_S", .05)
     k, at = Keepsake(), 100.
-    watch(k, 97., (.5, GREEN))
+    k.keep(watch(k, 97., (.5, GREEN)), "red mug", .1, .9)
     r = Reminder(k, lambda: at)
     r.news(at)
     assert not r.wants_card(at + 1, False) and not r.wants_card(at + 1.1, True) and r.wants_card(at + 1.2, True)
@@ -635,6 +695,137 @@ async def test_the_card_gives_way_to_the_pictures_of_a_look_around(monkeypatch):
         hub.shown_until = 0.
         assert not provider._snapshot().context
         await until(lambda: provider.reminder.picture is not None)  # and comes afterwards
+
+
+def test_what_people_say_counts_more_than_their_face():
+    from loopy.providers.talk_notes import TalkNotes
+    k = Keepsake()
+    now = watch(k, 0., (.5, GREEN), names=["Ada"])
+    assert k.name(now, "Eve") == "kept"
+    now = watch(k, now, (.5, GREEN), names=["Ada"])
+    assert [p.name for p in k.here(now)] == ["Eve"] and "ada" in k.unsaid
+    for words, stays in (("I'm not sure.", True), ("I'm not ticklish, Loopy.", True), ("That's not me.", False), ("I am not Ada!", False),
+                         ("My name is not Ada", False), ("ये मैं नहीं हूँ", False), ("You have the wrong person", False),
+                         ("I'm not Aida.", False), ("No, not Ada.", False), ("Don't call me Ada.", False), ("Stop calling me that!", False), ("This isn't Ada.", False),
+                         ("I'm her cousin, actually.", False), ("You're mixing me up with a lighthouse keeper.", False), ("I'm not really Ada", False),
+                         ("मेरा नाम अदा नहीं है", False), ("मैं अदा नहीं हूँ", False), ("main Ada nahi hoon", False),
+                         ("That's not bad.", True), ("I'm not sad", True), ("This map confuses me, captain.", True), ("Not now.", True), ("I'm not that musical.", True), ("I'm not the sailor here.", True), ("You can call me that.", True), ("मैं थका नहीं हूँ", True), ("Don't call me late for dinner", True), ("It's not mine.", True)):
+        k, talk = Keepsake(), TalkNotes()
+        now = watch(k, 0., (.5, GREEN), names=["Ada"])
+        talk.hear(now, "1", "voice 1.0", words)
+        talk.tell(k, now)
+        assert bool(k.named(now)) == stays, words
+        now = watch(k, now, (.5, GREEN), names=["Ada"])
+        assert [p.name for p in k.here(now)] == ["Ada" if stays else ""], words  # and for the whole visit
+
+
+def test_a_name_that_was_refused_is_gone_everywhere_and_also_if_it_had_just_been_taken_back():
+    told = []
+    k = Keepsake()
+    k.nameless = lambda: told.append(1)
+    now = watch(k, 0., (.5, GREEN), names=["Ada"])
+    assert not k.mistaken("Bea") and not told
+    k.take_back(now, "Ada")  # two views were unlike her while they said it
+    assert k.mistaken() and "ada" in k.unsaid and told == [1] and not k.mistaken()
+    now = watch(k, now, (.5, GREEN), names=["Ada"])
+    assert not k.named(now) and k.hides(now, (0., 0., .1, .1), "Ada")
+    k = Keepsake()
+    now = watch(k, 0., (.5, GREEN), names=["Ada"])
+    now = watch(k, now, (.5, GREEN), names=[None], seconds=90.)
+    assert not k.mistaken() and k.mistaken("Ada")  # so long after, it is about something else, unless they say what
+
+
+@pytest.mark.parametrize("wish", ["Ada", "everything"])
+def test_who_asks_to_be_forgotten_while_the_gallery_was_in_doubt_stays_forgotten(wish):
+    k = Keepsake()
+    now = watch(k, 0., (.5, GREEN), names=["Ada"])
+    k.take_back(now, "Ada")
+    assert k.forget(now, wish) == "forgotten"
+    now = watch(k, now, (.5, GREEN), names=["Ada"])
+    assert not k.named(now) and k.hides(now, (0., 0., .1, .1), "Ada")
+
+
+async def test_who_is_forgotten_hears_that_the_gallery_still_has_their_face():
+    from loopy.providers.talk_notes import TalkNotes
+    for names, by_words in ((["Ada"], False), (["Ada"], True), ([""], False), (["Ada", ""], True), (["Ada", "Bea"], True)):  # and one of two, whom nobody can tell apart
+        k, talk = Keepsake(), TalkNotes()
+        async with rig(keepsake=k, talk=talk) as (provider, _, _):
+            now = provider.clock()
+            watch(k, now - 3, *((.3, GREEN), (.7, SAND))[:len(names)], names=names)
+            if by_words:
+                talk.hear(now, "a", "voice 1", "Loopy, forget me.")
+                talk.tell(k, now)
+            result = provider._keep_in_mind("forget", "me")
+            assert result["accepted"] and ("still in the gallery" in result["result"]) == bool(names[0]) and not k.named(now)
+
+
+def test_what_the_voice_reads_off_its_picture_is_not_what_somebody_has_said():
+    from loopy.providers.gpt_live import was_said
+    from loopy.providers.talk_notes import TalkNotes
+    k, talk = Keepsake(), TalkNotes()
+    now = watch(k, 0., (.5, GREEN), names=["Ada"])
+    talk.hear(now, "1", "Loopy", "Hi Ada!")
+    talk.hear(now, "2", "voice 1.0", "Hi Loopy, how are you?")
+    assert not was_said(talk, "Ada") and k.name(now, "Ada", heard=was_said(talk, "Ada")) == "kept"
+    now = watch(k, now, (.5, GREEN), names=[None])  # so another face still takes it away
+    assert not k.named(now)
+    talk.hear(now, "3", "voice 1.0", "I am Ada, really.")
+    assert was_said(talk, "Ada") and k.name(now, "Ada", heard=was_said(talk, "Ada")) == "kept"
+    now = watch(k, now, (.5, GREEN), names=[None])
+    assert [n for n, *_ in k.named(now)] == ["Ada"]
+
+
+def test_two_who_said_their_names_get_them_back_after_changing_places_in_the_same_clothes():
+    k = Keepsake()
+    now = watch(k, 0., (.3, NAVY), (.7, NAVY), names=["Ada", "Bea"])
+    for x, name in ((.3, "Ada"), (.7, "Bea")):
+        assert k.name(now, name, x) == "kept"
+    now = watch(k, now, (.3, NAVY), (.7, NAVY), names=["Ada", "Bea"])
+    now = watch(k, now, (.3, NAVY), (.7, NAVY), names=["Bea", "Ada"])
+    assert [n for n, *_ in k.named(now)] == ["Bea", "Ada"] and not k.unsaid
+    k = Keepsake()  # but whoever says that they are called otherwise than the gallery thinks is believed
+    now = watch(k, 0., (.3, NAVY), names=["Ada"])
+    k.name(now, "Eve")
+    now = watch(k, now, (.3, NAVY), names=["Ada"])
+    assert [n for n, *_ in k.named(now)] == ["Eve"]
+
+
+def test_who_is_introduced_and_known_by_the_face_keeps_the_name_wherever_the_voice_points():
+    k = Keepsake()
+    now = watch(k, 0., (.3, GREEN), (.7, SAND), names=["Ada", "Bea"])
+    assert k.name(now, "Bea", .3) == k.name(now, "Bea") == "kept" and [n for n, *_ in k.named(now)] == ["Ada", "Bea"]
+
+
+def test_whoever_is_to_be_forgotten_is_hidden_by_place_for_those_who_see_whole_heads():
+    k = Keepsake()
+    now = watch(k, 0., (.3, GREEN), (.7, SAND))
+    k.forget(now, "me", .3)
+    x0, y0, x1, y1 = k.here(now)[0].box
+    head = x0 - .03, y0 - .12, x1 + .03, y1 + .05  # the eyes' box around a head is twice as large as that of a face
+    assert k.hides(now, head, "Ada") and not k.hides(now, tuple(v + .4 * (i % 2 == 0) for i, v in enumerate(head)), "Bea")
+
+
+def test_the_voice_is_told_once_when_a_face_is_known_and_when_that_was_wrong():
+    k, now = Keepsake(), 0.
+    r = Reminder(k, lambda: now)
+    now = watch(k, 0., (.5, GREEN), names=[""])
+    assert "keepsake-who0" not in r.news(now)
+    now = watch(k, now, (.5, GREEN), names=["Ada"])
+    told = r.news(now)["keepsake-who0"]
+    assert "Ada is here" in told and "in front of you" in told
+    for _ in range(5):
+        now = watch(k, now, (.5, GREEN), names=["Ada"])
+        assert r.news(now)["keepsake-who0"] == told  # the same text is sent once
+    k.take_back(now, "Ada")
+    assert not k.named(now) and r.news(now)["keepsake-who0"] == told  # it may be there again in a second, if two have changed places
+    now = watch(k, now, (.5, GREEN), names=[""], seconds=11.)
+    wrong = r.news(now)["keepsake-who0"]
+    assert "isn't sure" in wrong and "Ada" in wrong and r.news(now)["keepsake-who0"] == wrong
+    now = watch(k, now, (.5, GREEN), names=["Ada"])
+    assert "Ada is here" in r.news(now)["keepsake-who0"]
+    k.forget(now, "Ada")
+    now = watch(k, now, (.5, GREEN), names=[None])
+    assert not any("Ada" in text for text in r.news(now).values())
 
 
 def test_what_was_forgotten_is_not_sent_once_more():

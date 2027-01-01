@@ -32,6 +32,7 @@ from loopy.judgment.rules import Context, Cue, react
 from loopy.judgment.watch import Watcher
 from loopy.runtime.lookout import Lookout
 from loopy.runtime.runtime import Channel, Effect, Source
+from loopy.sound.room import Hark
 from tests.test_live_visits import Crowd, Knows, company, says, visit
 from tests.test_stream_body import YAW, bank, virtual  # noqa: F401
 
@@ -476,7 +477,7 @@ def test_every_line_gets_its_own_words_from_the_transcript_that_comes_late():
     for k in range(500):
         t, heard = k * .02, k * .02 - .4
         speaking = any(a <= heard <= b for _, a, b, _ in talk)
-        scene.room([SimpleNamespace(at=heard, level=-20. if speaking else -60., speech=speaking, rise=0.)], speaking)
+        scene.room([Hark(at=heard, level=-20. if speaking else -60., speech=speaking, rise=0.)], speaking)
         if k % 32 == 0:  # the diarizer tells of two seconds, in pieces
             scene.speaks([(v, max(a, heard - 1.9) + p, min(b, heard, max(a, heard - 1.9) + p + .28)) for v, a, b, _ in talk for p in (0., .3, .6, .9, 1.2, 1.5)
                           if min(b, heard, max(a, heard - 1.9) + p + .28) - max(a, heard - 1.9) - p > .02])
@@ -494,7 +495,7 @@ def heard(*lines, until, late=1.6):
     for k in range(round(until * 50)):
         t, at = k * .02, k * .02 - .37
         speaking = any(a <= at <= b for _, a, b, _ in lines)
-        scene.room([SimpleNamespace(at=t, level=-20. if speaking else -60., speech=speaking, rise=0.)], speaking)
+        scene.room([Hark(at=t, level=-20. if speaking else -60., speech=speaking, rise=0.)], speaking)
         if k % 32 == 0:
             scene.speaks([(v, max(a, at - 1.9) + .37, min(b, at) + .37) for v, a, b, _ in lines if min(b, at) > max(a, at - 1.9)])
         while words and words[0][0] + late < t:
@@ -524,7 +525,7 @@ def test_a_new_turn_of_the_transcript_takes_the_piece_that_it_belongs_to():
     for k in range(400):
         t = k * .02
         speaking = 1. <= t <= 2.4 or 3.2 <= t <= 3.9
-        scene.room([SimpleNamespace(at=t, level=-20. if speaking else -60., speech=speaking, rise=0.)], speaking)
+        scene.room([Hark(at=t, level=-20. if speaking else -60., speech=speaking, rise=0.)], speaking)
         if k % 32 == 0:
             scene.speaks([("a", max(a, t - 1.9), min(b, t)) for a, b in ((1., 2.4), (3.2, 3.9)) if min(b, t) > max(a, t - 1.9)])
         for at, turn, text in ((2.8, "u1", "I think she"), (3.9, "u1", "I think she likes puzzles."), (4.9, "u2", "Don't"), (5.3, "u2", "Don't you?")):
@@ -564,7 +565,7 @@ def test_quick_ears_hear_the_pieces_as_well():
     for k in range(290):
         t = k * .02
         speaking = 1. <= t <= 3.8 or 4.8 <= t <= 5.7
-        scene.room([SimpleNamespace(at=t, level=-20. if speaking else -60., speech=speaking, rise=0.)], speaking)
+        scene.room([Hark(at=t, level=-20. if speaking else -60., speech=speaking, rise=0.)], speaking)
         if said := " ".join(w for w, end in zip(words, ends, strict=True) if end + .35 < t):
             scene.write("q", 1., said, t - .35)
     (line,) = scene.at(5.78, (0., 0.), (.4, .4, .5)).voices
@@ -584,7 +585,7 @@ def test_a_call_stays_with_its_line_and_a_word_stays_whole():
     for k in range(250):
         t = k * .02
         speaking = .2 <= t < 1.9 or 3.15 <= t < 4.6
-        scene.room([SimpleNamespace(at=t, level=-20. if speaking else -60., speech=speaking, rise=0.)], speaking)
+        scene.room([Hark(at=t, level=-20. if speaking else -60., speech=speaking, rise=0.)], speaking)
         for at, text in ((3., "है क्या"), (4., "है क्या ल"), (4.7, "है क्या लूपी"), (4.9, "है क्या लूपी, बताओ")):
             if abs(t - at) < .01:
                 scene.words(t, "turn", text)
@@ -597,7 +598,7 @@ def test_a_mark_that_comes_late_does_not_take_the_next_line():
 
     def hears(begin, end, speaking):
         for k in range(round((end - begin) / .02)):
-            scene.room([SimpleNamespace(at=begin + k * .02, level=-20. if speaking else -60., speech=speaking, rise=0.)], speaking)
+            scene.room([Hark(at=begin + k * .02, level=-20. if speaking else -60., speech=speaking, rise=0.)], speaking)
     hears(1., 2.4, True)
     scene.words(3., "a", "Okay, thanks, bye")
     hears(2.4, 5., False)

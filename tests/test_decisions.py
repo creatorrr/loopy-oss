@@ -51,9 +51,9 @@ async def test_images_keep_order_and_ids_and_use_exact_endpoint():
 
 
 async def test_provider_selection_is_independent_and_local_never_reads_cloud_key():
-    args = loopy_app.parser().parse_args(['--identity-provider', 'openai'])
+    args = loopy_app.parser().parse_args(['--identity-provider', 'celeris'])
     def credential(name):
-        assert name == 'OPENAI_API_KEY'
+        assert name == 'CELERIS_API_KEY'
         return 'test'
     behavior = loopy_app.decision_client(args, 'behavior', lambda name: pytest.fail('Unexpected cloud credential access'))
     identity = loopy_app.decision_client(args, 'identity', credential)
@@ -68,6 +68,12 @@ async def test_provider_selection_is_independent_and_local_never_reads_cloud_key
 def test_openai_behavior_remains_a_shadow_trial():
     args = loopy_app.parser().parse_args(['--behavior', 'on', '--behavior-provider', 'openai'])
     with pytest.raises(ValueError, match='Shadow'):
+        loopy_app.validate_args(args)
+
+
+def test_no_picture_goes_to_openai_beside_the_words():
+    args = loopy_app.parser().parse_args(['--behavior', 'shadow', '--behavior-provider', 'openai', '--behavior-vision'])
+    with pytest.raises(ValueError, match='words alone'):
         loopy_app.validate_args(args)
 
 
@@ -159,8 +165,16 @@ def test_shared_outgoing_prompt_profile_is_stale_after_role_specific_prompt():
                          'research/behavior/calibration/celeris-conversation-v5/profile.json')
 
 
+def test_openai_is_never_asked_whose_face_that_is(capsys):
+    """Its terms do not allow that, whoever agrees."""
+    from loopy.runtime import config
+    with pytest.raises(SystemExit):
+        loopy_app.parser().parse_args(['--identity-provider', 'openai'])
+    assert config.validate({'identity_provider': 'openai'})['identity_provider'] == 'local'  # as somebody may have saved it
+
+
 def test_cloud_face_provider_does_not_require_local_image_contention_opt_in(tmp_path):
-    args = loopy_app.parser().parse_args(['--behavior', 'shadow', '--identity-provider', 'openai',
+    args = loopy_app.parser().parse_args(['--behavior', 'shadow', '--identity-provider', 'celeris',
                                        '--identity-gallery', str(tmp_path/'gallery.json')])
     loopy_app.validate_args(args)
     args.identity_provider = 'local'

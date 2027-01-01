@@ -370,7 +370,7 @@ async def test_cloud_only_reads_do_not_start_local_model(paths, monkeypatch):
         pytest.fail('Cloud reads must not start or probe a local model')
     monkeypatch.setattr('urllib.request.urlopen', unexpected)
     await manager.start_dependencies(config.defaults() | {'behavior': 'shadow',
-        'behavior_provider': 'openai', 'identity_provider': 'openai', 'identity_gallery': '/external/gallery.json'})
+        'behavior_provider': 'openai', 'identity_provider': 'celeris', 'identity_gallery': '/external/gallery.json'})
     assert manager.get_state('dependencies', []) == []
     manager.db.close()
 
@@ -877,6 +877,9 @@ async def test_play_and_end_observe_completion_and_own_the_backend(paths, monkey
         status['body'] = {'state': 'awake'}
         assert (await manager.end())['torque'] == 'disabled'
         assert actions == ['enable_motors', 'wake', 'release_all', 'stop']
+        actions.clear()
+        await manager.end(bare=True)  # somebody has looked: she has no hat on
+        assert actions == ['bare_head', 'release_all', 'stop']
     finally:
         manager.db.close()
 

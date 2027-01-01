@@ -417,6 +417,80 @@ def test_the_steps_and_what_is_told_of_them_are_the_same_with_what_goes_out_betw
     assert sent == len(steps) and sent_too > 1.6 * sent
 
 
+@pytest.mark.parametrize("busy_s, silent", [(0, True), (30, True), (0, False)])
+def test_a_body_that_has_given_up_comes_back_by_itself_twice(bank, virtual, monkeypatch, busy_s, silent):
+    """In four made-up talks it gave up because the computer was busy, and stood there until somebody put her to sleep."""
+    from loopy.motion.motion_stream import MotionStream
+
+    async def session():
+        real, told, slow = [0.], [], [0.]
+        refresh = MotionStream.refresh
+
+        def refreshed(self, *args):
+            real[0] += slow[0]
+            return refresh(self, *args)
+        monkeypatch.setattr(MotionStream, "refresh", refreshed)
+        async with play(bank, clock=lambda: real[0]) as p:
+            p.host.provider = SimpleNamespace(silent=silent, enqueue_context=lambda text, **how: told.append((text, how["response"])))
+            hearing = asyncio.create_task(sounds(p))
+            for time_of_it in range(3):
+                await asyncio.sleep(2.)
+                slow[0] = .03
+                await p.until(lambda: p.body.fault, limit=20.)
+                at = p.host.clock()
+                await asyncio.sleep(busy_s)
+                slow[0] = 0.
+                if time_of_it == 2:
+                    await asyncio.sleep(60.)
+                    assert not p.policy.streaming  # that is enough, and somebody should look at it
+                    break
+                await p.until(lambda: p.policy.streaming, limit=45.)
+                assert 20 <= p.host.clock() - at < 45 and p.host.clock() - at > busy_s and len(told) == time_of_it + 1
+                back = p.host.clock()
+                await asyncio.sleep(3.)
+                rows = p.robot.since(back - .2)
+                assert abs(np.diff(np.diff(rows, axis=0)[:, HEAD] * 50, axis=0)).max() <= ACCEL[HEAD].max() / 50 + 1e-6 and p.body.fault is None
+            assert [response for _, response in told] == [silent] * 2 and all(("Say so" in text) == silent for text, _ in told)
+            hearing.cancel()
+
+    virtual(session())
+
+
+async def sounds(p):
+    while True:
+        p.policy.offer_audio(SimpleNamespace(pcm=b"", sequence=0, captured_at=p.host.clock()))
+        await asyncio.sleep(.02)
+
+
+@pytest.mark.parametrize("what", ["a hold", "a movement", "a night"])
+def test_what_a_body_that_has_given_up_waits_for(bank, virtual, what):
+    async def session():
+        async with play(bank) as p:
+            hearing = asyncio.create_task(sounds(p))
+            await asyncio.sleep(2.)
+            p.body.fault, p.body.tries_at, p.body.returns = "RuntimeError", p.host.clock() + .3, 2 * (what == "a night")
+            if what == "a hold":
+                p.policy.keep_still(p.host.clock())
+                until = p.policy.hold_until
+                await p.until(lambda: p.policy.streaming, limit=30.)
+                assert p.host.clock() >= until
+            elif what == "a movement":
+                p.ask("Look left.", movement="look_left")
+                await p.until(lambda: p.policy.effect is not None, limit=2.)
+                during = p.policy.effect
+                await p.until(lambda: p.policy.streaming, limit=30.)
+                assert p.policy.effect is not during
+            else:
+                await asyncio.sleep(5.)
+                assert not p.policy.streaming
+                assert command(p.host, "sleep", "n")["accepted"]
+                await p.until(lambda: p.motion.body.state == BodyState.ASLEEP, limit=15.)
+                assert p.policy.streaming and p.body.returns == 0  # and it may give up twice more tomorrow
+            hearing.cancel()
+
+    virtual(session())
+
+
 def test_a_failing_or_slow_planner_settles_and_hands_over_without_a_jump(bank, virtual):
     async def session():
         real = [0.]

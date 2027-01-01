@@ -351,7 +351,7 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
     motors, notes = world.Motors(), Notes(folder)
     room = world.Room(motors, room=talk.room, people=talk.people, things=talk.things, sources=talk.sources)
     room.foot = talk.turned
-    air = world.Air(room, late=world.HEARD_LATE_S if far else 0., echo_db=echo_db)
+    air = world.Air(room, late=world.HEARD_LATE_S if far else 0., echo_db=echo_db, hiss=talk.hiss)
     peer = tapped(gpt_media.LivePeer, notes, tier)
     peer.names, peer.spent = {}, [0., 0]
     people = Conversation(talk, notes, room, air, motors)

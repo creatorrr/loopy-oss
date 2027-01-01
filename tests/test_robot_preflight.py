@@ -3,6 +3,7 @@ takes its motors off, whoever dies meanwhile."""
 
 import argparse
 import asyncio
+import contextlib
 import json
 import os
 import re
@@ -80,7 +81,9 @@ def test_the_run_has_everything_new_and_nothing_that_the_owner_saved(monkeypatch
     bare = day.choose("none")
     assert bare["body_controller"] == "classic" and bare["motion"] and bare["host"] == TEST_HOST and not bare["camera"]
     assert chosen["character"] == "classic" and day.choose(character="new")["character"] == "new"
-    assert (chosen["web"], chosen["place"], day.choose(place="Lisbon")["place"], day.choose(fake=True)["web"], day.choose("plans")["web"]) == ("search", "auto", "Lisbon", "off", "auto")  # a rehearsal asks nobody
+    assert (chosen["web"], chosen["place"], day.choose(place="Lisbon")["place"], day.choose(fake=True)["web"], day.choose("plans")["web"]) == ("auto", "auto", "Lisbon", "off", "auto")  # a rehearsal asks nobody
+    assert chosen["playback_reserve_ms"] == 800 and day.choose(reserve_ms=400)["playback_reserve_ms"] == 400
+    assert (chosen["hats"], day.choose(hats="mac")["hats"], day.choose("plans", hats="mac")["hats"], day.choose("none", hats="mac")["hats"]) == ("off", "mac", "off", "off")
     fake = day.choose(fake=True)
     assert fake["host"] == "127.0.0.1" and fake["er"] == "off" and fake["identity_gallery"] is None and fake["body_motion"] == "stream"
 
@@ -149,6 +152,20 @@ def test_the_drawn_room_is_a_scene_like_the_gyms():
     behind = scene.picture(0., (0., 0., 179.) + (0.,) * 6)
     assert np.abs(np.diff(behind.astype(int), axis=1)).mean() < 12  # no seam at her back
     scene.close()
+
+
+def test_faces_are_matched_here_once_somebody_is_enrolled_on_this_computer(monkeypatch, tmp_path):
+    from loopy.perception import faces
+    from loopy.runtime import config
+    monkeypatch.setattr(faces, "place", lambda: tmp_path)
+    gallery = dict(identity_provider="celeris", identity_gallery="/external/gallery.json")  # as somebody may have it in their own defaults
+    ours = config.play_defaults()
+    assert (ours["identity_provider"], ours["identity_gallery"]) == ("local", None)
+    monkeypatch.setattr(config, "play_defaults", lambda: ours | gallery)
+    assert {k: day.choose()[k] for k in gallery} == gallery
+    (tmp_path / "faces.json").write_text("{}")
+    chosen, plans = day.choose(), day.choose("plans")
+    assert (chosen["identity_provider"], chosen["identity_gallery"]) == ("local", None) and {k: plans[k] for k in gallery} == gallery
 
 
 def test_it_tells_when_plans_would_no_longer_be_the_default(monkeypatch, tmp_path):
@@ -256,6 +273,9 @@ async def test_a_run_ends_by_time_by_order_and_by_what_does_not_mend():
     assert await day.watch(fake_run(states=[ENGAGED, None]), 5, stop, **quiet) == "the app is gone"
     stop.set()
     assert await day.watch(fake_run(), 5, stop, **quiet) == "stopped"
+    lines, hat = [], dict(state="unknown", why="Bluetooth is not allowed")
+    await day.watch(fake_run(states=[ENGAGED | dict(hat=hat)]), .02, asyncio.Event(), tell=lines.append, each=.01)
+    assert "hat unknown (Bluetooth is not allowed)" in lines[0]
 
 
 async def test_the_end_is_asked_again_while_the_link_mends_and_never_forced():
@@ -313,6 +333,46 @@ async def test_when_the_app_is_gone_another_one_puts_loopy_away(monkeypatch, tmp
     monkeypatch.setattr(day, "by_another", lambda *a, **k: patient(*a, **k, patience=.1, pause=.01))
     assert (await day.finish(run, tell=told.append))["torque"] == torque and time.monotonic() - began < 5
     assert len(made) == apps and all(r.manager.calls == ["play", "playing"] + ["end"] * (i >= dud) for i, r in enumerate(made))
+
+
+async def test_an_end_that_waits_for_her_hat_is_asked_again_and_no_other_app_lays_her_down_in_it(monkeypatch, tmp_path):
+    from loopy.runtime import hats
+    from loopy.runtime.hardware import HAT_ON
+    told, manager = [], Manager([HAT_ON, HAT_ON, "ok"])
+    assert (await day.finish(fake_run(manager, [ENGAGED | dict(state="asleep")]), tell=told.append, pause=0))["torque"] == "disabled"
+    assert manager.calls == ["end"] * 3 and len(told) == 1 and "run launch.sh --end --bare" in told[0] and "goes on by itself" in told[0]
+    monkeypatch.setattr(hats, "folder", lambda: tmp_path / "hats")
+    hats.write("last.json", dict(on=True))
+    monkeypatch.setattr(day, "Run", lambda *_: pytest.fail("another app"))
+    run = fake_run()
+    run.facts, run.root = dict(host="127.0.0.1", hats="mac"), tmp_path
+    assert (await day.by_another(run, dict(stopped=True, torque="unknown"), tell=told.append))["torque"] == "unknown" and "Take the hat off first" in told[-1]
+    run.facts["hats"], asked = "off", []  # nobody listened in this run, and what an earlier one heard counts for nothing
+    monkeypatch.setattr(day, "robot_state", lambda host: asked.append(host) or {})
+
+    async def holding(host):
+        return []
+    monkeypatch.setattr(day, "holding", holding)
+    assert (await day.by_another(run, dict(stopped=True, torque="unknown"), tell=told.append))["torque"] == "disabled" and asked
+
+
+async def test_somebody_who_has_looked_is_believed_when_the_app_is_gone_too(monkeypatch, tmp_path):
+    from loopy.runtime import hats
+    monkeypatch.setattr(hats, "folder", lambda: tmp_path / "hats")
+    hats.write("last.json", dict(on=True))
+    manager, open_ = Manager(), [tmp_path, None]
+
+    async def gone(payload):
+        raise RuntimeError("Start Loopy before using Hardware controls")
+    manager.hardware = gone
+    monkeypatch.setattr(day, "Run", lambda root: SimpleNamespace(manager=manager))
+    monkeypatch.setattr(day, "current", lambda: open_.pop(0) if open_ else None)
+    monkeypatch.setattr(day, "one_at_a_time", lambda: contextlib.nullcontext(True))
+    (tmp_path / "run.json").write_text(json.dumps(dict(runner=dict(pid=-1, started="never"))))
+    monkeypatch.setattr("loopy.runtime.session.matches_process", lambda process: False)
+    (tmp_path / "report.json").write_text(json.dumps(dict(why="done", end=dict(stopped=True), motors_off=True)))
+    assert await day.look_or_end(day.arguments().parse_args(["--end", "--bare"])) == 0
+    assert hats.read("last.json") == dict(on=False)
 
 
 async def test_a_long_outage_is_waited_out_and_a_link_that_has_given_up_is_not(monkeypatch):

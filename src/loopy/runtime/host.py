@@ -114,6 +114,7 @@ class LoopyHost:
         self._rollovers = deque()
         self._rollover_notice = False
         self._deferred_sleep = False
+        self.hats = None  # a ``runtime.hats.Hats``, with --hats
         self.last_notice = None
         self.local_fault = None
         self.last_cloud_fault = None
@@ -380,7 +381,7 @@ class LoopyHost:
                 "local_fault": self.local_fault, "health_fault": self.health_fault,
                 "motion_fault": self.motion_fault,
                 "movement_events": self.motion.movements.status() if hasattr(self.motion, "movements") else None,
-                "body": asdict(self.outputs.body_snapshot)}
+                "body": asdict(self.outputs.body_snapshot), **({} if self.hats is None else {"hat": self.hats.status()})}
 
     def status(self):
         caps = self.provider.capabilities if self.provider is not None else self.capabilities
@@ -414,6 +415,7 @@ class LoopyHost:
                 "camera_fault": self.hub.camera_fault,
                 "voice_view": self.hub.voice_view.status() if self.hub.voice_view else {"mode": "off"},
                 "perception": self.perception.status() if getattr(self, 'perception', None) else None,
+                "faces": self.faces.status() if getattr(self, 'faces', None) else None,
                 "diarization": self.diarization.status() if getattr(self, 'diarization', None) else None,
                 "cloud_close_phase": getattr(self.provider, "close_phase", None),
                 "transport_diagnostics": list(getattr(self.provider, "transport_diagnostics", [])) if self.provider else [],
@@ -1068,6 +1070,10 @@ class LoopyHost:
         if name == "wake":
             return self._request_wake()
         if name == "sleep":
+            if self.hats is not None and self.runtime.snapshot.state == State.ENGAGED and self.hats.holds_back():
+                self.hats.ask()
+                self._deferred_sleep, self._allow_rollover = True, False
+                return self._reply(True, "waits_for_her_hat")
             self._end_history('sleep')
             self._allow_rollover = False
             self._clear_input()
@@ -1198,6 +1204,8 @@ class LoopyHost:
                 return self._reply(False, "invalid_sleep")
             self._deferred_sleep = True
             self._allow_rollover = False
+            if self.hats is not None and self.hats.holds_back():
+                return self._reply(True, "waits_for_her_hat", result=self.hats.ASK)
             return self._reply(True, "sleep_requested")
         if name == 'background_task':
             try:
@@ -1410,7 +1418,11 @@ class LoopyHost:
     async def _maintain(self):
         try:
             while True:
-                if self._deferred_sleep:
+                if self.hats is not None and not self._deferred_sleep:
+                    self.hats.forget_sleep()
+                if self._deferred_sleep and self.hats is not None and (waits := self.hats.holds_back()) is not False:
+                    self._deferred_sleep, self._allow_rollover = waits is not None, waits is None  # None: the talk goes on after all
+                elif self._deferred_sleep:
                     self._deferred_sleep = False
                     self._end_history('sleep')
                     self._clear_input()

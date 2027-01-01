@@ -64,6 +64,7 @@ class Hark(NamedTuple):
     level: float  # dBFS
     speech: float  # how likely it is somebody speaking, 0 to 1
     rise: float  # dB over the moment before, averaged over the spectrum
+    mine: float = -math.inf  # dBFS that Loopy's own motors and voice may come to just then
 
 
 class Voice(NamedTuple):

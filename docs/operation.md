@@ -159,6 +159,23 @@ Loopy can tell when somebody looks into her eyes. Her camera sits between them. 
 
 To tell laughter, applause or an animal from other sounds she uses the encoder of Whisper, which `setup-body-policy e4b-speech` downloads. Without that, get it once: `~/.local/share/loopy/simulator-venv/bin/python -m loopy.sound.names fetch` (290 MB).
 
+Loopy can know people by their face, if they have said yes. The matching happens on this computer alone and no picture leaves it for that. The two networks for it are [not in this repository](../NOTICE.md). Without them, or while nobody has been put in, she knows people by the names they say. Once they are there, Play also looks for a face in each picture of a thing and keeps those with one from the voice. Fetch them once on the Mac (39 MB), ask, and then put somebody in:
+
+```bash
+PY=~/.local/share/loopy/simulator-venv/bin/python
+$PY -m loopy.perception.faces fetch
+$PY tools/dev/faces.py enrol "Ada" --consent "she said yes after the regatta, 1 May 2026" ~/Pictures/ada
+$PY tools/dev/faces.py enrol "Ada" --consent "..." SESSION/recordings/RUN@20-90   # seconds in which nobody else sits there
+$PY tools/dev/faces.py list
+$PY tools/dev/faces.py remove "Ada"   # for good, then start Play anew
+```
+
+Take five to fifteen sharp pictures from the front and a little from each side, better from two days. Put in nobody who has not said yes. The gallery is one file in `~/.local/share/loopy/faces` that only your user can read. It has numbers, the name and the consent, and no pictures. With `--body-motion stream` it is used as soon as it is there (`--identity-provider local`, the default). `celeris` with `--identity-gallery` asks that service as before. A name appears after three clear views that agree, usually two seconds after somebody comes into view and longer if they look aside, needs a face about 60 pixels wide, and stays while the eyes keep track of them, also when they turn away. It goes at once when the face is another. What people say counts more than their face: "I'm Eve" replaces the name, and "that's not me", "I'm not Ada" or "I'm her twin" removes it until Loopy has slept or somebody says it again. "Forget me" does the same and more, for this visit. It takes nobody out of the gallery, which only `remove` does. A name lets nobody in anywhere, it is only a name. `loopy --json status` counts under `runtime.faces` and writes no names down.
+
+To find out why she looked somewhere, read `looks` in `loopy --json status` under `body_controller.stream`: her last twelve looks, with whom or what each was about, where it was, how long she had seen that person, and the rule or request behind it. `people` in `mind` beside it counts those she takes to be there, and `tracks` every sighting of the last twelve seconds.
+
+While you show her to people, and for three minutes after, she also looks for small faces on a screen that you hold up. They get a glance when they turn up and when one of them speaks to her, and the voice is told how many there are. She never follows them. This needs Apple Vision and takes about 5 ms a picture.
+
 A stop said in a dance waits here until the conversation, or the quick words, have written it down. The new body can have an ear of its own for "stop", "freeze", "hold still", "wait", "halt", "ruko" and "bas", which brakes at once during a dance, a game or a performance and lets it go on if the words turn out to have been no order. Its two files, `assets/sound/stop.npz` and `stop_look.npz`, are [not in this repository](../assets/sound/README.md). With them it also needs the encoder that names sounds. `loopy --json status` counts under `body.stream.stops` what it heard, what was obeyed and what was taken back.
 
 On the wireless robot the ears of the new body, the quick words, the names of sounds and the look reader's sound do not wait the 0.2 s for late packets that the conversation needs (`--quick-ears auto`, the default). What gets lost on that way they take from the conversation's sound, and all of it if the quick way breaks off. `loopy --json status` tells under `runtime.audio.body_sound` which way is heard, why, how late it is and when each sense knew. The conversation gets the same sound as before. `--quick-ears off` lets the body hear with the conversation. `--quick-pictures`, off by default, does the same for pictures, for everybody who looks at them. How late they then are has not been measured.
@@ -301,8 +318,10 @@ With `--body-motion stream` answers come within seconds instead, by another way:
 Loopy look one thing up, tell the weather and the news and know her town (`providers/outside.py`),
 and takes the place of the background research in the conversation. Ask “look up who won the chess
 title”, “will it rain tomorrow?”, “any news?” or “where are we?”. News is a kind story unless
-somebody asks for the serious news. GPT-6 Luna reads the pages, for a little over a cent a look.
-`--web search` is that without the weather and the news, and what `tools/robot/launch.sh` starts with.
+somebody asks for the serious news. The stories come from Global Voices and NASA, which let anybody
+use them, and from the web once those are told. GPT-6 Luna reads the pages, for a little over a cent
+a look. When an answer takes longer than six seconds, Loopy says a word meanwhile.
+`--web search` is that without the weather and the news.
 `--web-budget-usd` limits a day, 1 dollar by default, and the log tells what a day has come to.
 What people say of the town (“we're in Lisbon now”) and the titles of the stories already told are
 kept for this user alone in `~/.local/share/loopy/outside` until somebody says “forget everything”.
@@ -323,9 +342,12 @@ after a screen look or a reading. Set `media_resolution=medium` to turn off
 this extra reading step.
 
 GPT-Live's own memory of faces and sights does not last through a long talk. While
-Loopy is awake, Play keeps one good picture of each person she meets and of each
-thing that was picked, shown or found, with the name somebody gave and the color
-they wear. It reminds GPT-Live of them after its memory was made smaller, after a
+Loopy is awake, Play keeps in words who each person is that she meets, with the name
+somebody gave and the color they wear, and one good picture of each thing that was
+picked, shown or found. No picture of a person is kept, and none is on a card, with or
+without a name. A thing held near a face is cut out closer, or has no picture. Nor has one whose name tells whose it is, such as "Ada's mug". OpenAI's terms do not allow pictures to be used to say who somebody is,
+even if they agree. The name on the camera's picture is found on this computer and only
+written there. Play reminds GPT-Live of them after its memory was made smaller, after a
 new connection and when somebody returns. Say your name once to be known by her.
 Say "forget me" or "forget that" to have it dropped at once. All of it is in this
 process's memory only and is gone two minutes after Loopy falls asleep. No later picture
@@ -419,6 +441,29 @@ and `--set speech_eagerness=high`. Saved choices survive restarts. Duplex
 remains a simulator option. See the [physical results](../research/measurements/gpt-live-1.2-play-2026-12-20.md).
 
 With GPT-Live, `--character new` (or `--set character=new`) selects the alternative voice prompt. The default is `classic`. See [the v70 comparison](v70.md) for setup.
+
+### A hat with a sensor
+
+Loopy can feel her hat. A Shelly BLU Door/Window ZB lies in it, a magnet on her head, and the Mac listens
+over Bluetooth with `--hats mac` (or `--set hats=mac`). It is off by default. The ear is a process of its own in
+`~/.local/share/loopy/hats-venv`, a Python with `pyobjc-framework-CoreBluetooth`. Play goes on without it.
+It needs `--body-motion stream`, so for the installed Play set `body_motion=stream` as well. macOS allows Bluetooth to
+whoever starts Play, such as Terminal, and `loopy status` says when it does not.
+
+`loopy hats` shows in big letters whether the hat is on. It moves nothing. The first time, bring the magnet to
+the sensor and take it away again, and it learns which sensor is hers. `loopy hats --forget` learns another.
+
+With the hat on she keeps still for four seconds, for the hands at it. Then she moves gently: a sway instead of
+a dance, 15 degrees from upright at most and 60 degrees a second. The same holds while nobody hears the
+sensor and the hat was on when last heard of. She never takes silence for a bare head.
+
+She does not lie down in it. Told to sleep she asks for it to be taken off, keeps still and lies down once it is.
+After a minute the talk ends and she stays up, with her motors on. `loopy status` says why. `loopy end` waits
+25 seconds for somebody to take it off and otherwise ends with that reason. Take it off and run it again. If
+the sensor is wrong, look at her head and run `loopy end --bare`.
+
+The sensor only knows whether its magnet is near. A hat that sits a little off can read as bare, so look before
+she lies down.
 
 ### MemStore and rollups
 
@@ -1331,7 +1376,8 @@ is not installed or enabled.
 ## How the parts fit
 
 - **Audio** flows from the robot microphone through GPT-Live to the robot speaker in Play. Capture and playback
-  follow SDK clocks. Playback keeps the user-selected 800 ms reserve (`--playback-reserve-ms`; 1600 ms before 2026-09-27), 3000 ms SDK
+  follow SDK clocks. Playback keeps the user-selected 800 ms reserve (`--playback-reserve-ms`, or `tools/robot/launch.sh --reserve-ms`;
+  1600 ms before 2026-09-27). A smaller one grows by 200 ms after every gap in a word, up to 800. There are 3000 ms SDK
   queues and 2500 ms scheduling cap. Bounded admission waits for capacity without
   discarding speech. An independent receiver processes interruption while PCM
   admission waits. Operator interruption also fences old provider output.

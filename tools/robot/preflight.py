@@ -3,8 +3,8 @@
     launch.sh --check [--robot IP]          every part once, in under a minute. Moves nothing. The robot is only read, and only with --robot
     launch.sh --dry-run [--seconds 120]     the whole of Play on this Mac against a stand-in robot, room and conversation. Needs no robot,
                                             no key and no optional model: what is not there is named and gone without
-    launch.sh --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 [--minutes 10] [--plans] [--character new] [--place Lisbon] [--partner scripted]
-    launch.sh --status | --end              the run that is going on, from another terminal
+    launch.sh --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 [--minutes 10] [--plans] [--character new] [--place Lisbon] [--hats mac] [--partner scripted]
+    launch.sh --status | --end [--bare]     the run that is going on, from another terminal. --bare: you have looked, and she has no hat on
     launch.sh --put-away | --recover        tuck Loopy and take its motors off, after a tool that could not (with both robot flags)
 
 ``launch.sh`` copies the tree, so that nobody edits what is running, and starts this file on the Mac with the
@@ -129,20 +129,23 @@ def copy_tree(tree: Path, place: Path, keep_s=6 * 3600.) -> Path:
 # The settings and one run -------------------------------------------------------------------------
 
 
-def choose(motion="stream", *, fake=False, character="classic", place="auto"):
+def choose(motion="stream", *, fake=False, character="classic", place="auto", reserve_ms=800, hats="off"):
     """This tree's own defaults for the Mac with everything new switched on, never what the owner has saved."""
+    from loopy.perception import faces
     from loopy.runtime.config import play_defaults, validate
 
     chosen = play_defaults() | dict(character=character, place=place, body_motion=motion if motion != "none" else "plans", host=ROBOT, hardware_id=HARDWARE, body_checkpoint=str(CHECKPOINT),
-                                    recording=True, laptop_mic=False, memstore=False, autonomy=False, cognition=False, er_budget_usd=5.)
+                                    recording=True, laptop_mic=False, memstore=False, autonomy=False, cognition=False, er_budget_usd=5., playback_reserve_ms=reserve_ms)
     if motion == "stream":
-        chosen.update(web="search", line_reader=str(LIVE / "lines/m400"), line_reader_python=str(LIVE / "lines/env/bin/python"),
+        chosen.update(web="auto", hats=hats, line_reader=str(LIVE / "lines/m400"), line_reader_python=str(LIVE / "lines/env/bin/python"),
                       quick_words=str(LIVE / "words/env/bin/python"), quick_ears="auto", quick_pictures=False)  # nobody has measured the pictures yet
     if fake:
         for key, name in SUPPLIED.items():
             if not PINNED[name][0].is_dir():
                 chosen[key] = None
         chosen["line_reader_python"] = chosen["line_reader"] and chosen["line_reader_python"]
+    if motion == "stream" and faces.chosen(motion, "local"):  # and no other gallery where somebody is enrolled here
+        chosen.update(identity_provider="local", identity_gallery=None)
     if motion == "none":  # enough to tuck a head, ready in seconds: no Gemma, no senses, no camera
         chosen.update(body_controller="classic", body_checkpoint=None, speech_director=None, body_mirror_policy=None, body_face_follow=False, body_idle_motion=False, body_assist="off",
                       body_mirror_tilt=None, body_mirror_distance=False, body_hud=False, body_camera_fps=None, recorded_moves=False, sounds=False, hud="off",
@@ -184,7 +187,7 @@ class Run:
         else:
             root.mkdir(parents=True, mode=0o700)
             place = "/private/tmp" if sys.platform == "darwin" else None  # a socket's path has to be short
-            self.facts = dict(runtime=tempfile.mkdtemp(prefix="loopy-day-", dir=place), host=settings["host"], tree=str(ROOT),
+            self.facts = dict(runtime=tempfile.mkdtemp(prefix="loopy-day-", dir=place), host=settings["host"], hats=settings["hats"], tree=str(ROOT),
                               copy=json.loads((ROOT / "COPY.json").read_text()) if (ROOT / "COPY.json").exists() else None,
                               runner=process_identity(os.getpid()), lock=os.environ["XDG_RUNTIME_DIR"] if os.environ.get("GIT_DIR") == NOWHERE else None)
             self.note.write_text(json.dumps(self.facts, indent=1))
@@ -277,8 +280,10 @@ async def watch(run, seconds, stop, *, tell=say, each=2., patience=30.):
         if now - told > 10:
             told = now
             stream = (state.get("body_controller") or {}).get("stream") or {}
+            hat = state.get("hat") or {}
             tell(f"{now - began:5.0f} s  {state['state']}, body {(state.get('body') or {}).get('state')}, {stream.get('watching', '?')} in view, "
-                 f"{stream.get('performing') or stream.get('skill') or 'plans'}{', ' + wrong if wrong else ''}")
+                 f"{stream.get('performing') or stream.get('skill') or 'plans'}{', hat ' + hat['state'] if hat else ''}"
+                 f"{' (' + hat['why'] + ')' if hat.get('why') else ''}{', ' + wrong if wrong else ''}")
         with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(stop.wait(), each)
     return "time is up"
@@ -297,7 +302,7 @@ async def finish(run, *, tell=say, tries=8, pause=4., patience=300., another=Tru
         try:
             return await end()
         except Exception as exc:
-            why = f"{type(exc).__name__}: {exc}"
+            why = f"{type(exc).__name__}: {exc}".replace("run loopy end again", "the End goes on by itself").replace("run loopy end --bare", "run launch.sh --end --bare")
         if why != told:
             tell(f"End did not go through yet. {why}")
         told = why
@@ -324,9 +329,13 @@ async def finish(run, *, tell=say, tries=8, pause=4., patience=300., another=Tru
 async def by_another(run, ended, *, tell=say, patience=300., pause=2., tries=3):
     """Play stops itself after a quarter of a minute without the robot, and an app may die. The motors then hold Loopy where it was. As soon as
     the robot answers, an app that does nothing else puts it away. Not if somebody else has the robot by now."""
+    from loopy.runtime import hats
     from loopy.runtime.app import outage_eligible
 
     host, began, told = run.facts["host"], time.monotonic(), False
+    if run.facts.get("hats", "off") != "off" and hats.read("last.json").get("on"):  # and another app would not know of it
+        tell("The app is gone, and Loopy had her hat on when it was last heard of. Her motors go on holding her. Take the hat off first")
+        return ended
     while tries:
         try:
             state, hold = await asyncio.to_thread(robot_state, host), await holding(host)
@@ -1315,6 +1324,9 @@ def arguments():
     p.add_argument("--plans", action="store_true", help="the owner's present body in this tree, to compare")
     p.add_argument("--character", choices=("classic", "new"), default="classic", help="who Loopy is, for comparison")
     p.add_argument("--place", default="auto", help="the town Loopy is in. auto: as people have said, else as the network's address has it. off: she doesn't know")
+    p.add_argument("--reserve-ms", type=int, default=800, help="how much of her voice is kept ahead against gaps (200 to 2000). Every answer is heard so much later. After a gap in a word it grows by itself, up to 800")
+    p.add_argument("--hats", choices=("off", "mac"), default="off", help="listen for the sensor in her hat over this Mac's Bluetooth. loopy hats learns it before")
+    p.add_argument("--bare", action="store_true", help="with --end: you have looked and she has no hat on, whatever the sensor in it says")
     p.add_argument("--partner", choices=("scripted", "explore", "objects", "interactive"), help="the Mac speaks, listens and, for objects, shows things itself")
     p.add_argument("--camera", action="store_true", help="with --partner: film Loopy with the MacBook")
     p.add_argument("--seconds", type=float, default=120., help="of the rehearsal before anything is taken away")
@@ -1427,7 +1439,7 @@ async def main(args):
 
 async def launch(args):
     """The check, and after it the rehearsal or the run."""
-    settings = choose("plans" if args.plans else "stream", fake=args.dry_run, character=args.character, place=args.place)
+    settings = choose("plans" if args.plans else "stream", fake=args.dry_run, character=args.character, place=args.place, reserve_ms=args.reserve_ms, hats=args.hats)
     before, real = installed(), not (args.check or args.dry_run)
     stop, loop = asyncio.Event(), asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
@@ -1582,10 +1594,15 @@ async def look_or_end(args):
         run = Run(root)
         state = await run.status()
         body, motors = (state or {}).get("body_controller") or {}, (state or {}).get("hardware") or {}
-        say(json.dumps(dict(folder=str(root), app=state and state["state"], body=((state or {}).get("body") or {}).get("state"), trouble=trouble(state)[0],
+        say(json.dumps(dict(folder=str(root), app=state and state["state"], body=((state or {}).get("body") or {}).get("state"), trouble=trouble(state)[0], hat=(state or {}).get("hat"),
                             stream={k: v for k, v in (body.get("stream") or {}).items() if k in ("skill", "performing", "fit", "failures", "refresh_ms", "watching")},
                             motors_held=[m["name"] for m in motors.get("motors", ()) if m["torque"]], read_s_ago=motors.get("age_seconds")), indent=1, default=str))
         return 0
+    if args.bare:
+        from loopy.runtime import hats
+        with contextlib.suppress(RuntimeError, OSError):  # an app that is gone needs no telling
+            await Run(root).manager.hardware(dict(id=f"bare-{time.time():.0f}", action="bare_head"))
+        hats.write("last.json", dict(on=False))
     runner = json.loads((root / "run.json").read_text())["runner"]
     if matches_process(runner):
         os.kill(runner["pid"], signal.SIGTERM)  # it ends its run and writes the report
@@ -1623,6 +1640,9 @@ async def put_away(args):
     if not state["holding"]:
         say("Its motors are off already")
         return 0
+    from loopy.runtime import hats
+    if hats.read("last.json"):  # somebody has just looked, and she is not to be put away with a hat on
+        hats.write("last.json", dict(on=False))
     lend_keys()
     run = Run(new_root("v70-put-away", Path.home() / "loopy-data/sessions"), choose("none"))
     claim(run.root)

@@ -100,8 +100,9 @@ def test_after_a_doubt_it_says_that_nothing_has_changed():
 
 # The motion sensor.
 
-def readings(yaw, foot, height=None, seconds=6., mount=(20., -35., 70.), drift=.8, own_z=None, seed=0):
-    """What the chip on the board in the head tells fifty times a second, mounted however it likes, while head and foot do this."""
+def readings(yaw, foot, height=None, seconds=6., mount=(20., -35., 70.), drift=.8, own_z=None, seed=0, by_itself=(.1, -.15, .15)):
+    """What the chip on the board in the head tells fifty times a second, mounted however it likes, while head and foot do this. ``by_itself`` is
+    what it pulls when nothing does, in m/s2, half as much as its data sheet allows."""
     rng, t = np.random.default_rng(seed), np.arange(0, seconds, .02)
     chip = Rotation.from_euler("xyz", mount, degrees=True)
     head = np.array([yaw(x) for x in t])
@@ -111,7 +112,7 @@ def readings(yaw, foot, height=None, seconds=6., mount=(20., -35., 70.), drift=.
     for i, x in enumerate(t):
         turned = Rotation.from_euler("z", whole[i], degrees=True) * chip
         spin = turned.inv().apply([0, 0, math.radians(np.gradient(whole, .02)[i])]) + math.radians(drift) * np.array([.3, -.5, .8]) + rng.normal(0, .003, 3)
-        pull = turned.inv().apply([0, 0, 9.81 + lift[i]]) + rng.normal(0, .06, 3)
+        pull = turned.inv().apply([0, 0, 9.81 + lift[i]]) + by_itself + rng.normal(0, .06, 3)
         q = turned.as_quat()
         yield x, dict(quaternion=[q[3], *q[:3]], gyroscope=spin.tolist(), accelerometer=pull.tolist(), temperature=30.), head[i], own_z(x) if own_z else 0.
 
@@ -133,7 +134,7 @@ def test_somebody_who_turns_or_lifts_it_is_felt():
         return 40 * math.sin(1.5 * t)
     for own in (still, looks):
         assert felt(own, step(2., 1.2, 45.)) and felt(own, step(2., .8, -20.))
-        assert felt(own, still, lambda t: step(2., .5, .15)(t) - step(3., .5, .15)(t))
+        assert felt(own, still, lambda t: step(12., .5, .15)(t) - step(13., .5, .15)(t), seconds=15.)
     [at] = felt(looks, step(2., 1.2, 45.))
     assert 2.5 < at < 4.5
 
@@ -146,7 +147,31 @@ def test_its_own_movements_and_a_push_at_the_desk_are_not():
             return 30 * math.sin(2 * t + seed) + 12 * math.sin(7 * t)
         assert not felt(dance, still, own_z=lambda t: .01 * math.sin(2 * math.pi * 2 * t), seconds=20., seed=seed)
         assert not felt(still, lambda t: 5 * math.exp(-4 * abs(t - 2)) * math.sin(25 * t), seed=seed)  # it shakes and is where it was
+    assert not felt(still, still, seconds=20.)  # and a chip that pulls a little by itself is not lifted for ever
     assert Balance().feel(0., dict(quaternion=None), 0., 0.) is False
+
+
+def test_nothing_is_felt_while_her_own_body_turns_and_what_was_done_meanwhile_is_felt_after_it():
+    swings = step(6., 1.5, 70.)
+
+    def told(foot, body):
+        balance = Balance()
+        return [t for t, reading, yaw, z in readings(swings, foot, seconds=14.) if balance.feel(t, reading, yaw, z, body(t))]
+    balance = Balance()
+    assert not told(lambda t: 0., swings) and not told(step(6., 1.5, -7.), swings)  # it may push its foot along a little
+    long = step(6., 3.5, 100.)  # and also when she takes her time
+    [after] = (t for t, reading, yaw, z in readings(long, step(5.8, .8, 60.), seconds=14.) if balance.feel(t, reading, yaw, z, long(t)))
+    assert 9.7 < after < 11.
+    [soon], [late] = told(step(5.8, .8, 60.), lambda t: 0.), told(step(5.8, .8, 60.), swings)  # as if only the head turned, and with the body under it
+    assert soon < 7.5 < 8. < late < 9.5
+
+
+def test_the_lookout_tells_the_sensor_how_her_body_turns():
+    from loopy.runtime.lookout import Lookout
+    told = []
+    lookout = SimpleNamespace(policy=SimpleNamespace(read_pose=lambda: SimpleNamespace(yaw=30., z=.01, body=20.)), balance=SimpleNamespace(feel=lambda *what: told.append(what)))
+    Lookout.feel(lookout, 5., "a reading")
+    assert told == [(5., "a reading", 30., .01, 20.)]
 
 
 @pytest.mark.parametrize("reading", [None, dict(quaternion=[1., 0., 0., 0.])])

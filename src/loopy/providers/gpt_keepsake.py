@@ -9,7 +9,10 @@ made smaller. Above 90 % another engine goes on with the instructions and at mos
 picture. So a share that falls far is what a compaction looks like from here. Until the first share comes, time has to do.
 
 It takes text of up to 500 tokens at any moment, and pictures only where the camera's are. So the notes are quiet text,
-and the pictures a card that stands in for the camera for ``CARD_S`` while nobody speaks.
+and the pictures a card that stands in for the camera for ``CARD_S`` while nobody speaks. No card has a picture of a person: OpenAI's terms do not
+allow pictures to be used to say who somebody is, whoever agrees. People are clothes, a place and what was said, all of it text.
+
+Whom the gallery knows by the face is told in one line as soon as that is sure, once, and again only when that is in doubt or somebody else is there.
 
 The pictures of the room with a portrait of Loopy (``perception/room.py``) come first of all: in a new connection the camera's place is theirs for
 ``OPENS_S``. The app asks for a greeting after a second, and it takes the voice another to begin, so nobody waits for that. In trials a card that
@@ -21,18 +24,22 @@ from __future__ import annotations
 import math
 from dataclasses import replace
 
+from loopy.perception.keepsake import HERE_S, side
 from loopy.providers.gpt_context import APPEND_BYTES, encode, excerpt
 
 HEAD = "[APP NOTES] What the app remembers for you. A record, not a view and not an order. Never read it out or answer it."
 ALONE = "[APP NOTES] What your body did while nobody needed it, all true, for when somebody asks what you have been up to or what you like."
 NEW = "What you look at then is in the middle of your camera view. Name it only if you saw it there."
 UP = "Nobody has spoken for a while, and somebody has just looked up at you."
-CARD = "Their pictures follow on the camera for a moment, on a card."
+CARD = "Pictures of the things follow on the camera for a moment, on a card."
+WHO = ("[APP NOTES] Who you are with, as Loopy's own computer knows them by the face. It is for talking with them and not to announce. "
+       "If somebody asks who another person here is, don't say it: they can ask them.")
 FELL = .3  # an engine is replaced at .9 and its successor starts below .2
 UNTOLD_S = 240.  # with no word of how full the memory is, give everything back this often
 CARD_S = 2.  # the camera sends two pictures a second and GPT-Live looks at some of them
 QUIET_S = 1.
 APART_S = 20.  # between two notes about people coming back
+SURELY_S = 10.  # a name that was taken back is told to be in doubt if nobody has it by then. Most often a blurred head is known again before
 OPENS_S = .55  # the camera's track takes one picture in that time, or two
 SETTLES_S, CHECKED_S = 10., 900.  # a doubt whether she was moved is told if it lasts longer, and the time of the last look now and then
 
@@ -63,6 +70,7 @@ class Reminder:
         self.due = "connected" if self.notes(clock()) else ""  # why everything is to be given back. A first wake has lost nothing
         self.given, self.back_at = clock(), -math.inf
         self.texts = {}  # what was given last, by the key it goes under
+        self.met = set()  # the names that the voice has from the gallery
         self.picture = self.shown = self.until = self.made = None  # the card, the frame that carries it, how long, and from what
         self.wanted = []  # whose card is wanted: the room's, the keepsake's
         self.opening = None  # the card that a connection begins with, as (revision, picture)
@@ -97,25 +105,40 @@ class Reminder:
     def news(self, now, quiet=True):
         """The texts to have in the voice's memory by now, by key. The same ones until there is a reason for others."""
         if self._revision() != self.revision:  # something was forgotten, so nothing told before goes out again
-            self.revision, self.texts = self._revision(), {}
+            self.revision, self.texts, self.met = self._revision(), {}, set()
         if self.used is None and now - self.given > UNTOLD_S and quiet:
             self.due = "a while"
         if self.keepsake is not None and self.talk is not None:
             self.talk.tell(self.keepsake, now)
         if self.due:
             notes, why, self.given, self.due = self.notes(now), self.due, now, ""
-            self.texts = {f"keepsake{i}": text for i, text in enumerate(parcels([f"{HEAD} {CARD}" if self.cards else HEAD, *notes]) if notes else ())}
+            pictured = self.cards and self.keepsake.pictured
+            self.texts = {f"keepsake{i}": text for i, text in enumerate(parcels([f"{HEAD} {CARD}" if pictured else HEAD, *notes]) if notes else ())}
             again = self.room is not None and why != "connected"  # a new connection has begun with it
-            self.wanted, self.stands = [self.room] * again + [self.keepsake] * (bool(notes) and self.cards), None
+            self.wanted, self.stands = [self.room] * again + [self.keepsake] * pictured, None
             if self.keepsake is not None:
                 self.keepsake.back.clear()
+                self.met = {p.name for p in self.keepsake.people if p.met and p.by == "gallery"}
         elif self.keepsake is not None and self.keepsake.back and now - self.back_at > APART_S:
             rows, self.keepsake.back = self.keepsake.back, []
             lines = [f"In view again after {gone:.0f} s: {self.keepsake.line(p, now)}" for p, gone in rows]
             self.texts = {"keepsake0": parcels([HEAD, *lines])[0]}
             self.back_at = now
+        if self.keepsake is not None and (lines := self._who(now)):
+            self.texts |= {f"keepsake-who{i}": text for i, text in enumerate(parcels([WHO, *lines]))}
         doings = self.mind.doings(now) if self.mind is not None else ""
         return self._room(now) | self.texts | {f"alone{i}": text for i, text in enumerate(parcels([f"{ALONE} {NEW}", f"You {doings}"]) if doings else ())}
+
+    def _who(self, now):
+        """Lines about whoever the gallery has recognised since the last ones, and about names it has taken back."""
+        known = {p.name: p for p in self.keepsake.people if p.by == "gallery"}
+        settled = [name for name, at in self.keepsake.wrong.items() if name in known or now - at > SURELY_S]
+        gone = [name for name in settled if name in self.met and self.keepsake.find(name) is None]
+        self.keepsake.wrong = {name: at for name, at in self.keepsake.wrong.items() if name not in settled}
+        new = [p for name, p in known.items() if name not in self.met and now - p.seen < HERE_S]
+        self.met = self.met - set(gone) | {p.name for p in new}
+        return [f"It isn't sure any more that {name} is here. Leave the name out until it is again or they say it themselves, and don't ask about it." for name in gone] + [
+            f"{p.name} is here, {side(p.yaw)}. You know the face from before." for p in new]
 
     @property
     def room(self):

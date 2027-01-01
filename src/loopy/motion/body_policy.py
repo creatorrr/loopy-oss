@@ -27,6 +27,7 @@ from loopy.contracts.performance import read_performance
 from loopy.contracts.sound_direction import MAX_DIRECTION_AGE_S, direction_features
 from loopy.motion.body import BodyState, Pose
 from loopy.motion.dialogue import Dialogue
+from loopy.motion.gentle import unhurried
 from loopy.motion.look_around import Turn
 from loopy.motion.movement_events import movement_for_plan
 from loopy.motion.pose_goals import ConversationalGoals, PoseGoals
@@ -357,6 +358,7 @@ class BodyPolicy:
         may say which speech gestures it wants."""
         self.host, self.worker, self.read_pose = host, worker, read_pose
         self.stream = None  # a StreamBody plays everything but named movements when set
+        self.lifted = False  # whether the last lift was only for a lost link
         self.lookout = None  # what looks around for it, remembers the pictures and tells System 2
         self.fixed_plans = fixes
         self.movements = getattr(getattr(host, "motion", None), "movements", None)
@@ -504,10 +506,11 @@ class BodyPolicy:
         if tracker is not None:
             tracker.reset()
 
-    def wake(self):
-        """The body begins to rise. Its live senses start anew."""
+    def wake(self, again=False):
+        """The body begins to rise. Its live senses start anew. ``again`` if she was up a moment ago, before the link was lost."""
+        self.lifted = again
         if self.stream is not None:
-            self.stream.wake(self.host.clock())
+            self.stream.wake(self.host.clock(), again)
         if self.lookout is not None:
             self.lookout.anew(wakes=True)
 
@@ -532,6 +535,16 @@ class BodyPolicy:
         motion = self.host.motion
         return (self.streaming and not self.error and not motion.enabled and self.host.runtime.snapshot.state == State.ENGAGED
                 and motion.body.state == BodyState.HELD and motion.body.before == BodyState.AWAKE)
+
+    @property
+    def rising(self):
+        """She was up when the link was lost, had sunk meanwhile and is being lifted. A stop said now counts as soon as she stands."""
+        return self.lifted and self.streaming and not self.error and self.host.motion.body.state == BodyState.WAKING and self.host.runtime.snapshot.state == State.ENGAGED
+
+    @property
+    def hears(self):
+        """Whether what people say counts for the body. Never while it sleeps."""
+        return self.stream is not None and (self.ready() or self.cut_off or self.rising)
 
     @property
     def in_doubt(self):
@@ -763,6 +776,8 @@ class BodyPolicy:
         elif self.stream is not None and self.stream.run is not None:
             self.stream.end(self.issued, "a new request")
         if args.get('movement') and purpose == 'request':
+            if self.stream is not None and self.stream.hatted(self.issued):
+                args = unhurried(args)
             self.precise_request = dict(args)
             self.paired_turn = paired_turn
             self.last_movement = dict(
@@ -854,10 +869,23 @@ class BodyPolicy:
         self.scope, self.spoken_hold, self.hold_until = host.runtime.snapshot.scope, True, at + SPOKEN_HOLD_S
         self.instruction = "Hold your head still."
         self.stream.rule((), None, now)
+        self._end_all("told to stop")
+
+    def rest(self, why):
+        """Whatever goes on ends here, whoever asked for it, though nobody has said stop. ``StreamBody`` knows how long she then keeps still.
+        Whoever has been told to be still stays so."""
+        if self.stream.frozen or self.hold_until > self.host.clock() and self.precise_request is None:
+            return
+        self.resume_attention()
+        self.pending_cue = None
+        self._end_all(why)
+
+    def _end_all(self, why):
+        motion = self.host.motion
         if self.stream.run is not None:
-            self.stream.end(now, "told to stop")
-        host.motion._pending_head = None
-        host.motion._preempt_take(host.motion.now)
+            self.stream.end(self.host.clock(), why)
+        motion._pending_head = None
+        motion._preempt_take(motion.now)
         self._take_back_the_gaze()
         self.decision_requested.set()
 
@@ -883,7 +911,7 @@ class BodyPolicy:
 
     def offer_words(self, utterance, text, at):
         """What somebody has said so far, again with every new word."""
-        if self.stream is not None and isinstance(text, str) and (self.ready() or self.cut_off):
+        if self.hears and isinstance(text, str):
             self.stream.offer_words(utterance, text, at)
 
     def offer_user_text(self, utterance, text, at):
@@ -1152,7 +1180,7 @@ class BodyPolicy:
 
     def offer_audio(self, obs):
         self._await_sound(self.host.clock())  # also while something else than the stream moves the body
-        hears = self.stream is not None and (self.ready() or self.cut_off)  # never while it sleeps
+        hears = self.hears
         if hears:
             self.stream.listen(self.host.clock())  # also while something else than the stream moves the body
         if hears and self.stream.ears is not None and obs.pcm:

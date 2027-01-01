@@ -80,7 +80,8 @@ NO_NOISE = frozenset({"speech", "music", "tapping"})  # others tell of these
 BY_PEOPLE = frozenset({"laughter", "applause"})
 SOMETHING = "a sound"  # nobody can say what
 LOUD = frozenset({"loud", "very loud"})
-NAMELESS_S = .12  # the ears know a bang for one so long after they know that something began, nine times in ten
+NAMELESS_S = .2  # the ears know a bang for one so long after they know that something began, and by then a word has begun to sound like one
+WORDS_S = .5    # and what does is somebody's first syllable, if by so long after it a voice is known for one
 APART_S = .5    # what is heard sooner after a sound than this is the same one
 PAUSES_S = 1.5  # people who laugh or clap pause for as long as this
 FADED_DB, ENDED_S = 15., 1.  # a laugh so much quieter than at its loudest has ended, and so long after that nobody answers it
@@ -149,6 +150,7 @@ class _Noise:
     known: float | None = None  # when the namer told that people laugh or clap, or never if that was no news
     told: bool = False  # it has no name and was loud enough to be told of all the same
     strange: bool = False  # and is worth a look
+    hers: bool | None = None  # whether Loopy may have made it herself. The ears tell of no bang that she may have made
 
     @property
     def bearing(self):
@@ -223,6 +225,8 @@ class LiveScene:
         self.used = {}  # characters of each transcript that quicker ears had written down
         self.told_of, self.pieces = {}, deque(maxlen=300)  # characters of each transcript so far, and (when it was said, words) of every piece
         self.levels, self.vocal, self.headings, self.heard = deque(maxlen=150), Vocal(), deque(maxlen=64), None
+        self.mine = deque(maxlen=150)  # how loud Loopy herself may have been at the times of ``levels``
+        self.wordlike = -math.inf  # when it last sounded as if somebody spoke, whether or not they did
         self.tune, self.periods, self.beat_at, self.taps, self.waltz = None, deque(maxlen=25), -math.inf, (), False
         self.beats_from = -math.inf  # when the first of these beats was heard
         self.orders, self.laughed, self.noticed = None, -math.inf, Noticed()
@@ -263,9 +267,9 @@ class LiveScene:
             near = self._near(seen.at)
             if near is None or near.what == SOMETHING:
                 self.noises = [n for n in self.noises if n is not near]
-                self._noise(near or _Noise(seen.at), WHAT[seen.kind], .8)
+                self._noise(replace(near or _Noise(seen.at), hers=False), WHAT[seen.kind], .8)
             elif seen.kind == "bang" and not near.named:  # one clap may be anything, and a bang is a bang
-                near.what = WHAT["bang"]
+                near.what, near.hers = WHAT["bang"], False
 
     def begin(self, at):
         """Something stands out that may never get a name. Nobody has one for a whistle, and half of all single claps are no bang to the ears."""
@@ -282,7 +286,7 @@ class LiveScene:
             return  # so that is all it was, and the next one is less of a surprise
         self.noises = [n for n in self.noises if n is not near]
         playing = self.tune is not None and self.tune["quiet"] is None
-        if what in NO_NOISE or what == "clap" and playing:  # then it is in the song, or somebody claps along
+        if what in NO_NOISE or what == "clap" and playing or what == "odd" and self._spoken(at):  # then it is in the song, or somebody claps along, or it is a word
             return
         what, maybe = WHAT.get(what, what), WHAT.get(maybe, maybe)
         if what == "laughter":
@@ -309,6 +313,8 @@ class LiveScene:
         for h in harks:
             self.heard = h.at
             self.levels.append((h.at, h.level))
+            self.mine.append((h.at, h.mine))
+            self.wordlike = h.at if h.speech > .5 else self.wordlike
             self.vocal.hear(h.at, h.level, h.speech, h.rise)
         for a in self.headings if harks else ():
             if a.level is None and a.at < self.heard - .1:  # the array is sooner than the ears
@@ -529,20 +535,30 @@ class LiveScene:
             if n.known is None and n.what in BY_PEOPLE:
                 n.known = now if n.named else -math.inf
         out = [Heard(round(now - n.at, 2), n.what, round(n.sure, 2), n.maybe, n.bearing if n.what != SOMETHING or n.strange else None, self._loud(n), now - n.at < .5,
-                     sum((o.told or o.what != SOMETHING if n.what == SOMETHING else o.what == n.what) and 0 < n.at - o.at < 15 for o in self.noises), self._known(now, n),
+                     sum((o.told or o.what != SOMETHING if n.what == SOMETHING else o.what == n.what) and not o.hers and 0 < n.at - o.at < 15 for o in self.noises), self._known(now, n),
                      n.place.other if n.place and n.place.sides and (n.what != SOMETHING or n.strange) else None)
-               for n in self.noises if now - n.at < 8 and not self._tapped(n) and (n.what != SOMETHING or self._worth_an_ear(n, [facing[0], *here]))]
+               for n in self.noises if now - n.at < 8 and not self._tapped(n) and not self._hers(n) and (n.what != SOMETHING or self._worth_an_ear(n, [facing[0], *here]))]
         self.told = sorted(out, key=lambda h: -h.ago)[-6:]
         return self.told
 
     def _worth_an_ear(self, noise, known):
         """Whether what has no name is told at all: when it is loud and no voice. It is told where it was, and so is worth a look, when it
         came from where Loopy neither looks nor sees anybody."""
-        voice = any(x.began < noise.at + .3 and x.voiced > noise.at for x in self.lines)
-        heard = bool(self.levels) and self.levels[-1][0] > noise.at + NAMELESS_S
-        noise.told = noise.told or heard and not voice and self._loud(noise) in LOUD
+        heard = bool(self.levels) and self.levels[-1][0] > noise.at + (WORDS_S if self.wordlike > noise.at - .1 else NAMELESS_S)
+        noise.told = noise.told or heard and not self._spoken(noise.at) and self._loud(noise) in LOUD
         noise.strange = noise.strange or noise.told and noise.bearing is not None and all(abs(noise.bearing - b) > SAME_DEG for b in known)
         return noise.told
+
+    def _hers(self, noise):
+        """Whether it was no louder than Loopy's own motors and voice may have been. Nobody takes those for a laugh."""
+        if noise.hers is None and self.levels and self.levels[0][0] <= noise.at < self.levels[-1][0] - NAMELESS_S:
+            loud, mine = (max((v for t, v in rows if noise.at - .06 <= t <= noise.at + .3), default=-math.inf) for rows in (self.levels, self.mine))  # some sound may be missing
+            noise.hers = loud < mine
+        return noise.hers and noise.what not in BY_PEOPLE
+
+    def _spoken(self, at):
+        """Whether somebody was speaking then, or has begun to with that."""
+        return any(x.began < at + .3 and x.voiced > at for x in self.lines)
 
     def _known(self, now, noise):
         """Seconds since the namer told that somebody laughs or claps, while they still do or have only just stopped."""

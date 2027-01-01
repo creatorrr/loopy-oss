@@ -6,6 +6,7 @@ The array's answers are those it gave on 11 October and 25 December 2026: the la
 
 import asyncio
 import time
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -13,7 +14,7 @@ import pytest
 
 from loopy.contracts.performance import Seen
 from loopy.contracts.sound_direction import Fresh
-from loopy.judgment.facts import Heard, Perceived, Voice
+from loopy.judgment.facts import Heard, Perceived, Sight, Voice
 from loopy.judgment.live import LiveScene
 from loopy.judgment.log import Log
 from loopy.judgment.rules import Context, Cue, Then, react
@@ -126,10 +127,65 @@ def test_somebody_unseen_who_only_chats_gets_a_look_and_the_third_time_none():
     assert {r.skill for r in again.reactions} == {"still", "ear_flick"}
 
 
+@pytest.mark.parametrize("sees, bearing, unseen", [(dict(mouth=1.4), -164., False), (dict(mouth=1.4), -36., False), (dict(contact=3.), -36., False),
+                                                   (dict(mouth=.3, contact=3.), -36., True), (dict(mouth=.7), -36., True), ({}, -36., True)])
+def test_somebody_who_is_seen_to_talk_is_not_looked_for_elsewhere(sees, bearing, unseen):
+    """The array can put a voice behind her although whoever talks sits before her. She is not to turn to nobody for that."""
+    reader, log, moves = Reader(SimpleNamespace(persona="at_home", modes=MODES, speech=(), events=(), seed=0), None, lambda *a: ("", 0., 0.)), Log(), dict(facing=1., **sees)
+    kinds = set()
+    for t in np.arange(1., 4., .08):
+        them = Sight("p1", "person", "person", -9., 20., .7, "middle", t, .45, .9, "medium", moves=moves)
+        voice = Voice("voice 1", "", round(t - 1., 2), 0., bearing if t > 2.2 else -9., "", "", False, bearing if t > 2.2 else None)
+        context, _ = reader(Perceived(round(float(t), 2), "at_home", MODES, (-8., -20.), [them], [], [voice], [], [], None, False, 0.), log)
+        kinds |= {c.kind for c in context.cues}
+    assert ("voice_offscreen" in kinds) == unseen
+
+
+@pytest.mark.parametrize("sees, unseen", [(dict(mouth=.2, contact=3.), True), (dict(mouth=1.4, contact=3.), False), (dict(contact=3.), False)])
+def test_a_call_from_somebody_out_of_view_is_not_taken_for_whoever_listens(sees, unseen):
+    """Whoever looks into her eyes with still lips only listens. Then a call from the side is somebody else's, and she turns to it."""
+    reader, log, kinds = Reader(SimpleNamespace(persona="at_home", modes=MODES, speech=(), events=(), seed=0), None, lambda *a: ("", 0., 0.)), Log(), set()
+    for t in np.arange(1., 4., .08):
+        them, ago = Sight("p1", "person", "person", -9., 20., .7, "middle", t, .45, .9, "medium", moves=dict(facing=1., **sees)), t - 2.
+        voices = [Voice("voice 1", "", round(ago, 2), 0., -70., "", "", False, -70. if ago > .4 else None)] if ago > .1 else []
+        context, _ = reader(Perceived(round(float(t), 2), "at_home", MODES, (-8., -20.), [them], [], voices, [], [], None, False, 0.), log)
+        kinds |= {c.kind for c in context.cues}
+    assert ("voice_offscreen" in kinds) == unseen
+
+
+def test_eyes_alone_prove_nothing_when_somebody_else_has_been_about():
+    """Lips are not read in every tenth picture, and whoever has just gone out of view may be the one who calls."""
+    reader, log, who = Reader(SimpleNamespace(persona="at_home", modes=MODES, speech=(), events=(), seed=0), None, lambda *a: ("", 0., 0.)), Log(), set()
+    for t in np.arange(1., 14., .08):
+        here = [Sight(name, "person", "person", bearing, 20., .7, "middle", t, .45, .9, "medium", moves=dict(facing=1., contact=3.)) for name, bearing in (("p1", -9.), ("p2", 40.)) if name == "p1" or t < 5]
+        voices = [Voice("voice 1", "Loopy, over here", round(t - 12., 2), 0., -70., "", "", False, -70. if t > 12.4 else None)] if t > 12.1 else []
+        context, _ = reader(Perceived(round(float(t), 2), "at_home", MODES, (-8., -20.), here, [], voices, [], [], None, False, 0.), log)
+        who |= {c.about for c in context.cues if t > 12.1 and c.kind == "speech"}
+    assert "speaker" in who  # and not p1, who only listened
+
+
+@pytest.mark.parametrize("voice, others", [("1-theirs", 0), ("1-another's", 0), ("", 1)])
+def test_lips_that_move_are_no_proof_against_a_known_voice_or_when_two_do(voice, others):
+    """Somebody may eat or laugh while another person speaks out of view."""
+    reader, log, kinds = Reader(SimpleNamespace(persona="at_home", modes=MODES, speech=(), events=(), seed=0), None, lambda *a: ("", 0., 0.)), Log(), set()
+    reader.watcher.whose.begin("1-")
+    for name, whose in (("1-theirs", "p1"), ("1-another's", "p9")):
+        reader.watcher.whose.learn(-1., name, whose, 5.)
+    for t in np.arange(1., 4., .08):
+        here = [Sight(f"p{k + 1}", "person", "person", -9. + 30 * k, 20., .7, "middle", t, .45, .9, "medium", moves=dict(facing=1., mouth=1.4)) for k in range(1 + others)]
+        said = Voice("voice 1", "", round(t - 1., 2), 0., -70. if t > 2.2 else -9., "", "", False, -70. if t > 2.2 else None, voice=voice)
+        context, _ = reader(Perceived(round(float(t), 2), "at_home", MODES, (-8., -20.), here, [], [said], [], [], None, False, 0.), log)
+        kinds |= {c.kind for c in context.cues}
+    assert ("voice_offscreen" in kinds) == (voice != "1-theirs")
+
+
 def test_after_a_fright_from_nobody_knows_where_it_listens_or_looks_round():
     for bearing, skills in ((None, {"tilt", "scan"}), (-40., {"inspect", "peek", "look"})):
         x = Context((Cue("bang", 1., "sound", bearing, .8, .8),), then=Then("curious", .9), company=("p1", 4.))
         assert {r.skill for r in react(x).reactions} == skills
+        later = replace(x, cues=(replace(x.cues[0], age=2.5),))
+        assert {r.skill for r in react(later).reactions} == skills
+        assert {(r.skill, r.about) for r in react(replace(later, answers=True, astray=True)).reactions} == {("look", "p1")}  # unless somebody waits for her answer
 
 
 def test_a_strange_noise_from_nobody_knows_where_gets_a_listening_pose_once_and_not_before_the_array_has_had_its_time():
