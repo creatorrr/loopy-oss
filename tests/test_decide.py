@@ -636,6 +636,7 @@ def test_the_same_look_is_known_under_every_name():
 def test_a_deed_is_a_call_like_any_other():
     deed = lambda **d: SimpleNamespace(**dict(verb="look", what="left", to=30., again=False) | d)  # noqa: E731
     assert gpt_calls(deed(), 10.) == ("move", dict(movement="look_left", degrees=20., endpoint="hold")) and gpt_calls(deed(to=-66.), 10.)[1]["movement"] == "look_right"
+    assert gpt_calls(deed(to=-66.), 60.) == ("move", dict(movement="look_right", size="maximum", endpoint="hold")) and gpt_calls(deed(to=-40.), 60.)[1]["degrees"] == 90
     assert gpt_calls(deed(), 29.) == ("", None) and gpt_calls(deed(again=True), 29.)[1]["degrees"] == 1 and gpt_calls(deed(what="voice", to=None), 0.) == ("follow_person", dict(who="speaker"))
 
 
@@ -750,7 +751,7 @@ def test_her_judgment_goes_on_while_an_exact_turn_is_held(bank, virtual, mode): 
         async with visit(bank, Crowd(p1=0.)) as (p, v):
             v.mind.quick = quick
             await asyncio.sleep(3)
-            p.ask(movement="look_right", degrees=20, endpoint="hold")
+            p.ask(movement="look_right", degrees=20, endpoint="hold", hold_across_interruptions=True)  # to stay just so. A direction alone is held alive, see ``look_around.Stay``
             await asyncio.sleep(2.5)
             assert p.motion.pose.yaw < -12
             stream, looks = p.body, []

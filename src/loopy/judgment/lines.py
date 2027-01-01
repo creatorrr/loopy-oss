@@ -30,6 +30,7 @@ def asked(own, words, over):
 
 
 class LineReader:
+    NAME = "line reader"
     READY_S, ANSWER_S = 60., 3.
     MANY = 8  # lines in one question
 
@@ -43,7 +44,7 @@ class LineReader:
 
     async def start(self):
         """Does not wait for the model. One that does not get ready in a minute is tried again like one that stops."""
-        self.task = asyncio.create_task(self._keep(), name="line-reader")
+        self.task = asyncio.create_task(self._keep(), name=self.NAME)
 
     async def close(self):
         if self.task is not None:
@@ -104,7 +105,7 @@ class LineReader:
             self.forget()
             await self._kill()
             wait = 1. if time.monotonic() - began > 60 else min(60., 2 * wait)
-            LOG.error("The line reader stopped (%s). Starting it again in %.0f s", self.fault, wait)
+            LOG.error("The %s stopped (%s). Starting it again in %.0f s", self.NAME, self.fault, wait)
             await asyncio.sleep(wait)
 
     async def _answer(self):
@@ -114,17 +115,21 @@ class LineReader:
         if not lines:
             return
         began, era = time.monotonic(), self.era
-        self.process.stdin.write((json.dumps(dict(id=0, texts=[asked(*q) for q in lines.values()])) + "\n").encode())
+        rows = await self._reply(dict(id=0, texts=[asked(*q) for q in lines.values()]))
+        self.took.append(time.monotonic() - began)
+        if era != self.era:
+            return
+        for (key, (own, _, _)), row in zip(lines.items(), rows, strict=True):
+            who = "loopy" if own else "room"
+            self.found.append((key, {act: p for (w, act), p in zip(self.names, row, strict=True) if w == who}))
+
+    async def _reply(self, question):
+        self.process.stdin.write((json.dumps(question) + "\n").encode())
         await self.process.stdin.drain()
         reply = await asyncio.wait_for(self.process.stdout.readline(), self.ANSWER_S)
         if not reply:
             raise EOFError
-        self.took.append(time.monotonic() - began)
-        if era != self.era:
-            return
-        for (key, (own, _, _)), row in zip(lines.items(), json.loads(reply)["p"], strict=True):
-            who = "loopy" if own else "room"
-            self.found.append((key, {act: p for (w, act), p in zip(self.names, row, strict=True) if w == who}))
+        return json.loads(reply)["p"]
 
     def status(self):
         took = sorted(self.took)

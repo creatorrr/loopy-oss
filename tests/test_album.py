@@ -260,6 +260,17 @@ def test_the_picture_with_open_eyes_and_whole_faces_that_is_sharp_is_the_one():
     assert best.at == 3. and len(seen.faces) == 2 and seen.trouble == ""
 
 
+def test_the_picture_is_from_about_the_shutter_and_from_before_it_if_somebody_blinks_there():
+    """The shutter goes at the end of the second that counts, so there is hardly anything after it."""
+    second = [s._replace(at=10. + .067 * n) for n, s in enumerate(shots(*[(0, 0.)] * 17))]  # which is as many as she takes, with the shutter at 11
+    smile = [[face(.1), face(.6)]] * 17
+    assert abs(choose(second, looking(smile, second), clicked=11.)[0].at - 11.) < .04
+    startled = [[face(.1), face(.6, .05 if s.at > 10.7 else .3)] for s in second]
+    assert 10.6 < choose(second, looking(startled, second), clicked=11.)[0].at < 10.7  # the last one in which nobody blinks
+    early = [s._replace(pace=20. if s.at > 10.2 else 0.) for s in second]
+    assert choose(early, looking(smile, second), clicked=11.)[0].at < 10.2  # as good as any other, if she moved in those
+
+
 def test_whoever_has_narrow_eyes_is_not_taken_to_blink_and_a_false_face_does_not_win():
     few = shots((0, 1.), (0, 1.), (0, 1.), (0, 1.), (0, 1.), (0, 1.))
     best, seen = choose(few, looking([[face(.3, .16)], [face(.3, .17)], [face(.3, .05)], [face(.3, .17)], [face(.3, .16)], [face(.1), face(.3), face(.6)]], few))
@@ -318,7 +329,7 @@ class Voice:
 @pytest.fixture
 def there(album, monkeypatch):
     """Loopy awake with Ada before her. Times are short."""
-    for name, value in dict(BEGINS_S=.1, COUNTS_S=.5, BURST_S=.06, APART_S=.001, LOST_S=.5, SEES_S=.01, LINE_S=.6).items():
+    for name, value in dict(BEGINS_S=.1, COUNTS_S=.5, CLICK_S=.04, ON_S=.02, APART_S=.001, LOST_S=.5, SEES_S=.01, LINE_S=.6).items():
         monkeypatch.setattr(taking, name, value)
     talk = TalkNotes()
     ada = SimpleNamespace(name="Ada", by="gallery", seen=math.inf, unkept=False, met=True, own=False)
@@ -331,7 +342,7 @@ def there(album, monkeypatch):
     memory.run = thinks
     feel = SimpleNamespace(began={}, t=0.)
     mind = SimpleNamespace(began=-1e9, downcast=False, judge=SimpleNamespace(read=SimpleNamespace(watcher=SimpleNamespace(feel=feel))))
-    host = SimpleNamespace(clock=time.monotonic, talk=talk, keepsake=keepsake, memory=memory, hats=None, provider=Voice(talk), body_policy=SimpleNamespace(judging=mind),
+    host = SimpleNamespace(clock=time.monotonic, talk=talk, keepsake=keepsake, memory=memory, hats=None, provider=Voice(talk), body_policy=SimpleNamespace(judging=mind, hold_until=0., stream=None),
                            runtime=SimpleNamespace(snapshot=SimpleNamespace(state=State.ENGAGED, scope=SimpleNamespace(epoch=1))))
 
     class Finder:
@@ -636,6 +647,7 @@ def test_the_picture_comes_when_she_has_counted_whoever_else_talks_and_whatever_
             voice.hers = hers
             await asyncio.sleep(seconds)
         voice.hers, counted = False, time.monotonic()
+        there.talk.hear(counted, "hers", LOOPY, "Three, two, one.")
         while photographer.burst is None:
             assert time.monotonic() < counted + 1.
             await asyncio.sleep(.001)
@@ -652,9 +664,9 @@ def test_only_those_who_were_there_when_it_was_taken_are_in_it(there, monkeypatc
     there.keepsake.people.append(bruno)
     there.keepsake.here = lambda now: [p for p in there.keepsake.people if now - p.seen < 3.]
 
-    def slowly(shots, look):
+    def slowly(shots, look, **more):
         bruno.seen = time.monotonic()  # her head is free again and has turned to Bruno
-        return choose(shots, look)
+        return choose(shots, look, **more)
     monkeypatch.setattr(taking, "choose", slowly)
     take(there)
     assert [m.who for m in there.album] == [("Ada",)]
@@ -666,10 +678,10 @@ def test_a_face_that_was_lost_for_a_moment_still_has_its_name(there, ago, faces,
         now = time.monotonic()
         bruno = SimpleNamespace(name="Bruno", by="gallery", seen=now - ago, unkept=False, met=True, own=False)
         there.keepsake.people.append(bruno)
-        there.photographer.began, there.photographer.since = now - 10, now - .1
-        there.host.provider.silent = True
-        there.photographer._wanted = lambda *_: False  # nothing is waited for, only who was there
-        await there.photographer._shoot(1, lambda by=None: False)
+        there.photographer.began = now - 10
+        filming = asyncio.create_task(camera(there.photographer, 5.))
+        assert await there.photographer._shoot(1, lambda by=None: False, None, True)
+        filming.cancel()
         bruno.seen = time.monotonic()
         shot = Shot(picture(), time.monotonic())
         return await there.photographer._keep(shot, Seen(tuple((0, 0, 1, 1) for _ in range(faces))), True)

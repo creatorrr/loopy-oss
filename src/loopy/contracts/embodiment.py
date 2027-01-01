@@ -63,6 +63,12 @@ MOVEMENTS = ("nod", "shake", "wiggle", "look_up", "look_down", "look_left", "loo
 COMPOSES = "composed performances"
 
 
+def _one_view(around):
+    """Whether that is no look all around, but to one place, (yaw, pitch), as for a picture. No model is offered it."""
+    at = around.get("at") if around.keys() == {"at"} else None
+    return isinstance(at, tuple) and len(at) == 2 and all(type(v) is float and abs(v) <= 90 for v in at)
+
+
 def valid_body_args(name, args):
     if not isinstance(args, dict):
         return False
@@ -104,7 +110,7 @@ def valid_body_args(name, args):
         if purpose == 'request' and 'look_around' in args:
             around = args['look_around']
             if (args.keys() & {'movement', 'performance', 'perform', 'hold_across_interruptions', 'with_sound'} or not isinstance(around, dict)
-                    or any(value not in LOOK_AROUND.get(name, ()) for name, value in around.items())):
+                    or not _one_view(around) and any(value not in LOOK_AROUND.get(name, ()) for name, value in around.items())):
                 return False
             allowed.add('look_around')
         if purpose == "request" and "with_sound" in args and not args.get("hold_across_interruptions"):

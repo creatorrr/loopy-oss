@@ -26,7 +26,7 @@ from loopy.judgment.live import LiveScene
 from loopy.judgment.log import Log
 from loopy.judgment.looks import spoken
 from loopy.judgment.meaning import SILENT_S, Meanings, Reading, told
-from loopy.judgment.meant import LOOPY, NOT_OURS
+from loopy.judgment.meant import LOOPY, NOT_OURS, TURNS_S, only_calls
 from loopy.judgment.mood import loudspeaker
 from loopy.judgment.reaction import Reaction
 from loopy.judgment.reflexes import Reflexes
@@ -47,6 +47,8 @@ GONE_S, QUIET_S, AGAIN_S = 20., 60., 15.  # nobody has been in view for so long,
 AWAY_S = 15.  # whoever is out of view for less than that has not been away
 EARLY_S = .6  # so much too early at the most the ears say that a line began
 MINUTE_S = 75.  # so much of the talk her inner voice gets
+CALLED_S = .6  # after her name and nothing else for so long somebody wants her eyes, and will not go on with what she is to do
+WISHED_S = 6.  # what somebody has asked for so long ago is passed on by now
 ASK_S = 4.  # what a line meant that ended longer ago than this nobody needs to know, and an answer would pass for news
 
 
@@ -316,6 +318,10 @@ class LiveMind:
         """Whether anything that was said between two moments may have been meant for Loopy."""
         return self.judge.read.watcher.listener.ours(begin - self.began, end - self.began)
 
+    def most(self, begin, end):
+        """How much speaks for it that anything said between two moments was meant for Loopy, in points, or None if nothing was said."""
+        return self.judge.read.watcher.listener.most(begin - self.began, end - self.began)
+
     def nameless(self):
         """Nobody has a name any more until it is told again, neither by their face nor by their voice."""
         watcher = self.judge.read.watcher
@@ -428,6 +434,63 @@ class LiveMind:
             return None  # whose voice that was is about to be known, or she sees them and they have only said that they are somewhere
         there = line.bearing if ballot is not None or not here else watcher.beyond(line.bearing)
         return round(self.began + line.began, 1), there, ballot and ballot["voice"] or "", call
+
+    def calls_her(self, now, since):
+        """Whether the newest line is somebody's who has said nothing but her name since then, such as "Hey Loopy"."""
+        t = now - self.began
+        line = next(iter(reversed(self.judge.read.watcher.listener.lately(t))), None)
+        return line is not None and self.began + line.began > since and t - line.ended > CALLED_S and line.meant.kind not in NOT_OURS and only_calls(line.words)
+
+    def aside(self, now):
+        """[(when, where, name)] of those whose voices were heard from where she sees nobody. Nobody who is before her by now, nor who is with somebody else."""
+        call, here = self.unseen(now), {who for who, *_ in self.here()}
+        rows = [(self.began + at, bearing, name) for who, (at, bearing), name in self._heard_aside() if who not in here and not self._elsewhere(who)]
+        return rows + ([call[:3]] if call is not None else [])
+
+    def telephoning(self):
+        """[(where, name)] of those who were heard from out of view and are with nobody who is here."""
+        return [(bearing, name) for who, (_, bearing), name in self._heard_aside() if self._elsewhere(who)]
+
+    def _heard_aside(self):
+        """[(who, (when, where) they were heard or seen last, what they are called)] of those whose voices were heard from there."""
+        watcher = self.judge.read.watcher
+        known = {watcher.names.goes_by(voice) or voice: at for voice, at in watcher.unseen.items()}
+        return [(who, max(at, watcher.lost(who) or at), watcher.names.called(who) or who) for who, at in known.items()]
+
+    def _elsewhere(self, who):
+        """Whether somebody whose voice is known is on the telephone: since they last spoke to her they have said so, or talk on and on and nobody answers them."""
+        watcher, alone = self.judge.read.watcher, 0
+        voices = {began: watcher.names.goes_by(row["voice"]) or row["voice"] for began, row in watcher.ballots.items() if row["voice"]}
+        rows = [(line, voice == who) for k, line in watcher.listener.lines.items() if (voice := next((v for began, v in voices.items() if abs(k - began) < .05), line.who))]  # the rest may be theirs, too
+        for line in sorted((line for line, theirs in rows if theirs), key=lambda x: -x.ended):
+            if line.meant.kind == LOOPY:
+                return False
+            if {"phone", "on_phone"} & set(line.meant.why):
+                return True
+            if any(not theirs and "called" not in o.meant.why and max(o.began - line.ended, line.began - o.ended) < TURNS_S for o, theirs in rows):
+                return False
+            alone += 1
+        return alone > 1
+
+    def asked_from(self, now, wish):
+        """(where whoever has just asked for something is, in view or not, or None, and their words). The words fit ``wish``, or else they are the newest that were for her.
+        Others may have talked on since, and nobody asks her who is on the telephone."""
+        watcher, t, call = self.judge.read.watcher, now - self.began, self.unseen(now)
+
+        def rank(words, ended, line):
+            return t - ended < WISHED_S and bool(wish.search(words)), line is not None and line.meant.kind == LOOPY, ended
+        rows = [(rank(words, last, next((x for k, x in watcher.listener.lines.items() if abs(k - began) < .05), None)), who, None, words)
+                for began, (who, last, words, _) in self.judge.whom.lines.items() if t - last < self.judge.whom.ASKED_S and not self._elsewhere(watcher.names.goes_by(who) or who)]
+        if call is not None:  # and nobody may know whose voice that is
+            line = watcher.listener.lately(t)[-1]
+            rows.append((rank(line.words, line.ended, line), "", call[1], line.words))
+        _, who, where, words = max(rows, key=lambda row: row[0], default=(None, "", None, ""))
+        there = next((bearing for name, _, bearing, _ in self.here() if name == who), where)
+        return there if there is not None or not who else (watcher.lost(who) or (0., None))[1], words
+
+    def sees(self, yaw, half):
+        """How many people her eyes see just now within so many degrees of this direction, also by the back of their heads."""
+        return sum(s.ago < 1. and abs(s.bearing - yaw) < half for s in self.judge.read.watcher.here())
 
     def speaker(self, now):
         """Who says the newest line, in words for the voice, or "" while only one person is about or nobody knows. The voice hears no difference

@@ -9,9 +9,11 @@
 A picture is taken because somebody asks for it, or says yes when she asks. She may ask once in a visit, for a first hat, somebody new or a game that she has won, and never
 while somebody is sad, cross or telling her something in confidence. One yes is enough for everybody: it is about the moment.
 
-She counts down as she likes, or not at all. The body holds still the way it does for anybody who asks for that, a second of what the camera brings anyway is kept, and the best
-of it becomes the picture (``perception/best_shot.py``). The others are gone at once. Then she sees it in the camera's place, and what she says about it is its line.
-Names are those that this computer knows by the face.
+If not everybody who is there is before her camera she turns to where they are (``perception/framing.py``), as in any look around, stands there, and looks back afterwards. She counts
+down as she likes, or not at all. The body holds still the way it does for anybody who asks for that, and once she is quiet and her head has come to rest, a second of what the
+camera brings anyway is kept, and the best of it becomes the picture (``perception/best_shot.py``). The others are gone at once. At the end of that second her shutter goes
+(``sound/click.py``), so that everybody knows that this was it, and with it she blinks: a quick small dip of her face, from which on no picture counts. If somebody has told her to
+keep still there is the shutter alone. Then she sees the picture in the camera's place, and what she says about it is its line. Names are those that this computer knows by the face.
 """
 
 from __future__ import annotations
@@ -27,23 +29,41 @@ import time
 
 import numpy as np
 
-from loopy.book.album import NEWEST, OF_PICTURES, SURELY, Album
+from loopy.book.album import NEWEST, OF_PICTURES, SURELY, Album, and_
 from loopy.book.memory import GONE, ON_ITS_WAY, SECRET_S
 from loopy.book.night import odd
 from loopy.book.shelf import ANYONE, Shelf
+from loopy.judgment.orders import found
 from loopy.judgment.watch import BEATEN, LOST
-from loopy.perception.best_shot import Finder, Shot, choose
+from loopy.motion.look_around import Stop, Sweep
+from loopy.perception import framing
+from loopy.perception.best_shot import STILL_DPS, Finder, Shot, choose
 from loopy.providers import gpt_tools
 from loopy.providers.gpt_context import encode
 from loopy.providers.talk_notes import LOOPY, TURNS, gist, spoken
 from loopy.runtime.runtime import State
+from loopy.sound.click import click
 
 LOG = logging.getLogger("loopy.album")
-HOLD_S = 15.  # the longest the body waits for the picture
+HOLD_S = 20.  # the longest the body waits for the picture
 BEGINS_S, COUNTS_S = 3.5, 7.  # so long she may take to begin to count, and to count
-AFTER_S = 2.  # and to begin, if she was still saying something else when she was told
-BURST_S, APART_S, SHOTS = 1.2, .045, 24  # seconds of pictures, how far apart, and at most so many
+AFTER_S, GOES_ON_S, COUNTS_ON_S = 2., 1., 2.5  # and to begin, if she was still saying something else when she was told, and to go on if that was no count yet, or one that has stopped before its end
+CLICK_S, ON_S, APART_S, SHOTS = 1., .1, .045, 24  # seconds of pictures before the shutter is heard and after it, since a smile outlasts it a little, how far apart, and at most so many
+MOVED_DEG, UNSURE_S = .25, .03  # from the shutter on a picture is none if her head has moved by so much so soon after it, since nobody knows to a hundredth of a second when it was taken
+LEAD_S, BLINKED_S = .05, 1.  # her neck is told so long before the shutter to blink, since it answers no sooner than that, and so long after it that is over in any case
 LOST_S = 4.  # and nobody waits longer for them
+RESTS_S, SETTLES_S = .25, 3.  # her head has come to rest when it was still for so long, and nobody waits longer for that
+DOUBT_S, DOUBTS = 4., 3  # nor for whether that was a stop, which the quick ear is not sure of before the words are written down, nor more often than that
+STANDS_S = 25.  # and she stands turned to somebody no longer than this
+LEFT_S = 2.  # whoever was in the picture and has not been seen for so long has left it
+GIVE_DEG = 1., 3.  # so near to the rim nobody is worth a turn, and still less so a second one
+ROOM_DEG = 6.  # nor to make room for somebody who has to come closer
+FRESH_S = .4  # a camera that has brought nothing for so long stands still
+EARS = 0., 26., 14.  # as in the middle of ``look_around.LEAN``, with the head upright, or the picture would be askew
+MOVES_CLOSER_S, COMES_S = 3., 1.  # so much more time to talk she has if she has to ask somebody to come closer, and so long she waits for them after that
+CLICK, OVER_TALK_S = "click", 2.  # people say "cheese" just then
+STOPPED_S = 30.  # as long as a stop may hold her
+ASKS_S = 1.  # whoever wants it is so long where they have asked from, though nobody sees them there
 NEAR_S = 20.  # nobody is there for a picture if nobody has been in view for so long
 VIEW_S = 8.  # whoever was in view so shortly before it is on the picture, if that has so many faces
 SEES_S, SHOWS_S = 1.3, 4.  # the camera's track takes two pictures a second, so she has seen one by then, and how long it stands there
@@ -59,11 +79,21 @@ WORTH_S = 45.  # a moment is worth asking for so long
 AWAKE_S, QUIET_S = 20., 1.5
 ROUGH, ROUGH_S = frozenset({"bad_news", "scold", "argue"}), 900.  # a sad evening isn't over because somebody has begun a game. Nor is one with a confidence
 SAYS_NO = re.compile(r"\b(?:no|not|don['’]?t|never|stop|without)\b[^.!?]{0,30}\b(?:picture|photo|camera)s?\b", re.I)
+COUNTED = re.compile(r"\b(?:one|two|three|smile|cheese)\b", re.I)
+STOPS_AT = re.compile(r"^(?!.*\bone\b).*(?:\bthree|(?<!you )(?<!the )(?<!us )\btwo)\W*$", re.I | re.S)  # somebody has talked into it, or she draws it out, and "one" is still to come
+COUNTDOWN = re.compile(r"\b(?:three\W+two|two\W+one|one\W+two)\b", re.I)  # and nothing else, as in "that's a good one"
 A_PICTURE = re.compile(r"\b(?:picture|photo|photograph|snapshot|selfie)s?\b", re.I)
+WISHED = re.compile(rf"{A_PICTURE.pattern}|\b(?:one more|another one)\b", re.I)
+OF_ME = re.compile(r"\bof (?:just |only )?me\b(?=\W*$|\W*[.!?]|,? (?:please|now|loopy|will|would|can|could|in|on|wearing|with (?:my|this|the|that))\b)", re.I)
 STILL = "direct_body", {k: v for k, v in gpt_tools.normalize("perform", dict(steps=[dict(skill="freeze", for_s=HOLD_S)]))[1].items() if k != "correction"}  # which is for the voice, and the body refuses it
 GOES_ON = gpt_tools.normalize("body_action", dict(action="release"))
-READY = dict(kind="your_camera", now="You're holding still and about to take the picture they want.",
-             delivery="Count down in a few words of your own, or say nothing. It's taken when you stop talking. Then be quiet: you see it some seconds later, and until then nothing has gone wrong.")
+NOW = "You're holding still and about to take the picture they want."
+TURNED = "You're turning so that everybody is in, and about to take the picture they want."
+APART = "You're about to take the picture they want, but they don't all fit in. Out of it: {who}."
+COUNT = "Count down in a few words of your own, or say nothing. It's taken when you stop talking, with a small shutter of yours. Then be quiet: you see it some seconds later, and until then nothing has gone wrong."
+CLOSER = "First tell them that once, your own way: they have to move closer together. Then count down in a few words. It's taken when you stop talking, with a small shutter of yours. Then be quiet."
+SOMEBODY_LEFT = dict(kind="your_camera", now="Somebody has just walked out of the picture, so you've taken none.", delivery="Say so in a few words. If they still want it, they can ask again.")
+SHY = dict(kind="your_camera", now="You've taken no picture. Somebody has come into view who has asked to be forgotten.", delivery="Say so kindly, in a few words.")
 LOOK = "Say its line for the album out loud: one dry sentence of your own, at most twelve words, about what is funny in it. Nothing before or after it, and no question."
 BACK = "The picture is on your camera for a moment. It is from then, not now. Tell what they wanted, short, as somebody who looks at an old photo. Say nobody's name but those here."
 GUESTS = "Say that lightly, in a few words of your own: whoever wants to see it can ask them. Not what or who is in it, not even that you mustn't say."
@@ -89,6 +119,44 @@ class Card:
 
     def card(self, _now):
         return None
+
+
+class Pose(Sweep):
+    """She looks to where everybody is in a picture and stands there until she is let go. Then she looks back to where she was. A look around with one view, for the body:
+    whatever ends one ends this, and nothing new is in how she moves."""
+
+    def __init__(self, view, back, there):
+        super().__init__([view, back], self._stand, there, pace="quick")
+        self._go([view, back])
+        self.standing, self.on = None, None  # since when she stands there, and what lets her go on
+
+    def _go(self, where):
+        self.plan.steps = tuple(Stop(yaw, pitch, EARS, "fast") for yaw, pitch in where)
+
+    def _stand(self, now, done):
+        if self.index == len(self.plan.steps) - 1:
+            return done(self)
+        self.standing, self.on = now, done
+
+    def advance(self, now, seen=()):
+        if self.standing is not None and now - self.standing > STANDS_S:
+            self.free(now)
+        return super().advance(now, seen)
+
+    def free(self, now, view=None):
+        """To the other ``view``, if somebody has come, or else back."""
+        if self.outcome is not None:
+            return
+        steps = [(s.yaw, s.pitch) for s in self.plan.steps]
+        if view is not None:
+            steps[-1:] = [view, steps[-1]]
+            self._go(steps)
+            self.lingers.append(0.)
+        on, self.standing, self.on = self.on, None, None
+        if on is not None:
+            on(self)
+        else:  # she is still on her way
+            self.index, self.phase, self.since = len(steps) - (1 if view is None else 2), "move", now
 
 
 def mounted(jpeg, moment):
@@ -132,7 +200,15 @@ class Photographer:
     def __init__(self, host, album, *, exposure=lambda received: (received, None), finder=Finder, known=lambda: (), wall=time.time):
         self.host, self.album, self.exposure, self.finder, self.known, self.clock, self.wall = host, album, exposure, finder, known, host.clock, wall
         self.work, self.began = None, -math.inf  # the picture that is being taken, and since when
-        self.burst, self.since = None, math.inf  # the pictures since then, while one is
+        self.burst, self.since, self.until = None, math.inf, -math.inf  # the pictures between these two, while one is being taken
+        self.over = False  # whether the camera has brought one from after that
+        self.came, self.back = -math.inf, None  # when the camera last brought one, and where she looked before
+        self.asker, self.clicked = None, None  # where whoever asked for this one is, and when she clicked
+        self.stood = None  # what the body is at meanwhile. If anything ends that, a stop or another request, there is no picture
+        self.alone = False  # whether they want one of themselves alone
+        self.held = False  # whether she had been told to keep still before that, and so does
+        self.pose = None  # how she stands for the picture if she has turned for it, a ``Pose``, which ``Lookout.sweep`` hands to the body
+        self.most, self.fewer, self.why = 0, None, ""  # how many were seen in it, since when fewer are, and why there is no picture, if she has to say so
         self.mine, self.open = [], {}  # those of this visit, as (id, when), and those of which somebody may still say that they are for her alone
         self.there, self.done = (), -math.inf  # who was in view until the last burst was over, as (when last, who), and when that was
         self.around, self.unsaid = {}, 0  # {id: {number of a turn: the words that came from it}}, and how often something said was forgotten
@@ -142,7 +218,7 @@ class Photographer:
         self.asked, self.worth = False, None  # whether she has had her one chance to ask, and (why, since when) this moment is worth it
         self.heard, self.quiet_at, self.gone = 0, -math.inf, len(album.shelf.gone)
         self.serial, self.lock, self.tasks, self.jobs = itertools.count(1), asyncio.Lock(), set(), 0
-        self.counts = dict(taken=0, called_off=0, taken_out=0, shown=0, asked=0)
+        self.counts = dict(taken=0, called_off=0, taken_out=0, shown=0, asked=0, turned=0, clicked=0, blinked=0)
 
     @property
     def memory(self):
@@ -164,10 +240,10 @@ class Photographer:
             return dict(accepted=False, status="already_handled", result="She is about to take one already. Nothing is open.")
         if self.work is not None:
             self.work.cancel()  # she may still have been looking at the last one
-        keepsake = self.host.keepsake
+        keepsake, self.asker, self.alone = self.host.keepsake, None, False
         if any(p.unkept and now - p.seen < 3. for p in keepsake.people):
             return dict(accepted=False, status="not_taken", result="Not taken. Somebody in view has asked to be forgotten, and a picture would keep them. She can say so kindly.")
-        if of == "people" and not any(p.met and now - p.seen < NEAR_S for p in keepsake.people):  # a face that is lost for some seconds is no empty room
+        if of == "people" and not any(p.met and now - p.seen < NEAR_S for p in keepsake.people) and self._framing(now) is None:  # a face that is lost for some seconds is no empty room
             return dict(accepted=False, status="nobody_in_view", result="Not taken. Nobody is in view. Ask them to come in front of her, and then they can ask again.")
         self.began = now
         self.work = asyncio.get_running_loop().create_task(self._take(of == "people", body, called_off), name="picture")
@@ -281,18 +357,164 @@ class Photographer:
             self.album.rows = {i: dict(row, hidden=True) if i in away else row for i, row in self.album.rows.items()}
             self._later(lambda album: album.put_away(away, asked=True))
 
+    # Getting everybody in.
+
+    def _framing(self, now):
+        """Where everybody is in, or as many as fit beside whoever asked. None if she can't turn or nobody is known to be there, or if that cannot be told: then she takes it
+        as she is. ``wish`` is called from the conversation, which must not end for that."""
+        try:
+            return self._everybody(now)
+        except Exception as wrong:
+            LOG.error("She cannot tell where everybody is (%s)", type(wrong).__name__)
+            return None
+
+    def _everybody(self, now):
+        policy = self.host.body_policy
+        lookout, stream = getattr(policy, "lookout", None), getattr(policy, "stream", None)
+        if lookout is None or stream is None or stream.fault:
+            return None
+        gaze, mind = policy.read_pose().yaw, getattr(policy, "judging", None)
+        if self.asker is None and mind is not None:
+            self.asker, words = mind.asked_from(now, WISHED)
+            self.alone = bool(OF_ME.search(words))
+        asker = self.asker if now - self.began < ASKS_S else None  # later they may have sat down with the others
+        known = (mind.aside(now), [(bearing, called) for _, called, bearing, _ in mind.here()], mind.telephoning()) if mind is not None else ()
+        crowd = framing.about(self.host.keepsake, now, gaze, *known, asker=asker)
+        if not any(not one.shy for one in crowd):
+            return None
+        if self.asker is None and not any(one.seen for one in crowd) and any(p.met and now - p.seen < VIEW_S and abs(p.yaw - gaze) < framing.SHOWS_DEG for p in self.host.keepsake.people):
+            return None  # whoever was before her a moment ago has only looked away, and may well be who asked
+        first = min((one for one in crowd if not one.shy), key=lambda one: (not one.seen, abs(one.yaw - gaze)) if self.asker is None else (abs(one.yaw - self.asker), 0.))
+        if self.alone and self.asker is not None:  # "take a picture of me" is for nobody else, though whoever sits beside them may well be on it
+            crowd = [one for one in crowd if one.shy or one == first]
+        view = framing.fit(crowd, first, lookout.within)
+        return view if view is None or first in view.within else framing.fit(crowd, None, lookout.within) or view  # nobody is let go of for somebody behind her
+
+    def _is_held(self):
+        """Whether somebody has told her to keep still, or she does so in a game. Then she takes a picture as she is, and goes on with that after it. A stop was for what
+        she was at just then, and whoever asks for something after it wants her to do that."""
+        policy, now = self.host.body_policy, self.clock()
+        words, at = policy.stream.told_to if policy.stream is not None else ("", -math.inf)
+        only_stopped = now - at < STOPPED_S and found(words)[0][-1:] == ["stop"]
+        return policy.hold_until > now and not only_stopped or policy.stream is not None and policy.stream.keeps_still(now)
+
+    def _in(self, view, pose):
+        return all(framing.holds(one, pose.yaw, pose.pitch, GIVE_DEG[0]) for one in view.within)
+
+    def _turn(self, body, view, how):
+        """Pass it on to the body, as any look that somebody asks for. Whether it does that."""
+        policy, at = self.host.body_policy, (float(view.yaw), float(view.pitch))
+        if self.pose is not None and self.pose.outcome is None:
+            self.pose.free(self.clock(), at)
+        else:
+            self.pose = Pose(at, self.back, policy.lookout.there)
+            told = body(how, ("direct_body", dict(purpose="request", instruction="Look to where everybody is in the picture.", look_around=dict(at=at))))
+            if not told or told.get("status") != "accepted":
+                self.pose = None
+                return False
+        self.most, self.fewer, self.stood = 0, None, policy.stream.run
+        self.counts["turned"] += 1
+        LOG.info("She turns from %.0f to %.0f degrees, so that %d are in%s", policy.read_pose().yaw, at[0], len(view.within), f" and {len(view.without)} not" if view.without else "")
+        return True
+
+    def _stand(self, body, people):
+        """Hold still, where she is if everybody is in, or else turned to them. What to tell her, and how much longer she may talk."""
+        policy, view = self.host.body_policy, self._framing(self.clock()) if people else None
+        pose = policy.read_pose() if view is not None else None
+        self.back = pose and (float(self.host.motion.pose.yaw), float(self.host.motion.pose.pitch))
+        self.held = self._is_held()
+        if self.held and view is not None:  # then whoever is not in has to come to her
+            crowd = *view.within, *view.without
+            view = framing.Framing(pose.yaw, pose.pitch, *(tuple(one for one in crowd if framing.holds(one, pose.yaw, pose.pitch, GIVE_DEG[1]) == in_) for in_ in (True, False)))
+        makes_room = view is not None and view.without and abs(view.yaw - pose.yaw) > ROOM_DEG
+        turns = view is not None and not self.held and (makes_room or not self._in(view, pose)) and self._turn(body, view, "turn")
+        if not (turns or self.held) and (told := body("still", STILL)):
+            if told.get("status") == "accepted":
+                self.stood = policy.stream.run
+            else:
+                LOG.warning("She cannot hold still for a picture: %s", told.get("result"))
+        if view is None or not view.without:
+            return dict(kind="your_camera", now=TURNED if turns else NOW, delivery=COUNT), 0.
+        names = [f"{one.name if one.name and not self._unnamed(one.name) else 'somebody'} {framing.side(one, view.yaw, view.pitch)}" for one in view.without]
+        return dict(kind="your_camera", now=APART.format(who=and_([*dict.fromkeys(names)])), delivery=CLOSER), MOVES_CLOSER_S
+
+    def _rests(self, now):
+        """Whether her head has really come to rest, and not only what it was sent."""
+        rows = [pose[:3] for at, pose in tuple(getattr(self.host.body_policy, "measured_poses", ())) if 0 <= now - at < RESTS_S]
+        arrived = self.pose is None or self.pose.standing is not None or self.pose.outcome is not None
+        return arrived and (not hasattr(self.host.body_policy, "measured_poses") or len(rows) > 2 and float(np.ptp(np.array(rows), 0).max()) < STILL_DPS * RESTS_S)
+
+    def _spoilt(self, now):
+        """Whether somebody who was in the picture has gone out of it, or somebody has come into view who doesn't want to be in one. A face is missed now and then, so the
+        first takes a moment."""
+        keepsake, policy = self.host.keepsake, self.host.body_policy
+        if any(p.unkept and now - p.seen < 3. for p in keepsake.people):
+            self.why = "shy"
+            return True
+        if self.back is None or not self._rests(now):
+            return False
+        pose, mind = policy.read_pose(), getattr(policy, "judging", None)
+        faces = [p for p in keepsake.people if keepsake.looked_at - p.seen < .1 and abs(p.yaw - pose.yaw) < framing.WIDE / 2]
+        here, self.most = len(faces), max(self.most, sum(p.met for p in faces))  # a shadow looks like a face now and then, and nobody has gone with it
+        if here < self.most and mind is not None:  # whoever laughs at somebody beside them has no face for a while, and is there
+            here = max(here, mind.sees(pose.yaw, framing.WIDE / 2))
+        self.fewer = None if here >= self.most else self.fewer or keepsake.looked_at
+        self.why = "left" if self.fewer is not None and keepsake.looked_at - self.fewer >= LEFT_S else ""
+        return bool(self.why)
+
+    def _click(self, at):
+        """Heard at ``at``, through the one mixer, and her ears are told that it is hers. Not over a word of hers, nor for whoever wants no noises."""
+        player, stream = getattr(self.host, "sound_player", None), getattr(self.host.body_policy, "stream", None)
+        if player is None or stream is None or player.gate.muted or self.clock() < stream.cheers.quiet_until:
+            return False
+        sound, ears = click(), stream.ears
+        begins = at - getattr(ears, "speaker_s", 0.) - sound.moment
+        if not self.host.outputs.noise(player, CLICK, begins, sound.samples, over_talk=OVER_TALK_S):
+            return False
+        if hasattr(ears, "snaps"):
+            ears.snaps(begins, len(sound.samples) / 24000)
+        return True
+
+    def _no_click(self):
+        mixer = getattr(getattr(self.host, "sound_player", None), "mixer", None)
+        if mixer is not None and (now := mixer.snapshot())[1] == CLICK:
+            mixer.fade()
+            if now[0] == "wait" and hasattr(ears := self.host.body_policy.stream.ears, "snaps"):  # and a clap just then is somebody's
+                ears.snaps(0., 0.)
+
+    def _blink(self, since):
+        """She has no eyelids. Whether she blinks with her head, which she does only if she stands still for nothing but this picture."""
+        if self.held or self.stood is None:
+            return False
+        try:
+            return self.host.body_policy.stream.blink(self.clock(), self.stood, since)
+        except Exception as wrong:  # the picture is worth more
+            LOG.error("She cannot blink (%s)", type(wrong).__name__)
+            return False
+
     # Taking one.
 
     def offer_frame(self, frame, *, received_at, sequence):
-        if self.burst is None or len(self.burst) >= SHOTS:
+        self.came = self.clock()
+        if self.burst is None or self.over or len(self.burst) >= SHOTS:
             return
         at, _ = self.exposure(received_at)
+        if at > self.until:
+            self.over = True
+            return
         last = self.burst[-1] if self.burst else None
         if at < self.since or last is not None and (at - last.at < APART_S or np.array_equal(last.frame[::16, ::16], frame[::16, ::16])):  # a link that stands still brings the same one again
+            return
+        if at > self.until - ON_S and self._moved(received_at, at):
             return
         around = [self.exposure(received_at + s)[1] for s in (-.08, .08)]
         pace = None if None in around else max(abs(a - b) for a, b in zip(*(p[:3] for p in around), strict=True)) / .16
         self.burst.append(Shot(frame, at, pace))
+
+    def _moved(self, received_at, at):
+        """Whether her head was no more where it had been as the shutter went. She blinks from then on."""
+        then, soon = (self.exposure(received_at + s)[1] for s in (self.until - ON_S - at, UNSURE_S))
+        return then is None or soon is None or max(abs(a - b) for a, b in zip(then[:3], soon[:3], strict=True)) > MOVED_DEG
 
     def _quiet(self):
         """Whether nobody is saying anything, as far as it is written down."""
@@ -306,25 +528,47 @@ class Photographer:
         now = self.host.runtime.snapshot
         return now.state == State.ENGAGED and now.scope.epoch == epoch and self.host.provider is not None and not called_off()
 
+    def _halted(self):
+        """Whether something has ended what the body was at: a stop, or another request. "Everybody hold still!" ends that, too, but it is just what a picture needs."""
+        if self.stood is None or self.stood.outcome in (None, "finished"):
+            return False
+        words, at = self.host.body_policy.stream.told_to
+        return at < self.began or bool(found(gpt_tools.POSES.sub(" ", words))[0])
+
+    def _go_on(self, body, called_off):
+        """The body may move again. Whoever has told her to stop wants her to keep still, and whoever has asked for something else has the body."""
+        pose, ended, self.pose = self.pose, self.stood is not None and self.stood.outcome is not None, None
+        if self.held or called_off() == "stop" or ended:
+            return
+        if pose is None:
+            body("goes_on", GOES_ON)
+        else:
+            pose.free(self.clock())
+
     async def _take(self, people, body, called_off):
         epoch, finder, held = self.host.runtime.snapshot.scope.epoch, self.finder(), True
         warm = asyncio.create_task(asyncio.to_thread(self._warm, finder))
+        self.pose, self.stood, self.back, self.held, self.most, self.fewer, self.why, self.clicked = None, None, None, False, 0, None, "", None
         try:
-            body("still", STILL)
-            self._tell(READY, epoch, response=True)
-            shots = await self._shoot(epoch, called_off)
-            if called_off() != "stop":  # whoever has told her to stop wants her to keep still
-                body("goes_on", GOES_ON)
+            ready, longer = self._stand(body, people)
+            self._tell(ready, epoch, response=True)
+            shots = await self._shoot(epoch, called_off, body, people, longer)
+            wanted = self._wanted(epoch, called_off)
+            self._go_on(body, called_off)
             held = False
             await warm
-            if not self._wanted(epoch, called_off):
+            if wanted and self.why == "left":
+                LOG.info("No picture: somebody has left it")
+                self.counts["called_off"] += 1
+                return self._tell(SOMEBODY_LEFT, epoch, response=True)
+            if wanted and (self.why or shots is not None and any(p.unkept for _, p in self.there)):
+                return self._tell(SHY, epoch, response=True)
+            if shots is None or not wanted or not self._wanted(epoch, called_off):
                 return self._called_off(epoch)
-            if any(p.unkept for _, p in self.there):
-                return self._tell(dict(kind="your_camera", now="You've taken no picture. Somebody has come into view who has asked to be forgotten.", delivery="Say so kindly, in a few words."), epoch, response=True)
             if not shots:
                 return self._tell(dict(kind="your_camera", now="No picture came of it. Your camera brought nothing just now.", delivery="Say so in a few words. They can ask again."), epoch, response=True)
             began = self.clock()
-            shot, seen = await asyncio.to_thread(choose, shots, finder.look)
+            shot, seen = await asyncio.to_thread(functools.partial(choose, shots, finder.look, clicked=self.clicked))
             LOG.info("A picture is taken: the best of %d, %d faces, %.1f s to choose%s", len(shots), len(seen.faces), self.clock() - began, f", {seen.trouble}" if seen.trouble else "")
             if people and not (seen.faces or self.there or seen.trouble):
                 seen = seen._replace(trouble="nobody can be found on it")
@@ -337,8 +581,9 @@ class Photographer:
             LOG.error("Nothing came of a picture (%s)", type(wrong).__name__)
             self._tell(dict(kind="your_camera", now="Something went wrong with the picture on this computer.", delivery="Say so in a few words."), epoch, response=True)
         finally:
-            if held and called_off() != "stop":
-                body("goes_on", GOES_ON)
+            if held:
+                self._no_click()
+                self._go_on(body, called_off)
             self.burst = None
             await asyncio.shield(asyncio.gather(warm, return_exceptions=True))
             await asyncio.shield(asyncio.to_thread(finder.close))
@@ -346,7 +591,7 @@ class Photographer:
     def _called_off(self, epoch):
         self.counts["called_off"] += 1
         self.asked = True  # and nobody who has said no is asked today
-        self._tell(dict(kind="your_camera", now="You've got no picture, because somebody said wait or no. They can ask again."), epoch, response=False)
+        self._tell(dict(kind="your_camera", now="You've got no picture, because somebody said wait or no, or wanted something else of you. They can ask again."), epoch, response=False)
         LOG.info("No picture: it was called off")
 
     @staticmethod
@@ -356,23 +601,88 @@ class Photographer:
         except Exception as wrong:  # then the sharpest picture has to do
             LOG.warning("Nobody will find faces in the pictures (%s)", type(wrong).__name__)
 
-    async def _shoot(self, epoch, called_off):
-        """She says what she wants to say, and as soon as she is quiet the pictures count. What she was saying already when she was told is not her counting."""
-        async def as_long_as(quiet, seconds):
+    async def _shoot(self, epoch, called_off, body, people, longer=0.):
+        """She says what she wants to say, and as soon as she is quiet and stands still the pictures count. What she was saying already when she was told is not her counting. None if
+        it was called off or spoilt."""
+        def goes_on():
+            return self._wanted(epoch, called_off) and not self._halted() and not (people and self._spoilt(self.clock()))
+
+        async def wait(seconds, while_):
             until = self.clock() + seconds
-            while self.clock() < until and self._wanted(epoch, called_off) and self._speaks() is not quiet:
+            while (on := goes_on()) and self.clock() < until and while_():
                 await asyncio.sleep(.05)
-        if early := self._speaks():
-            await as_long_as(False, COUNTS_S)
-        await as_long_as(True, AFTER_S if early else BEGINS_S)
-        await as_long_as(False, COUNTS_S)
-        self.burst, self.since = [], self.clock()
-        while self._wanted(epoch, called_off) and self.clock() < self.since + LOST_S and not (self.burst and self.burst[-1].at >= self.since + BURST_S or len(self.burst) >= SHOTS):
-            await asyncio.sleep(.03)
+            return on
+
+        async def speaks(begins):
+            """Whether it goes on after she has said something, or has had so long to begin."""
+            return await wait(begins, lambda: not self._speaks()) and await wait(COUNTS_S + longer, self._speaks)
+
+        def has(words):
+            return any(t.who == LOOPY and t.at >= self.began and words.search(t.text) for t in self.host.talk.turns)
+        def stops_at():
+            return next((bool(STOPS_AT.search(t.text)) for t in reversed(self.host.talk.turns) if t.who == LOOPY and t.at >= self.began), False)
+        early = self._speaks()
+        if early and not await wait(COUNTS_S, self._speaks):
+            return None
+        if not (early and has(COUNTDOWN)) and not await speaks(AFTER_S if early else BEGINS_S):  # she may have run on into her count without a breath
+            return None
+        if not has(COUNTED) and not await speaks(GOES_ON_S):
+            return None  # "Squeeze in together", she says, and only then she counts
+        if stops_at() and not await speaks(COUNTS_ON_S):
+            return None
+        if longer and not await wait(COMES_S, lambda: (view := self._framing(self.clock())) is not None and view.without):
+            return None
+        for again in (True, False):
+            if not await wait(SETTLES_S, lambda: not self._rests(self.clock()) or self.clock() - self.came > FRESH_S):
+                return None
+            if not (again and people and self._somebody_more(body)):
+                break
+        doubtful = lambda: getattr(self.host.body_policy, "in_doubt", False)  # somebody may just have said stop, and a click can't be taken back  # noqa: E731
+        for _ in range(DOUBTS):
+            if not await wait(DOUBT_S, doubtful):
+                return None
+            self.burst, self.over, self.since, blinks = [], False, self.clock(), None
+            shutter = self.since + CLICK_S
+            self.until = shutter + ON_S
+            self.clicked = shutter if self.since - self.came <= FRESH_S and self._click(shutter) else None  # without a camera there is nothing to click for
+            while (on := goes_on()) and (now := self.clock()) < self.since + LOST_S and not self.over and len(self.burst) < SHOTS:
+                if doubtful() and now < shutter:
+                    break
+                if blinks is None and now >= shutter - LEAD_S:
+                    blinks = bool(self.burst) and self._blink(shutter - LEAD_S)
+                await asyncio.sleep(min(.03, shutter - LEAD_S - now) if blinks is None else .03)
+            else:
+                break
+            self._no_click()
+            self.burst = None
+        else:
+            return None
         shots, self.burst, self.done = self.burst, None, self.clock()
-        held = max(self.began + 1., self.since - VIEW_S)  # her head has been still since then, and soon it turns to somebody who isn't in the picture
-        self.there = sorted(((p.seen, p) for p in self.host.keepsake.people if p.seen >= held and (p.met or p.unkept)), key=lambda row: -row[0])
+        if not on:
+            self._no_click()
+            return None
+        held = max(self.began + 1., self.since - VIEW_S)
+        yaw = self.host.body_policy.read_pose().yaw if self.back is not None else None  # whom she saw before she turned may not be in it, and soon she turns back
+        self.there = sorted(((p.seen, p) for p in self.host.keepsake.people if p.seen >= held and (p.met or p.unkept) and (yaw is None or abs(p.yaw - yaw) < framing.HFOV / 2)), key=lambda row: -row[0])
+        if self.clicked is not None:
+            heard = self.host.sound_player.mixer.last_outcome
+            self.clicked = self.clicked if heard in ("admitted", "played") else None
+            self.counts["clicked"] += self.clicked is not None
+            LOG.info("She clicks: %s%s", heard, ", and blinks" * bool(blinks))
+        if blinks:
+            self.counts["blinked"] += 1
+            while self.clock() < shutter + BLINKED_S and self.host.body_policy.stream.stream.blinks is not None:  # she has come back from it before she goes on
+                await asyncio.sleep(.02)
         return shots
+
+    def _somebody_more(self, body):
+        """Whether somebody has come, or has moved closer, so that more of them are in if she turns once more. Then she does."""
+        if self.back is None or self.held or self.stood is not None and self.stood.outcome is not None:  # or somebody has told her to hold still
+            return False
+        view, pose = self._framing(self.clock()), self.host.body_policy.read_pose()
+        if view is None or sum(framing.holds(o, pose.yaw, pose.pitch, GIVE_DEG[1]) for o in (*view.within, *view.without)) >= sum(framing.holds(o, view.yaw, view.pitch) for o in view.within):
+            return False
+        return self._turn(body, view, "turn_again")
 
     async def _keep(self, shot, seen, people):
         """The picture with who was in it and who may hear of it. What nobody knows stays empty. One of ``people`` is for those at home, also if the camera stood still and nobody was found on it."""

@@ -59,6 +59,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--quick-pictures", action="store_true",
                    help="Do not hold the wireless robot's pictures back, for anybody. For --body-motion stream. How late they then "
                         "are has not been measured, so --body-camera-lag has to be found again")
+    p.add_argument("--glide", choices=("off", "ways", "all"), default="off",
+                   help="Slow ways of the head are rested out and gone in one go, because it trembles when it creeps. all does that with her "
+                        "breath too, ways leaves that as it is. For --body-motion stream")
     p.add_argument("--hats", choices=("off", "mac", "replay"), default="off",
                    help="A hat with a door sensor in it. mac listens to that over the Mac's Bluetooth: with the hat on she moves gently and does not lie "
                         "down. replay plays --hats-file in the simulator. For --body-motion stream. loopy hats shows what the sensor says and learns it")
@@ -114,12 +117,20 @@ def parser() -> argparse.ArgumentParser:
                    "~/.local/share/loopy/live-voices. docs/operation.md tells how to make one")
     p.add_argument("--mouth", choices=("clean", "cheeky"), default="clean",
                    help="cheeky: with --character new Loopy swears now and then, in fun, and is told not to before children, guests or anybody who is low")
+    p.add_argument("--will", choices=("off", "on"), default="off",
+                   help="on: the helper behind GPT-Live's voice is Loopy's own. She also hands it what she wants herself, and what people want they ask of her. "
+                        "Each wish of her own is one more paid request to OpenAI, once in three to six quiet minutes at most. Needs --character new and --body-motion stream")
+    p.add_argument("--helper", choices=("hosted", "own"), default="hosted",
+                   help="Who asks the model behind GPT-Live's voice. hosted: GPT-Live does, with all it was ever told. own: Loopy does, with the last lines of the talk and one picture. That costs a small part of it and is on trial")
     p.add_argument("--decide", choices=("off", "shadow", "on"), default="off",
-                   help="A quick decision of Gemini Decision 2 about every line near Loopy: whom it is for, and which look or small movement it asks "
-                        "for. shadow only writes it down beside the rules, on gives it a word in whom a line is for and begins plain looks. The words of "
-                        "the last lines go to Google for it, with how many people are in view, where the voice comes from and whether whoever speaks looks "
-                        "at her. The names of people she knows become letters, also of those who aren't there. Every other name goes along, so it is off unless you choose it. "
-                        "Needs --er-paid-tier and GEMINI_API_KEY")
+                   help="A quick decision about every line near Loopy: whom it is for, and which look or small movement it asks for. shadow only "
+                        "writes it down beside the rules, on gives it a word in whom a line is for and begins plain looks. --decider says who makes it")
+    p.add_argument("--decider", choices=("gemini", "own"), default="gemini",
+                   help="Who makes the quick decision. gemini: Gemini Decision 2. The words of the last lines go to Google for it, with how many people are in view, "
+                        "where the voice comes from and whether whoever speaks looks at her. The names of people she knows become letters, also of those who aren't there. "
+                        "Every other name goes along, so --decide is off unless you choose it. Needs --er-paid-tier and GEMINI_API_KEY. own: a small model on this computer, "
+                        "and nothing leaves it for that. Such a model is not supplied. Without one the rules judge alone")
+    p.add_argument("--decider-model", type=Path, help="Folder of the small model for --decider own. The Python of --line-reader-python runs it")
     p.add_argument("--feel", choices=("off", "shadow", "on"), default="off",
                    help="How Loopy feels and why, asked with every line of --decide. Google then also gets that somebody came in, that everybody has gone, that a song began or ended, and that it was quiet "
                         "for a minute. shadow only writes it into her log and, with --her-memory on, into the moments of her life on this computer. "
@@ -193,7 +204,7 @@ def parser() -> argparse.ArgumentParser:
                    help="Keep short notes of the talk in memory and give them to GPT-Live when its own memory was made smaller. "
                         "GPT-6 Luna writes them from the transcript")
     p.add_argument("--her-memory", choices=("off", "read", "on"), default="off",
-                   help="What Loopy knows from before today. read lets it come to her mind when she sees somebody or is asked, and asks her own store at mem.store if "
+                   help="What Loopy knows from before today. read lets it come to her mind when she sees somebody or is asked, and with --will on also when she wonders herself. Then it asks her own store at mem.store if "
                         "LOOPY_MEMSTORE_TOKEN is set. on also keeps the talk on this computer until she sleeps. Then a large OpenAI model makes a few notes of it, which costs "
                         "money, and they go to that store (python -m loopy.book night). python -m loopy.book seed begins a book. Ask everybody at home first. It takes the place "
                         "of the notebook in the conversation")
@@ -201,6 +212,12 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--album", choices=("off", "on"), default="off",
                    help="Let Loopy take pictures for an album of her own, when somebody asks for one or says yes to her. They lie beside what she knows from before, on this computer (loopy album shows "
                         "them), and OpenAI's voice sees each as it sees her camera. In the night they also go to her own store, if she has a key for one, but for what was told in confidence. Ask everybody first. Needs --her-memory")
+    p.add_argument("--places", choices=("off", "read", "on"), default="off",
+                   help="What Loopy knows of her home: where things are and were, and which of her places she stands at. on keeps a few pictures of each visit on this computer, with "
+                        "everybody painted over as far as two small networks find them. read uses those that are there, has this visit's only in memory, and writes nothing. When somebody asks her about it, and never for a wish of her own, "
+                        "the pictures of two or three visits go to OpenAI with the question. Saying forget the room deletes them. Ask everybody first. "
+                        "Needs python -m loopy.perception.home fetch and python -m loopy.perception.faces fetch once")
+    p.add_argument("--places-folder", type=Path, help="Where they are kept. By default in ~/.local/share/loopy/home, and in the simulator nowhere")
     p.add_argument("--web", choices=("auto", "on", "search", "off"), default="auto",
                    help="Let GPT-Live look things up, tell the weather and the news, and know its town, all within seconds. "
                         "auto does that with --body-motion stream, and search is without the weather and the news. It takes the place of Background research in the conversation")
@@ -302,22 +319,34 @@ def validate_args(args: argparse.Namespace, *, saved: bool = False) -> None:
     if args.live_model == GPT_LIVE_MODEL and not saved:
         live_voice.chosen(args.voice)
     if args.decide != "off":
+        own = args.decider == "own"
         missing = [name for name, there in ((f"--live-model {GPT_LIVE_MODEL}", args.live_model == GPT_LIVE_MODEL), ("a camera", not args.no_camera),
-                                            ("--body-motion stream", args.body_motion == "stream"), ("--er-paid-tier", args.er_paid_tier)) if not there]
+                                            ("--body-motion stream", args.body_motion == "stream"), ("--er-paid-tier", own or args.er_paid_tier)) if not there]
         if missing:
             raise ValueError(f"--decide needs {' and '.join(missing)}." + (
-                "" if args.er_paid_tier else " It sends the last lines of the talk and a few words about the people there to Google, which may use them on a free tier. If your Google "
+                "" if own or args.er_paid_tier else " It sends the last lines of the talk and a few words about the people there to Google, which may use them on a free tier. If your Google "
                 "project has paid billing, say so with LOOPY_ER_PAID_TIER=1 in .env or the environment before the first start, or with --set er_paid_tier=true in a saved profile"))
+        if own and (args.decider_model is None or args.line_reader_python is None):
+            raise ValueError("--decider own needs --decider-model and --line-reader-python. Her small model is not supplied. Without one leave --decide off, and the rules judge alone, "
+                             "or choose --decider gemini, which asks Google")
+    if args.feel != "off" and args.decider == "own":
+        raise ValueError("--feel needs --decider gemini: the small model has not learned how anything feels to her")
     if args.decide == "off" and (args.feel != "off" or args.inner != "off"):
         raise ValueError("--feel and --inner need --decide shadow or on, which reads the lines and keeps the log")
+    if args.will == "on" and (args.live_model != GPT_LIVE_MODEL or args.body_motion != "stream" or args.character != "new"):
+        raise ValueError("--will needs GPT-Live, --body-motion stream and --character new")
     if args.her_memory != "off" and (args.live_model != GPT_LIVE_MODEL or args.body_motion != "stream" or args.talk_notes != "on" or args.keepsake == "off"):
         raise ValueError("--her-memory needs GPT-Live, --body-motion stream, --talk-notes on and a keepsake: they know who is there")
     if args.album != "off" and (args.her_memory == "off" or args.keepsake != "on" or args.no_camera):
         raise ValueError("--album needs --her-memory, --keepsake on and a camera: a picture is something that she remembers")
+    if args.places != "off" and (args.live_model != GPT_LIVE_MODEL or args.body_motion != "stream" or args.no_camera or args.keepsake != "on"):
+        raise ValueError("--places needs GPT-Live, a camera, --body-motion stream and --keepsake on: the pictures are taken by what recognises the room")
     if args.quick_words is not None and args.body_motion != "stream":
         raise ValueError("--quick-words needs --body-motion stream")
     if args.quick_pictures and args.body_motion != "stream":
         raise ValueError("--quick-pictures needs --body-motion stream")
+    if args.glide != "off" and args.body_motion != "stream":
+        raise ValueError("--glide needs --body-motion stream")
     if args.hats != "off" and args.body_motion != "stream":
         raise ValueError("--hats needs --body-motion stream")
     if args.hats == "replay" and (args.mode != "simulator" or args.hats_file is None):

@@ -607,9 +607,10 @@ def test_a_loud_word_is_no_bang_and_a_bang_among_words_is():
     def told(x):
         room, count = Room(NETS), iter(range(10**6))
         room.named = lambda _: np.array([float(next(count) % 50 < 4), 0., 0., 0.])
+        room.own.said = 9.  # she has spoken, and the microphone is no longer turned up
         return [at for _, at in seen(listen(room, x), "bang") if at > 3.]
     x = add(hiss(9), .3 * talk(8), 1.)
-    assert len(told(x)) <= 3 and len(told(hiss(9))) > 8
+    assert len(told(x)) <= 3 and len(told(hiss(9, -20))) > 8  # what is softer than that is no bang, whatever the net cries
     assert len([at for at in told(add(x, 1.9 * bang(), 6.0)) if abs(at - 6.) < .1]) == 1
 
 
@@ -631,6 +632,70 @@ def test_a_clap_no_louder_than_the_words_before_it_is_a_bang_all_the_same():
     x = add(hiss(9), .3 * talk(8), 1.)
     assert not seen(listen(Room(NETS), x), "bang")
     assert [round(at, 1) for _, at in seen(listen(Room(NETS), add(x, 1.2 * bang(), 6.0)), "bang")] == [6.0]
+
+
+def blow(kind, level, seed=1):
+    """A key of a mechanical keyboard, a knuckle on a table or a clap, by how loud its loudest 50 ms are, in dBFS. Made after recordings of each from 28 December 2026."""
+    t, rng = np.arange(round(.3 * RATE)) / RATE, np.random.default_rng(seed)
+    air = np.diff(np.convolve(rng.standard_normal(len(t) + 8), np.ones(8) / 8, "valid"))  # around 1500 Hz
+    x = dict(key=(np.sin(2 * np.pi * 550 * t) + air) * np.exp(-t / .008),
+             knock=np.sin(2 * np.pi * 170 * t) * np.exp(-t / .04) + (np.sin(2 * np.pi * 600 * t) + air) * np.exp(-t / .02),
+             clap=air * np.exp(-t / .05))[kind]
+    return x * 32768 * 10 ** (level / 20) / math.sqrt(max(np.convolve(x * x, np.ones(800), "valid")) / 800)
+
+
+def cries(room, *, bang=0., applause=0.):
+    """A net that takes everything sharp for a bang, or everything for applause."""
+    room.named = lambda v: np.array([bang * (v[BANDS:].mean() > 5), 0., 0., applause], float)
+    return room
+
+
+@needs_nets
+def test_a_key_is_no_bang_but_a_knock_as_loud_and_a_clap_are():
+    """Or she asks what that was whenever somebody types beside her."""
+    def told(kind, level):
+        room = cries(Room(NETS), bang=1.)
+        room.own.said = 9.
+        return [round(at, 1) for _, at in seen(listen(room, add(add(hiss(9), blow(kind, level), 5.), blow(kind, level, 2), 7.)), "bang") if at > 3.]
+    assert told("key", -18.) == told("key", -25.) == []
+    assert told("knock", -19.) == told("clap", -8.) == [5., 7.]
+    assert told("knock", -30.) == []  # that one is not loud, whatever it is
+    assert told("key", -9.) == [5., 7.]  # and what is as loud as this is no key
+
+
+@needs_nets
+def test_while_the_microphone_is_still_turned_up_a_key_that_clips_is_no_bang():
+    """It turns itself up in the quiet before she wakes, and down again once she has spoken."""
+    def told(spoken, kind="key"):
+        room = cries(Room(NETS), bang=1.)
+        room.own.said = spoken
+        return [round(at, 1) for _, at in seen(listen(room, add(hiss(6, -50), blow(kind, -9.), 4.)), "bang") if at > 3.]
+    assert told(0.) == [] and told(3.) == [4.]
+    assert told(0., "knock") == [4.]
+
+
+@needs_nets
+def test_in_the_middle_of_typing_a_key_has_to_be_louder_than_the_others():
+    x = hiss(12)
+    for i in range(20):
+        add(x, blow("key", -16. - 3 * (i % 3), i), 3. + .25 * i)
+    room = cries(Room(NETS), bang=1.)
+    room.own.said = 9.
+    assert [round(at, 1) for _, at in seen(listen(room, add(add(x, blow("key", -14.), 8.5), blow("knock", -14.), 10.)), "bang") if at > 2.] == [10.]
+
+
+@needs_nets
+@pytest.mark.parametrize("kind, level, claps", [("key", -18., False), ("clap", -10., True)])
+def test_quick_typing_is_no_applause(kind, level, claps):
+    x, room = hiss(8), cries(Room(NETS), applause=.9)
+    room.own.said = 9.
+    for i in range(30):
+        add(x, blow(kind, level, i), 2. + .15 * i)
+    room.applause = 0.
+    answers = listen(room, x[:round(1.9 * RATE)])
+    room.applause = 0.
+    answers += [room.hear(START + i / HZ + MIC_LATE_S, x[i * TICK:(i + 1) * TICK]) for i in range(round(1.9 * HZ), len(x) // TICK)]
+    assert bool([at for _, at in seen(answers, "clap") if at > 2.]) == claps
 
 
 @needs_nets

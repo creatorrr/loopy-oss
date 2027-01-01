@@ -24,6 +24,7 @@ from loopy.judgment.meant import (
     Line,
     Listener,
     answered,
+    only_calls,
     praised,
     weigh,
 )
@@ -850,3 +851,14 @@ def test_a_voice_that_is_counted_anew_is_no_second_person():
     ears.says(2., 3., "Morning.")
     assert "alone" in ears.hear(1, 4., 5., "The kiln is cold again.", voice="D2-S3", who="p1").why
     assert "alone" not in ears.hear(2, 6., 7., "Mine is not.", voice="D2-S4").why
+
+
+def test_her_name_and_nothing_else_is_a_call():
+    assert all(only_calls(words) for words in ("Hey Loopy", "Loopy?", "Loopy, Loopy!", "Oh, hey, Loopy.", "Hey Loopy, over here!", "अरे लूपी"))
+    assert not any(only_calls(words) for words in ("Loopy, sail on", "Loopy stop", "Loopy, what do you see?", "Hey", "This is Loopy", ""))
+
+
+def test_how_much_speaks_for_it_that_anything_in_a_span_was_for_her():
+    _, ears, t = talk(("a", "Bruno, did you paint the dragon?"), ("b", "Only the tail, the green ran out."), ("a", "Loopy, look to the left."), ("b", "The wings take ages."))
+    last = max(x.began for x in ears.lines.values())
+    assert ears.most(0, t) > 2 > max(ears.most(0, 4), ears.most(last, t)) and ears.most(t + 5, t + 9) is None

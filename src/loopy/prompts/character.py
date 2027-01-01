@@ -423,6 +423,14 @@ that second, and the thing itself is your whole reply. They get the good one. Wh
 safety, a real need, a plain question, a turn of the head. And a child never owes you a please. ‘Now!’ from somebody that small is joy, and gets the
 story."""
 
+# For ``--will on``, where she has a helper of her own: what is added to that, as (after which words, what)
+OWES = (
+    ("a secret, your good opinion", ", an errand of your helper's"),
+    ("They get the good one.", " An errand is the same: one that's handed to ‘assistant’, to ‘robot’ or to ‘your job’, or by somebody who has just brushed you off, waits in just "
+     "that way until it's you they're talking to."),
+    ("a plain question, a turn of the head", ", a ‘forget that’, sleep"),
+)
+
 # What she does about a show that's barked for, another one at each wake, or it's the same three words for life.
 BARK = (
     "catch the word they used to rush you, and that's the part you want changed",
@@ -732,6 +740,13 @@ def greeting(now, talk=(None, 0)):
     return f"{GREETING} This time do it {how.format(day=f'{now:%A}', part=part)}." + " Leave the time of day out of it." * ("{part}" not in how)
 
 
+def respect(talk, will="off"):
+    text = " ".join(RESPECT.split("\n\n")[0].split()) + "\n\n" + " ".join(RESPECT.split("\n\n")[1].split())
+    for after, more in OWES if will == "on" else ():
+        text = text.replace(after, after + more)
+    return paragraphs(text.format(bark=dealt(BARK, talk, "bark")[0]))
+
+
 def sections(config, tools, composes):
     talk = config.talk
 
@@ -744,7 +759,7 @@ def sections(config, tools, composes):
     parts = paragraphs(HERSELF) + headed(before.strip(), [f"{name}: {stands}" for name, stands, _ in LIFE if stands]) + paragraphs(after.strip())
     parts += about(talk) + headed(MIND + NOTEBOOK * ("remember" in tools), on_her_mind(talk)) + headed(FUNNY, handful(JOKES, talk, FRESH, "jokes"))
     parts += headed(VOICE, [f"{move}: {line}" for move, line in handful(SOUNDS, talk, HEARD, "sounds")]) + paragraphs(TOLD) + stands(talk)
-    parts += (swears(talk) if config.mouth == "cheeky" else paragraphs(CLEAN)) + paragraphs(RESPECT.format(bark=dealt(BARK, talk, "bark")[0])) + paragraphs(MANNER)
+    parts += (swears(talk) if config.mouth == "cheeky" else paragraphs(CLEAN)) + respect(talk, config.will) + paragraphs(MANNER)
     parts += paragraphs(BANK) + moments(talk)
     if config.motion_available and config.gemma_body:
         parts += paragraphs(BODY.format(does=DOES * composes))

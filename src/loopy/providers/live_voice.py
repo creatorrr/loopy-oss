@@ -4,7 +4,7 @@ A designed voice lies on this computer as ~/.local/share/loopy/live-voices/NAME.
 
     {"id": "voice_...", "prompt": "the description it was made from", "gain_db": 1.5}
 
-``gain_db`` is how much louder than Marin it has to be played to sound as loud. The description goes into the instructions as well, as OpenAI advises.
+``gain_db`` is how much louder than Marin it probably has to be played to sound as loud, and ``sound.level`` finds out the rest. The description goes into the instructions as well, as OpenAI advises.
 """
 
 from __future__ import annotations

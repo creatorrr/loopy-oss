@@ -75,6 +75,7 @@ class LoopyHost:
         self.history_media_root = history_media_root
         self.continuity = self.history_manifest = None
         self.talk = None  # the notes of the talk, for a voice model that forgets
+        self.errands = None  # what she has set out to find or see and hasn't yet, see providers/errands.py
         self.memory = None  # a ``book.memory.Memory``, what she knows from before today
         self.wakes = 0  # a connection that is lost and made again belongs to the same one
         self._history_task = None
@@ -533,6 +534,8 @@ class LoopyHost:
         """What somebody asked to forget must not come back with the history of the next connection either, nor what is ``kept`` for one person alone."""
         if utterances and self.memory is not None and not kept:
             self.memory.withdraw(utterances)
+        if utterances and self.errands is not None:
+            self.errands.forget()  # one of them may have come of it, and it is no loss
         if utterances and self.continuity is not None:
             self.continuity.invalidate([e["event_id"] for e in self.continuity.events if e["utterance"] in utterances])
             self.history_manifest = None

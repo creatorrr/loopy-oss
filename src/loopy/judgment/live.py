@@ -232,6 +232,7 @@ class LiveScene:
         self.told_of, self.pieces = {}, deque(maxlen=300)  # characters of each transcript so far, and (when it was said, words) of every piece
         self.levels, self.vocal, self.headings, self.heard = deque(maxlen=150), Vocal(), deque(maxlen=64), None
         self.mine = deque(maxlen=150)  # how loud Loopy herself may have been at the times of ``levels``
+        self.blows = deque(maxlen=150)  # and by how much a sound was louder than a bang has to be, and whether it may have been a key
         self.wordlike = -math.inf  # when it last sounded as if somebody spoke, whether or not they did
         self.tune, self.periods, self.beat_at, self.taps, self.waltz = None, deque(maxlen=25), -math.inf, (), False
         self.beats_from = self.sure_at = -math.inf  # when the first of these beats was heard, and the last that was sure
@@ -292,6 +293,8 @@ class LiveScene:
         near = self._near(at)
         if near is not None and near.what == SOMETHING and what == "background":
             return  # so that is all it was, and the next one is less of a surprise
+        if what in ("bang", "clap") and self._feeble(at, what):
+            return  # a key of a keyboard, or her own neck, has the sound of a bang and nothing of its force
         self.noises = [n for n in self.noises if n is not near]
         playing = self.tune is not None and self.tune["quiet"] is None
         if what in NO_NOISE or what == "clap" and playing or what == "odd" and self._spoken(at):  # then it is in the song, or somebody claps along, or it is a word
@@ -322,6 +325,7 @@ class LiveScene:
             self.heard = h.at
             self.levels.append((h.at, h.level))
             self.mine.append((h.at, h.mine))
+            self.blows.append((h.at, h.over, h.key))
             self.wordlike = h.at if h.speech > .5 else self.wordlike
             self.vocal.hear(h.at, h.level, h.speech, h.rise)
             self.doubted = h.at if h.music < CERTAIN else self.doubted
@@ -592,6 +596,12 @@ class LiveScene:
             loud, mine = (max((v for t, v in rows if noise.at - .06 <= t <= noise.at + .3), default=-math.inf) for rows in (self.levels, self.mine))  # some sound may be missing
             noise.hers = loud < mine
         return noise.hers and noise.what not in BY_PEOPLE
+
+    def _feeble(self, at, what):
+        """Whether what sounded like a bang was too soft for one where it was loudest, or what sounded like a clap no more than a key."""
+        loudest = max(((level, t) for t, level in self.levels if at - .06 <= t <= at + .16), default=(0., at))[1]  # what comes later may be another
+        over, key = max(((over, key) for t, over, key in self.blows if loudest <= t <= loudest + .1), default=(math.inf, False))
+        return over < 0 and (key or what == "bang")
 
     def _spoken(self, at):
         """Whether somebody was speaking then, or has begun to with that."""

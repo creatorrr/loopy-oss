@@ -143,6 +143,7 @@ class Room:
         self.foot = 0.  # how far somebody has turned Loopy to its left
         self.elsewhere = set()  # who does not look into her eyes, though their face is toward her
         self.spoke = {}  # from when until when each of them last said something, for their lips
+        self.apart = 0.  # so long between two pictures at the least, for a machine that is full
         self.trouble = None  # a picture that cannot be drawn would only look like a camera that is off
         for actor in there:
             if actor.asset.split(":", 1)[1] not in self.stage.library.meta:
@@ -196,6 +197,8 @@ class Room:
         return [replace(one, bearing=one.bearing - self.foot) for one in self.stage.truth(at - self.began, self._there(pose))]
 
     async def read(self):
+        if self.shots:
+            await asyncio.sleep(max(0., self.shots[-1][0] + self.apart - self.clock()))
         pose, at = self.motors.now(), self.clock()
         self.shots.append((at, pose))
         try:

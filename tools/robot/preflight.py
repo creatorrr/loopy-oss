@@ -53,6 +53,7 @@ PINNED = {  # digest() of what was tried here on 25 December 2026
     "line reader's model": (LIVE / "lines/m400-r4", "7d25b597fa43f6cc1cefd6f9888393938b1724da2303260d0f9646727fb0abb4"),
     "quick words' model": (LIVE / "words/models", "7345c2f00726eb95c1f7eaa994c96b91431e753870bfe21cf313c06d1b5789cd"),
     "Gemma's checkpoint": (CHECKPOINT, "49a69d28eaac33e3ed7ebdd3c9a5f86a8a1e1127c09051c37fb12cdefe0083a1")}
+DECIDES = "quick decision's model", (LIVE / "decide/own", "9e2d77632b9101208ebd731ac2a5a4e7fa850ad1110900f3a8da8fea1e596216")  # only with --decider own, and not supplied
 GUEST = "~/loopy-gym/activate.sh"  # the gym's Python, rooms and people
 NEEDS_GB = dict(plans=24., stream=14.)  # that macOS must call free before a start: Play takes 17 with Gemma and 5 or 6 without, and 8 remain free
 HOURS = 10, 21  # default operating window for rehearsals
@@ -61,7 +62,7 @@ SUPPLIED = dict(line_reader="line reader's model", quick_words="quick words' mod
 NOWHERE = "/nowhere"  # as GIT_DIR it gives a rehearsal a lock of its own, which keeps nobody from the robot
 LATE_S, SOUND_LATE_S = .40, .37  # how late the robot's pictures and sound reach the Mac
 WORKERS = {  # one of each runs beside the app, Gemma and the wave reader only with --plans
-    "gemma": "live_worker.py", "eyes": "watching_worker.py", "ears": "loopy.sound.room_worker", "namer": "loopy.sound.names", "line reader": "lines_worker.py",
+    "gemma": "live_worker.py", "eyes": "watching_worker.py", "ears": "loopy.sound.room_worker", "namer": "loopy.sound.names", "line reader": "lines_worker.py", "quick decision": "decide_worker.py",
     "quick words": "words_worker.py", "faces": "face_worker", "wave reader": "live_timed_wave.py", "speakers": "loopy_diarization_worker.py",
     "voices": "loopy_voice_worker.py", "wake word": "loopy.behavior.wake_worker", "notebook": "coordinator/dist/main.js"}
 
@@ -133,16 +134,16 @@ def copy_tree(tree: Path, place: Path, keep_s=6 * 3600.) -> Path:
 # The settings and one run -------------------------------------------------------------------------
 
 
-def choose(motion="stream", *, fake=False, character="classic", place="auto", reserve_ms=800, hats="off", asleep=False, decide="off", mouth="clean", voice="marin", feel="off", inner="off"):
+def choose(motion="stream", *, fake=False, character="classic", place="auto", reserve_ms=800, hats="off", asleep=False, decide="off", decider="gemini", mouth="clean", voice="marin", will="off", helper="hosted", feel="off", inner="off", glide="off"):
     """This tree's own defaults for the Mac with everything new switched on, never what the owner has saved."""
     from loopy.perception import faces
     from loopy.runtime.config import play_defaults, validate
 
-    chosen = play_defaults() | dict(character=character, mouth=mouth, voice=voice, place=place, body_motion=motion if motion != "none" else "plans", host=ROBOT, hardware_id=HARDWARE, body_checkpoint=str(CHECKPOINT),
+    chosen = play_defaults() | dict(character=character, mouth=mouth, will=will, helper=helper, voice=voice, place=place, body_motion=motion if motion != "none" else "plans", host=ROBOT, hardware_id=HARDWARE, body_checkpoint=str(CHECKPOINT),
                                     recording=True, laptop_mic=False, memstore=False, autonomy=False, cognition=False, er_budget_usd=5., playback_reserve_ms=reserve_ms,
                                     motors_on_wake=asleep)
     if motion == "stream":
-        chosen.update(web="auto", hats=hats, decide=decide, feel=feel, inner=inner, line_reader=str(LIVE / "lines/m400-r4"), line_reader_python=str(LIVE / "lines/env/bin/python"),
+        chosen.update(web="auto", hats=hats, glide=glide, decide=decide, decider=decider, decider_model=str(LIVE / "decide/own") if decider == "own" else None, feel=feel, inner=inner, line_reader=str(LIVE / "lines/m400-r4"), line_reader_python=str(LIVE / "lines/env/bin/python"),
                       quick_words=str(LIVE / "words/env/bin/python"), quick_ears="auto", quick_pictures=False)  # nobody has measured the pictures yet
     if fake:
         for key, name in SUPPLIED.items():
@@ -156,7 +157,7 @@ def choose(motion="stream", *, fake=False, character="classic", place="auto", re
                       body_mirror_tilt=None, body_mirror_distance=False, body_hud=False, body_camera_fps=None, recorded_moves=False, sounds=False, hud="off",
                       face_tracking=False, camera=False, diarization="off", voice_gallery=None, identity_gallery=None, er="off", er_track="off", wake="off")
     if fake:  # nothing that asks a paid service
-        chosen.update(host="127.0.0.1", web="off", decide="off", feel="off", inner="off", er="off", er_track="off", identity_gallery=None)
+        chosen.update(host="127.0.0.1", web="off", decide="off", decider_model=None, feel="off", inner="off", er="off", er_track="off", identity_gallery=None)
     return validate(chosen)
 
 
@@ -166,6 +167,13 @@ def remembering(settings, memory, album="off"):
 
     memory = memory if settings["body_motion"] == "stream" else "off"
     return validate(settings | dict(her_memory=memory, album=album if memory != "off" else "off"))
+
+
+def at_home(settings, places):
+    """The same settings with what she knows of her home, which only the new body has. A rehearsal's rooms are drawn, so none of its pictures are kept."""
+    from loopy.runtime.config import validate
+
+    return validate(settings | dict(places=places if settings["body_motion"] == "stream" and settings["camera"] else "off"))
 
 
 def rehearsed(memory):
@@ -666,6 +674,11 @@ def digest(folder: Path):
     return whole.hexdigest()
 
 
+def pinned(settings):
+    """The models of this run, each with its folder and the digest that was tried."""
+    return PINNED | dict([DECIDES] if settings.get("decide", "off") != "off" and settings.get("decider") == "own" else [])
+
+
 def installed():
     """The owner's own Play: what must be the same after a run as before it."""
     home = Path.home()
@@ -749,7 +762,7 @@ def local_rows(settings, *, fake=False, minutes=0., practice=False, late=""):
         without.append("the gym's rooms and people (a drawn room and two songs instead)")
     if without:
         yield row("not supplied, and gone without", True, ", ".join(without))
-    for name, (folder, known) in PINNED.items():
+    for name, (folder, known) in pinned(settings).items():
         if name in without or practice and settings["body_motion"] != "stream" and name in SUPPLIED.values():
             continue
         found = digest(folder) if folder.is_dir() else "missing"
@@ -767,6 +780,14 @@ def local_rows(settings, *, fake=False, minutes=0., practice=False, late=""):
         yield row("her memory", True, without or ", ".join(f"{v} {k}" for k, v in known.items()))  # she wakes up without one, so this only tells
         if not os.environ.get("LOOPY_MEMSTORE_TOKEN"):
             yield row("her store", True, "no LOOPY_MEMSTORE_TOKEN, so what she knows stays on this computer")
+    if settings["places"] != "off":
+        from loopy.perception import faces, home
+        for name, there in (("home", home), ("faces", faces)):  # without the second nobody takes the last look for a face before a picture is kept or leaves
+            try:
+                network = there.fetched()
+            except (OSError, ValueError):
+                network = None
+            yield row(f"finds people in pictures of her home, by their {'shape' if name == 'home' else 'face'}", network is not None, "" if network else f"python -m loopy.perception.{name} fetch")
     blocked = readiness(settings)
     yield row("Play's own check", not blocked, "; ".join(f"{k}: {v['remedy']}" for k, v in blocked.items()))
     bodies = default_body()
@@ -800,9 +821,11 @@ def local_rows(settings, *, fake=False, minutes=0., practice=False, late=""):
 
 async def answers(settings, tell=lambda *_: None):
     """Start every worker, give it one real thing to work on and see whether what it says makes sense."""
+    from loopy.judgment.decide import QUESTIONS, moment, read
     from loopy.judgment.lines import LineReader
     from loopy.motion.body_policy import PolicyWorker
     from loopy.perception.watching import Watching
+    from loopy.providers.decide_own import OwnDecider
     from loopy.sound.names import fetched
     from loopy.sound.room import NamerWorker, RoomEars
     from loopy.sound.words import QuickWords
@@ -880,6 +903,18 @@ async def answers(settings, tell=lambda *_: None):
         finally:
             await reading.close()
 
+    async def deciding():
+        own = OwnDecider(settings["decider_model"], settings["line_reader_python"])
+        await own.start()
+        try:
+            await until(lambda: not own.fault)
+            own.ask("a", "Loopy, look to your left", moment([("person 1", "Hello")], "Loopy, look to your left", who="person 1", people=1), QUESTIONS)
+            await until(lambda: own.found, 10)
+            d = read(own.answers()[0][2])
+            return (d.kind, d.verb, d.way) == ("loopy", "look", "left"), f"for her {d.loopy:.2f}, {d.verb} {d.way}, {own.status()['ms']} ms on {own.device}"
+        finally:
+            await own.close()
+
     async def gemma():  # with the stream nobody asks it anything
         worker = PolicyWorker(settings["body_checkpoint"])
         try:
@@ -893,6 +928,7 @@ async def answers(settings, tell=lambda *_: None):
 
     try:
         return await asyncio.gather(timed("eyes", eyes()), timed("ears, namer, quick words", hearing()), timed("line reader", reader()),
+                                    *([timed("quick decision", deciding())] if DECIDES[0] in pinned(settings) else []),
                                     *([timed("Gemma", gemma())] if settings["body_motion"] == "plans" else []),
                                     return_exceptions=True)  # or a stop would not wait until the slowest of them has ended its worker
     finally:
@@ -1469,6 +1505,8 @@ def arguments():
                    "store at mem.store (LOOPY_MEMSTORE_TOKEN). tools/robot/book.sh seed begins a book. Ask everybody in the room first")
     p.add_argument("--album", choices=("off", "on"), default="off", help="she takes a picture when somebody asks for one, or says yes to her. With --memory. The pictures lie on this Mac, and loopy album shows them. "
                    "In the night they also go to her own store, if she has a key for one, but for what was told in confidence. Ask everybody in the room first")
+    p.add_argument("--places", choices=("off", "read", "on"), default="off", help="what she knows of her home. read: from the pictures of other visits that are on this Mac, and this visit's in memory only. on: this visit's are kept, too, "
+                   "with everybody painted over as far as two small networks find them. When somebody asks her where something is, and never for a wish of her own, those of two or three visits go to OpenAI. Ask everybody in the room first")
     p.add_argument("--asleep", action="store_true", help='load everything and leave her in bed until "Hey Loopy" or --wake. --minutes count from then')
     p.add_argument("--plans", action="store_true", help="the owner's present body in this tree, to compare")
     p.add_argument("--character", choices=("classic", "new"), default="classic", help="who Loopy is, for comparison")
@@ -1477,14 +1515,18 @@ def arguments():
     p.add_argument("--place", default="auto", help="the town Loopy is in. auto: as people have said, else as the network's address has it. off: she doesn't know")
     p.add_argument("--reserve-ms", type=int, default=800, help="how much of her voice is kept ahead against gaps (200 to 2000). Every answer is heard so much later. After a gap in a word it grows by itself, up to 800")
     p.add_argument("--hats", choices=("off", "mac"), default="off", help="listen for the sensor in her hat over this Mac's Bluetooth. loopy hats learns it before")
+    p.add_argument("--glide", choices=("off", "ways", "all"), default="off", help="no creeping: slow ways of the head are rested out and gone in one go. all: her breath too")
     p.add_argument("--feel", choices=("off", "shadow", "on"), default="off", help="with --decide: how she feels and why. shadow is only written down, on corrects the sulking of the body as well. "
                    "Google then also gets that somebody came in, that everybody has gone, that a song began or ended, and that it was quiet for a minute")
     p.add_argument("--inner", choices=("off", "write", "look"), default="off", help="with --decide: what she would like and does not say. write is only noted, with look she may look there. "
                    "In pauses the last minute of the talk goes to OpenAI for it, with names, about a cent each time")
+    p.add_argument("--will", choices=("off", "on"), default="off", help="on: the helper behind her voice is her own, and in a quiet moment she wants things herself. Each of those is one more paid request to OpenAI. With --character new")
+    p.add_argument("--helper", choices=("hosted", "own"), default="hosted", help="own: Loopy asks the model behind her voice herself, for a small part of the money. On trial")
     p.add_argument("--decide", choices=("off", "shadow", "on"), default="off", help="shadow: a quick decision about every line is asked for and only written down. "
-                   "on: it has a word in whom a line is for, and she looks at once where somebody plainly asks her to. "
-                   "The last lines of the talk go to Google, with how many people are in view, where the voice comes from and whether whoever speaks looks at her. "
-                   "The names of people she knows become letters, also of those who aren't there, and every other name goes along. It needs LOOPY_ER_PAID_TIER=1 and GEMINI_API_KEY. Ask everybody in the room first")
+                   "on: it has a word in whom a line is for, and she looks at once where somebody plainly asks her to.")
+    p.add_argument("--decider", choices=("gemini", "own"), default="gemini", help="who decides. With gemini the last lines of the talk go to Google, with how many people are in view, where the voice comes from and "
+                   "whether whoever speaks looks at her. The names of people she knows become letters, also of those who aren't there, and every other name goes along. It needs LOOPY_ER_PAID_TIER=1 and GEMINI_API_KEY. "
+                   "Ask everybody in the room first. own is a small model in decide/own beside the line reader, which is not supplied. With it nothing leaves the Mac for that")
     p.add_argument("--bare", action="store_true", help="with --end: you have looked and she has no hat on, whatever the sensor in it says")
     p.add_argument("--partner", choices=("scripted", "explore", "objects", "interactive"), help="the Mac speaks, listens and, for objects, shows things itself")
     p.add_argument("--camera", action="store_true", help="with --partner: film Loopy with the MacBook")
@@ -1607,7 +1649,7 @@ async def launch(args):
     """The check, and after it the rehearsal or the run."""
     try:
         settings = choose("plans" if args.plans else "stream", fake=args.dry_run, character=args.character, place=args.place, reserve_ms=args.reserve_ms, hats=args.hats,
-                          asleep=args.asleep, decide=args.decide, mouth=args.mouth, voice=args.voice, feel=args.feel, inner=args.inner)
+                          asleep=args.asleep, decide=args.decide, decider=args.decider, mouth=args.mouth, voice=args.voice, will=args.will, helper=args.helper, feel=args.feel, inner=args.inner, glide=args.glide)
     except ValueError as why:  # such as --decide without LOOPY_ER_PAID_TIER=1, which needs a sentence and no traceback
         say(f"Nothing was started. {why}")
         return 2
@@ -1616,6 +1658,7 @@ async def launch(args):
     for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         loop.add_signal_handler(sig, stop.set)
     settings = remembering(settings, rehearsed(args.memory) if args.dry_run else args.memory, "off" if args.dry_run else args.album)
+    settings = at_home(settings, rehearsed(args.places) if args.dry_run else args.places)
     say("Keys in the environment: " + ", ".join(lend_keys(fake=args.dry_run, memory=settings["her_memory"])))
     try:
         ready = await unless(stop, check(settings, host=None if args.dry_run else args.robot, fake=args.dry_run or args.check and not args.robot,
@@ -1639,7 +1682,7 @@ async def launch(args):
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     awake = subprocess.Popen(["caffeinate", "-ims", "-w", str(guard.pid)], start_new_session=True)
     census.start()
-    report = dict(tree=run.facts["copy"], settings={k: settings[k] for k in ("body_motion", "live_model", "voice", "character", "mouth", "decide", "feel", "inner", "er", "line_reader", "quick_words", "quick_ears", "quick_pictures", "host")}, check=ready)
+    report = dict(tree=run.facts["copy"], settings={k: settings[k] for k in ("body_motion", "live_model", "voice", "character", "mouth", "will", "helper", "decide", "decider", "feel", "inner", "glide", "er", "line_reader", "quick_words", "quick_ears", "quick_pictures", "host")}, check=ready)
 
     def settled():
         for helper in (guard, awake):

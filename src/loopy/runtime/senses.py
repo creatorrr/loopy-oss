@@ -39,7 +39,8 @@ async def open_senses(*, simulated=False, calibration=None, camera=True, lines=N
     ``looks`` is the folder of the look reader and its Python. Without it nobody can pet Loopy or point at anything and be noticed.
     ``sound`` is a ``quick_media.BodySound``. All that listens gets its sound from there, sooner, and without it from the
     conversation's microphone.
-    ``decide`` is ("shadow" or "on", the key for it), see ``judgment.decide``, ``feel`` the mood that comes with it (``judgment.mood``), and ``inner`` ("write" or "look", the key
+    ``decide`` is ("shadow" or "on", who decides), see ``judgment.decide``: the key for Gemini Decision, or the folder of her own model and the
+    Python that runs it. ``feel`` is the mood that comes with it (``judgment.mood``, only with Gemini), and ``inner`` ("write" or "look", the key
     for it) her inner voice (``judgment.inner``), which needs ``decide``.
     """
     from loopy.judgment.lines import LineReader
@@ -88,8 +89,11 @@ async def open_senses(*, simulated=False, calibration=None, camera=True, lines=N
         if decide and camera:
             from loopy.judgment.decide import ABOUT, Quick
             from loopy.providers.decide import DecideClient, Decider
-            quickly = Quick(Decider(DecideClient(decide[1]), context=ABOUT, apart=True), decide[0], feel)
+            from loopy.providers.decide_own import OwnDecider
+            quickly = Quick(OwnDecider(*decide[1]) if isinstance(decide[1], tuple) else Decider(DecideClient(decide[1]), context=ABOUT, apart=True), decide[0], feel)
             owned.push_async_callback(quickly.decider.close)
+            if isinstance(quickly.decider, OwnDecider):
+                await quickly.decider.start()
             if inner:
                 from loopy.judgment import inner as wish
                 from loopy.providers.thinker import ThinkClient

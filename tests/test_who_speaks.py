@@ -222,6 +222,32 @@ def test_the_other_one_of_two_who_are_here_is_nobody_from_outside(bank, virtual)
     virtual(the_two(bank, run, ada=-14.))
 
 
+def test_from_where_she_was_told_to_look_she_comes_back_when_she_is_called_and_not_for_every_word(bank, virtual):  # noqa: F811
+    """Her name alone brings her back, and the line after the request does not."""
+    async def run(p, v, told):
+        async def there():
+            assert p.ask(movement="look_right", degrees=75, endpoint="hold")["status"] == "accepted"
+            await p.until(lambda: p.body.staying, 8.)
+            await asyncio.sleep(.5)
+
+        p.policy.lookout.turned = lambda *_, **__: None
+        await says(p, v, "Now the trumpet is asleep", BEA, 13., seconds=2.)
+        await there()
+        await says(p, v, "And which colour would you give a goose then", BEA, 13., seconds=2.)
+        await asyncio.sleep(3.)
+        assert p.body.staying and p.motion.pose.yaw < -40
+        await says(p, v, "Hey Loopy", BEA, 13., seconds=.8)
+        await asyncio.sleep(3.)
+        assert not p.body.staying and abs(p.motion.pose.yaw - 13.) < 12, p.motion.pose
+
+        await there()
+        assert p.policy.follow("speaker")["status"] == "set"  # "look at me", from somebody whom she does not see now
+        await asyncio.sleep(3.)
+        assert not p.body.staying and abs(p.motion.pose.yaw - 13.) < 12, p.motion.pose
+
+    virtual(the_two(bank, run, ada=170.))
+
+
 def test_whoever_takes_a_name_back_is_not_looked_for_under_it(bank, virtual):  # noqa: F811
     """The face has another name from then on, and the voice still sounds like the old one. Nobody by that name is to be looked for elsewhere."""
     async def run(p, v, told):

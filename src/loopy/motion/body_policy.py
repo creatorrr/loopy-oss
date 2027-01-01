@@ -27,8 +27,9 @@ from loopy.contracts.performance import read_performance
 from loopy.contracts.sound_direction import MAX_DIRECTION_AGE_S, direction_features
 from loopy.motion.body import BodyState, Pose
 from loopy.motion.dialogue import Dialogue
+from loopy.motion.expression import CLAMP
 from loopy.motion.gentle import unhurried
-from loopy.motion.look_around import Turn
+from loopy.motion.look_around import ASIDE_PITCH, Stay, Turn, reach
 from loopy.motion.movement_events import movement_for_plan
 from loopy.motion.pose_goals import ConversationalGoals, PoseGoals
 from loopy.motion.speech_motion import ACCENTS, QUOTED, RESPONSES
@@ -810,6 +811,8 @@ class BodyPolicy:
     def yield_completed_look(self, requested_at):
         """An explicit new object search supersedes an earlier directional endpoint."""
         intent = self.precise_request
+        if self.stream is not None and self.stream.staying and self.active():
+            self.stream.leave()
         if (intent and intent['movement'].startswith('look_') and intent.get('endpoint') == 'hold'
                 and self.samples and self.started + len(self.samples) / 50 <= requested_at and self.active()):
             # "Stay there" blocks incidental speech and face tracking.
@@ -843,6 +846,8 @@ class BodyPolicy:
             return dict(status="unavailable", result="Loopy cannot follow anybody now.")
         if who != "by_itself" and self.stream.overruled({}):
             return dict(status="rejected", result="Somebody has just told Loopy to stop, after this was asked for.")
+        if who != "by_itself":  # a direction that she has been told to look in gives way to a person
+            self.yield_completed_look(self.host.clock())
         chosen, words = self.stream.follow(who, name, for_s)
         if chosen and who != "by_itself" and self.stream.run is None:
             self.scope, self.hold_until, self.spoken_hold = self.host.runtime.snapshot.scope, 0., False
@@ -1122,6 +1127,8 @@ class BodyPolicy:
             if self.samples:
                 state["body"] = ("holding target" if now >= self.started + len(self.samples) / 50
                                  else "movement scheduled")
+        elif self.stream is not None and self.stream.staying:
+            state.update({k: v for k, v in self.stream.run.request.items() if k in ("movement", "size", "endpoint")}, body="holding target")
         elif self.effect is not None:
             state["body"] = "directed" if self.stream is None or self.stream.run is None else "performing"
         return state
@@ -1602,17 +1609,25 @@ class BodyPolicy:
         if self.samples:
             self.report_motion(now, astuple(self.read_pose()))
             self._turn_exactly(now)
+            if (self.turn is None and now >= self.started + len(self.samples) / 50 + Stay.STILL_S and self.effect is not None
+                    and self._stays(intent)):
+                self.clear_plan()
+                self.stream.stay(self.effect, now, intent)
+                return
             if now >= self.started + len(self.samples) / 50 and not (
                     intent.get('endpoint') == 'hold' or self.hold_until > now):
                 self.resume_attention()
             return
         origin, measured = self.host.motion.pose, self.read_pose()
         torso = torso_history(self.host.motion) if self.fixes else None
+        far = ()
+        if self._aside(intent):  # then the torso may come along as far as for a look around
+            far = (ASIDE_PITCH, reach(self.stream.stream, ASIDE_PITCH)),
         try:
             if self.waiting_samples and self.waiting_samples[0] == origin:
                 samples = self.waiting_samples[1]
             else:
-                samples = await asyncio.to_thread(compile_request, intent, origin, self._rehearsal())
+                samples = await asyncio.to_thread(compile_request, intent, origin, self._rehearsal(), *far)
         except ValueError as exc:
             if torso and np.ptp(torso) > 1. and now - self.issued < 1.:
                 return  # The torso is still arriving. The same movement usually fits once it has.
@@ -1652,7 +1667,8 @@ class BodyPolicy:
         self.waiting_samples = None
         self.samples = samples
         self.started = start
-        if intent.get('degrees') and intent.get('endpoint') == 'hold':
+        farthest = far and intent.get('size') == "maximum"
+        if (intent.get('degrees') or farthest) and intent.get('endpoint') == 'hold':
             field = "yaw" if intent['movement'] in ("look_left", "look_right") else "pitch"
             self.turn = Turn(field, getattr(measured, field), getattr(samples[-1], field) - getattr(origin, field))
         self.last_movement.update(status='admitted', started_at=self.started, duration_s=len(samples) / 50)
@@ -1660,6 +1676,17 @@ class BodyPolicy:
         self.describe_plan(origin, gesture=self.single_gesture)
         self.mark_directive_evaluated(self.directive_token)
         self.admitted += 1
+
+    def _held_look(self, intent):
+        return self.streaming and intent["movement"].startswith("look_") and intent.get("endpoint") == "hold" and intent.get("cycles", 1) == 1
+
+    def _aside(self, intent):
+        """Whether that is a turn to one side which is held there."""
+        return self._held_look(intent) and intent["movement"] in ("look_left", "look_right")
+
+    def _stays(self, intent):
+        """Whether somebody wants her to look there, and not to hold still as well: a direction is held alive (``look_around.Stay``)."""
+        return self._held_look(intent) and not intent.get("hold_across_interruptions")
 
     def _turn_exactly(self, now):
         """Correct a turn by so many degrees once the head has come to rest, then take a picture and tell how far it went."""
@@ -1672,7 +1699,8 @@ class BodyPolicy:
         way = turn.correct(rest, self.read_pose())
         if way is not None:
             try:
-                validate_path(way, rest, self._rehearsal(), {})
+                wide = {**CLAMP, "yaw": max(CLAMP["yaw"], reach(self.stream.stream, rest.pitch))} if self._aside(self.precise_request) else CLAMP
+                validate_path(way, rest, self._rehearsal(), {}, limits=wide)
             except ValueError:  # there is no room for the last degree
                 way = None
         if way is not None:
@@ -1680,7 +1708,8 @@ class BodyPolicy:
             return
         self.turn = None
         if self.lookout is not None:
-            self.lookout.turned(turn, self.precise_request)
+            ends = self._aside(self.precise_request) and abs(rest.yaw) > reach(self.stream.stream, rest.pitch) - 2 * Turn.NEAR_DEG
+            self.lookout.turned(turn, self.precise_request, ends=ends)
 
     def _finish_response(self, observation, current, gesture, started):
         """One late result can land just after its final word. No new reads."""

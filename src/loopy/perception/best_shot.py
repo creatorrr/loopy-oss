@@ -81,8 +81,9 @@ class _Face:
         return self.x0, self.y0, self.x1, self.y1
 
 
-def choose(shots, look, *, clock=time.monotonic):
-    """The best of these ``Shot`` and what there is to say about it. ``look`` finds faces in a picture as the worker tells them, and may fail."""
+def choose(shots, look, *, clicked=None, clock=time.monotonic):
+    """The best of these ``Shot`` and what there is to say about it. ``look`` finds faces in a picture as the worker tells them, and may fail. ``clicked`` is when people
+    heard that it was taken. Of two that are about as good it is the one nearer to that, since they hold their smile until then."""
     began, rows = clock(), []
     for shot in sorted(shots, key=lambda s: s.pace if s.pace is not None else STILL_DPS):  # the calm ones first, in case time runs out
         faces, gray = [], cv2.cvtColor(shot.frame, cv2.COLOR_BGR2GRAY)
@@ -98,7 +99,7 @@ def choose(shots, look, *, clock=time.monotonic):
     many = max((n for n, times in counts.items() if n and times >= max(1, .25 * len(rows))), default=0)  # a face that is in one picture alone is none
     if not many:
         sharpest = max(whole for *_, whole in rows) or 1.
-        shot, *_ = max(rows, key=lambda r: (r[2] / sharpest) ** .7 * _calm(r[0]))
+        shot, *_ = max(rows, key=lambda r: (r[2] / sharpest) ** .7 * _calm(r[0]) * _near(r[0], clicked))
         return shot, Seen(trouble="everything is blurred, because you were turning" if (shot.pace or 0.) > TURNS_DPS else "")
     rows = [row for row in rows if len(row[1]) == many]
     usual = [np.percentile([f[k].eyes for _, f, _ in rows if f[k].eyes is not None] or [SHUT], 80) for k in range(many)]
@@ -109,13 +110,17 @@ def choose(shots, look, *, clock=time.monotonic):
 
     def worth(row):
         shot, faces, _ = row
-        return min(awake(faces)) ** 1.5 * min(f.crisp / sharpest[k] for k, f in enumerate(faces)) ** .7 * (1. if all(f.whole for f in faces) else .4) * _calm(shot)
+        return min(awake(faces)) ** 1.5 * min(f.crisp / sharpest[k] for k, f in enumerate(faces)) ** .7 * (1. if all(f.whole for f in faces) else .4) * _calm(shot) * _near(shot, clicked)
     shot, faces, _ = max(rows, key=worth)
     shut = sum(f.eyes is not None and (f.eyes < SHUT or open_ < HALF) for f, open_ in zip(faces, awake(faces), strict=True))
     trouble = ("everything is blurred, because you were turning" if (shot.pace or 0.) > TURNS_DPS else
                ("somebody's eyes are" if many > 1 else "their eyes are") + " shut in every one of them" if shut else
                ("one face is" if many > 1 else "their face is") + " partly out of the picture" if not all(f.whole for f in faces) else "")
     return shot, Seen(tuple(f.box for f in faces), trouble)
+
+
+def _near(shot, clicked):
+    return 1. if clicked is None else 1 - .15 * min(1., abs(shot.at - clicked) / .6)
 
 
 def _calm(shot):

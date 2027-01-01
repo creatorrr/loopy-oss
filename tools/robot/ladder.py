@@ -5,6 +5,7 @@
     python tools/robot/ladder.py --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 --rung 0
     python tools/robot/ladder.py --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 --rung 1-4
     python tools/robot/ladder.py --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 --beds      two ways to bed, three times each in turn, two minutes
+    python tools/robot/ladder.py --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 --slow      six slow ways, each twice in a row: as planned and without creeping, two minutes
 
 Each rung is climbed only after the one before has passed, in this run or in an earlier one of the last day. Rung 8 is the
 End and always comes last. No camera, no sound, no model and no cloud: the host, the body policy, StreamBody, the motion
@@ -30,6 +31,7 @@ import logging
 import math
 import os
 import queue
+import random
 import signal
 import subprocess
 import sys
@@ -38,7 +40,7 @@ import time
 import urllib.error
 import warnings
 from collections import deque
-from dataclasses import astuple
+from dataclasses import astuple, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -71,7 +73,14 @@ from loopy.motion.motion import (  # noqa: E402
     initial_pose,
     pose_from_measurement,
 )
-from loopy.motion.motion_stream import Beat, Shell  # noqa: E402
+from loopy.motion.motion_stream import (  # noqa: E402
+    _IDLE_TURN,
+    CARRY_S,
+    PAST,
+    Beat,
+    Shell,
+    _carried,
+)
 from loopy.motion.stream_body import Reaction, StreamBody  # noqa: E402
 from loopy.perception.watching import NOTHING, Known, Person  # noqa: E402
 from loopy.recording.session_recorder import ROOT as SESSIONS  # noqa: E402
@@ -111,8 +120,14 @@ TRIPS = 5  # of the writer within ten seconds. Then it cannot be helped
 END_S = 240.  # how long to go on trying to put it away
 FRESH_PASS_S = 24 * 3600.
 
-NAMES = ("read everything", "wake and hold", "the known nod", "looks", "gestures", "stops", "dance", "company", "the End", "two ways to bed")
-BEDS = 9  # beside the ladder, for ``--beds``
+NAMES = ("read everything", "wake and hold", "the known nod", "looks", "gestures", "stops", "dance", "company", "the End", "two ways to bed", "slow ways")
+BEDS, SLOW = 9, 10  # beside the ladder, for ``--beds`` and ``--slow``
+# What she does slowly: how long it takes, and in which mood she holds herself before and after.
+WAYS = {"up into another posture": (CARRY_S, "calm", "proud"), "down into another posture": (CARRY_S, "proud", "calm"), "bowing into another posture": (CARRY_S, "calm", "tender"),
+        "down after company": (6., "calm", "calm"), "breath alone": (5.5, "calm", "calm"), "breath in lively company": (5.5, "calm", "calm")}
+SETTLES_S = 2.  # between two of them
+AHEAD = 0., -10.  # yaw and pitch
+SHAKES_DPS = 1.5  # more than this can be seen of a head that hardly moves
 POINTS = [(0, -9), (28, -9), (28, -18), (0, -18), (-28, -18), (-28, -9), (-28, 0), (0, 0), (28, 0)]  # yaw, pitch
 GESTURES = dict(nod="pitch", shake="yaw", tilt="roll", laugh="pitch", startle="right", droop="pitch", listen="roll", greet="")
 MOMENTS = dict(shake=(.4, .62, .85, 1.1), look=(.25, .35, .5, .7), groove=(1.6, 2.15, 2.6, 3.3))  # seconds after it was asked for
@@ -623,7 +638,8 @@ def trembling(sent, read, turns, start, end):
     near = [r for r in turns if start - 1.5 < r[0] < end + 1.]
     if len(near) > 50:  # a dry run has no gyroscope
         head = np.sqrt((np.degrees(fast(near, (1, 2, 3)))[during] ** 2).sum(axis=1))
-        out |= dict(head=round(float(np.sqrt((head ** 2).mean())), 2), head_most=round(float(head.max()), 1), head_energy=round(float((head ** 2).sum() * .02), 1))
+        out |= dict(head=round(float(np.sqrt((head ** 2).mean())), 2), head_most=round(float(head.max()), 1), head_energy=round(float((head ** 2).sum() * .02), 1),
+                    head_lasts=round(float((np.sqrt(np.convolve(head ** 2, np.ones(15) / 15, "same")) > SHAKES_DPS).sum() * .02), 2))
     return out
 
 
@@ -909,7 +925,7 @@ class Ladder:
         """Climb these rungs in order. At the end the motors are off, or the report says that they are not."""
         with self.robot:
             state = await asyncio.to_thread(health_snapshot, self.robot.health, ROBOT_ID)
-            self._build(state, enabled=rungs == [8] and state["control_mode"] == "enabled")
+            self._build(state, enabled=rungs == [8] and state["control_mode"] == "enabled", glide="all" if rungs == [SLOW] else "off")
             gc.collect()  # what is here stays, and to look through it again would take 50 ms in the middle of some movement
             gc.freeze()
             await self.host.start()
@@ -933,7 +949,7 @@ class Ladder:
                 gc.unfreeze()
         return self.report()
 
-    def _build(self, state, enabled):
+    def _build(self, state, enabled, glide="off"):
         """Play's parts as ``loopy.runtime.app`` puts them together. Nothing is sent until motion is enabled."""
         robot, motion = self.robot, Motion(initial_pose(self.robot.mini, state), enabled=enabled, reach_model="refined", halfway=True)
         motion.now = time.monotonic()
@@ -948,7 +964,7 @@ class Ladder:
         motion.movements.read_pose = read_pose
         self.policy = host.body_policy = motion.body_policy = BodyPolicy(host, SimpleNamespace(uses_conversation=True), read_pose, fixes=True)
         self.ears, self.eyes = Metronome(), Somebody()
-        self.body = self.policy.stream = StreamBody(self.policy, motion, Bank(BANK), ears=self.ears, eyes=self.eyes, seed=3, clock=self.clock)
+        self.body = self.policy.stream = StreamBody(self.policy, motion, Bank(BANK), ears=self.ears, eyes=self.eyes, seed=3, clock=self.clock, glide=glide)
         self.recovery = host.motion_recovery = MotionRecovery(host, robot.link(), lambda: health_snapshot(robot.health, ROBOT_ID), clock=time.monotonic)
 
     async def _write(self):
@@ -1375,6 +1391,56 @@ class Ladder:
         bad = [b["way"] for b in facts["beds"] if not b["tucked"]]
         return f"she did not lie where she should after going {', '.join(bad)}" if bad else None
 
+    async def _rung10(self):
+        """Six slow ways in six pairs. Both of a pair are the same way from the same pose in the same breath, one as planned and one without
+        creeping. Which is which stands in the report alone, so that somebody who looks on can say first which was calmer."""
+        stream, chance = self.body.stream, random.Random()
+        await self._look("ahead", AHEAD, AHEAD, 0., 2.5)
+        self.body.led, self.body.asked = True, math.inf  # or it would look for somebody after a while
+        phases, names, cured = stream.idle_at.copy(), list(WAYS), [0, 0, 0, 1, 1, 1]
+        chance.shuffle(names)
+        chance.shuffle(cured)
+        ways = []
+        for i, (name, without) in enumerate(zip(names, cured, strict=True)):
+            for j in range(2):
+                seconds, before, after = WAYS[name]
+                stream.glides = "off"
+                await self._ready(name, before, phases)
+                stream.glides = "all" if j == without else "off"
+                say(f"  pair {i + 1}, the {'second' if j else 'first'}")
+                with self.piece(f"pair {i + 1}, the {'second' if j else 'first'}", wall=time.time()) as p:
+                    if after != before:
+                        stream.carriage, stream.carried_at = (after, 1.), -math.inf
+                    while time.monotonic() - p["start"] < seconds + .8:
+                        self._as_in(name)
+                        await self.rest(.02)
+                stream.carriage = None
+                sent, read, _ = self.record.between(p["start"], p["end"])
+                ways.append(dict(pair=i + 1, way=name, glides=stream.glides, wall=p["wall"], **trembling(sent, read, self.record.turns, p["start"], p["end"])))
+        stream.glides, self.body.asked = "off", time.monotonic()
+        out = dict(ways=ways)
+        if all("head" in w for w in ways):  # a dry run has no gyroscope
+            for k in ("head_energy", "head_lasts"):
+                now, then = (np.array([next(w[k] for w in ways if (w["pair"], w["glides"]) == (i + 1, how)) for i in range(len(names))]) for how in ("all", "off"))
+                out[k] = dict(planned=round(float(then.sum()), 1), gliding=round(float(now.sum()), 1), calmer_in=int((now < then).sum()), of=len(names))
+        return out
+
+    async def _ready(self, name, mood, phases):
+        """The pose that a slow way begins with, and the same breath as every time."""
+        stream, now = self.body.stream, time.monotonic()
+        act = stream.plan.acts[PAST]
+        stream.idle_at = phases - _IDLE_TURN * (now + SETTLES_S)
+        stream.queued = replace(act, stage="rest", clip=None, posture=_carried(mood, 1.), mood=mood, toward=None, until=math.inf, landing="", blend=.8, then=None)
+        while (t := time.monotonic() - now) < SETTLES_S:
+            if name == "down after company":  # as if somebody had been there until now
+                stream.mirror.tall = min(1., t)
+            self._as_in(name)
+            await self.rest(.02)
+
+    def _as_in(self, name):
+        if name == "breath in lively company":  # it goes farther then
+            self.body.stream.mirror.lively = .8
+
     # What came of it.
 
     def telemetry(self):
@@ -1452,7 +1518,7 @@ def passed_lately(root):
 
 def real(args, rungs):
     first, root = rungs[0], args.sessions
-    before = 1 if first == BEDS else first - 1
+    before = 1 if first in (BEDS, SLOW) else first - 1
     if first not in (0, 8) and not args.out_of_order and before not in passed_lately(root):
         raise SystemExit(f"Rung {before} has not passed in the last day. Climb it first, or add --out-of-order")
     robot, ladder = Robot(args.robot), None
@@ -1590,6 +1656,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--rung", default="0-8", help="one, as 3, or several, as 1-4 (default 0-8)")
     p.add_argument("--beds", action="store_true", help="no rung: to bed by way of upright and in one glide, three times each in turn, with what trembles")
+    p.add_argument("--slow", action="store_true", help="no rung: six slow ways, each twice in a row, as planned and without creeping (Play's --glide all), in an order that only the report tells")
     p.add_argument("--dry-run", action="store_true", help="the gym's motors in place of the robot. Nothing is connected")
     p.add_argument("--trouble", choices=TROUBLES, help="only this one, in a dry run")
     p.add_argument("--robot", metavar="ADDRESS")
@@ -1600,7 +1667,7 @@ def main(argv=None):
     low, _, high = args.rung.partition("-")
     if not (low.isdigit() and (high or low).isdigit() and 0 <= int(low) <= int(high or low) <= 8):
         p.error("--rung takes a number from 0 to 8, or two with a hyphen")
-    rungs = [BEDS] if args.beds else list(range(int(low), int(high or low) + 1))
+    rungs = [BEDS] if args.beds else [SLOW] if args.slow else list(range(int(low), int(high or low) + 1))
     logging.basicConfig(level=logging.WARNING, format="  %(name)s: %(message)s")
     warnings.filterwarnings("ignore", message=".* encountered in matmul", category=RuntimeWarning)  # numpy on a Mac says so about sound numbers
     reach.use_model("refined")

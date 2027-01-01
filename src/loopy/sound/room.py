@@ -66,6 +66,8 @@ class Hark(NamedTuple):
     rise: float  # dB over the moment before, averaged over the spectrum
     mine: float = -math.inf  # dBFS that Loopy's own motors and voice may come to just then
     music: float = 0.  # how likely it is music, 0 to 1, over the last second or so
+    over: float = math.inf  # dB by which the loudest of the last 0.15 s is louder than a bang has to be, by ``room_worker.Blows``
+    key: bool = False  # whether that may be a key of a keyboard
 
 
 class Voice(NamedTuple):
@@ -273,6 +275,7 @@ class RoomEars(Worker):
         self.lag = deque(maxlen=200)  # how old the room was in each of the last answers. The namer has the same for its names
         self.sounds = deque(maxlen=32)  # [begin, end, the worker that knows, dBFS at its loudest] of what Loopy played
         self.mine = Tape()  # and the sound itself, for the encoder
+        self.snapped = -np.inf, -np.inf  # from when until when a sharp little sound of Loopy's own was the latest
         self._clear()
 
     def _clear(self):
@@ -350,6 +353,11 @@ class RoomEars(Worker):
         else:
             self.sounds.append([audible_at, end, knows, loud])
 
+    def snaps(self, audible_at: float, seconds: float):
+        """Loopy is about to make a sharp little sound herself, a click for example. Its echo can be as loud and as sudden as anybody's, so whatever is
+        sharp just then is hers. With no ``seconds`` it has been called off."""
+        self.snapped = (audible_at, audible_at + seconds) if seconds else (-np.inf, -np.inf)
+
     def hush(self, now: float):
         while self.sounds and self.sounds[-1][0] >= now:
             self.sounds.pop()
@@ -388,7 +396,7 @@ class RoomEars(Worker):
                 self.new.append([at, 0])
                 self.fresh.append(at)
         self.seen.extend(Seen(kind, at) for kind, at in line["seen"] if kind not in ("bang", "clap") or not self._doubtful(at))
-        if (stop := line.get("stop", 0)) and not self._doubtful(line["at"]):
+        if (stop := line.get("stop", 0)) and not self._doubtful(line["at"], sharp=False):  # no click sounds like that, and whoever says it as she clicks means it
             if self.namer is None or self.namer.fault is not None or not self.namer.looks:
                 self.halts.extend([Halt(line["at"], "stop", False)] if stop > self.ALONE else ())
             elif not self.looks and self.taped > self.told + self.AGAIN_S:
@@ -400,9 +408,12 @@ class RoomEars(Worker):
         for kind, _ in line["seen"]:
             self.playing = kind == "music_start" or self.playing and kind != "music_stop"
 
-    def _doubtful(self, at):
-        """Whether a sharp sound is older than the wake, or may be an echo of playback that this worker never got."""
-        return at < self.since or any(knows is not self.process for *_, knows, _ in self._own(at))
+    def _doubtful(self, at, sharp=True):
+        """Whether a sound is older than the wake, or may be an echo of playback that this worker never got, or of a ``sharp`` little sound of hers."""
+        return at < self.since or any(knows is not self.process for *_, knows, _ in self._own(at)) or sharp and self._snapped(at)
+
+    def _snapped(self, at):
+        return self.snapped[0] - .15 < at + self.delays[0] - self.delays[1] < self.snapped[1] + self.ECHO_S + .1
 
     def _own(self, at):
         """Everything Loopy played that may still echo at ``at``."""
@@ -412,6 +423,8 @@ class RoomEars(Worker):
     def _somebodys(self, sound):
         """Whether it cannot have been Loopy itself. The namer also hears a voice in what is left of Loopy's own."""
         own = self._own(sound.at)
+        if self._snapped(sound.at):
+            return False
         loud = max((level for at, level in self.levels if sound.at - 0.05 < at < sound.at + self.ASKED_S[-1]), default=-math.inf)
         return not own or sound.what != "speech" and loud > max(level for *_, level in own) + self.ECHO_DB
 

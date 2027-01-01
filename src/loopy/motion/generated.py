@@ -141,11 +141,12 @@ def torso_history(motion):
     return recorded and [recorded(motion.now - (TORSO_TICKS - i) / 50, motion.pose.body) for i in range(TORSO_TICKS)]
 
 
-def validate_path(samples, origin, check, expected, torso=None):
+def validate_path(samples, origin, check, expected, torso=None, limits=CLAMP):
     """Raise unless every sample clears the shell, the slew limits and the linkage.
 
     ``torso`` is the commanded body yaw of the ticks before the first sample, oldest
     first. It defaults to the check's own history, else to a torso at rest at ``origin``.
+    ``limits`` are wider only for a turn that takes the torso along as far as it goes.
     """
     from reachy_mini.kinematics.analytical_kinematics import AnalyticalKinematics
 
@@ -164,7 +165,7 @@ def validate_path(samples, origin, check, expected, torso=None):
             raise ValueError("pose_goal_missed")
         if any(not math.isfinite(getattr(p, k)) or abs(getattr(p, k)) > max(limit, abs(getattr(origin, k))) + 1e-12
                or abs(getattr(p, k) - getattr(previous, k)) > SLEW[k] / 50 + 1e-6
-               for k, limit in CLAMP.items()):
+               for k, limit in limits.items()):
             raise ValueError("pose_or_rate_limit")
         v = {k: getattr(p, k) for k in PATH_AXES}
         check.now = start + at
@@ -189,13 +190,13 @@ def rehearsal_check(check, torso=None):
     return rehearsal
 
 
-def limit_goal_speed(goals, origin):
+def limit_goal_speed(goals, origin, limits=CLAMP):
     """Lengthen only travel that exceeds the per-axis slew in the eased reference."""
     previous = origin
     steps = []
     for waypoint, (_, _, _, target) in zip(goals.waypoints, goals.schedule(origin), strict=True):
         # A look around or a followed object may have left the head farther aside. It may stay there.
-        if any(abs(target[k]) > max(CLAMP[k], abs(origin[k])) + 1e-12 for k in CLAMP):
+        if any(abs(target[k]) > max(limits[k], abs(origin[k])) + 1e-12 for k in limits):
             raise ValueError("pose_or_rate_limit")
         # The steepest 50 Hz step is adjacent to the midpoint of the cosine ease.
         travel = waypoint.travel
@@ -209,7 +210,7 @@ def limit_goal_speed(goals, origin):
     return goals if tuple(steps) == goals.waypoints else type(goals)(tuple(steps))
 
 
-def fit_pose_goals(goals, origin, check, anchor=None):
+def fit_pose_goals(goals, origin, check, anchor=None, limits=CLAMP):
     """Shorten shell-limited legs until the reference clears from both origins."""
     state = asdict(origin)
     delta = {k: getattr(anchor, k) - v for k, v in state.items()} if anchor and anchor != origin else {}
@@ -217,12 +218,12 @@ def fit_pose_goals(goals, origin, check, anchor=None):
     def clears(plan):
         poses = (Pose(**sample) for sample in plan.samples(state, samples_per_tick=2))
         try:
-            validate_path(poses, origin, rehearsal_check(check), {})
+            validate_path(poses, origin, rehearsal_check(check), {}, limits=limits)
             if delta:
                 # Generated moves are offsets from the measurement, played from the writer pose.
                 shifted = (Pose(**{k: v + delta[k] for k, v in sample.items()})
                            for sample in plan.samples(state, samples_per_tick=2))
-                validate_path(shifted, anchor, rehearsal_check(check), {})
+                validate_path(shifted, anchor, rehearsal_check(check), {}, limits=limits)
         except ValueError as exc:
             if str(exc) != "clearance":
                 raise

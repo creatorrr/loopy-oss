@@ -123,7 +123,7 @@ def never_ends(p):
 
 
 def asks(p):
-    p.voice.ask(movement="look_left", endpoint="hold", lease=3.)
+    p.voice.ask(movement="look_left", endpoint="hold", hold_across_interruptions=True, lease=3.)  # without that she turns back by herself
     p.policy.active = lambda: True
 
 

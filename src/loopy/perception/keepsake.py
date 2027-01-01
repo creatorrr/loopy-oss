@@ -257,6 +257,8 @@ class Keepsake:
         self.stays = -math.inf  # when somebody was last to be forgotten whose face is still in the gallery, which is not forgotten here
         self.mind = None  # a ``judgment.mind.LiveMind``, which knows what Loopy has been up to by itself
         self.room = None  # a ``perception.room.Room``, the pictures of where she stands. They outlast a sleep and the end of Play
+        self.home = None  # a ``perception.home.Home``, the pictures of where she stands and stood, over days
+        self.shut = None  # or a ``perception.home.Shut``, where she is not to know of it: what there is from before can be forgotten all the same
         self.outside = None  # a ``providers.outside.Outside``, which knows the town if somebody has said it, for as long
         self.shows_a_face = lambda picture: False  # ``faces.finder`` where its network is there. The last look at a picture before it goes on a card
         self.nameless = lambda: None  # told when somebody is not to go by a name any more, for others who go on using it
@@ -606,9 +608,9 @@ class Keepsake:
             self.unsaid |= {n.casefold() for n in self.gave}
             if self.mind is not None:
                 self.mind.pastime.forget()
-            erased = all([store.forget() for store in (self.room, self.outside) if store is not None])
-        elif self.room is not None and ROOM.fullmatch(wanted):
-            erased = self.room.forget()
+            erased = all([store.forget() for store in (self.room, self.home or self.shut, self.outside) if store is not None])
+        elif (self.room or self.home or self.shut) is not None and ROOM.fullmatch(wanted):
+            erased = all([store.forget() for store in (self.room, self.home or self.shut) if store is not None])
         elif self.outside is not None and TOWN.fullmatch(wanted):
             erased = self.outside.forget()
         elif found := self.find(wanted):
@@ -617,14 +619,17 @@ class Keepsake:
                 gone = [found]
             else:
                 self._drop(found)
+                erased = self._not_at_home()
         elif wanted in {n.casefold() for n in self.gave}:  # who that is was in doubt just now, or they have gone
             self.unsaid.add(wanted)
+            erased = self._not_at_home()
         elif wanted in ("me", "my face", "us", "this person", ""):
             p, why = self.meant(now, x)
+            erased = self._not_at_home()  # whoever they are
             if p is None:
                 if self.mistaken():  # nobody can tell which of them that was, so none of them is called by the face any more
                     self.stays = now
-                return why
+                return why if erased else "still_on_disk"
             self._drop(p)
         elif wanted in ("that", "it", "this", "that thing") and self.things:
             gone = [self.things.pop()]
@@ -641,6 +646,11 @@ class Keepsake:
         self.revision += 1
         self.forgotten()
         return "forgotten" if erased else "still_on_disk"
+
+    def _not_at_home(self):
+        """Somebody is to be forgotten who may be in a picture of her home, though everybody is painted over. Returns whether those are gone from the disk as well."""
+        home = self.home or self.shut
+        return home is None or home.without_pictures()
 
     def _drop(self, p):
         """They may still be sitting there, and the next look must not keep them again. Whoever was dressed like them at

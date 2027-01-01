@@ -1,7 +1,8 @@
 """Looking around on purpose: head and torso turn from one end of what Loopy can see to the other, and rest at each view for one sharp picture.
 
 ``stops`` says where to look and ``Sweep`` takes the body there. A ``StreamBody`` plays a sweep as it plays a performance, so every stop,
-hold, lease and newer request ends it on the next tick. ``Turn`` sees to it that ten degrees to the left are ten.
+hold, lease and newer request ends it on the next tick. ``Turn`` sees to it that ten degrees to the left are ten, and ``Stay`` keeps her
+looking there for a while, alive.
 """
 
 from __future__ import annotations
@@ -28,6 +29,9 @@ NEAR_DEG, SLOW_DPS = 4., 5.  # a head this near to its view, and no faster, has 
 ARRIVE_S = 3.5  # and one that has not by then stops where it is
 BLIND = "the camera has stopped"  # after two views in a row without a picture
 LEAN = ((2., 5.), (20., 30.), (10., 20.))  # degrees: the head's tilt, for which there is little room far aside, how far out the ears are, and how much farther the one on the side it looks to
+
+
+ASIDE_PITCH = -6.  # at this height the neck turns farthest with the head upright
 
 
 def reach(stream, pitch):
@@ -181,3 +185,61 @@ class Sweep:
             self.outcome = reason
             if self.ended is not None:
                 self.ended(self)
+
+
+@dataclass(frozen=True, slots=True)
+class Rest(Stop):
+    """One place that she looks at as she stays: unlike at a stop, she breathes there and her ears go on."""
+
+    speed: str = "slow"
+
+    def carry(self, act):
+        return replace(Stop.carry(self, act), idle=act.idle, blend=.7)
+
+
+class Stay:
+    """She has looked where somebody asked her to, and goes on looking there: her eyes go a little way about and come back, and she
+    breathes. When nobody has said a word for a while it is over, and she turns back to whoever she is with.
+
+    It has what a body wants of a ``PerformanceRun``. ``quiet(now)`` is for how long nobody has spoken, and by ``until`` it is over in any case.
+    """
+
+    QUIET_S = 8., 12.
+    STILL_S = 1.6  # so long after she has arrived she only begins to move again: the picture of what is there is taken meanwhile
+    LINGER_S, ABOUT_S = (1.8, 3.6), (1.2, 2.6)  # at the place itself, and beside it
+    ABOUT = (3., 5.5), (1.5, 3.5)  # degrees aside, which is less than ``decide.SWAYS_DEG``, and up or down
+    LEAN = (0., 2.), (12., 30.), (6., 16.)  # as ``look_around.LEAN``
+
+    def __init__(self, yaw, pitch, near, quiet, *, until, request=None, seed=None):
+        """``near(yaw, pitch)`` is the nearest place that the gaze gets to."""
+        rng = random.Random(seed)
+        self.quiet, self.until, self.request = quiet, until, dict(request or {})
+        self.quiet_s, places, side = rng.uniform(*self.QUIET_S), [], rng.choice((-1., 1.))
+        for i in range(10):  # more than there is time for
+            aside, up = (rng.uniform(*r) for r in self.ABOUT)
+            places.append(near(yaw + side * aside, pitch + rng.choice((-1., 1.)) * up) if i % 2 else near(yaw, pitch))
+            side = -side if i % 2 and rng.random() < .7 else side
+        self.lingers = [rng.uniform(*(self.ABOUT_S if i % 2 else self.LINGER_S)) for i in range(len(places))]
+        self.plan = SimpleNamespace(steps=tuple(Rest(y, p, tuple(rng.uniform(*r) for r in self.LEAN)) for y, p in places),
+                                    kept=frozenset(), keep=(), rules=None, style="curious", timeout_s=300., cancel_on=())
+        self.index, self.began, self.since, self.history, self.outcome, self.why = 0, None, None, [], None, ""
+
+    @property
+    def cue(self):
+        if self.outcome is None:
+            return Cue(self.index, self.plan.steps[self.index], "move", self.since or 0., 1, math.inf)
+
+    def advance(self, now, seen=()):
+        """The Cue as it is now, or None once it is over."""
+        if self.began is None:
+            self.began = self.since = now
+        if self.outcome is None and min(now - self.began, self.quiet(now)) > self.quiet_s:
+            self.outcome, self.why = "finished", "you had looked there for a while and nobody said any more"
+        elif self.outcome is None and now >= self.until:
+            self.outcome, self.why = "finished", "you had looked there for as long as you do when somebody asks"
+        elif self.outcome is None and now - self.since > self.lingers[self.index] and self.index + 1 < len(self.plan.steps):
+            self.index, self.since = self.index + 1, now
+        return self.cue
+
+    def stop(self, now, reason="told to stop"):
+        self.outcome = self.outcome or reason

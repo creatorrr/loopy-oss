@@ -13,6 +13,7 @@ from loopy.motion.generated import (
 )
 from loopy.motion.pose_goals import FPS, MAX_SECONDS, ConversationalGoals, Waypoint
 from loopy.motion.reach import tilt_apex
+from loopy.motion.view import HORIZONTAL_MAX
 
 # Repeated cycles return to the initial pose between legs. Right tilt is positive roll.
 PATTERNS = {
@@ -26,6 +27,9 @@ PATTERNS = {
     'look_down': ('pitch_deg', (1,), 12),
     'sleepy': ('pitch_deg', (1,), 8),
 }
+# How far a movement of each size goes, as a share of its normal distance.
+SIZES = {'small': .45, 'normal': 1., 'large': 1.8, 'maximum': 4.}
+SHORT_DEG = 4.  # a turn that ends so much before it was told to has not found the room for it. Less is made good once it is measured
 
 
 def _nod(intent, origin, check):
@@ -151,13 +155,69 @@ def _make_room(goals, state, axis, check):
     return ConversationalGoals(tuple(steps))
 
 
-def compile_request(intent, origin, check):
+def _wanted(intent, origin):
+    """Where a turn to one side is to end. "All the way" is that from wherever she looks."""
+    _, (sign,), normal = PATTERNS[intent['movement']]
+    if intent.get('degrees') is None and intent.get('size') == 'maximum':
+        return sign * 2 * HORIZONTAL_MAX
+    return origin.yaw + sign * (intent.get('degrees') or normal * SIZES[intent.get('size', 'normal')])
+
+
+def _as_far_as_it_goes(intent, origin, check, far):
+    """A held turn that the head alone, or tilted and shifted as it was, has no room for: the torso comes along, and the head
+    comes upright over it, because then the neck turns twice as far. ``far`` is (pitch, degrees aside) of where it has most room."""
+    axis, (sign,), normal = PATTERNS[intent['movement']]
+    pitch, most = far
+    limits = {**CLAMP, 'yaw': HORIZONTAL_MAX}
+    yaw = max(-most, min(most, _wanted(intent, origin)))
+    torso = max(-CLAMP['body'] + 2., min(CLAMP['body'] - 2., yaw - sign * normal * .45))
+    aside = (axis, yaw), ('body_yaw_deg', torso)
+    upright = (('pitch_deg', pitch), ('roll_deg', 0.), ('forward_mm', 0.), ('lateral_mm', 0.), ('height_mm', 0.))
+    state, best = asdict(origin), None
+    # Both at once looks best and clears from most poses, and upright first from all that were tried.
+    for steps in ([Waypoint('absolute', (*aside, *upright), 9, 1)], [Waypoint('absolute', upright, 6, 1), Waypoint('absolute', aside, 9, 1)]):
+        try:
+            goals = limit_goal_speed(ConversationalGoals(tuple(steps)), state, limits)
+            factor = {'slow': 1.8, 'normal': 1.15, 'fast': 1.}[intent.get('speed', 'normal')]
+            goals = ConversationalGoals((*goals.waypoints[:-1], replace(goals.waypoints[-1], travel=round(factor * goals.waypoints[-1].travel))))
+            goals = fit_pose_goals(goals, origin, check, limits=limits)
+        except ValueError:
+            continue
+        poses = tuple(Pose(**v) for v in goals.samples(state, samples_per_tick=2))
+        if best is None or sign * (poses[-1].yaw - best[-1].yaw) > SHORT_DEG:
+            best = poses
+        if abs(best[-1].yaw - yaw) < SHORT_DEG:
+            break
+    return best
+
+
+def compile_request(intent, origin, check, far=None):
+    """The poses of a named movement. With ``far`` a held turn that would end short goes on with the torso, as ``_as_far_as_it_goes``."""
+    if far is None or intent['movement'] not in ('look_left', 'look_right'):
+        return _compile(intent, origin, check)
+    sign, wanted, poses, fault = PATTERNS[intent['movement']][1][0], _wanted(intent, origin), None, None
+    if abs(wanted) <= CLAMP['yaw']:
+        try:
+            poses = _compile(intent, origin, check)
+        except ValueError as exc:
+            fault = exc
+        if poses is not None and sign * (wanted - poses[-1].yaw) < SHORT_DEG:
+            return poses
+    farther = _as_far_as_it_goes(intent, origin, check, far)
+    if farther is not None and (poses is None or sign * (farther[-1].yaw - poses[-1].yaw) > SHORT_DEG):
+        return farther
+    if fault is not None:
+        raise fault
+    return _compile(intent, origin, check) if poses is None else poses
+
+
+def _compile(intent, origin, check):
     if intent['movement'] == 'nod':
         return _nod(intent, origin, check)
     if intent['movement'] == 'wave':
         return _wave(origin, check)
     axis, pattern, normal = PATTERNS[intent['movement']]
-    distance = intent.get('degrees') or normal * {'small': .45, 'normal': 1., 'large': 1.8, 'maximum': 4.}[intent.get('size', 'normal')]
+    distance = intent.get('degrees') or normal * SIZES[intent.get('size', 'normal')]
     speed = intent.get('speed', 'normal')
     pace = {'slow': 20, 'normal': 9, 'fast': 5}[speed]
     count = intent.get('cycles', 1)

@@ -99,6 +99,8 @@ These are the project's own estimates, on your accounts. Check the current price
 | Object search, only with `LOOPY_ER_PAID_TIER=1` | Half a cent for finding a thing | 100 dollars. Lower it with `--set er_budget_usd=5` |
 | The quick decision about every line, only with `--decide` | 30 cents an hour | None. It stops at 2 dollars until the app starts again |
 | What she wants and doesn't say, only with `--inner` | A cent each time, in pauses | None. It stops at 1 dollar until the app starts again |
+| What she wants and does by herself, only with `--will on` | 75 cents each time, up to a dozen times in a quiet hour. 5 cents each with `--helper own` | None |
+| A question about her home, only with `--places` | 16 cents | 3 dollars |
 | A night with her book, only after `--her-memory on` | 15 cents, and 5 to 10 for each session. Her store has its own price | None |
 | Web lookups (`--web`) | A little over a cent for one | 1 dollar (`web_budget_usd`) |
 | Notes of the talk (`--talk-notes`) | A third of a cent in ten minutes | None |

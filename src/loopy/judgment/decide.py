@@ -430,7 +430,7 @@ class Quick:
             return Meant(LOOPY, max(meant.points, ENOUGH), why)
         if p >= RATHER:
             return Meant(UNCLEAR, max(ENOUGH / 3, min(meant.points, ENOUGH)), why)
-        doubt = math.log(p / (1 - p)) + RULES * meant.points + FOR_HER < 0
+        doubt = math.log(p / (1 - p)) + RULES * meant.points + getattr(self.decider, "FOR_HER", FOR_HER) < 0  # that lead was fitted to Gemini's chances
         return Meant(UNCLEAR, -ENOUGH, why) if doubt and meant.kind not in NOT_OURS else meant
 
     def pending(self, line):

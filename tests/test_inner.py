@@ -212,6 +212,21 @@ async def test_a_look_of_her_own_goes_the_way_of_one_that_was_asked_for_and_the_
         assert [n.what for n in mind.quick.happened.notes][0] == "looks left of its own accord" and "harp" not in json.dumps(mind.quick.happened.lately(now[0]))  # that goes to the other house
 
 
+@pytest.mark.parametrize("ago, looks", [(30., False), (90., True)])
+async def test_a_silent_look_waits_a_while_after_something_that_she_has_just_done_because_she_wanted_to(ago, looks):
+    now, moved = [100.], []
+    inner = I.Inner(Thinker(), "look")
+    mind = Judging(inner)
+    async with patient_rig(clock=lambda: now[0], judging=lambda: mind, own_mind="all") as (provider, _, outputs):
+        outputs.body_tool = lambda effect, args, **_: moved.append(args) or dict(status="queued", result="Queued.")
+        now[0] += 100
+        provider.will = SimpleNamespace(moved=now[0] - ago, offer=lambda _: None)
+        inner.places = {"to her left": 35.}
+        inner.wish, inner.quiet_at = I.read(HARP, now[0], inner.places), now[0]
+        await asyncio.sleep(.15)
+        assert bool(moved) == looks
+
+
 async def test_no_look_of_her_own_while_somebody_talks_or_has_asked_for_something():
     for busy in ("voice", "call", "movement"):
         now, moved = [100.], []

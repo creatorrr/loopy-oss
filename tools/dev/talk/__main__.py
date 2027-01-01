@@ -44,10 +44,14 @@ def arguments():
         each.add_argument("--memory", choices=("off", "read", "on"), default="on", help="what she knows from before, if the conversation has a book")
         each.add_argument("--near", action="store_true", help="without the delays of the wireless robot")
         each.add_argument("--no-witness", action="store_true")
+        each.add_argument("--full-machine", action="store_true", help="when others need it as well: five pictures a second, and the body goes on however late its orders come. Not for anything about movement")
         each.add_argument("--tier", choices=("ultrafast", "priority", "default"), default="ultrafast", help="how fast the backend thinks. default costs a third of what Play uses")
         each.add_argument("--character", choices=("classic", "new"), default="classic", help="who Loopy is")
         each.add_argument("--mouth", choices=("clean", "cheeky"), default="clean", help="whether the new character swears now and then")
         each.add_argument("--voice", default="marin", help="whose voice she has, see providers/live_voice.py")
+        each.add_argument("--will", choices=("off", "on"), default="off", help="whether the helper behind the new character is her own")
+        each.add_argument("--helper", choices=("hosted", "own"), default="hosted", help="who asks the model behind her")
+        each.add_argument("--thinks", default="gpt-6.2-astra", help="which model that is. gpt-6-luna costs a fortieth, for talks in which it is not what is looked at")
         each.add_argument("--decide", choices=("off", "shadow", "on"), default="off", help="the quick decision about every line. Its calls are not in the cost")
         each.add_argument("--feel", choices=("off", "shadow", "on"), default="off", help="how she feels, with --decide")
         each.add_argument("--inner", choices=("off", "write", "look"), default="off", help="what she wants without saying it, with --decide. A cent for each pause, not in the cost either")
@@ -69,7 +73,7 @@ def arguments():
 
 
 def hold(talk, folder, args, live=False):
-    asyncio.run(session.converse(talk, folder, live=live, echo_db=args.echo_db, far=not args.near, tier=args.tier, character=args.character, decide=args.decide, mouth=args.mouth, whose=args.voice,
+    asyncio.run(session.converse(talk, folder, live=live, echo_db=args.echo_db, far=not args.near, tier=args.tier, character=args.character, decide=args.decide, mouth=args.mouth, whose=args.voice, will=args.will, helper=args.helper, thinks=args.thinks, full=args.full_machine,
                                  more=("--feel", args.feel, "--inner", args.inner)))
     report.make(folder, witness=not args.no_witness)
 
@@ -77,7 +81,7 @@ def hold(talk, folder, args, live=False):
 def main():
     args = arguments().parse_args()
     if args.what in ("script", "live"):
-        os.nice(max(0, 15 - os.nice(0)))
+        os.nice(max(0, int(os.environ.get("LOOPY_TALK_NICE", 15)) - os.nice(0)))  # a talk is in real time, so on a full machine it needs more than that
         args.out = args.out or voices.HOME / "runs" / time.strftime("%Y%m%d-%H%M%S")
     if args.what == "script":
         talks = [t for t in script.talks_of(args.file.read_text()) if not args.only or any(part in t.name for part in args.only)]
@@ -89,7 +93,7 @@ def main():
             voices.keys()
             asyncio.run(voices.prepare([line for t in talks for line in t.lines]))
             waiting, running = list(talks), []
-            extra = ["--tier", args.tier, "--character", args.character, "--mouth", args.mouth, "--voice", args.voice, "--decide", args.decide, "--feel", args.feel, "--inner", args.inner] + [w for flag, w in ((args.near, ["--near"]), (args.no_witness, ["--no-witness"]), (args.echo_db is not None, ["--echo-db", str(args.echo_db)])) if flag for w in w]
+            extra = ["--tier", args.tier, "--character", args.character, "--mouth", args.mouth, "--voice", args.voice, "--decide", args.decide, "--feel", args.feel, "--inner", args.inner, "--will", args.will, "--helper", args.helper, "--thinks", args.thinks] + [w for flag, w in ((args.near, ["--near"]), (args.no_witness, ["--no-witness"]), (args.full_machine, ["--full-machine"]), (args.echo_db is not None, ["--echo-db", str(args.echo_db)])) if flag for w in w]
             while waiting or running:
                 running = [r for r in running if r.poll() is None]
                 if waiting and len(running) < args.jobs:

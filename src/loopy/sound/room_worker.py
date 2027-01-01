@@ -230,6 +230,7 @@ class Own:
 
     def __init__(self):
         self.louder, self.began, self.spoke, self.loud = self.WAKES_DB, -math.inf, -math.inf, 0.0  # and how loud her voice was since it set in
+        self.said = 0.0  # seconds that she has spoken since she woke
 
     def alone(self, level, made):
         """One tick in which there should be nothing but her motors. ``made`` is their power, as expected."""
@@ -241,12 +242,83 @@ class Own:
         """What she played, when its echo may be here at the earliest."""
         if (loud := 2 * float(np.mean(np.square(pcm / 32768)))) > 1e-5:
             self.began, self.loud = (at, loud) if at - self.spoke > self.PAUSE_S else (self.began, max(self.loud, loud))
-            self.spoke = at
+            self.spoke, self.said = at, self.said + len(pcm) / RATE
 
     def __call__(self, at, made):
         """dBFS that she may come to just now."""
         echo = self.loud if at - self.began < self.SETS_IN_S else 0.0
         return 10 * math.log10(max(echo, made * 10 ** ((self.louder + self.CLICKS_DB) / 10), 1e-12))
+
+
+class Blows:
+    """How hard the last sharp sound was, and whether it was only a key of a keyboard.
+
+    To the net for bangs, and to the one that names sounds, a key on a mechanical keyboard is a small bang. Keys, knocks and claps that
+    were recorded with both microphones on 28 December 2026 tell them apart: a key has fallen by 10 dB within 45 ms and is made of the middle of the
+    spectrum alone. A knock on the table has a body below 400 Hz, a clap rings on for longer, and what clinks lies higher. In 50 ms of it the
+    loudest of 170 keys came to -18.5 dBFS, the softest knock to -20 and seven claps to -5 to -9. So a bang has to be loud in itself, and what
+    may be a key much louder, and louder than the keys before it.
+    """
+
+    FRAME, KEEPS, LATELY = 80, 48, 30  # 5 ms, how many are kept, and in how many of the last the loudest is looked for
+    LOUD, KEY = -26.0, -15.0  # dBFS over 50 ms that a bang has at least, and a sound like a key before it is one
+    SHORT, FALLS_DB = 9, 10.0  # frames within which a key has fallen by so much
+    LOW, HIGH = 0.2, 0.35  # and shares of its power below 400 and above 3200 Hz that it never reaches
+    OUT_DB = 12.0  # a blow stands out from the moment before by this much
+    TYPES_S, AMONG_DB = 8.0, 3.0  # by so much it is louder than any key in so long before
+    SAME_S, ECHO_S = 0.1, 0.4  # what comes sooner after a blow and is no louder is a part of it, and for so long a key rings on in the room
+    MOMENT_S, CLAPS = 1.2, -17.0  # what may have been applause is judged by the hardest blow of so long, and is typing if that is like a key and softer than this
+    # In the quiet before she wakes the microphone has turned itself up by 10 dB and more, and keys clip. The first seconds of her own voice turn
+    # it down again. Until then the quiet of the room tells how far it is up, which while she is awake is no louder than this, and so do her motors.
+    QUIET, SPOKEN_S = -62.0, 2.0
+
+    def __init__(self):
+        self.pcm = np.zeros(self.FRAME * self.KEEPS)
+        self.window = np.hanning(8 * self.FRAME + 2)[1:-1]
+        hz = np.fft.rfftfreq(1024, 1 / RATE)
+        self.low, self.high = (hz > 60) & (hz < 400), hz >= 3200
+        self.over, self.key = math.inf, False  # dB by which the loudest of the last 0.15 s is louder than a bang has to be, and whether it may be a key
+        self.lately = deque(maxlen=64)  # [when, dBFS, whether it was like a key, whether it was too soft for a bang] of each blow
+
+    @classmethod
+    def turned_up(cls, own, floor):
+        """dB by which the microphone may have turned itself up. ``floor`` is the quiet of the room as ``Alone`` has it."""
+        return 0.0 if own.said > cls.SPOKEN_S else min(own.louder, max(0.0, 10 * math.log10(floor) - cls.QUIET))
+
+    def __call__(self, t, pcm, up=0.0):
+        """One tick that ends at ``t``. What has not lasted for long enough to tell may still be a key."""
+        n, first = self.FRAME, self.KEEPS - self.LATELY
+        self.pcm = np.concatenate([self.pcm[len(pcm) :], pcm / 32768])
+        power = np.square(self.pcm).reshape(-1, n).mean(1) + 1e-10
+        total = np.concatenate([[0.0], np.cumsum(power)])
+        k = first + int(np.argmax(power[first:]))
+        loud = 10 * math.log10(((total[10:] - total[:-10]) / 10)[first:].max())
+        after = power[k + 1 :]
+        at = t - len(after) * n / RATE
+        short = len(after) <= self.SHORT or after[: self.SHORT].min() < power[k] * 10 ** (-self.FALLS_DB / 10)
+        out = power[k] > 10 ** (self.OUT_DB / 10) * np.median(power[k - 18 : k - 2])
+        keys = [blow for blow in self.lately if blow[2] and blow[3]]
+        rings = not out and bool(keys) and at - keys[-1][0] < self.ECHO_S and loud < keys[-1][1]
+        # As long as the microphone may be up her own motors are loud, too, and what does not stand out from them may be anything.
+        self.key = rings or bool(short and self._between(k) if out else up)
+        typed = max((blow[1] for blow in keys if self.SAME_S < at - blow[0] < self.TYPES_S), default=-math.inf)
+        self.over = loud - (max(self.KEY + up, typed + self.AMONG_DB) if self.key else self.LOUD)
+        if out and len(after) > self.SHORT and not (self.lately and at - self.lately[-1][0] < self.SAME_S and loud < self.lately[-1][1] + 1):
+            self.lately.append((at, loud, self.key, self.over < 0))  # by now it is known what it was
+
+    def _between(self, k):
+        """Whether the power of that blow, without what sounded before it, lies neither low nor high."""
+        a = (k - 3) * self.FRAME
+        blow, before = self.pcm[a : a + len(self.window)], self.pcm[a - len(self.window) : a]
+        power = np.abs(np.fft.rfft(blow * self.window[: len(blow)], 1024)) ** 2
+        power = np.maximum(power - np.abs(np.fft.rfft(before * self.window, 1024)) ** 2, 0.0)
+        whole = power.sum() + 1e-12
+        return power[self.low].sum() < self.LOW * whole and power[self.high].sum() < self.HIGH * whole
+
+    def typing(self, t):
+        """Whether the hardest blow of the last moment was no harder than a key. Somebody who types quickly passes for applause."""
+        loud, key, _ = max((blow[1:] for blow in self.lately if t - blow[0] < self.MOMENT_S), default=(0.0, False, False))
+        return loud < (self.CLAPS if key else self.LOUD)
 
 
 class Same:
@@ -454,6 +526,7 @@ class Room:
         self.stood = -math.inf  # when something last stood out
         self.alone, self.hidden_at = Alone(), -math.inf  # and when Loopy's own voice last covered the room
         self.own, self.voiced_at = Own(), -math.inf  # and when somebody last spoke
+        self.blows = Blows()
         self.same = Same()
         self.listens, self.heard_at = False, -math.inf  # whether the body has to be still, and when it last heard by that that the song goes on
         self.listening = 0.0  # seconds for which it has been
@@ -510,6 +583,7 @@ class Room:
         if not (hidden or self.music.on or speech > self.WORD or t - self.voiced_at < self.TALKED_S):
             self.own.alone(level, max(self.alone.made))
         mine = self.own(at, max(self.alone.made))
+        self.blows(t, pcm, self.blows.turned_up(self.own, self.alone.floor))
         if not hidden:
             self.same(mel, ear, speech, alone, self.music.on, self.music.likely > self.music.SURE, self.plain)
         over = 0.0 if hidden else self._listen(t, alone, music)  # under its own voice whoever dances goes on, and whoever listens too
@@ -525,7 +599,7 @@ class Room:
         if dropped and dropped[-1] != self.dropped:
             self.dropped = dropped[-1]
             seen += [("drop", self.zero + self.dropped - self.late)] if self.music.on else []
-        return dict(at=t, new=self._new(t, 10 * row[COL["onset"]], 20 * row[COL["jump"]]), room=[round(level, 1), round(speech, 3), round(10 * float(row[COL["onset"]]), 2), round(mine, 1), round(self.music.likely, 3)], beat=self._beat(),
+        return dict(at=t, new=self._new(t, 10 * row[COL["onset"]], 20 * row[COL["jump"]]), room=[round(level, 1), round(speech, 3), round(10 * float(row[COL["onset"]]), 2), round(mine, 1), round(self.music.likely, 3), round(min(self.blows.over, 99.0), 1), self.blows.key], beat=self._beat(),
                     voice=voice,
                     taps=list(self.taps), seen=seen, stop=round(stop, 2), **(dict(tune=tune) if tune else {}))
 
@@ -585,7 +659,7 @@ class Room:
         for i, x in enumerate(inputs):
             now, p = t + (i - 1) * STEP, self.named(x)
             word = voiced or self.pitch(self.recent[(i + 1) * HOP :][: Pitch.WIN])[0] > self.VOICE
-            if self.bang(now, p[BANG]) and not (word or max(levels) < mine or self._drum(speech)):
+            if self.bang(now, p[BANG]) and not (word or max(levels) < mine or self._drum(speech) or self.blows.over < 0):
                 self.bang.told = now
                 seen.append(("bang", self._began(t)))
             if self.tap(now, p[TAP]):
@@ -593,10 +667,10 @@ class Room:
                 if self.taps and at - self.taps[-1] > self.RUN_S:
                     self.taps.clear()
                 self.taps.append(at)
-                if len(self.taps) == 2:  # one knock may be anything, and two are somebody
+                if len(self.taps) == 2 and not self.blows.typing(t):  # one knock may be anything, and two are somebody
                     seen.append(("clap", at))
             self.applause += 0.05 * (p[APPLAUSE] - self.applause)
-            if self.clapping(now, self.applause):
+            if self.clapping(now, self.applause) and not self.blows.typing(t):
                 self.clapping.told = now
                 seen.append(("clap", now))
         return seen

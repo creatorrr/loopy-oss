@@ -167,6 +167,11 @@ def test_the_run_has_everything_new_and_nothing_that_the_owner_saved(monkeypatch
     felt = [(c["feel"], c["inner"]) for c in (chosen, day.choose(decide="on", feel="on", inner="look"), day.choose(decide="on", feel="on", inner="look", fake=True), day.choose("plans", feel="on", inner="look"))]
     assert felt == [("off", "off"), ("on", "look"), ("off", "off"), ("off", "off")] and (args().feel, args().inner) == ("off", "off")
     assert [day.rehearsed(m) for m in ("off", "read", "on")] == ["off", "read", "read"]  # and nothing that a rehearsal says is kept
+    own = day.choose(decide="shadow", decider="own")
+    assert (chosen["decider"], chosen["decider_model"], own["decider"], own["decider_model"]) == ("gemini", None, "own", str(day.LIVE / "decide/own"))
+    assert set(day.pinned(own)) - set(day.PINNED) == {"quick decision's model"} and day.pinned(day.choose(decide="shadow")) == day.pinned(day.choose(decider="own")) == day.PINNED
+    assert day.choose(decide="on", decider="own", fake=True)["decider_model"] is None  # or the practice would want a model that is not supplied
+    assert (args().will, args().helper, args().decider, args().places, args().glide) == ("off", "hosted", "gemini", "off", "off") == tuple(chosen[k] for k in ("will", "helper", "decider", "places", "glide"))
     fake = day.choose(fake=True)
     assert fake["host"] == "127.0.0.1" and fake["er"] == "off" and fake["identity_gallery"] is None and fake["body_motion"] == "stream"
 
@@ -1126,3 +1131,10 @@ def test_the_arguments_say_what_they_do(capsys):
     with pytest.raises(SystemExit):
         day.arguments().parse_args(["--help"])
     assert "--put-away" in capsys.readouterr().out and isinstance(args("--check"), argparse.Namespace)
+
+
+def test_a_will_of_her_own_gets_to_the_app_only_when_it_is_asked_for():
+    from tools.robot.preflight import choose
+    plain, willing = choose(character="new"), choose(character="new", will="on", helper="own")
+    assert (plain["will"], plain["helper"]) == ("off", "hosted") and (willing["will"], willing["helper"]) == ("on", "own")
+    assert {k: v for k, v in plain.items() if k not in ("will", "helper")} == {k: v for k, v in willing.items() if k not in ("will", "helper")}

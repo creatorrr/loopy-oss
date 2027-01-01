@@ -152,6 +152,14 @@ def _spaced(text):
     return f" {' '.join(_PIECES.findall(text.lower().translate(marks)))} "
 
 
+_ONLY_CALLED = re.compile(f"^ (?:{_FIRST} ,? ?)*(?:{_NAME} [,.!?।…]* ?)+(?:over here [,.!?।…]* ?)?$")
+
+
+def only_calls(words):
+    """Whether these are her name and nothing else, such as "Hey Loopy?"."""
+    return _ONLY_CALLED.search(_spaced(words)) is not None
+
+
 @lru_cache(512)
 def signs(sentence, names=()):
     """What the words of one sentence say about whom it is for, as names of ``POINTS``. ``names`` are what people here are called."""
@@ -614,6 +622,10 @@ class Listener:
         """Whether any of what was said between two moments may have been meant for Loopy. Of what nobody has heard anything may be true."""
         lines = [x for x in self.lines.values() if x.words and x.ended > begin and x.began < end]
         return not lines or any(x.meant.kind not in NOT_OURS for x in lines)
+
+    def most(self, begin, end):
+        """The most points that any of it has, or None if nothing was said."""
+        return max((x.meant.points for x in self.lines.values() if x.words and x.ended > begin and x.began < end), default=None)
 
     def _around(self, key, line, looks, others, seen, nobody, whom):
         before = sorted((x for k, x in self.lines.items() if k != key and x.began < line.began), key=lambda x: x.ended)
