@@ -279,6 +279,13 @@ visits to a large model when somebody asks where something is or was, and never
 for a wish of her own. [The guide](operation.md#what-she-knows-of-her-home) says what stays
 where and how to delete it.
 
+With `--body-sounds` `motion/aloud.py` gives some movements their noise. The
+movement has the clock: `sound/body_sounds.py` finds in each clip where the head
+rises and sinks, and lays the pieces of a noise there. It also knows when she may
+make one unasked. The sounds are not supplied. Without them nothing of this runs, and
+neither the voice nor its helper hears of it. `runtime/own_body.py` answers how
+her body is doing, from what the app knows.
+
 `providers/outside.py` asks the world outside for the voice: a search, the
 weather, the news and the town. The backend calls a function and hears at once
 that the answer is on its way, because GPT-Live passes nothing on while a call

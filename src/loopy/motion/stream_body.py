@@ -45,6 +45,7 @@ from loopy.judgment.hat import Wardrobe
 from loopy.judgment.orders import Orders, again, barked, begun, explained, mentions
 from loopy.judgment.rules import BEHIND, BY_ITSELF
 from loopy.judgment.with_whom import Along, first_look, glance
+from loopy.motion.aloud import Aloud
 from loopy.motion.assist import GAZE_YAW_MAX
 from loopy.motion.bank import HZ
 from loopy.motion.body import Pose
@@ -66,6 +67,7 @@ from loopy.motion.motion_stream import (
 from loopy.motion.movement_events import ORDINARY, movement_for_plan
 from loopy.perception.attention import Visibility
 from loopy.perception.watching import apart, one_to_one
+from loopy.sound.body_sounds import BODILY, WITH
 from loopy.sound.cheers import Cheers, on_the_beat
 from loopy.sound.hum import RATE as HUM_RATE
 from loopy.sound.hum import Hummer
@@ -314,8 +316,9 @@ class StreamBody:
     """Drives one MotionStream for BodyPolicy. Call everything from the writer's loop."""
 
     def __init__(self, policy, motion, bank, *, ears: Ears | None = None, eyes: Eyes | None = None, words=None, mind=None, seed=None,
-                 clock=time.perf_counter, wants_a_please=False, glide="off"):
-        """``mind`` is a ``judgment.mind.LiveMind``: what Loopy does of its own accord. It needs the live eyes. ``glide`` is for ``MotionStream``."""
+                 clock=time.perf_counter, wants_a_please=False, glide="off", body_sounds=""):
+        """``mind`` is a ``judgment.mind.LiveMind``: what Loopy does of its own accord. It needs the live eyes. ``glide`` is for ``MotionStream``, and ``body_sounds`` the
+        voice in which her sneezes, yawns and the like can be heard, if they can and if they are there (``motion.aloud``)."""
         self.policy, self.motion, self.bank, self.senses = policy, motion, bank, (ears, eyes, words, mind)
         self.seed, self.clock, self.rng, self.glide = seed, clock, random.Random(seed), glide
         self.wants_a_please = wants_a_please  # a dance that is barked for waits for her word, because she has a mind of her own about that
@@ -357,6 +360,12 @@ class StreamBody:
         if self.player is not None and not self.hummer.available:
             LOG.info("Optional hums.ogg or hums.json missing from %s. Humming disabled.", self.hummer.folder)
         self.tune = self.humming = None  # (since when, its last beat, a task that makes the sound) of a song that she may hum on, and (the performance, its beat) while she does
+        self.aloud = Aloud(self, body_sounds) if body_sounds else None
+        if self.aloud is not None and self.aloud.lacks:
+            LOG.warning("The noises of her body are not supplied. She moves in silence, because this is missing from %s: %s. tools/dev/body_sounds.py makes them", self.aloud.shelf.folder, self.aloud.lacks)
+            self.aloud = None
+        if self.aloud is not None and mind is not None:
+            mind.sounds(self.aloud)
         self.pleased, self.nods_until = False, -math.inf  # it has found what it was looking for, and gives it a nod until then
         self.looks = deque(maxlen=12)  # where its gaze has gone lately, whom or what that was about, and why
         self.been_away = False  # whether it has looked around for somebody, or Robotics ER has led it, and it has not looked at them since
@@ -585,6 +594,7 @@ class StreamBody:
         if self.mind is not None:
             self.mind.halt()
         self._drop(now, reason)
+        self._silence()
         try:
             self.stream.release()  # a pose the performance held is not held by anybody now
             self.stream.stop(now)
@@ -608,6 +618,7 @@ class StreamBody:
             self.cue_at = self.attending = None  # a performance goes on from the step it is in
             self.stream.stop(now)
             self._hush()
+            self._silence()
         try:
             return Pose(*self.stream.sample(now).tolist())
         except Exception as exc:
@@ -637,6 +648,8 @@ class StreamBody:
         self.people.lose()
         if self.wardrobe is not None:
             self.wardrobe.wake()
+        if self.aloud is not None and not again:
+            self.aloud.wake()
         with self._or_without("mind"):
             if self.mind is not None:
                 enough = again and self.mind.judge.read.watcher.enough
@@ -1024,6 +1037,9 @@ class StreamBody:
         with self._or_without("player"):
             self._hum(now)
             self._cheer(now, seen)
+        if self.aloud is not None:
+            with self._or_without("aloud"):
+                self.aloud.step(now)
         self._shiver(now)
         if self.due <= 0:
             self._refresh(now, pose)
@@ -1355,6 +1371,8 @@ class StreamBody:
             # Sympathy stays with the face it is for, whatever the clip would do with the head.
             keep = ("yaw", "body") if reaction.about and reaction.mood in SORRY else ()
             if self.react(now, reaction, keep=keep, why=why):
+                if self.aloud is not None:
+                    self.aloud.thought(reaction, self.mind.pastime.offered)
                 self.led = False  # it goes on judging, so nothing here takes over after a while
                 self.mind.took(now, reaction)
                 if hatted is not None:
@@ -1779,6 +1797,17 @@ class StreamBody:
         """No noise of her own is to come out of a body that has just been stopped, not even one that only waits for its beat."""
         if self.player is not None and (self.offered is not None or self.humming is not None):
             self.player.mixer.fade()
+
+    def makes_itself(self, args, sound):
+        """Whether this performance begins with a noise that her body makes on its own clock, so that it need not wait for her voice to make one."""
+        steps = args.get("perform", {}).get("steps") or ()
+        return self.aloud is not None and bool(steps) and BODILY.search(sound) is not None and bool(steps[0].get("noise") or WITH.get(steps[0].get("skill")))
+
+    def _silence(self):
+        """Nor one that goes with the movement that has just ended."""
+        with self._or_without("aloud"):
+            if self.aloud is not None:
+                self.aloud.cut()
 
     def _own_up(self, now):
         """A noise counts once it is heard, and System 2 has to know of it, or it would not know what anybody means who laughs about it. One

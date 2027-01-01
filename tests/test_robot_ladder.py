@@ -5,6 +5,7 @@ import contextlib
 import json
 import math
 import os
+import shutil
 import signal
 import struct
 import subprocess
@@ -28,7 +29,7 @@ from loopy.motion import reach
 from loopy.motion.expression import FIELDS, SLEW
 from loopy.motion.reach import CLEARANCE_MM
 from tools.diagnostics.reachy_motor_readings import crc
-from tools.robot import ladder
+from tools.robot import downs, ladder
 
 SPEED = np.array([SLEW[f] for f in FIELDS])
 
@@ -131,6 +132,65 @@ def test_six_slow_ways_are_gone_twice_each_and_only_the_report_tells_how(tmp_pat
         start, stop = ([rows[np.searchsorted(t, p[at])] for p in rung["pieces"] if p["wall"] in (a["wall"], b["wall"])] for at in ("start", "end"))
         assert abs(start[0] - start[1])[:3].max() < .7 and abs(start[0] - start[1])[8] < .001
         assert abs(stop[0] - stop[1])[:3].max() < 1.6 and abs(stop[0] - stop[1])[8] < .002
+
+
+def test_long_stretches_are_told_apart_by_the_ears_and_nothing_twitches_in_them(tmp_path, capsys):
+    report, puppet = climb(tmp_path, rungs=[ladder.LONG])
+    (rung, end), ways = report["rungs"], report["rungs"][0]["ways"]
+    assert rung["passed"] and end["passed"] and ladder.ended_safely(report, puppet) is None
+    assert [w["pair"] for w in ways] == [1, 1, 2, 2, 3, 3] and all({a["glides"], b["glides"]} == {"off", "all"} for a, b in zip(ways[::2], ways[1::2], strict=True))
+    assert not any(word in capsys.readouterr().out for word in ("glide", "planned", "off"))
+    assert puppet.sent[-1][0] - puppet.sent[0][0] < 195
+    t, rows = np.array([t for t, _ in puppet.sent]), np.array([row for _, row in puppet.sent])
+    pieces, grid = rung["pieces"], np.arange(0., 18.3, .02)
+    for i, p in enumerate(pieces):
+        ear = -rows[(t > (pieces[i - 1]["end"] if i else p["start"] - 6.)) & (t < p["start"]), 4]
+        assert ((ear[1:] > 80) & (ear[:-1] <= 80)).sum() == 1 + i % 2  # one spread before the first of a round, two before the second
+    ears = [np.stack([np.interp(grid, t - p["start"], rows[:, k]) for k in (4, 5)]) for p in pieces]
+    assert max(abs(e - ears[0]).max() for e in ears) < 4  # the same in all of them, a tick early or late
+
+
+def test_the_face_goes_down_in_balanced_pairs_and_waits_to_be_told(tmp_path, capsys, monkeypatch):
+    for i in range(6):
+        (tmp_path / f"answer-{i + 1}").write_text("AB="[i % 3])
+    monkeypatch.setattr(ladder, "ASKS", tmp_path)
+    report, puppet = climb(tmp_path, rungs=[ladder.DOWNS])
+    (rung, end), ways = report["rungs"], report["rungs"][0]["ways"]
+    assert rung["passed"] and end["passed"] and ladder.ended_safely(report, puppet) is None
+    firsts = [(a["way"], a["glides"]) for a in ways[::2]]
+    assert len(set(firsts)) == 6 and all({a["glides"], b["glides"]} == {"off", "all"} and a["way"] == b["way"] for a, b in zip(ways[::2], ways[1::2], strict=True))
+    assert [w["said"] for w in ways] == ["A", "A", "B", "B", "=", "="] * 2 and json.loads((tmp_path / "state.json").read_text())["show"] == "end"
+    assert not any(word in capsys.readouterr().out for word in ("glide", "planned", "tender", "proud"))
+    t, rows = np.array([t for t, _ in puppet.sent]), np.array([row for _, row in puppet.sent])
+    for p in rung["pieces"]:
+        during = rows[(t >= p["start"]) & (t <= p["end"])]
+        assert np.ptp(during[:, 4:6], axis=0).max() < .5 and during[-1, 1] - during[0, 1] > 2.5  # the ears keep still and the face sinks
+
+
+def test_the_screen_finds_its_folder_and_no_answer_of_another_run(tmp_path, monkeypatch):
+    monkeypatch.setattr(ladder, "ASKS", None)
+    monkeypatch.setattr(ladder, "WAITS_S", ladder.WAITS_S)
+    monkeypatch.setattr(ladder, "rehearse", lambda args, rungs: (rungs, ladder.ASKS, sorted(p.name for p in ladder.ASKS.iterdir())))
+    screen = tmp_path / "new/screen"
+    words = "--dry-run", "--downs", "--ask", str(screen)
+    assert ladder.main(words) == ([ladder.DOWNS], screen, [])
+    for name in ("answer-1", "answer-6", "state.json"):
+        (screen / name).write_text("A")
+    assert ladder.main(words)[2] == []  # the page waits for her, and no longer asks what the last run asked
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="there is no node to run the page with")
+@pytest.mark.parametrize("last", [(2, "?"), (7, "end")], ids=["broken off", "finished"])
+def test_the_screen_asks_again_however_the_run_before_it_ended(last):
+    browser = """const parts = {}, sent = []; let state, look;
+globalThis.document = {getElementById: i => parts[i] ??= {}, body: {}}; globalThis.addEventListener = () => {}; globalThis.setInterval = f => look = f;
+globalThis.fetch = async (url, post) => post ? sent.push(url) : {json: async () => state};"""
+    page = downs.PAGE.split("<script>")[1].split("</script>")[0]
+    shown = [(pair, show) for pair in (1, 2) for show in ("", "A", "", "B", "?")]
+    people = """for (const [pair, show] of %s) {state = {pair, of: 6, show}; await look(); if (document.body.className === "ask") parts.a.onclick()}
+console.log(JSON.stringify(sent))""" % json.dumps([*shown, last, *shown])
+    ran = subprocess.run(["node", "--input-type=module", "-e", "\n".join((browser, page, people))], capture_output=True, text=True, timeout=30)
+    assert ran.returncode == 0 and json.loads(ran.stdout) == ["/answer/1/A", "/answer/2/A"] * 2, ran.stderr
 
 
 def test_what_trembles_is_told_from_what_was_asked_for():

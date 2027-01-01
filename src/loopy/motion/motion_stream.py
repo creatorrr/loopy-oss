@@ -1271,6 +1271,16 @@ class MotionStream:
                     fit=self.fit, stance=self.stance,
                     held=[f for f, h in zip(FIELDS, self._held(), strict=True) if h], epoch=self.epoch, **self.stats)
 
+    def playing(self, now):
+        """(what is played at ``now``, the second of its clip, how fast that plays), for ``motion.aloud``, which goes along with it."""
+        i = self._index(now)
+        return (self.plan.acts[i], *self.plan.phase[i].tolist()) if self.plan else (_Act(), 0., 0.)
+
+    def breathes(self, now):
+        """(when she next begins to breathe in, how long that breath lasts, in and out), in a pose in which she only breathes: the torso rises and sinks."""
+        turn, at = float(_IDLE_TURN[-1]), float(self.idle_at[-1])
+        return (2 * math.pi * math.ceil((now * turn + at) / (2 * math.pi) + .25) - math.pi / 2 - at) / turn, 2 * math.pi / turn
+
     # Clocks and history.
 
     def _time(self, i):

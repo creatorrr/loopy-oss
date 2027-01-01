@@ -171,7 +171,7 @@ def main():
             print("LOOPY_MEMSTORE_TOKEN is the key of a service account and not her own, so it is not used")
             mine = ""
         helper = Helper(openai) if openai else None
-        fine = asyncio.run(night(shelf, helper, (lambda thread: Store(mine, thread)) if mine else None, wiki=(lambda thread: Store(wiki, thread)) if wiki else None, every=args.every))
+        fine = asyncio.run(night(shelf, helper, (lambda thread: Store(mine, thread)) if mine else None, wiki=(lambda thread: Store(wiki, thread)) if wiki and shelf.book.get("wiki", True) else None, every=args.every))
         print(f"The helper has cost ${helper.usd if helper else 0.:.2f}")
         return 0 if fine else 1
     with shelf.awake() as free:

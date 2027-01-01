@@ -200,7 +200,7 @@ class RuntimeOutputs:
                         raise ValueError('Following an object')
                     args = dict(args)
                     sound = args.pop('with_sound', '')
-                    if sound and body.stream is not None and body.marked_playback is not None:
+                    if sound and body.stream is not None and body.marked_playback is not None and not body.stream.makes_itself(args, sound):
                         result = body.wait_for_sound(effect, args, sound, lambda: self._begin_late(effect, args))
                     else:
                         result = self._begin(effect, args, playback_turn)

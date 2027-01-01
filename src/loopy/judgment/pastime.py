@@ -84,6 +84,10 @@ GAZES_S = (35.0, 60.0)  # nobody looks into a silent face for longer than this. 
 # so long after the last word of anybody and the last sound of typing or the like.
 SHOWS_S, HUSH_S, HANDS_S = 900.0, 60.0, 20.0
 ASKS_S = 12.0  # and so long after it they still come because of that
+# With ``aloud`` it can be heard. It sneezes, hiccups or whistles when it is in the mood again after so long, and may, and how likely that is beside the rest.
+ODD_S, ODD, WHISTLES_S, WHISTLES = 1200.0, 0.7, 1500.0, 0.6
+# And it clears its throat only for somebody beside it who has not looked at it for so long, nor has anybody said a word for so long. How likely that is, then.
+UNSEEN_S, UNHEARD_S, COUGHS = 600.0, 240.0, 1.0
 TELLS_S = 150.0  # between two accounts for System 2 at least
 # It says something by itself only to somebody who has just looked up at it for so long, after so long without a word from anybody, and seldom.
 LOOKED_UP_S, HUSHED_S, REMARKS_S = 1.5, 180.0, 480.0
@@ -110,6 +114,7 @@ class Beat(NamedTuple):
     clear: bool = True  # whether it counts as a movement that anybody would notice across the room
     likes: Thing | None = None  # what it is pleased with, once it has shown that
     sees: Thing | None = None  # what it comes past on a walk
+    noise: str = ""  # and what is to be heard with it, if its skill does not say that (``sound.body_sounds``)
 
 
 class Idea(NamedTuple):
@@ -164,6 +169,7 @@ class Pastime:
         self.left_at = None  # since when they are busy again
         self.looked_from = self.looked_at = -math.inf  # when they began to look into its eyes, now and then at least, and when they did last
         self.showing = self.wished = None  # what it would like them to see, and the same once it has asked them to
+        self.aloud, self.coughed_at = None, -math.inf  # whoever knows whether a noise may be made now, if there are any, and when it last cleared its throat
 
     # What it knows.
 
@@ -236,6 +242,8 @@ class Pastime:
             beat.sees.visits = [*beat.sees.visits[-5:], t]
         if self.showing and act.about == self.somebody[0]:
             self.shown_at, self.wished = t, self.showing
+        if beat.noise == "ahem":
+            self.coughed_at = t
         if self.begun:
             return
         self.begun, thing = True, self.about
@@ -373,6 +381,8 @@ class Pastime:
         did = self.did[-1] if self.did else None
         if self.wished and t - self.shown_at < ASKS_S:  # they have come to see what it has found
             self.remark, self.remarked_at, self.wished = (t, SAYS["show"].format(f"{self.wished.what}, {side(self.wished.bearing)}")), t, None
+        elif t - self.coughed_at < ASKS_S:
+            self.remark, self.remarked_at, self.coughed_at = (t, SAYS["ahem"]), t, -math.inf
         elif did and did.kind in ("wonder", "dream", "nap") and t - did.at < HUSHED_S and t - max(self.talked_at, 0.0) > HUSHED_S and t - self.remarked_at > REMARKS_S and x.ease >= SHY:
             self.remark, self.remarked_at = (t, SAYS[did.kind].format(did.what)), t
 
@@ -399,6 +409,8 @@ class Pastime:
                      company=4.0 if there and t - self.checked_at > self.check_in * (WORKS if x.busy else 0.6 if x.eyes else 1.0) else 0.0,
                      nap=0.0 if before_them else 2.5 * sleepy + (0.3 if t - self.talked_at > NAPS_S / 2 else 0.0) * due("nap", NAPS_S), odd=0.0 if before_them else 0.05,
                      miss=0.25 if not there and self.somebody and t - self.somebody[2] > LONELY_S else 0.0)
+        if self.aloud is not None:
+            self._think_aloud(kinds, p, x, due, before_them)
         last = list(self.lately_did)
         for kind in kinds:
             kinds[kind] *= 0.02 if last == [kind, kind] else 0.25 if last[-1:] == [kind] else 0.8 if kind in last else 1.0
@@ -411,7 +423,16 @@ class Pastime:
         elif kind == "miss":
             self._miss(t)
         else:
-            dict(dream=self._dream, walk=self._walk, light=self._watch_the_light, ears=self._play_with_its_ears, nap=self._nap, odd=self._odd)[kind](t, x)
+            dict(dream=self._dream, walk=self._walk, light=self._watch_the_light, ears=self._play_with_its_ears, nap=self._nap, odd=self._odd, whistle=self._whistle, ahem=self._ahem)[kind](t, x)
+
+    def _think_aloud(self, kinds, p, x, due, before_them):
+        """What can be heard is worth more than a movement that nobody notices, and it has something to whistle and to cough for."""
+        if not before_them and (self.aloud.may("sneeze") or self.aloud.may("hiccup")):
+            kinds["odd"] = ODD * due("odd", ODD_S)
+        if not before_them and self.aloud.may("whistle"):
+            kinds["whistle"] = WHISTLES * due("whistle", WHISTLES_S)
+        if self._wants_them(p, x) and self.aloud.may("ahem"):
+            kinds["ahem"] = COUGHS
 
     def _place(self, name, yaw, pitch, t):
         """A place for the gaze. ``pitch`` is positive up here and down for the body."""
@@ -465,8 +486,22 @@ class Pastime:
         self.plan += [Beat(_r("yawn", "sleepy", 0.6, 0.2)), Beat(_r("doze", "sleepy", 0.8, 0.05, self.rng.uniform(6, 14)), 1.0)]
 
     def _odd(self, t, x):
-        skill, mood, size = self.rng.choice((("sneeze", "startled", 0.7), ("hiccup", "startled", 0.6), ("ear_flick", "calm", 0.4)))
+        heard = [kind for kind in (("sneeze", "startled", 0.7), ("hiccup", "startled", 0.6)) if self.aloud is not None and self.aloud.may(kind[0])]
+        skill, mood, size = self.rng.choice(heard or (("sneeze", "startled", 0.7), ("hiccup", "startled", 0.6), ("ear_flick", "calm", 0.4)))
         self.plan.append(Beat(_r(skill, mood, size, 0.6)))
+
+    def _whistle(self, t, x):
+        """It looks up and away as if nothing were the matter, and whistles."""
+        self._dream(t, x)
+        first = self.plan.popleft()
+        self.plan.clear()
+        self.plan.append(first._replace(option=first.option._replace(tempo=0.3, hold=1.5), noise="whistle"))
+
+    def _ahem(self, t, x):
+        """It looks at them and nobody looks back. So it clears its throat and waits, with both ears up, and then lets it be."""
+        them = self.somebody[:2]
+        self.plan += [Beat(_r("look", "curious", 0.5, 0.3, 2.5, them)), Beat(_r("perk_up", "calm", 0.6, 0.05, 3.0, them), 0.0, False, noise="ahem"),
+                      Beat(_r("relief", "calm", 0.35, 0.15, 1.0, them), 0.0, False), self._corner(t, x.facing, them[1])]
 
     def _company(self, there, t, x):
         """One soft look, to see how they are getting on. Whoever is busy gets a glance, or they would think that it wants something."""
@@ -538,6 +573,13 @@ class Pastime:
 
     # Asking for somebody.
 
+    def _wants_them(self, p, x):
+        """Whether somebody is right there who has not looked at it for long, and does nothing just now that one may not disturb: no telephone, no typing."""
+        them, t = self._them(p.t), p.t
+        near = next((s for s in p.sights if x.company and s.id == x.company[0] and s.ago < 1), None)
+        return bool(them and near and x.busy and x.ease >= SHY and x.valence > -0.1 and self.met_at > -math.inf and t - max(self.met_at, self.coughed_at) > UNSEEN_S and t - self.talked_at > UNHEARD_S
+                    and t - self.sound_at > HANDS_S and "a hand at the head" not in near.signs and near.moves.get("reach", 0) < 0.4)
+
     def _would_show(self, thing, p, x):
         """Whether this is worth asking them to come and see: it is new, they have had time for it before, and just now nobody types,
         telephones or talks."""
@@ -556,6 +598,7 @@ class Pastime:
                       Beat(_r("perk_up", "delighted", 0.8, 0.5, 1.6, them)),
                       Beat(_r("look", "curious", 0.6, 0.6, 0.6, at), 0.0, False),
                       Beat(_r("perk_up", "delighted", 0.6, 0.4, 3.0, them), 0.0, False),
+                      *[Beat(_r("look", "curious", 0.6, 0.6, 0.6, at), 0.0, False), Beat(_r("perk_up", "calm", 0.6, 0.05, 3.0, them), 0.0, False, noise="ahem")] * (self.aloud is not None and self.aloud.may("ahem")),
                       Beat(_r("relief", "calm", 0.35, 0.15, 1.0, them), 0.0, False),
                       Beat(_r("inspect", "calm", 0.4, 0.1, 5.0, at))]
 
@@ -646,4 +689,4 @@ class Pastime:
 
 SAYS = dict(dream="daydreamed", wonder="had a good look at {}", nap="nodded off for a moment", company="looked how the person there was getting on",
             walk="had a look round the room", light="watched the light", ears="played with your ears", show="found {} and wanted somebody to see it",
-            miss="looked to where somebody had been")
+            miss="looked to where somebody had been", whistle="whistled a few notes to yourself", ahem="cleared your throat, because nobody had looked at you for a long time")

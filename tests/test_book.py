@@ -1722,3 +1722,21 @@ def test_a_line_about_friday_says_when_it_was_told_and_whether_that_day_is_over(
         monkeypatch.setattr("loopy.book.shelf.time.time", lambda day=day: datetime(2026, 5, day, 10).timestamp())
         known = texts(shelf.read("Ada", ADA)) + texts(shelf.read("games", ADA))
         assert f"Friday's duel. (told on Monday, 4 May{duel})" in known and f"tomorrow. (told on Tuesday, 5 May{rematch})" in known and known.count("(told") == 2
+
+
+@pytest.mark.parametrize("wants", [True, False, None])
+def test_a_book_that_wants_no_wiki_gets_none(shelf, monkeypatch, wants):
+    import sys
+
+    from loopy.book import __main__ as shell
+    if wants is not None:
+        shelf.write("book", {k: v for k, v in shelf.book.items()} | dict(wiki=wants))
+    got = []
+
+    async def night(shelf, helper, store, *, wiki, every):
+        got.append(wiki is not None)
+        return True
+    monkeypatch.setattr(nights, "night", night)
+    monkeypatch.setattr(shell, "key", lambda name: "a key")
+    monkeypatch.setattr(sys, "argv", ["loopy.book", "--folder", str(shelf.folder), "night"])
+    assert shell.main() == 0 and got == [wants is not False]

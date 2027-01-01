@@ -53,10 +53,11 @@ LABELS.update({'memstore': 'Personal MemStore', 'media_resolution': 'Live video 
                'er_only': 'Robotics ER without Gemini Live', 'er_arm': 'Robotics ER speech input', 'er_calibration': 'Robotics ER camera calibration',
                'pointer_mode': 'Visual pointing mode', 'body_motion': 'Body motion engine', 'body_fixes': 'Repairs to the planned body', 'motors_on_wake': 'Motors on at Hey Loopy',
                'motion_bank': 'Motion clips file', 'line_reader': 'Line reader model', 'line_reader_python': 'Line reader Python',
-               'quick_words': 'Quick words Python', 'quick_ears': 'Body hears sooner', 'quick_pictures': 'Pictures without waiting', 'glide': 'No creeping', 'hats': 'A hat with a sensor',
+               'quick_words': 'Quick words Python', 'quick_ears': 'Body hears sooner', 'quick_pictures': 'Pictures without waiting', 'glide': 'No creeping', 'body_sounds': 'Noises of her body', 'hats': 'A hat with a sensor',
                'look_reader': 'Look reader model', 'look_reader_python': 'Look reader Python'})
 DESCRIPTIONS = {
     'voice': 'Marin is the default. Another English voice of GPT-Live by its name, or one that you have designed yourself, by the name of its file in ~/.local/share/loopy/live-voices.',
+    'body_sounds': 'She can be heard to sneeze, yawn, snore, hiccup, sigh, whistle and clear her throat. Seldom by herself, and whenever somebody asks for it. The sounds are not supplied, and she moves in silence without them.',
     'glide': 'The head trembles while it creeps. Ways rests slow ways out and goes them in one go. All does that with her breath too. What is quick stays as it is.',
     'mouth': 'Clean is the default. Cheeky lets the new character swear now and then, in fun. She is told not to before children and guests, or with anybody who is sad, hurt or angry. That is no filter: nothing takes the words out.',
     'live_history_mode': 'Native keeps provider compression. Shadow prepares and measures local conversation history without switching sessions. Reconstruct uses that history for fresh-session handoffs. Shadow and Reconstruct require the coordinator. Apply through the managed restart; sleep ends the conversation.',
@@ -372,6 +373,10 @@ def readiness(settings: dict) -> dict[str, dict]:
             block('decider_model', 'model_missing', 'Select the folder of the quick decision model or clear it')
         if settings.get('quick_words') and not Path(settings['quick_words']).expanduser().is_file():
             block('quick_words', 'model_missing', 'Select the Python that runs the quick recogniser or clear it')
+    if settings.get('body_sounds', 'off') != 'off':
+        from loopy.sound.body_sounds import Shelf
+        if lacks := (shelf := Shelf.of(settings.get('voice', 'marin'))).lacks:
+            block('body_sounds', 'recordings_missing', f'The noises of her body are not supplied, and this is missing from {shelf.folder}: {lacks}. Make them with tools/dev/body_sounds.py, or set body_sounds=off. Until then she moves in silence')
     if settings.get('identity_gallery'):
         try:
             from loopy.perception.identity import Gallery

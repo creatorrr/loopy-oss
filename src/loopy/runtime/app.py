@@ -443,6 +443,7 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
                       conversational_body=getattr(getattr(host, "body_policy", None), "conversation", False))
         if gpt:
             config = config_class(**shared, eagerness=args.speech_eagerness, character=args.character, mouth=args.mouth, will=args.will, decide=args.decide, own_mind="all" if args.feel == "on" else "wishes" if args.inner != "off" else "", voice=live_voice.chosen(args.voice),
+                                  body_sounds=getattr(getattr(getattr(host, "body_policy", None), "stream", None), "aloud", None) is not None,  # she is told of them only if they are there
                                   talk=(run, host.wakes),
                                   er_looks=args.er == "on" and args.er_track == "on", cards=getattr(args, "keepsake", "on") == "on",
                                   recorded_moves=bool(getattr(getattr(host, 'motion', None), 'libraries', None)))
@@ -484,7 +485,7 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
                                  judging=lambda: getattr(getattr(host, "body_policy", None), "judging", None),
                                  memstore=store_client(memstore_token, workspace_token) if memstore_token else None,
                                  reader=text_reader, keepsake=getattr(host, "keepsake", None), talk=getattr(host, "talk", None), outside=getattr(host, "outside", None), memory=getattr(host, "memory", None), errands=getattr(host, "errands", None),
-                                 album=getattr(host, "album", None), places=getattr(host, "places", None),
+                                 album=getattr(host, "album", None), places=getattr(host, "places", None), own_body=getattr(host, "own_body", None),
                                  research_enabled="autonomy" in args.coordination_promote,
                                  coordination_ready=lambda: host.coordination is None or host.coordination.policy.healthy,
                                  history_required=lambda: host.history_required())
@@ -1259,7 +1260,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                             args.decider_model.expanduser(), args.line_reader_python.expanduser())),
                         feel=args.feel, inner=(args.inner, key) if args.inner != "off" else None))
                     body_policy.stream = StreamBody(body_policy, motion, await asyncio.to_thread(Bank, bank.expanduser()), **senses,
-                                                      wants_a_please=args.character == "new", glide=args.glide)
+                                                      wants_a_please=args.character == "new", glide=args.glide, body_sounds=args.voice if args.body_sounds == "on" else "")
                     if not args.no_camera:
                         from loopy.runtime.lookout import Lookout
                         body_policy.lookout = Lookout(host, body_policy)
@@ -1342,6 +1343,8 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                 from loopy.providers.errands import Errands
                 from loopy.providers.errands import private_place as errands_place
                 host.errands = Errands(None if args.mode == "simulator" else errands_place())
+                from loopy.runtime.own_body import OwnBody
+                host.own_body = OwnBody(host.status, None if simulator else health.get, lambda: host.runtime.woke_at)
             if args.her_memory != "off" and (memory := her_memory(args, credential, voice, lambda: getattr(body_policy, "judging", None))) is not None:
                 host.memory, services["memory"] = memory, memory.attend
                 owned.enter_context(memory.shelf.awake())

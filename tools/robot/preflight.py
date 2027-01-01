@@ -134,7 +134,7 @@ def copy_tree(tree: Path, place: Path, keep_s=6 * 3600.) -> Path:
 # The settings and one run -------------------------------------------------------------------------
 
 
-def choose(motion="stream", *, fake=False, character="classic", place="auto", reserve_ms=800, hats="off", asleep=False, decide="off", decider="gemini", mouth="clean", voice="marin", will="off", helper="hosted", feel="off", inner="off", glide="off"):
+def choose(motion="stream", *, fake=False, character="classic", place="auto", reserve_ms=800, hats="off", asleep=False, decide="off", decider="gemini", mouth="clean", voice="marin", will="off", helper="hosted", feel="off", inner="off", glide="off", body_sounds="off"):
     """This tree's own defaults for the Mac with everything new switched on, never what the owner has saved."""
     from loopy.perception import faces
     from loopy.runtime.config import play_defaults, validate
@@ -143,7 +143,7 @@ def choose(motion="stream", *, fake=False, character="classic", place="auto", re
                                     recording=True, laptop_mic=False, memstore=False, autonomy=False, cognition=False, er_budget_usd=5., playback_reserve_ms=reserve_ms,
                                     motors_on_wake=asleep)
     if motion == "stream":
-        chosen.update(web="auto", hats=hats, glide=glide, decide=decide, decider=decider, decider_model=str(LIVE / "decide/own") if decider == "own" else None, feel=feel, inner=inner, line_reader=str(LIVE / "lines/m400-r4"), line_reader_python=str(LIVE / "lines/env/bin/python"),
+        chosen.update(web="auto", hats=hats, glide=glide, body_sounds=body_sounds, decide=decide, decider=decider, decider_model=str(LIVE / "decide/own") if decider == "own" else None, feel=feel, inner=inner, line_reader=str(LIVE / "lines/m400-r4"), line_reader_python=str(LIVE / "lines/env/bin/python"),
                       quick_words=str(LIVE / "words/env/bin/python"), quick_ears="auto", quick_pictures=False)  # nobody has measured the pictures yet
     if fake:
         for key, name in SUPPLIED.items():
@@ -789,6 +789,8 @@ def local_rows(settings, *, fake=False, minutes=0., practice=False, late=""):
                 network = None
             yield row(f"finds people in pictures of her home, by their {'shape' if name == 'home' else 'face'}", network is not None, "" if network else f"python -m loopy.perception.{name} fetch")
     blocked = readiness(settings)
+    if silent := blocked.pop("body_sounds", None):
+        yield row("noises of her body", True, silent["remedy"])  # she starts without them, so this only tells
     yield row("Play's own check", not blocked, "; ".join(f"{k}: {v['remedy']}" for k, v in blocked.items()))
     bodies = default_body()
     if not practice:  # whoever has chosen the streaming body for good may practise too
@@ -1515,6 +1517,8 @@ def arguments():
     p.add_argument("--place", default="auto", help="the town Loopy is in. auto: as people have said, else as the network's address has it. off: she doesn't know")
     p.add_argument("--reserve-ms", type=int, default=800, help="how much of her voice is kept ahead against gaps (200 to 2000). Every answer is heard so much later. After a gap in a word it grows by itself, up to 800")
     p.add_argument("--hats", choices=("off", "mac"), default="off", help="listen for the sensor in her hat over this Mac's Bluetooth. loopy hats learns it before")
+    p.add_argument("--body-sounds", choices=("off", "on"), default="off", help="she can be heard to sneeze, yawn, snore, hiccup, sigh, whistle and clear her throat, seldom, and when somebody asks for it. "
+                   "The sounds are not supplied (assets/sound/README.md), and without them she moves in silence")
     p.add_argument("--glide", choices=("off", "ways", "all"), default="off", help="no creeping: slow ways of the head are rested out and gone in one go. all: her breath too")
     p.add_argument("--feel", choices=("off", "shadow", "on"), default="off", help="with --decide: how she feels and why. shadow is only written down, on corrects the sulking of the body as well. "
                    "Google then also gets that somebody came in, that everybody has gone, that a song began or ended, and that it was quiet for a minute")
@@ -1649,7 +1653,7 @@ async def launch(args):
     """The check, and after it the rehearsal or the run."""
     try:
         settings = choose("plans" if args.plans else "stream", fake=args.dry_run, character=args.character, place=args.place, reserve_ms=args.reserve_ms, hats=args.hats,
-                          asleep=args.asleep, decide=args.decide, decider=args.decider, mouth=args.mouth, voice=args.voice, will=args.will, helper=args.helper, feel=args.feel, inner=args.inner, glide=args.glide)
+                          asleep=args.asleep, decide=args.decide, decider=args.decider, mouth=args.mouth, voice=args.voice, will=args.will, helper=args.helper, feel=args.feel, inner=args.inner, glide=args.glide, body_sounds=args.body_sounds)
     except ValueError as why:  # such as --decide without LOOPY_ER_PAID_TIER=1, which needs a sentence and no traceback
         say(f"Nothing was started. {why}")
         return 2
@@ -1682,7 +1686,7 @@ async def launch(args):
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     awake = subprocess.Popen(["caffeinate", "-ims", "-w", str(guard.pid)], start_new_session=True)
     census.start()
-    report = dict(tree=run.facts["copy"], settings={k: settings[k] for k in ("body_motion", "live_model", "voice", "character", "mouth", "will", "helper", "decide", "decider", "feel", "inner", "glide", "er", "line_reader", "quick_words", "quick_ears", "quick_pictures", "host")}, check=ready)
+    report = dict(tree=run.facts["copy"], settings={k: settings[k] for k in ("body_motion", "live_model", "voice", "character", "mouth", "will", "helper", "decide", "decider", "feel", "inner", "glide", "body_sounds", "er", "line_reader", "quick_words", "quick_ears", "quick_pictures", "host")}, check=ready)
 
     def settled():
         for helper in (guard, awake):

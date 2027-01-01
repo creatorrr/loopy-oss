@@ -57,6 +57,10 @@ A movement begins the moment you call it, seconds before anyone hears Loopy. If 
 that Loopy has still to make, set with_sound to them and the body waits. This is so whenever the request itself
 is a sound, like laughing, sighing or 'say ta-da and bow', and whenever Loopy says that her voice goes along."""
 
+ITSELF = """
+Sneezes, yawns, snores, hiccups, sighs, whistling and a cleared throat are not made by her voice. Her body makes them with the movement, by
+body_noise or as steps of a perform, at once. So leave with_sound out for them."""
+
 IN_TURN = """
 Commands said in one go, like 'nod, look left, now wiggle!', are all wanted. Send them in their order as the steps of one perform.
 Only words such as no, instead or actually make the later one a correction of the one before.
@@ -82,7 +86,9 @@ def hers(text):
 
 def delegation(tools, will="off"):
     waits = any("with_sound" in tool["parameters"]["properties"] for tool in tools)
-    told = BACKEND + (WITH_SOUND + IN_TURN + CLOSES) * waits if will == "off" else HERS + hers(DOES + (WITH_SOUND + IN_TURN + CLOSES) * waits)
+    itself = ITSELF * any(tool["name"] == "body_noise" for tool in tools)
+    more = (WITH_SOUND + itself + IN_TURN + CLOSES) * waits
+    told = BACKEND + more if will == "off" else HERS + hers(DOES + more)
     return dict(type="responses", acknowledgement_delay_ms=800, responses=dict(
         model="gpt-6.2-astra", service_tier="ultrafast", reasoning={"effort": "medium"},
         instructions=told, tools=tools, parallel_tool_calls=False, tool_choice="auto"))
@@ -188,6 +194,14 @@ previous target set again. For another one than Loopy has just found say so, as 
 where, that only something like it was, or that it is not where it was."""
 
 
+BODY_NOISE = """Make one of the small noises of Loopy's body, together with its movement, for 'sneeze!', 'can you whistle?', 'snore for us', 'do a hiccup' and 'clear your throat'. \
+ahem is a cleared throat. It is made at once and everybody in the room hears it, so her voice adds nothing. As part of a little scene use perform, where the skills sneeze, yawn, doze, \
+hiccup and relief bring their noise with them."""
+NOISY = dict(  # what her body does with each of them
+    sneeze=stage.Step("sneeze", noise="sneeze"), yawn=stage.Step("yawn", noise="yawn"), snore=stage.Step("doze", for_s=14., noise="snore"), hiccup=stage.Step("hiccup", noise="hiccup"),
+    ahem=stage.Step("perk_up", target="speaker", size="small", speed="slow", noise="ahem"), whistle=stage.Step("daydream", target="away", for_s=5., noise="whistle"), sigh=stage.Step("relief", noise="sigh"))
+
+
 def perform_description(cues=ALL_CUES):
     return "\n".join([PERFORM, *[text for cue, text in EXAMPLES if cue is None or cue in cues][:5]])
 
@@ -235,9 +249,13 @@ right it is, what has changed, and whether she has always stood here. For 'where
 has changed since yesterday?', 'were you always standing here?'. question is the whole question in plain English, with Loopy for you, whoever asks for I and my, and which time, if they said so. \
 What comes back goes to her, seconds later. She doesn't move for it: to turn to something, as in 'show me', 'look at it' or 'find it', is find_object. Not for where a person is."""
 
+OWN_BODY = """How Loopy's own body is doing: how long she's been awake, how warm she is, the Wi-Fi to her body, her motors, her eyes and ears, her hat and its sensor, and that \
+she can't feel her battery. For 'how is your battery?', 'are you plugged in?', 'how is the Wi-Fi?', 'why did you freeze?', 'are you warm?', 'does anything hurt?', said to \
+her. about is what the question is about: battery for the plug as well, wifi for a body that froze, and everything only for 'does anything hurt?' and the like. Not for her mood, and not for a 'how are you?' in a hello. What comes back goes to her by itself."""
+
 
 def catalog(config, names, *, reader=False, memstore=False, workspace=False, objects=False, composes=False,
-            cues=ALL_CUES, people=False, looks=False, keepsake=False, outside=(), memory=False, album=False, places=False):
+            cues=ALL_CUES, people=False, looks=False, keepsake=False, outside=(), memory=False, album=False, places=False, body=False):
     """Only expose capabilities the running host can actually serve. ``outside`` are the names of those that ask the world outside."""
     tools = []
 
@@ -282,6 +300,8 @@ def catalog(config, names, *, reader=False, memstore=False, workspace=False, obj
                 "then level_up. Also plays named recorded expressions.", ("routine",), routine=choice(*PERFORMANCES), **sound)
         if composes:
             add("perform", perform_description(cues), **performance_fields(cues), **sound)
+            if getattr(config, "body_sounds", False):
+                add("body_noise", BODY_NOISE, ("noise",), noise=choice(*stage.NOISES), correction=dict(type="boolean"))
         if config.er_looks and config.camera_enabled and objects and looks:
             add("find_object", FIND.replace("'where is my cup'", "'show me my cup'") if places else FIND, ("subject",), subject=text(100), again=dict(type="boolean"), side=choice("left", "right"),
                 degrees=number(0, 110))
@@ -308,6 +328,8 @@ def catalog(config, names, *, reader=False, memstore=False, workspace=False, obj
         add("take_picture", TAKE_PICTURE, ("what", "of"), what=choice("take", "not_that_one"), of=choice("people", "thing"))
     if places:
         add("where_is", WHERE_IS, ("question",), question=text(300))
+    if body:
+        add("own_body", OWN_BODY, ("about",), about=choice("everything", "battery", "warmth", "wifi", "motors", "senses", "hat", "awake"))
     if "feedback" in names:
         add("feedback", "Leave a private note for the developers without identifying details.", ("note",), note=text())
     if outside:
@@ -386,6 +408,9 @@ def _normalize(name, args):
         plan = stage.read_performance(args)
         return "direct_body", dict(purpose="request", instruction=plan.summary, perform=plan.data(),
                                    correction=correction)
+    if name == "body_noise":
+        plan = stage.Performance((NOISY[args["noise"]],))
+        return "direct_body", dict(purpose="request", instruction=plan.summary, perform=plan.data(), correction=args.get("correction", False))
     if name == "dance" and args["routine"] == FREESTYLE:
         plan = stage.Performance((stage.Step("groove", size="maximum", until="stop"),), style="delighted", timeout_s=stage.MAX_SECONDS)
         return "direct_body", dict(purpose="request", instruction=plan.summary, perform=plan.data())
@@ -433,12 +458,12 @@ def _normalize(name, args):
 
 
 OUTSIDE = frozenset({"look_up", "weather", "news", "whereabouts"})  # what comes from outside the house, see ``outside.py``
-LOOKS_UP = OUTSIDE | {"think_back", "where_is"}  # answers that take seconds and go to the voice by themselves
+LOOKS_UP = OUTSIDE | {"think_back", "where_is", "own_body"}  # answers that take seconds and go to the voice by themselves
 OUTLASTS = frozenset({"follow_person", "keep_in_mind", "take_picture"})  # still wanted when people have talked on meanwhile, and more than once in a turn
 MOVES = frozenset({"direct_body", "find_object", "face_tilt", "set_body_state"})  # and these, if nobody takes them back and nothing newer is asked for
 READS = LOOKS_UP | {"own_mind", "recall_memory", "read_text", "memstore_recall", "memstore_personal_briefing", "memstore_workspace_briefing"}  # nor does it do any harm to look something up
 GLANCES = frozenset({"look", "glance", "inspect", "follow", "scan", "check_in", "peek", "side_eye", "double_take"})  # steps of a performance that only turn her eyes somewhere
-BODY = frozenset({"move", "look_around", "body_action", "set_body_state", "dance", "perform", "find_object", "follow_person"})  # their names for the backend
+BODY = frozenset({"move", "look_around", "body_action", "set_body_state", "dance", "perform", "body_noise", "find_object", "follow_person"})  # their names for the backend
 WORDS_LATE_S = 1.  # the words of a request can arrive after the delegation that they led to
 TALKS_ON_S = .8  # so long a movement waits for somebody to finish speaking, who may still take it back
 WRITTEN_S = .6  # a word is written down more than a second after it was spoken, so a voice since then has said something else

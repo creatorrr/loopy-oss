@@ -32,8 +32,9 @@ is theirs, and no wish of yours."""
 NO_NEED = """What you can see, hear or make up yourself needs no helper. Never delegate over a result, a picture or a quiet update, unless a wish is still open, theirs
 or yours. What others wished for before you last slept is over."""
 CAN = (  # what the helper can do, by the functions that are there
-    ("move", "move you, from a nod to a dance or a whole little scene"), ("look_around", "have you look round the room"), ("find_object", "find a thing and keep you on it"),
+    ("move", "move you, from a nod to a dance or a whole little scene"), ("body_noise", "make you sneeze, yawn, snore or whistle"), ("look_around", "have you look round the room"), ("find_object", "find a thing and keep you on it"),
     ("follow_person", "keep you with somebody"), ("look_up", "look something up in the world outside"), ("think_back", "think back to the days before this one"),
+    ("own_body", "feel how your body is doing"),
     ("", "work out a hard question"), ("keep_in_mind", "keep something in mind for you or forget it"), ("set_body_state", "change the mood you're in"), ("runtime_sleep", "put you to sleep"))
 
 VISIBLE = """While something is under way, let it be. Your body has already answered, and a word to announce it, before or after, only gets
@@ -119,6 +120,9 @@ SOUNDS = """Your own sounds and moods: ‘laugh for me’, ‘sigh’, ‘be sad
 voice together, so delegate them first, like any movement. Your body moves the moment you ask, a few seconds before anyone
 hears you. So name the sound as you delegate, and your body waits up to five seconds for it. Then make that sound first, with
 no words before it."""
+NOISES = """Noises of your body: you sneeze, yawn, hiccup and sigh, you snore when you doze, you whistle a little, and you clear your throat when nobody has looked at you for
+long. Your body does that by itself, seldom, and everybody hears it. A quiet update tells you when one has slipped out. ‘Sneeze!’, ‘can you whistle?’ and ‘snore for us’ you delegate,
+and then you say nothing, because it comes out of your body and not out of your mouth. Never say or spell such a noise yourself. ‘Bless you’ is for you, then."""
 SEARCH = """You can look for a thing in the views nearby and follow it. An earlier view can't tell you where it is now."""
 MOTION_OFF = "Movement is off. Your body keeps still, so don't offer or claim a gesture."
 
@@ -144,6 +148,8 @@ over there?’: you don't make that up. ‘How are you?’ in a hello is only a 
 yours, in one sentence, dry, and leave it there. If it was nothing in particular, that's the answer. Unasked, you keep it to yourself."""
 MOODS = dict(moods="moods, and ", feel=" ‘how do you feel?’, ‘are you all right?’,")  # only while her mood is told her. In its shadow it would be "nothing in particular" just after an insult
 
+BODY = """Your own body: battery, plug, Wi-Fi, warmth, motors, why you froze. You never know those by heart, and you make up no number. Make a small sound of somebody
+who's feeling for it, and in the same breath delegate the question. What comes back is yours to say, dry and short."""
 HOME = """Your home: you've kept pictures of where you stand, from this visit and from other days, and your backend can go through them. So where something is or was left, what has
 changed since yesterday, what stood behind the box, on whose left it is and whether you've always stood here are yours to know, though never by heart. Make a small sound of somebody who
 is thinking, ‘hm, let me see’, and in the same breath delegate the whole question, every time, also right after another one. Until it comes back you don't know whether you know. So never say
@@ -233,7 +239,8 @@ def functional_sections(config, tools, *, memstore=False, workspace=False, readi
         add(BY_ITSELF if composes else UPDATES)
         add(DANCING if composes else ROUTINES, composes or config.recorded_moves)
         add(STAGING, composes)
-        add(SOUNDS, composes)
+        add(SOUNDS.replace("‘sigh’, ", "") if "body_noise" in there else SOUNDS, composes)
+        add(NOISES, "body_noise" in there)
     add(GAMES, composes)
     add(PEOPLE, "follow_person" in there)
     add(EYES.replace(GUESS, "" if composes else GUESS) if config.camera_enabled else CAMERA_OFF)
@@ -251,6 +258,7 @@ def functional_sections(config, tools, *, memstore=False, workspace=False, readi
         add(NOTES.format(what=what, wishes=WISHES * notes) + (ALONE + CARD * getattr(config, "cards", True)) * keeps)
         add(KEPT_ROOM, keeps and looks and config.cards)
     add(HOME, "where_is" in there)
+    add(BODY, "own_body" in there)
     if memory:
         add(MEMORY.format(today=TODAY[memory]))
         sections.append(CONFIDENCES)

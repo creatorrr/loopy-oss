@@ -54,6 +54,7 @@ SAID = dict(forgotten="The app has dropped it. Do not use it again.",
 # With "nothing is open" the voice takes it that nothing was found, and says so before the answer is there
 THINKS = "She is still thinking back. What comes of it goes to her by itself, seconds from now. Say only: You're still thinking back, and nothing is known yet."
 NOBODY = "Nobody out there answered. Say so in a few words."
+FEELS = "She is feeling for it. It goes to her by itself in a moment. Say only: You're feeling for it, and nothing is known yet."
 LOOKS = "She is going through her pictures of this place. What comes of it goes to her by itself, seconds from now. Say only: You're still looking, and nothing is known yet."
 HEARSAY = "Kept as something that somebody has spoken of. Loopy has not seen it."
 SHOWN = re.compile(r"\b(?:this|these|here['’]s|here (?:is|are)|look at my)\b|(?<!\w)(?:ये|यह|इसे|इसको|इस)(?!\w)", re.I)  # words for what somebody holds up or stands beside
@@ -146,6 +147,7 @@ class GPTConfig:
     mouth: str = "clean"  # or "cheeky", for the new one alone
     own_mind: str = ""  # "wishes" if she can be asked what she is thinking, and "all" if also how she feels, see judgment/inner.py and judgment/mood.py
     will: str = "off"  # "on" if the helper is her own, see prompts/play_functions.py and gpt_tools.HERS
+    body_sounds: bool = False  # whether her body can be heard to sneeze, yawn, snore and so on, see motion/aloud.py
     decide: str = "off"  # "on" if the quick decision has a word in whom a line is for and begins plain looks, see judgment/decide.py
     talk: tuple = (None, 0)  # this run of the app and which wake of it, so that a new connection finds her with the same things on her mind
     voice: LiveVoice = LiveVoice()
@@ -280,7 +282,7 @@ class GPTLiveProvider(GeminiProvider):
 
     def __init__(self, *args, face=lambda: None, mark=None, task_status=lambda _: None,
                  history_required=lambda: False, body_context=None, coordination_ready=lambda: True,
-                 memstore=None, reader=None, object_tool=None, people_tool=lambda: None, research_enabled=True, keepsake=None, talk=None, lookout=None, judging=lambda: None, outside=None, memory=None, album=None, errands=None, places=None, **kwargs):
+                 memstore=None, reader=None, object_tool=None, people_tool=lambda: None, research_enabled=True, keepsake=None, talk=None, lookout=None, judging=lambda: None, outside=None, memory=None, album=None, errands=None, places=None, own_body=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.judging = judging  # the judgment of the body, which knows whom something was meant for, or None
         self._floor, self._stash, self._asked_at = True, [], -float("inf")  # whether its reply may be heard, what waits for that, and since when
@@ -316,6 +318,7 @@ class GPTLiveProvider(GeminiProvider):
         self.album = album  # a ``runtime.album.Photographer``, who takes pictures and finds them again
         self.errands = errands  # an ``errands.Errands``, what she has set out to find and hasn't yet
         self.places = places  # a ``providers.where.Where``, what she knows of her home
+        self.own_body = own_body  # a ``runtime.own_body.OwnBody``, how her body is doing
         self._lookups = {}
         self._rollup_confirmation = None
         self.object_tool, self.people_tool = object_tool, people_tool
@@ -410,7 +413,7 @@ class GPTLiveProvider(GeminiProvider):
             composes=COMPOSES in self.capabilities.body_reactions, cues=self.capabilities.performance_cues,
             people=self.people_tool() is not None, looks=self.lookout is not None,
             keepsake=self.reminder is not None and self.reminder.keepsake is not None, outside=self.outside.kinds if self.outside is not None else (), memory=self.memory is not None, album=self.album is not None,
-            places=self.places is not None),
+            places=self.places is not None, body=self.own_body is not None),
             patient=COMPOSES in self.capabilities.body_reactions)
         self.functions.ours = self._ours
         self.functions.will = self.will = Will(self, self.config.talk) if self.config.will == "on" and self.functions.patient else None
@@ -1505,7 +1508,7 @@ class GPTLiveProvider(GeminiProvider):
             return dict(accepted=False, status="already_handled", result="She is looking for that already, or for enough other things.")
         self._sent_out = {k: at for k, at in self._sent_out.items() if now - at < OUTSIDE_S} | {same: now}
         self._errand(self._bring(cap, name, args, cap.end, self._sets_out(cap, name, args)))
-        return dict(accepted=True, status="pending", result="She gets the answer herself in a moment. Nothing is open." if name in gpt_tools.OUTSIDE else LOOKS if name == "where_is" else THINKS)
+        return dict(accepted=True, status="pending", result="She gets the answer herself in a moment. Nothing is open." if name in gpt_tools.OUTSIDE else LOOKS if name == "where_is" else FEELS if name == "own_body" else THINKS)
 
     def _sets_out(self, cap, name, args):
         if self.errands is None or cap.hers is not None and self.will.confided:  # what she wonders about then may give it away, in days and to whoever is there
@@ -1529,7 +1532,7 @@ class GPTLiveProvider(GeminiProvider):
 
     def _knows_it(self, name):
         """Who knows the answer to it."""
-        return self.outside if name in gpt_tools.OUTSIDE else self.places if name == "where_is" else self.album or self.memory
+        return self.outside if name in gpt_tools.OUTSIDE else self.places if name == "where_is" else self.own_body if name == "own_body" else self.album or self.memory
 
     async def _bring(self, cap, name, args, until, errand=None):
         source = self._knows_it(name)

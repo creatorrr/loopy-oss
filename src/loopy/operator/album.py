@@ -19,7 +19,6 @@ import subprocess
 import sys
 import time
 from datetime import datetime
-from pathlib import Path
 
 from loopy.book.album import Album, and_
 from loopy.book.shelf import ANYONE, Shelf, place
@@ -135,21 +134,6 @@ def write(album, everything=False):
         out.write(page(album, everything))
     os.replace(new, file)
     return file
-
-
-def arguments(p):
-    p.add_argument("--strike", nargs="+", default=[], metavar="ID", help="Take pictures out for good, also from her store")
-    p.add_argument("--hide", nargs="+", default=[], metavar="ID", help="Put pictures away. The files stay")
-    p.add_argument("--show", nargs="+", default=[], metavar="ID", help="Bring back what was put away")
-    p.add_argument("--all", action="store_true", help="Also those that were put away")
-    p.add_argument("--add", type=Path, metavar="FILE", help="Put in a picture that she has not taken herself")
-    p.add_argument("--line", default="", help="What stands under it")
-    p.add_argument("--words", nargs="+", default=[], help="Words by which she finds it again: hat, frog")
-    p.add_argument("--who", nargs="+", default=[], help="Who is in it")
-    p.add_argument("--when", type=datetime.fromisoformat, help="When it was taken, as 2026-05-04 16:30. Now by default")
-    p.add_argument("--no-open", action="store_true", help="Only write the page")
-    p.add_argument("--yes", action="store_true", help="Strike without being asked")
-    p.add_argument("--folder", type=Path, help="Another book than hers")
 
 
 def main(args):

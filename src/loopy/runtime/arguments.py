@@ -62,6 +62,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--glide", choices=("off", "ways", "all"), default="off",
                    help="Slow ways of the head are rested out and gone in one go, because it trembles when it creeps. all does that with her "
                         "breath too, ways leaves that as it is. For --body-motion stream")
+    p.add_argument("--body-sounds", choices=("off", "on"), default="off",
+                   help="She can be heard to sneeze, yawn, snore, hiccup, sigh, whistle to herself and clear her throat, with the movement, seldom, and when "
+                        "somebody asks for it. For --body-motion stream with --sounds. The sounds are not supplied (assets/sound/README.md), and without them she moves in silence")
     p.add_argument("--hats", choices=("off", "mac", "replay"), default="off",
                    help="A hat with a door sensor in it. mac listens to that over the Mac's Bluetooth: with the hat on she moves gently and does not lie "
                         "down. replay plays --hats-file in the simulator. For --body-motion stream. loopy hats shows what the sensor says and learns it")
@@ -347,6 +350,8 @@ def validate_args(args: argparse.Namespace, *, saved: bool = False) -> None:
         raise ValueError("--quick-pictures needs --body-motion stream")
     if args.glide != "off" and args.body_motion != "stream":
         raise ValueError("--glide needs --body-motion stream")
+    if args.body_sounds == "on" and not (args.body_motion == "stream" and args.sounds):
+        raise ValueError("--body-sounds needs --body-motion stream and --sounds")
     if args.hats != "off" and args.body_motion != "stream":
         raise ValueError("--hats needs --body-motion stream")
     if args.hats == "replay" and (args.mode != "simulator" or args.hats_file is None):

@@ -70,7 +70,12 @@ class LiveMind:
         self.reader, self.looks, self.persona, self.picks, self.seed, self.quick, self.inner = reader, looks, persona, picks, seed, quick, inner
         self.room, self.thing_at = room, lambda yaw, pitch: ""  # and what a thing in that direction is called, for whoever has heard
         self.scene, self.late_s = LiveScene(persona), SOUND_LATE_S
+        self.aloud = None
         self.wake(0.)
+
+    def sounds(self, aloud):
+        """What she does by herself can be heard. ``aloud`` is a ``motion.aloud.Aloud``, which knows when it may."""
+        self.aloud = self.pastime.aloud = aloud
 
     def wake(self, now, modes=(.4, .4, .5)):
         """A new day. Moods, people and what was going on before are forgotten."""
@@ -80,6 +85,7 @@ class LiveMind:
         self.judge, self.reflexes = Judge(self.picks, self.late_s), Reflexes(self.late_s)
         self.judge.reset(SimpleNamespace(persona=self.persona, modes=tuple(modes), seed=self.seed), self.meanings)
         self.pastime.rng.seed(f"{self.seed} {now}")  # no two days are alike
+        self.pastime.aloud = self.aloud
         self.starts, self.asked, self.mood = [], {}, "calm"
         self.kept = -np.inf, ""  # when she promised a look, and what became of it
         self.on_screen, self.greeted, self.glanced = 0, None, -np.inf  # how many people on a screen she is shown to, their last line that got a glance, and when that was

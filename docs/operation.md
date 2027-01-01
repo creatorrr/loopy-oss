@@ -488,6 +488,9 @@ at most, and then lets it go with a word. "Forget that" empties the list. Striki
 estimate of December 2026, and a quiet hour can have a dozen. `--helper own` makes that about 5 cents: Loopy then asks the model herself, and not GPT-Live with everything it was ever told. One picture goes along, and the last lines of the talk, 24 at most: what she said, was told and did in the last minute and a half, and what people said, **also if that was long before**. OpenAI is asked not to store it. It is on trial, and all
 made-up talks that were held to try `--will on` ran with it. `--helper hosted` is the default.
 
+With `--will on` you can also ask her how her own body is doing: how long she's been awake, how warm she is inside, how quick the Wi-Fi to her body is and how often it was lost, her motors, eyes, ears and hat. The app knows most of that anyway. For the warmth, the Wi-Fi and the pace of the motors
+it asks the robot, once for each such question. What it finds goes to her voice at OpenAI, like everything else that she's told. **She can't read her battery**, or whether she's plugged in, because Reachy Mini tells no program. She says so, and that somebody has to look at the light.
+
 With GPT-Live and the streaming body, a quick decision can be asked for about every line that is said near Loopy and about every sentence of her own: whom it is for, and which look or small
 movement it asks for. `--decide shadow` (or `--set decide=shadow`) only writes the answer into the log (`loopy.decide`, without the words), beside what the rules made of the line, and changes nothing.
 With `--decide on` it has a word in one thing, whom a line is for. Her voice is never held back from a line that it finds rather for her than not, and a plain no keeps her quiet. Between the two the rules
@@ -548,7 +551,8 @@ have said yes and whom you [put in](#gestures-while-loopy-talks). With anybody e
 
 The night costs about 15 cents for the pages and 5 to 10 for each session, by our own estimate. Fifty weekly questions add about 6 cents. MemStore has its own price. `OPENAI_API_KEY` is the one that GPT-Live uses. `LOOPY_MEMSTORE_TOKEN` in `.env` opens her
 store. Make an account at mem.store for her alone. It is the same key as for [MemStore and rollups](#memstore-and-rollups), so if you have put your own there, her cards go into **your** store. A key that begins with
-`msa_` belongs to everybody in an organization and is not used for her book. `LOOPY_WIKI_TOKEN` is for the wiki of such an organization, and you don't need it.
+`msa_` belongs to everybody in an organization and is not used for her book. `LOOPY_WIKI_TOKEN` is for the wiki of such an organization, and you don't need it. With it the night also copies those pages that rest on her memories alone and are about nobody. `"wiki": false` in
+`~/loopy-data/her-book/book.json` leaves them out. Copies that she has already stay in `pages.json`, as `wiki: ...`, until you delete them there.
 
 **If something is missing she says so in the log and goes on.** Without a book, or with one that can't be read, she wakes up without a memory. Without the key for her store nothing goes there: the
 cards and pictures stay on this computer and come to her mind from there, but no page is written anew. Without `OPENAI_API_KEY` the words of a session wait in `days/`. Without a net, or when the store's money for the day is used up, the rest waits for the next night.
@@ -678,14 +682,36 @@ doesn't know. The pictures hold about six in ten of the directions in which she 
 
 Asked who was here, how many or when, or where a present is, she is told to say that she doesn't tell on anybody. That is an instruction to the model and no lock.
 
+### The noises of her body
+
+**The sounds are not supplied**, and this is off by default. Ours came out of a paid voice model. `tools/dev/body_sounds.py` makes
+them in any of GPT-Live's voices or in your own, with your key and for about 60 cents ([how](../assets/sound/README.md#noises-of-her-body)).
+Without them she moves in silence. She isn't told that she could make such a noise, and `loopy doctor`, `launch.sh` and the log say what is missing.
+
+With the sounds, `--body-sounds on` (or `--set body_sounds=on`), the streaming body and `--sounds`, some of her movements
+can be heard: a sneeze, a yawn, a snore as she dozes, a hiccup, a sigh, a few whistled notes as she looks up and away, and an
+"ahem" for somebody beside her who has not looked at her for ten minutes or did not come to see what she has found. The movement
+has the clock: the sneeze bursts as the head goes down, the yawn opens as it goes up, and the snore goes in and out with her
+breath. By herself she makes one no oftener than every four minutes, which came to seven to nine in an hour in which nobody
+needs her (90 simulated hours), and at most two of the throat until she sleeps. None comes while anybody speaks or right after, into
+a song, within a minute of a stop, in a sad hour, at night, or for half an hour after somebody has asked for quiet. Then she
+moves in silence, as she does with the switch off. Whoever asks for one ("sneeze!", "can you whistle?") gets it with its noise
+at any hour, as soon as nobody speaks. A stop ends movement and noise together. Nobody has heard them on the robot yet.
+
 ### Slow ways of the head
 
 The head trembles a little while it creeps, because the legs under it rub
 ([measured](../research/measurements/creeping-2026-12-29.md)). With `--glide ways` (or `--set glide=ways`) and the
 streaming body she rests while a way is that slow, and then goes it in one go of .8 s. Her breath in a pause stays as it is.
-`--glide all` rests that out too. Gestures, looks, dances and stops are not touched. Off is the default, and nobody has
-seen it on the robot yet. `tools/robot/ladder.py --slow` tries it there: six slow ways, each twice in a row, as planned
-and with `all`. Only its report tells which was which, so somebody who looks on can say first which was calmer.
+`--glide all` rests that out too. Gestures, looks, dances and stops are not touched. Off is the default, and it
+has had only a short trial on one robot. `tools/robot/ladder.py` tries it on yours, as planned and with `all`. Only its
+report tells which was which, so somebody who looks on can say first which was calmer.
+
+| Option | What she does |
+| --- | --- |
+| `--slow` | Six slow ways, each twice in a row |
+| `--long` | Three rounds of two long slow stretches. Her ears spread once before the first and twice before the second |
+| `--downs --ask FOLDER` | Her face sinks slowly, six times twice, which is where she trembles most. A page shows a big A or B and then asks which was calmer. Start it first with `python tools/robot/downs.py FOLDER` and open `http://localhost:8791`. It's for this computer alone, and the answers stand in the report |
 
 ### A hat with a sensor
 

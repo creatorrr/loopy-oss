@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 import uuid
+from datetime import datetime
 from pathlib import Path
 
 from loopy.operator.sidechannel import private_directory, request  # noqa: E402
@@ -30,6 +31,22 @@ from loopy.runtime.session import (  # noqa: E402
     runtime_status,
     serve_manager,
 )
+
+
+def _album_arguments(p):
+    """Here and not beside the page: that loads the pictures' library, for which neither ``loopy end`` nor any other command should wait."""
+    p.add_argument("--strike", nargs="+", default=[], metavar="ID", help="Take pictures out for good, also from her store")
+    p.add_argument("--hide", nargs="+", default=[], metavar="ID", help="Put pictures away. The files stay")
+    p.add_argument("--show", nargs="+", default=[], metavar="ID", help="Bring back what was put away")
+    p.add_argument("--all", action="store_true", help="Also those that were put away")
+    p.add_argument("--add", type=Path, metavar="FILE", help="Put in a picture that she has not taken herself")
+    p.add_argument("--line", default="", help="What stands under it")
+    p.add_argument("--words", nargs="+", default=[], help="Words by which she finds it again: hat, frog")
+    p.add_argument("--who", nargs="+", default=[], help="Who is in it")
+    p.add_argument("--when", type=datetime.fromisoformat, help="When it was taken, as 2026-05-04 16:30. Now by default")
+    p.add_argument("--no-open", action="store_true", help="Only write the page")
+    p.add_argument("--yes", action="store_true", help="Strike without being asked")
+    p.add_argument("--folder", type=Path, help="Another book than hers")
 
 
 def parser():
@@ -52,8 +69,7 @@ def parser():
     sub.add_parser('status', help='Show progress and anything that needs attention')
     hats = sub.add_parser('hats', help='Show in big letters whether her hat is on, and learn its sensor. Moves nothing')
     hats.add_argument('--forget', action='store_true', help='Learn another sensor')
-    from loopy.operator import album
-    album.arguments(sub.add_parser('album', help='Open Loopy’s photo album, strike a picture out of it or put one away'))
+    _album_arguments(sub.add_parser('album', help='Open Loopy’s photo album, strike a picture out of it or put one away'))
     feedback = sub.add_parser('feedback', help='Read private notes for Loopy’s programmers')
     feedback.add_argument('--limit', type=int, default=20)
     for command in ('start', 'snapshot', 'config', 'wake', 'sleep', 'interrupt', 'tui', 'manager', 'ensure-manager', 'logs', 'autonomy-pause', 'autonomy-resume'):

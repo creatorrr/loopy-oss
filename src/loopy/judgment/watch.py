@@ -685,11 +685,8 @@ class Watcher:
         here = [s for s in people if s.ago < 1]
         cues = [replace(c, age=self._since(c.kind, c.age, "ears")) if c.kind in BOTH and c.about == "sound" else c for c in cues]
         for kind, sure in sorted(p.noticed.items(), key=lambda x: x[1]):
-            # A picture can confirm applause even when the microphones miss it.
-            # Drop tentative hand-only claps before attributing that single event.
-            if kind == "clap" and sure >= 0.5:
-                cues = [c for c in cues if c.kind != "clap" or c.about == "sound" or c.sure >= 0.5]
-            same = [c for c in cues if c.kind == kind and c.sure >= 0.5]
+            # Hands that clap without a sound are not sure for themselves, but they join in what the pictures are sure of.
+            same = [c for c in cues if c.kind == kind and (c.sure >= 0.5 or kind in BOTH and c.about != "sound")]
             who = next((s for c in same for s in here if s.id == c.about), None) or self._most_like(kind, here)
             if kind in HELD and len(here) > 1 and hand_of(who, kind) < 3 and self._note(kind, "", True)[0] < WHOSE_S:
                 continue  # one picture shows the thing. Whose hand it is in takes a few
