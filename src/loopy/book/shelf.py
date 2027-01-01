@@ -41,6 +41,7 @@ from loopy.providers.talk_notes import alike, gist
 
 ANYONE = "anyone"
 RESTS_S = 21 * 86400.  # what she has brought up once is left alone for so long
+TASTE = "Loopy's taste"  # a page that no night writes, for it was made with care and is in no list. Only new cards join it
 MOST = 8  # lines of a page, and as many that are newer
 DAYS = "monday tuesday wednesday thursday friday saturday sunday".split()
 PASSES = re.compile(r"\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|today|tonight|tomorrow|yesterday|(?:this|that|last|next) (?:morning|afternoon|evening|night|week|weekend|month))\b", re.I)
@@ -157,12 +158,12 @@ class Shelf:
 
     def lines(self, subject=None):
         """Everything there is, the newest first, without what was to be forgotten. A card counts until the page has been written from the store that has it, and one that is to stay
-        close (``night.look_again``) as long as no line of the page says it."""
+        close (``night.look_again``, ``night.hold``) or is on the page that nobody writes, as long as no line of the page says it."""
         today = date.fromtimestamp(time.time())
         for card in reversed(self.cards):
             for page in card["pages"]:
                 there = self.pages.get(page, {})
-                if subject in (None, page) and (card["state"] != "sent" or card["sent_at"] > there.get("made", 0) or card.get("stays") and not any(set(card.get("ids", ())) & set(one["of"]) for one in there["lines"])):
+                if subject in (None, page) and (card["state"] != "sent" or card["sent_at"] > there.get("made", 0) or (card.get("stays") or page == TASTE) and not any(set(card.get("ids", ())) & set(one["of"]) for one in there["lines"])):
                     said = card["line"] if "dream" in card else dated(card["line"], card["at"], today)
                     line = Line(said, page, _hear(card["hear"]), (card["id"], *card.get("ids", ())), card.get("bring", False))
                     if not self.gone.keys() & set(line.of):

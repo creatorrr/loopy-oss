@@ -194,6 +194,8 @@ While you show her to people, and for three minutes after, she also looks for sm
 
 A stop said in a dance waits here until the conversation, or the quick words, have written it down. The new body can have an ear of its own for "stop", "freeze", "hold still", "wait", "halt", "ruko" and "bas", which brakes at once during a dance, a game or a performance and lets it go on if the words turn out to have been no order. Its two files, `assets/sound/stop.npz` and `stop_look.npz`, are [not in this repository](../assets/sound/README.md). With them it also needs the encoder that names sounds. `loopy --json status` counts under `body.stream.stops` what it heard, what was obeyed and what was taken back.
 
+A plain wish for stillness holds her also when nobody has asked her for anything and she only moves by herself: "stop", "halt for a while", "freeze", "don't move", "could you please not move". She keeps still for 20 seconds, or longer if you count ("for two minutes"), or until you say that she may move again. "Wait", "stop it", "stop, you're too silly for words" and a stop that is plainly for somebody else don't do that. Then she rests for a moment at most and goes on.
+
 On the wireless robot the ears of the new body, the quick words, the names of sounds and the look reader's sound do not wait the 0.2 s for late packets that the conversation needs (`--quick-ears auto`, the default). What gets lost on that way they take from the conversation's sound, and all of it if the quick way breaks off. `loopy --json status` tells under `runtime.audio.body_sound` which way is heard, why, how late it is and when each sense knew. The conversation gets the same sound as before. `--quick-ears off` lets the body hear with the conversation. `--quick-pictures`, off by default, does the same for pictures, for everybody who looks at them. How late they then are has not been measured.
 
 For a quick comparison, ask Loopy to perform a line with joy, then act
@@ -467,7 +469,8 @@ account of your `OPENAI_API_KEY`. Then save the id that OpenAI gives it, and the
 ```
 
 Start her with `--voice foghorn`. A name has small letters, digits and dashes. The description also goes into her instructions. `gain_db` is how much louder than Marin she probably has to be played to sound as loud, 16 at most, and you can
-leave it out. She only starts there, because GPT-Live makes the same voice up to 5 dB louder or softer from one session to the next. While she speaks, her loudness is measured and evened out, by 12 dB down or 6 dB up at most.
+leave it out. An optional `"tone": [[2600, 0.9, -4]]` turns a part of her spectrum up or down: Hz, how narrow, and dB, four of them at most.
+`gain_db` is only where she starts, because GPT-Live makes the same voice up to 5 dB louder or softer from one session to the next. While she speaks, her loudness is measured and evened out, by 12 dB down or 6 dB up at most.
 If there's no voice of that name, or its file is broken, Play says so and doesn't start. Put the file right, or choose another voice with `loopy apply --revision N --set voice=marin`.
 
 `--mouth cheeky` (or `--set mouth=cheeky`) lets the new character swear now and then, the way a small child does who's proud of the word. `clean` is the default everywhere, also for `tools/robot/launch.sh`.
@@ -575,7 +578,7 @@ took 3.8 to 6.1 s in our trials on 28 December 2026. If nothing comes back she s
 a second time if it never arrived. Then her pages are written anew from there.
 
 Beside the talk the night sees her moments. What moved her is kept more often, and a card gives its moment the words. If neither the talk nor the log tells what happened, the moment stays without words. A week later the strong ones
-are looked at once more, and some stay close for good. What is over, such as a regatta that has been rowed, only comes back when somebody asks. A line with a weekday in it says when it was told, and whether that day has passed.
+are looked at once more, and some stay close for good. A joke or an opinion that no page takes up stays beside its page, the newest three to a page, until it says them. What she likes best herself joins "Loopy's taste", if `pages.json` has a page of that name, and no night writes that page anew. What is over, such as a regatta that has been rowed, only comes back when somebody asks. A line with a weekday in it says when it was told, and whether that day has passed.
 
 `tools/robot/book.sh morning` is a page for whoever can read in her store: what she kept last night, what she left out and why, her dream, and what still waits. It asks for the number of any line that you want struck. What somebody
 else told her alone is only counted there. So is what you told her in confidence, until you add `--mine`.
@@ -698,6 +701,26 @@ a song, within a minute of a stop, in a sad hour, at night, or for half an hour 
 moves in silence, as she does with the switch off. Whoever asks for one ("sneeze!", "can you whistle?") gets it with its noise
 at any hour, as soon as nobody speaks. A stop ends movement and noise together. Nobody has heard them on the robot yet.
 
+### What somebody asks her to watch
+
+Off by default. With `--keeps-looking on` (or `--set keeps_looking=on`) and the streaming body she goes on looking at a
+thing or a view that somebody has asked her to look at: "look at the lighthouse", "keep looking at the kite", "what a
+view". **For a thing she also needs the object search by Robotics ER**, which is off until you set `GEMINI_API_KEY` and
+`LOOPY_ER_PAID_TIER=1` ([setup](start.md#first-install)), or in a saved profile `er=on`, `er_track=on` and `er_paid_tier=true`.
+Without it she can't look for a thing or follow it, and only stays with a view or a direction that she has turned to for somebody.
+
+When the tracker loses a thing that stood still she stays with its place, breathing and with her judgment awake,
+and Robotics ER is asked in the background, ever more seldom, whether it is there. **Each time one picture of the room goes to
+Google for it**, every 30 seconds at most after the first few. A camera that is silent for a moment
+has lost nothing. It ends with "look at me", "you may look away", any other wish, a stop or sleep, and with her name,
+unless that comes with a question about what she looks at ("Loopy, which one is yours?") from whoever shows it to her.
+By herself she comes back after about a minute without a word (two at a view, and one more while something changes there),
+when people have spoken of other things for about 20 seconds (45 at a view, and 30 more after "keep looking"), and
+15 seconds into a song, to which she would dance, and after five minutes in any case. Whoever begins to speak or comes
+into view gets a short glance, every 14 to 26 seconds at most. From a plain "turn to your right" she still comes back by
+herself after 8 to 12 quiet seconds, or after 20, but not in a sentence of her own nor while anybody speaks of what is
+there. "Turn back" means the last thing or place that somebody asked for. Take it as a trial.
+
 ### Slow ways of the head
 
 The head trembles a little while it creeps, because the legs under it rub
@@ -712,6 +735,28 @@ report tells which was which, so somebody who looks on can say first which was c
 | `--slow` | Six slow ways, each twice in a row |
 | `--long` | Three rounds of two long slow stretches. Her ears spread once before the first and twice before the second |
 | `--downs --ask FOLDER` | Her face sinks slowly, six times twice, which is where she trembles most. A page shows a big A or B and then asks which was calmer. Start it first with `python tools/robot/downs.py FOLDER` and open `http://localhost:8791`. It's for this computer alone, and the answers stand in the report |
+
+Two more choices go further. `one` is `ways`, but a long slow way is never gone in two goes, up or down. `fall` is `one`, and she goes
+down in a second with a slow start and a quick end, because the face still shakes two to three times as much on the way down as on
+the way up. Nobody has seen these two on the robot. `tools/robot/ladder.py --downs --against ways:one` (or `ways:fall`, or any
+two) compares them there in six blind pairs, four of them the longest way down.
+
+### In somebody's hands
+
+Off by default. With `--held on` (or `--set held=on`), the streaming body and a camera, she knows that somebody has her in
+their hands. It begins with words about it ("may I pick you up", "I'm carrying you over") within a minute and an alarm of the
+motion sensor in her head, and never while a dance or a song runs. Until she stands again her torso stays as it is. She breathes,
+her ears live, her head looks 15 degrees aside at most by herself and 40 when somebody asks, and she neither dances nor dreams.
+"I'm setting you down" makes her still until she stands. Her voice at OpenAI is told once that she is held and once that she stands,
+with the turn that was left over. **A lift without a word isn't noticed**, and words that it doesn't know don't count.
+
+It ends when she can feel that she stands. For that all of her rests for a moment every ten seconds, since her own breath shakes
+the sensor far more than calm hands do ([how](../src/loopy/perception/held.py)). When neither hands nor a desk were felt for 150
+seconds she lets go of it too, and the log says so. What she watches for somebody goes on through these rests and after she
+stands. "I'm setting you down" ends it. Hands at her hat are not taken for this, unless somebody has just spoken of holding her. `--held log` only writes down what she would have known. Then she does not
+rest for it, so it says little about the end. The thresholds come from a robot on a desk and, for hands, only from pictures. No sensor has
+recorded hands yet, so take it as a trial and keep hold of her. Whatever the switch says, a recorded run on the robot now
+keeps all readings of that sensor in `motion_sensor.jsonl`, on this computer, if it has a camera and the streaming body.
 
 ### A hat with a sensor
 
@@ -735,6 +780,57 @@ the sensor is wrong, look at her head and run `loopy end --bare`.
 
 The sensor only knows whether its magnet is near. A hat that sits a little off can read as bare, so look before
 she lies down.
+
+### The screen on her chest
+
+Off by default, and **you need the screen for it**. Ours is a Seeed reTerminal Sticky, a small e-paper screen with a battery, Wi-Fi and
+480 by 800 dots. It's held on her chest by thin Velcro dots and has no cable to the robot. With `--chest on` (or `--set chest=on`),
+GPT-Live and `--body-motion stream` it shows one thing at a time, by rank:
+
+| | |
+| --- | --- |
+| “Put ‘soup at eight’ on your chest.” “Take it down.” | What somebody dictates, in their words, with the day and the time. It stays until somebody takes it down, also while she sleeps and after Play has ended. |
+| “Let's play the chest game.” | A word that everybody can read and she can't. She asks yes-or-no questions. The card goes when she says the word, gives up, or somebody says “that's it”. |
+| “Go to sleep.” | “Not in.” in her own hand, and that “Hey Loopy” counts as knocking, if the wake phrase is on. |
+| otherwise | Her lighthouse. |
+
+**Everybody in the room can read what stands there**, guests too, and whoever sees her in a video call. She's told to say so when a message goes up, and it stays there while
+nobody is with her. So dictate nothing that is for one person alone. Nothing of her memory or her thoughts goes up by itself. Her helper knows more than everybody may
+read, so a message only goes up if people here have said most of its words in the last five minutes, and every figure in it. The app compares words for that, and it can be wrong. What
+was said in another script, such as Hindi, it can't compare, and then it lets the message through.
+
+What you dictate goes wherever the rest of the talk goes, which is OpenAI and, with some switches, Google. Her voice at OpenAI is also told what stands on her chest, again with each new connection, for as long as it stands there. It's
+kept in `~/.local/share/loopy/chest/chest.json`, for your user alone, until somebody has it taken down. The screen itself needs no service on the internet.
+
+She proposes the game once in a visit at most. By itself nothing changes while somebody is on the telephone or in a video call, as far as
+she can tell from what is said. The word for the game stands in no log, no status and no answer of a function until the
+game is over, and until then the voice gets no camera picture, because there may be a mirror.
+
+On its battery and 15 minutes without the app our screen sleeps. It looks for the app every quarter of an hour, or every hour after a day, and its top button wakes it at once.
+If the router has given it another address, the app finds it as `chest.local`, if it has a key and calls itself `chest`.
+
+The screen fetches its pictures from the Mac over plain HTTP in your own network, so whoever can listen in there could read them. Only the address of the screen gets one. It is told to fetch
+them by ESPHome's own protocol, which is encrypted if you give it a key. That is
+the business of a process of its own in `~/.local/share/loopy/chest-venv`, a Python with `aioesphomeapi`
+(`uv venv ~/.local/share/loopy/chest-venv`, then `uv pip install --python ~/.local/share/loopy/chest-venv/bin/python aioesphomeapi`).
+Once, `loopy chest --at ADDRESS` tells the app where the screen is. It asks for the key of its API, shows it to nobody and keeps it in `~/.local/share/loopy/chest/screen.json` for your user alone. `loopy chest`
+puts a card up without Play and tells where somebody touches it. Without the screen Play goes on as if there were none, and `loopy status`
+has the reason and its battery. `tools/robot/launch.sh --chest on` leaves the switch off, and says so, if the Mac knows of no screen or has no `chest-venv`:
+she would offer to wear something that nobody can read. Without a word from the app for 15 minutes ours takes everything down but a message.
+
+In the simulator the pictures are written into `~/.local/share/loopy/chest/simulator/pictures`, or below `--chest-folder`.
+`operator/chest_cards.py` draws the cards. On a real screen they have had only a first short trial.
+
+**The program on the screen is not supplied.** Ours is made with [ESPHome](https://esphome.io). Yours has to do this in ESPHome's native API:
+
+| It offers or sends | What that is |
+| --- | --- |
+| the action `show` with `url` and `id` (string), `grey` and `keep` (bool) | It fetches the PNG from `url` and puts it up. That lies on its side, 800 by 480 dots, in black and white or in four greys. `grey` asks for the slow way with greys, and `keep` says that this is a message that stays up without the app. If it shows that `id` already it only says so |
+| the event `esphome.shown`, `esphome.failed` or `esphome.busy`, with the `id` | How that went. A picture of its own has the `id` `resting` or `blank` |
+| the event `esphome.touched`, with `x` and `y` | Where somebody has touched it. Only `loopy chest` tells you, and she makes nothing of it yet |
+| a sensor of the class `battery` | How full it is, in percent |
+
+Without a screen, or without `chest-venv`, leave the switch off. If it's on all the same, Play goes on, she says that her screen doesn't answer, and the log says what is missing.
 
 ### MemStore and rollups
 

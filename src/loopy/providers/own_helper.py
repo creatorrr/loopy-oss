@@ -24,6 +24,7 @@ import cv2
 import httpx
 import numpy as np
 
+from loopy.providers.gpt_context import encode
 from loopy.providers.gpt_media import LivePeer
 
 LOG = logging.getLogger("loopy.helper")
@@ -127,10 +128,10 @@ class OwnHelperPeer(LivePeer):
     def _emit(self, ident, **event):
         self.events.put_nowait(json.dumps(dict(type="response.event", event_id=uuid4().hex, delegation_id=ident, event=event)))
 
-    def _over(self, ident, words):
+    def _over(self, ident, words, aloud=False):
         self._emit(ident, type="response.completed", response=dict(id="own-" + ident))
         self._emit(ident, type="response.output_item.done", item=dict(type="message", content=[dict(type="output_text", text=words)]))
-        self._tell(ident, words, aloud=words.endswith("?"))
+        self._tell(ident, words, aloud=aloud or words.endswith("?"))
 
     # What it thinks.
 
@@ -167,7 +168,7 @@ class OwnHelperPeer(LivePeer):
 
     async def _help(self, ident):
         came = time.monotonic()
-        last = ""
+        last, aloud = "", False
         try:
             self._tell(ident, "")  # or she says "one moment" of her own accord
             async with self.turn:
@@ -197,9 +198,12 @@ class OwnHelperPeer(LivePeer):
                         last = "Nothing is open. Stay quiet."
                         if any(one.get("status") == "pending" for one in told):
                             last, self.looking = LOOKING, time.monotonic() + PENDING_S
+                        for one in told:  # what goes on in her comes at once, for nobody else brings it to her and she would have nothing to say
+                            if one.get("status") == "found" and "tell" in one:
+                                last, aloud = encode(dict(kind="response_opportunity", content={k: v for k, v in one.items() if k not in ("action", "accepted")})), True
                         break
                     input += [*reply["output"], *(dict(type="function_call_output", call_id=call, output=result) for call, result in results.items())]
-                self._over(ident, last or "Nothing is open. Stay quiet.")
+                self._over(ident, last or "Nothing is open. Stay quiet.", aloud)
         except asyncio.CancelledError:
             raise
         except Exception as wrong:

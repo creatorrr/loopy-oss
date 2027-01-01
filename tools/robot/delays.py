@@ -258,10 +258,11 @@ class Dial:
         plane, _ = cv2.findHomography(there, np.concatenate([*found.values()]))
         if plane is None:
             return
-        self.spots = cv2.perspectiveTransform(self.places.reshape(-1, 1, 2), plane).reshape(*self.places.shape)
-        x, y = self.spots[..., 0], self.spots[..., 1]
+        spots = cv2.perspectiveTransform(self.places.reshape(-1, 1, 2), plane).reshape(*self.places.shape)
+        x, y = spots[..., 0], spots[..., 1]
         inside = ((x > 4) & (x < gray.shape[1] - 5) & (y > 4) & (y < gray.shape[0] - 5)).all(0)
         self.whole = np.array([inside[np.arange(k - 14, k + 15) % 360].all() for k in SPOKES])  # all of a dot there would be in the picture
+        self.spots = spots  # last, since ``advice`` is asked from another thread and takes it that the rest is there
         edge = cv2.perspectiveTransform(np.array([[(0, 400)], [(1280, 400)]], np.float32), plane).reshape(2, 2)
         self.wide = float(np.linalg.norm(edge[1] - edge[0]))
 

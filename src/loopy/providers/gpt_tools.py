@@ -254,8 +254,13 @@ she can't feel her battery. For 'how is your battery?', 'are you plugged in?', '
 her. about is what the question is about: battery for the plug as well, wifi for a body that froze, and everything only for 'does anything hurt?' and the like. Not for her mood, and not for a 'how are you?' in a hello. What comes back goes to her by itself."""
 
 
+CHEST = """The small screen on Loopy's chest. Everybody can read it but she. write is for 'put soup at eight on your chest' and 'write ... on your screen': words is just what they dictated, \
+names and all, in Latin letters, and never anything of hers or yours. take_down is for 'take it down' and 'wipe your chest'. play is for 'let's play the chest game', 'another round' and a clear yes when she has proposed it: \
+a word goes up that they can read and she has to guess. over is for when somebody says that she's got it, that it's close enough, or that they want to stop. Never because she only asks or guesses."""
+
+
 def catalog(config, names, *, reader=False, memstore=False, workspace=False, objects=False, composes=False,
-            cues=ALL_CUES, people=False, looks=False, keepsake=False, outside=(), memory=False, album=False, places=False, body=False):
+            cues=ALL_CUES, people=False, looks=False, keepsake=False, outside=(), memory=False, album=False, places=False, body=False, chest=False):
     """Only expose capabilities the running host can actually serve. ``outside`` are the names of those that ask the world outside."""
     tools = []
 
@@ -330,6 +335,8 @@ def catalog(config, names, *, reader=False, memstore=False, workspace=False, obj
         add("where_is", WHERE_IS, ("question",), question=text(300))
     if body:
         add("own_body", OWN_BODY, ("about",), about=choice("everything", "battery", "warmth", "wifi", "motors", "senses", "hat", "awake"))
+    if chest:
+        add("chest", CHEST, ("what",), what=choice("write", "take_down", "play", "over"), words=described(text(300), "Only with write."))
     if "feedback" in names:
         add("feedback", "Leave a private note for the developers without identifying details.", ("note",), note=text())
     if outside:
@@ -459,7 +466,7 @@ def _normalize(name, args):
 
 OUTSIDE = frozenset({"look_up", "weather", "news", "whereabouts"})  # what comes from outside the house, see ``outside.py``
 LOOKS_UP = OUTSIDE | {"think_back", "where_is", "own_body"}  # answers that take seconds and go to the voice by themselves
-OUTLASTS = frozenset({"follow_person", "keep_in_mind", "take_picture"})  # still wanted when people have talked on meanwhile, and more than once in a turn
+OUTLASTS = frozenset({"follow_person", "keep_in_mind", "take_picture", "chest"})  # still wanted when people have talked on meanwhile, and more than once in a turn
 MOVES = frozenset({"direct_body", "find_object", "face_tilt", "set_body_state"})  # and these, if nobody takes them back and nothing newer is asked for
 READS = LOOKS_UP | {"own_mind", "recall_memory", "read_text", "memstore_recall", "memstore_personal_briefing", "memstore_workspace_briefing"}  # nor does it do any harm to look something up
 GLANCES = frozenset({"look", "glance", "inspect", "follow", "scan", "check_in", "peek", "side_eye", "double_take"})  # steps of a performance that only turn her eyes somewhere
@@ -471,6 +478,7 @@ OVER_S = 2.5  # and so long anything else, since a turn has no end while music p
 SAME_BREATH_MS = 400  # the voice often passes a sentence on before its last word
 GONE_ON_S = 8.  # what comes so long after it was passed on, when people have talked on, may not be wanted any more
 HEARD_MS = 12000  # what was said longer before a call has not led to it
+MOMENT_S = 3.  # a stillness that is asked for less long is asked for "a second", which is no measure of time
 WANTED_S = 120.  # a look around or a story may come first, but nobody still waits for a nod after this
 TAKES_BACK = re.compile(
     r"(?<!\w)(?:stop|wait|no|nope|nah|not|don['’]?t|never ?mind|my mind|second thought|forget|instead|actually|cancel|rather|hold|freeze|enough|quit|leave it|let it go|drop it|skip"
@@ -524,8 +532,22 @@ def no_picture(before, words, everything):
 
 
 def holds_still(request):
-    """Whether a call is a stop, which waits for nothing and nobody."""
-    return request[0] == "direct_body" and request[1].get("hold_across_interruptions", False) and "movement" not in request[1]
+    """Whether a call is a stop, which waits for nothing and nobody. A "still" of one second is one as well. Otherwise the
+    same wish, said once more meanwhile, would take it back."""
+    return request[0] == "direct_body" and stage.keeps_still(request[1]) and "with_sound" not in request[1]
+
+
+def as_a_hold(request, since=""):
+    """A call that ``holds_still`` as the ordinary hold, unless it says itself how long or until when. "For a second" does not: they
+    may not even have let go of her by then, and it would end the hold that their words have begun. But when they have told her ``since`` to carry on, a second is enough."""
+    plan = request[1].get("perform", {})
+    steps = plan.get("steps", ())
+    seconds = sum(s.get("for_s", 0.) + s.get("hold_s", 0.) for s in steps)
+    if not steps or plan.get("rules") or any(s.get("until") or s.get("when", "now") not in ("now", "after") for s in steps) or seconds >= MOMENT_S:
+        return request
+    if seconds and found(since)[0][-1:] in (["release"], ["go"], ["dance"]):
+        return request
+    return request[0], dict(instruction="Hold your head still.", purpose="request", hold_across_interruptions=True)
 
 
 def only_looks(request):

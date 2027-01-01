@@ -121,6 +121,7 @@ class LoopyHost:
         self._rollover_notice = False
         self._deferred_sleep = False
         self.hats = None  # a ``runtime.hats.Hats``, with --hats
+        self.chest = None  # a ``runtime.chest.Chest``, with --chest
         self.last_notice = None
         self.local_fault = None
         self.last_cloud_fault = None
@@ -387,7 +388,7 @@ class LoopyHost:
                 "local_fault": self.local_fault, "health_fault": self.health_fault,
                 "motion_fault": self.motion_fault,
                 "movement_events": self.motion.movements.status() if hasattr(self.motion, "movements") else None,
-                "body": asdict(self.outputs.body_snapshot), **({} if self.hats is None else {"hat": self.hats.status()})}
+                "body": asdict(self.outputs.body_snapshot), **({} if self.hats is None else {"hat": self.hats.status()}), **({} if self.chest is None else {"chest": self.chest.status()})}
 
     def status(self):
         caps = self.provider.capabilities if self.provider is not None else self.capabilities
@@ -477,6 +478,8 @@ class LoopyHost:
                 dialogue(kind, values.get("user_utterance", utterance), at, values.get("text"))
         if (lookout := getattr(self.body_policy, "lookout", None)) is not None:
             lookout.heard(kind, values.get("text"))
+        if (chest := getattr(self, "chest", None)) is not None and kind in ("user_text", "assistant_text"):
+            chest.heard(kind == "assistant_text", values.get("text") or "", not values.get("provisional"))
         if self.talk is not None and kind in ("user_text", "assistant_text") and not values.get("provisional"):
             self._write_talk(kind == "assistant_text", utterance, at, values)
         if kind == "user_text" and (words := getattr(self.body_policy, "offer_words", None)) is not None:

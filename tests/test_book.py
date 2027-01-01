@@ -32,7 +32,7 @@ from loopy.book.memory import (
     pieces,
 )
 from loopy.book.moment import Moment, Moments
-from loopy.book.shelf import ANYONE, Room, Shelf, strictest
+from loopy.book.shelf import ANYONE, TASTE, Room, Shelf, strictest
 from loopy.book.store import Lost, Refused, Store
 from loopy.providers.gpt_context import APPEND_BYTES
 from loopy.providers.gpt_keepsake import Reminder
@@ -1257,6 +1257,73 @@ def test_a_name_from_another_day_counts_only_where_it_may_be_heard(shelf):
     turns = day(("Ada", "I'll play the one she liked."))["turns"]
     row = made([1], "Ada will play what Magda liked.", quote="the one she liked", private=True)
     assert nights.judge(row, turns, TALK, shelf)["hear"] == ["Ada"] and "nobody has said" in nights.judge(dict(row, private=False), turns, TALK, shelf)
+
+
+def test_a_number_from_another_day_counts_with_the_thing_it_belongs_to_and_the_reason_says_what_was_wrong(shelf):
+    """Such a number may stand on a card, and nobody else's may. What is thrown away says which word was wrong."""
+    shelf.cards += [card("c-8", "Ada's new kites are due around 17 June."), card("c-9", "Bruno has 41 marbles.", hear=["Bruno"])]
+    turns = day(("Ada", "So, kite number five, or kite number six?"), (LOOPY, "Number six. It has the better whistle."))["turns"]
+    row = made([1, 2], "Of the kites due around 17 June I picked Ada's sixth one, for its whistle.", quote="the better whistle", kind="opinion")
+    assert nights.judge(row, turns, TALK, shelf)["bring"] is False
+    for text, why in (("Ada's anchor comes on 17 June.", "nobody has said 17"), ("Ada has 41 kites.", "nobody has said 41"), ("I picked the kite of Carla, out of 41.", "nobody has said Carla, 41")):
+        assert nights.judge(dict(row, text=text, line=text), turns, TALK, shelf) == why
+    shelf.cards += [card("c-10", "Bruno's voyage is on 14 July.")]
+    for text, why in (("Ada's voyage is on 14 July.", "nobody has said 14"), ("Bruno has his voyage on 14 July.", None), ("The voyage is on 14 July.", None)):  # it is Bruno's and not Ada's
+        got = nights.judge(dict(row, text=text, line=text), turns, TALK, shelf)
+        assert got == why if why else got["state"] == "waiting"
+    wrong = dict(row, text="Ada has 41 kites.", line="Ada has 41 kites.")
+    _, left, _ = asyncio.run(nights.write_cards(shelf, Helped(dict(cards=[wrong])), dict(TALK, turns=turns)))
+    assert [(one["what"], one["why"]) for one in left] == [("Ada has 41 kites.", "nobody has said 41")]
+
+
+def test_a_joke_that_no_page_takes_up_stays_but_only_the_newest_few(quiet):
+    def sent(n, kind="joke", pages=("Ada", "games"), **more):
+        return card(f"c-{n}", f"Thing number {n}.", "sent", kind=kind, ids=[f"M-THING00{n}"], sent_at=5. + n, pages=pages, **more)
+    with quiet.change("cards") as cards:
+        cards += [sent(1), sent(2, "opinion"), sent(3), sent(4, "fact"), sent(5), sent(6), sent(7, stays=False), sent(8, pages=["Bruno"])]
+    with quiet.change("pages", dict) as pages:
+        pages["games"]["lines"] = [line("The sixth thing.", "M-THING006")]
+    quiet.load()
+    nights.hold(quiet)
+    there = lambda who: sorted(int(row.text[-2]) for row in quiet.read(who, ADA) if row.text.startswith("Thing"))  # noqa: E731
+    assert there("Ada") == [2, 3, 5] and there("Bruno") == [8]  # not the fact, nor what a page says, nor what a second look has let go
+    with quiet.change("pages", dict) as pages:
+        pages["Ada"]["lines"].append(line("The fifth thing.", "M-THING005"))
+    quiet.load()
+    nights.hold(quiet)
+    assert there("Ada") == [1, 2, 3]
+    lived(quiet, "2026-12-10T18:00:00-08:00", what="Thing number 1.", pleased=.9, stirred=.8, of=("c-1",))
+    helped = Helped(dict(stays=[]))
+    asyncio.run(nights.look_again(quiet, helped, lambda _: None))  # and a week later it is looked at like any other
+    nights.hold(quiet)
+    assert "number 1." in helped.asked[0][1] and there("Ada") == [2, 3]
+
+
+def test_a_new_taste_joins_the_page_that_no_night_writes(quiet):
+    turns = day(("Ada", "What's your favorite vegetable?"), (LOOPY, "A turnip. Heavy opinions."))
+    row = made([2], "My favorite vegetable is a turnip.", "Your favorite vegetable is a turnip.", quote="a turnip", kind="opinion", pages=[TASTE])
+    assert nights.judge(row, turns["turns"], TALK, quiet)["pages"] == [TASTE]
+    for kind, pages, there in (("dance", ["Ada", TASTE], ["Ada"]), ("joke", [TASTE], [LOOPY])):  # what stands there stays for good, and one polka is no taste
+        assert nights.judge(dict(row, kind=kind, pages=pages), turns["turns"], TALK, quiet)["pages"] == there
+    subjects = []
+
+    async def ask(_, text, schema):
+        if "left" in schema["properties"]:
+            subjects.append(schema["properties"]["cards"]["items"]["properties"]["pages"]["items"]["enum"])
+            return dict(cards=[row])
+        return dict(cards=[dict(number=1, ok=True, why="")])
+    with quiet.change("pages", dict) as pages:
+        pages[TASTE] = dict(made=time.time() - 5., lines=[line("You'd take a tuba over a flute.", "M-TASTE001")])
+    quiet.load()
+    quiet.write("days/d1", turns)
+    asyncio.run(nights.night(quiet, ask, store := Kept(), tell=lambda _: None))
+    assert subjects == [["Ada", "Bruno", "games", TASTE]] and store.got == ["My favorite vegetable is a turnip."]
+    new = Shelf(quiet.folder)
+    assert len(new.pages[TASTE]["lines"]) == 1 and new.find("What is your favorite vegetable?", NOBODY)[0][1].text == "Your favorite vegetable is a turnip."
+    assert "turnip" not in texts(new.read("Ada", ADA))
+    with new.change("pages", dict) as pages:  # somebody has written it in by hand
+        pages[TASTE].update(made=time.time() + 5., lines=[line("You like turnips.", "M-NEW00001")])
+    assert texts(Shelf(quiet.folder).lines(TASTE)) == "You like turnips."
 
 
 def test_a_week_later_what_stood_out_is_looked_at_once_more_and_may_stay_close(quiet):

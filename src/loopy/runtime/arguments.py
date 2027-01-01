@@ -59,16 +59,29 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--quick-pictures", action="store_true",
                    help="Do not hold the wireless robot's pictures back, for anybody. For --body-motion stream. How late they then "
                         "are has not been measured, so --body-camera-lag has to be found again")
-    p.add_argument("--glide", choices=("off", "ways", "all"), default="off",
+    p.add_argument("--glide", choices=("off", "ways", "all", "one", "fall"), default="off",
                    help="Slow ways of the head are rested out and gone in one go, because it trembles when it creeps. all does that with her "
-                        "breath too, ways leaves that as it is. For --body-motion stream")
+                        "breath too, the others leave that as it is. one never goes a long slow way in two goes, and fall goes down with a slow "
+                        "start and a quick end besides. For --body-motion stream")
     p.add_argument("--body-sounds", choices=("off", "on"), default="off",
                    help="She can be heard to sneeze, yawn, snore, hiccup, sigh, whistle to herself and clear her throat, with the movement, seldom, and when "
                         "somebody asks for it. For --body-motion stream with --sounds. The sounds are not supplied (assets/sound/README.md), and without them she moves in silence")
+    p.add_argument("--held", choices=("off", "log", "on"), default="off",
+                   help="She knows that she is in somebody's hands, by their words and the motion sensor in her head, until she can feel that she stands. On: her body keeps "
+                        "still, her head looks about a little, and she doesn't dance or dream. log only writes down what she would have known. For --body-motion stream and a camera")
+    p.add_argument("--keeps-looking", choices=("off", "on"), default="off",
+                   help="What somebody asks her to look at, a thing or a view, she goes on looking at until they release her, also when the tracker loses it. She "
+                        "lives meanwhile, and glances at whoever speaks now and then. Robotics ER then gets a picture now and then to look for it. For --body-motion stream, and "
+                        "for a thing also --er on. Without that only a view or a direction counts")
     p.add_argument("--hats", choices=("off", "mac", "replay"), default="off",
                    help="A hat with a door sensor in it. mac listens to that over the Mac's Bluetooth: with the hat on she moves gently and does not lie "
                         "down. replay plays --hats-file in the simulator. For --body-motion stream. loopy hats shows what the sensor says and learns it")
     p.add_argument("--hats-file", type=Path, help="Reports of the sensor for --hats replay, one in each line")
+    p.add_argument("--chest", choices=("off", "on"), default="off",
+                   help="A small screen on her chest: what somebody dictates for it, a word for her to guess, and that she's not in while she sleeps. Everybody in the room can read it, "
+                        "and her voice at OpenAI is told what stands there. You need the screen and a program for it (docs/operation.md). In the simulator its "
+                        "pictures go into a folder. For GPT-Live with --body-motion stream. loopy chest tells the app where the screen is")
+    p.add_argument("--chest-folder", type=Path, help="Where that and what stands there is kept. By default in ~/.local/share/loopy/chest")
     p.add_argument("--head-tracking-watchdog", choices=("stop", "monitor"), default="stop",
                    help="Action on sustained commanded-to-measured head error")
     p.add_argument("--body-checkpoint", type=Path, help="Extracted Gemma body adapter directory")
@@ -352,10 +365,16 @@ def validate_args(args: argparse.Namespace, *, saved: bool = False) -> None:
         raise ValueError("--glide needs --body-motion stream")
     if args.body_sounds == "on" and not (args.body_motion == "stream" and args.sounds):
         raise ValueError("--body-sounds needs --body-motion stream and --sounds")
+    if args.held != "off" and (args.body_motion != "stream" or args.no_camera):
+        raise ValueError("--held needs --body-motion stream and a camera")
+    if args.keeps_looking == "on" and args.body_motion != "stream":
+        raise ValueError("--keeps-looking needs --body-motion stream")
     if args.hats != "off" and args.body_motion != "stream":
         raise ValueError("--hats needs --body-motion stream")
     if args.hats == "replay" and (args.mode != "simulator" or args.hats_file is None):
         raise ValueError("--hats replay needs --mode simulator and --hats-file")
+    if args.chest != "off" and (args.live_model != GPT_LIVE_MODEL or args.body_motion != "stream"):
+        raise ValueError("--chest needs GPT-Live and --body-motion stream")
     if args.body_camera_fps is not None and args.body_controller != "gemma":
         raise ValueError("--body-camera-fps requires --body-controller gemma")
     if not 0 <= args.body_camera_lag <= .6:

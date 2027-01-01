@@ -12,6 +12,7 @@ from loopy.contracts.own_sound import WaitingMove
 from loopy.contracts.performance import keeps_still
 from loopy.motion.body import BodyState
 from loopy.motion.motion import ACTIONS
+from loopy.perception.held import IN_HANDS
 from loopy.runtime.runtime import Channel, Effect, Source, State
 
 
@@ -237,6 +238,8 @@ class RuntimeOutputs:
                 raise ValueError("Somebody's hands are at her hat, and she keeps still for a moment")
             if 'performance' in args and hat.worn(self._motion.now):
                 raise ValueError("She has a hat on. A gentle sway or small gestures are fine")
+        if 'performance' in args and getattr(body.stream, "taken", False):
+            raise ValueError(IN_HANDS)
         if 'performance' in args:
             body.heed_stop(args)
             message = self._motion.express(args['performance'], effect=effect)

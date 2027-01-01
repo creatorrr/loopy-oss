@@ -57,7 +57,7 @@ def test_put_on_without_a_word_she_looks_at_them_sideways(bank, virtual):  # noq
         for _ in range(12):  # and nothing cuts that short, such as a first look at whoever is there
             await asyncio.sleep(HANDS_S + .3 if p.doing != "side_eye" else .1)
             assert p.doing == "side_eye"
-        assert np.ptp(p.robot.since(since + HANDS_S)[:, 4:6], axis=0).max() > 40  # one ear goes down
+        assert np.ptp(p.robot.since(since + HANDS_S)[:, 4:6], axis=0).max() > 25  # one ear goes down, as far as the band of a cap leaves it
         await asyncio.sleep(1.5)
         assert hatted(v, since)[0] == "side_eye" and notes(p) == [(TELLS["unasked"][0], True)]
 

@@ -485,7 +485,7 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
                                  judging=lambda: getattr(getattr(host, "body_policy", None), "judging", None),
                                  memstore=store_client(memstore_token, workspace_token) if memstore_token else None,
                                  reader=text_reader, keepsake=getattr(host, "keepsake", None), talk=getattr(host, "talk", None), outside=getattr(host, "outside", None), memory=getattr(host, "memory", None), errands=getattr(host, "errands", None),
-                                 album=getattr(host, "album", None), places=getattr(host, "places", None), own_body=getattr(host, "own_body", None),
+                                 album=getattr(host, "album", None), places=getattr(host, "places", None), own_body=getattr(host, "own_body", None), chest=getattr(host, "chest", None),
                                  research_enabled="autonomy" in args.coordination_promote,
                                  coordination_ready=lambda: host.coordination is None or host.coordination.policy.healthy,
                                  history_required=lambda: host.history_required())
@@ -1177,9 +1177,9 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
             if args.er != "off":
                 calibration = room_calibration if simulator else camera_calibration(mini, args.er_calibration)
                 if args.er_track == "on":
-                    from loopy.perception.track import ObjectTracker
+                    from loopy.perception.track import ObjectTracker, TrackPolicy
 
-                    tracker = ObjectTracker()
+                    tracker = ObjectTracker(policy=TrackPolicy(gap_s=.4) if args.keeps_looking == "on" else None)
                 if args.pointer != "off":
                     pointer = pointer_client(args, credential)
                     LOG.info("Pointer %s, %s; providers %s; trace %s", args.pointer, args.pointer_mode,
@@ -1260,10 +1260,14 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                             args.decider_model.expanduser(), args.line_reader_python.expanduser())),
                         feel=args.feel, inner=(args.inner, key) if args.inner != "off" else None))
                     body_policy.stream = StreamBody(body_policy, motion, await asyncio.to_thread(Bank, bank.expanduser()), **senses,
-                                                      wants_a_please=args.character == "new", glide=args.glide, body_sounds=args.voice if args.body_sounds == "on" else "")
+                                                      wants_a_please=args.character == "new", glide=args.glide, body_sounds=args.voice if args.body_sounds == "on" else "",
+                                                      keeps_looking=args.keeps_looking == "on")
                     if not args.no_camera:
                         from loopy.runtime.lookout import Lookout
                         body_policy.lookout = Lookout(host, body_policy)
+                        if args.held != "off":
+                            from loopy.perception.held import Held
+                            body_policy.stream.hands = Held(args.held)
                         if host.embodied is not None:
                             host.embodied.lookout = body_policy.lookout
                     if (quick := getattr(senses.get("mind"), "quick", None)) is not None:
@@ -1311,6 +1315,9 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
             if args.hats != "off":
                 from loopy.runtime import hats
                 services["hats"] = hats.wear(host, motion, body_policy.stream, script=args.hats_file if args.hats == "replay" else None)
+            if args.chest != "off":
+                from loopy.runtime import chest
+                services["chest"] = chest.wear(host, body_policy, args.chest_folder, simulated=simulator)
             if args.body_stub_voice:
                 from loopy.perception.stub_voice import StubVoice
                 host.stub_voice = StubVoice(host)

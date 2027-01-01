@@ -20,6 +20,7 @@ from contextlib import contextmanager, suppress
 from dataclasses import dataclass, fields, replace
 from os.path import commonprefix
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Protocol
 
 import numpy as np
@@ -41,8 +42,19 @@ from loopy.contracts.performance import (
     keeps_still,
     whole_words,
 )
+from loopy.judgment.decide import SHOWN_S as SHOWN_LATELY_S
 from loopy.judgment.hat import Wardrobe
-from loopy.judgment.orders import Orders, again, barked, begun, explained, mentions
+from loopy.judgment.meant import by_name
+from loopy.judgment.orders import (
+    Orders,
+    again,
+    barked,
+    begun,
+    explained,
+    lasts,
+    mentions,
+    stills,
+)
 from loopy.judgment.rules import BEHIND, BY_ITSELF
 from loopy.judgment.with_whom import Along, first_look, glance
 from loopy.motion.aloud import Aloud
@@ -52,6 +64,15 @@ from loopy.motion.body import Pose
 from loopy.motion.dance import DANCES as FIGURES
 from loopy.motion.expression import FIELDS
 from loopy.motion.gentle import soften
+from loopy.motion.keeps_looking import (
+    Changes,
+    Watch,
+    about_it,
+    asks_of_it,
+    look_away,
+    shows_it,
+    watch_this,
+)
 from loopy.motion.look_around import Stay, Stop, Sweep, arrived, reach, within
 from loopy.motion.mirror import Look
 from loopy.motion.motion_stream import (
@@ -66,6 +87,7 @@ from loopy.motion.motion_stream import (
 )
 from loopy.motion.movement_events import ORDINARY, movement_for_plan
 from loopy.perception.attention import Visibility
+from loopy.perception.held import IN_HANDS
 from loopy.perception.watching import apart, one_to_one
 from loopy.sound.body_sounds import BODILY, WITH
 from loopy.sound.cheers import Cheers, on_the_beat
@@ -130,6 +152,14 @@ WHOLE_S = .5     # words that agree with that ear may go on, "stop by the shop",
 WORD_S = .6      # it tells of a word this long after its end at the latest
 THEN_S = -.7, .5  # a word of the conversation that was said so long after what the ear took for a stop may be that one. Later ones are the next sentence
 ABOUT_S = 2.     # and a line that comes later, but seems to have ended no longer than this after a stop that only the ear had, was about that one
+ASKED_FOR, BY_HERSELF = (40., 25.), (15., 20.)  # how far from her torso she looks in somebody's hands, in degrees, and how fast, in degrees a second
+STAY_OUT = MUSICAL | {"startle", "flinch", "sulk", "daydream", "doze", "wake_start", "scan", "bounce", "take_bow"}  # what she does not do there
+GAZES = frozenset({"look", "glance", "follow", "inspect", "double_take", "side_eye", "check_in"})
+AT_HER_BACK = 75.  # degrees from her torso. Somebody there she could not see from her place in those hands, and does not turn to
+DANCED_S = 3.  # an alarm of the motion sensor so soon after a dance was the dance
+FIRST_DPS, FIRST_S, TURNED_DEG = 15., 60., 5.  # once she stands her body turns so slowly for the first time, if that comes within so long, and this is a turn
+ASKED_S = 12.    # so long before an order to turn somebody may have said what it is about: "What a view. No, more to the left"
+SAME_DEG = 12.   # turned to within this of what she was to watch before, no longer ago than ``decide.SHOWN_S``, it is that again
 TOLD_S = 1.4     # and the conversation writes one down so long after it as a rule. Nine in ten come after 1.1 to 1.9 s
 
 
@@ -316,9 +346,10 @@ class StreamBody:
     """Drives one MotionStream for BodyPolicy. Call everything from the writer's loop."""
 
     def __init__(self, policy, motion, bank, *, ears: Ears | None = None, eyes: Eyes | None = None, words=None, mind=None, seed=None,
-                 clock=time.perf_counter, wants_a_please=False, glide="off", body_sounds=""):
+                 clock=time.perf_counter, wants_a_please=False, glide="off", body_sounds="", keeps_looking=False):
         """``mind`` is a ``judgment.mind.LiveMind``: what Loopy does of its own accord. It needs the live eyes. ``glide`` is for ``MotionStream``, and ``body_sounds`` the
-        voice in which her sneezes, yawns and the like can be heard, if they can and if they are there (``motion.aloud``)."""
+        voice in which her sneezes, yawns and the like can be heard, if they can and if they are there (``motion.aloud``). With ``keeps_looking`` she goes on
+        looking at what somebody has asked her to watch (``motion.keeps_looking``)."""
         self.policy, self.motion, self.bank, self.senses = policy, motion, bank, (ears, eyes, words, mind)
         self.seed, self.clock, self.rng, self.glide = seed, clock, random.Random(seed), glide
         self.wants_a_please = wants_a_please  # a dance that is barked for waits for her word, because she has a mind of her own about that
@@ -347,8 +378,12 @@ class StreamBody:
         self.trial, self.quick, self.tries_at, self.returns = None, 0, math.inf, 0  # how it finds out whether it can take the body back
         self.back_at = -math.inf  # when it last did
         self.stream = self.hat = self.wardrobe = None  # and the hat that she may be wearing, a ``perception.hat.Hat``
+        self.hands = None  # a ``perception.held.Held``, which knows whether somebody has her in their hands, if anybody wants to know
+        self.taken = self.downs = self.tied = self.feeling = False  # whether her body goes by that, whether they put her down, and whether for that reason her torso is held, or all of her, to feel if she stands
+        self.stood = None  # (when, how her body was turned) she stood again, until it has turned for the first time
         self.stream = self._new()
         self._notice_anew(-math.inf)
+        self.keeps_looking, self.follows = keeps_looking, ""  # whether she does, and what Robotics ER follows just now
         self.lent = self.lent_view = None  # where Robotics ER looks for now, and as near to it as the head gets
         self.gripped = False  # it was held still there, and nobody has let go of it yet
         self.player = getattr(policy.host, "sound_player", None)  # what plays her little noises, if they are on
@@ -375,6 +410,83 @@ class StreamBody:
         """She has a hat with a sensor in it: ``hat`` knows whether it is on."""
         self.hat, self.wardrobe = hat, Wardrobe(hat)
 
+    def handle(self, now):
+        """Somebody takes her in their hands or puts her down: her torso stays as it is, she looks about a little and slowly, and breathes. Asked on every tick and
+        with every reading of the motion sensor, since not every tick comes by here."""
+        vel = self.motion.vel
+        self.hands.step(now, max(abs(vel.roll), abs(vel.pitch), abs(vel.yaw), abs(vel.body), abs(vel.right), abs(vel.left), *(1000 * abs(v) for v in (vel.x, vel.y, vel.z))) < .05)
+        if self.hat is not None and self.hat.hands(now):
+            self.hands.only_the_hat(now)
+        held = self.hands.on and self.hands.mode == "on"
+        if held != self.taken:
+            self.taken, self.stood = held, None if held else (now, self.motion.pose.body)
+            if held:  # whatever goes on ends where it is
+                self.policy.rest("somebody has her in their hands")
+                if not self.stream.stopped:
+                    self.end(now, "somebody has her in their hands")
+            if self.policy.lookout is not None:
+                self.policy.lookout.held(now, held)
+        downs = held and self.hands.down(now)
+        if downs and not self.downs:
+            self.policy.rest("somebody is putting her down")
+        self.downs = downs
+        if self.mind is not None:
+            self.mind.carried = held
+        if self.stood is not None and (now - self.stood[0] > FIRST_S or abs(self.motion.pose.body - self.stood[1]) > TURNED_DEG and abs(vel.body) < .05):
+            self.stood = None
+        self.stream.torso_dps = None if self.stood is None else FIRST_DPS
+
+    def moved(self, now):
+        """The motion sensor has felt that somebody moved her, or that she has danced."""
+        if self.policy.active():
+            self.hands.alarm(now, not (self.music or self.humming or self._plays(now) in MUSICAL or now - self.danced_at < DANCED_S), self.hat is not None and self.hat.hands(now))
+        self.handle(now)
+
+    def _keep_in_hands(self, now):
+        """Before a plan is made: the torso is held, the gaze is on a leash, and now and then all of her rests for a moment, to feel whether she stands."""
+        busy = self.run is not None or self.lent is not None or self.policy.effect is not None
+        asked = busy or self.called or self.mind is not None and self.mind.judge.whom.asked is not None
+        self.stream.leash = (ASKED_FOR if asked else BY_HERSELF) if self.taken else None
+        if self.stream.stopped or not (self.taken or self.tied):
+            return
+        if not self.taken:
+            if self.feeling or not self.stream.holding.all():  # or somebody wants her to hold a pose, and that ends by itself
+                self.stream.release(FIELDS if self.feeling else ("body",))
+                self.tied = self.feeling = False
+            return
+        watch = self.run if isinstance(self.run, Watch) else None  # she rests from that too, or she would stand for two minutes without knowing it
+        rests = self.hands.feels(now) and (not busy or watch is not None and self.policy.effect is None) and now > self.voice_until and self.stream.queued is None and self.stream.status(now)["stage"] in ("rest", "held")  # a doze that somebody has asked for has no end of its own there
+        if rests and watch is not None:
+            watch.waits(now)
+        if rests and not self.stream.holding.all():
+            self.stream.hold(now, FIELDS)
+        elif self.feeling and not rests:
+            self.stream.release([f for f in FIELDS if f != "body"])
+        self.feeling = rests
+        if not self.stream.holding[FIELDS.index("body")]:
+            self.stream.hold(now, ("body",))
+        self.tied = True
+
+    def _in_hands(self, reaction):
+        """What is left there of something that she would do by herself."""
+        if reaction.phase == "start" and (reaction.skill in STAY_OUT or reaction.note == BY_ITSELF):
+            return None
+        at = self._tracks().get(reaction.about)
+        bearing = at[1] if at else reaction.bearing
+        if bearing is None or abs((bearing - self.motion.pose.body + 180.) % 360. - 180.) < AT_HER_BACK:
+            return reaction
+        return replace(reaction, skill="look" if reaction.skill in GAZES else reaction.skill, about="", bearing=None)
+
+    def near(self, where):
+        """Those of these places, (yaw, pitch), to which she can look from somebody's hands, or all of them."""
+        if not self.taken:
+            return where
+        out, body = [], self.motion.pose.body
+        for yaw, pitch in where:
+            yaw = min(body + ASKED_FOR[0], max(body - ASKED_FOR[0], yaw))
+            out += [(yaw, pitch)] if not out or abs(out[-1][0] - yaw) > 12. or out[-1][1] != pitch else []
+        return out
+
     def _notice_anew(self, now):
         self.since, (self.ears, self.eyes, self.words, self.mind) = now, self.senses
         self.seen = deque(maxlen=64)  # since the last tick
@@ -400,8 +512,11 @@ class StreamBody:
         self.dancing = False, ()  # whether anybody had asked for the last dance, and the rules that it was danced by
         self.danced = -math.inf, *self.dancing  # when somebody last stopped a dance with a word, and what it was
         self.went = None  # the line that last made something go on
+        self.told_to_watch, self.watched, self.changes, self.compared = -math.inf, None, Changes(), -math.inf  # when somebody last asked her to watch something, the last ``Watch``, and when its picture was last compared
+        self.talked_at = -math.inf  # and when anybody last spoke meanwhile, as a song is no reason to go on
         self.meant = -math.inf  # when the last line began that the reader took for a stop
         self.doubt, self.texts = None, {}  # a stop that may not have been one, and each line as ``_obey`` last had it
+        self.bidden = None  # the last line in which somebody wanted her still by a plain "stop", though nothing was going on that it could end
         self.wrote = deque(maxlen=32)  # when each of the conversation's last words had been said, as far as can be told
         self.goes_on = None, "", -math.inf  # the step or the dance that went on because it was none, and since when
         self.stops = dict(heard=0, obeyed=0, taken_back=0)  # by the ear for stops
@@ -444,6 +559,8 @@ class StreamBody:
         for step, name in ((step, name) for step in plan.steps for name in plan.keep):
             if step.skill in MEANT and FIELDS[MEANT[step.skill]] in KEEP[name]:
                 raise ValueError(f"Loopy cannot {step.skill.replace('_', ' ')} without moving her {name}. Leave {name} out of keep")
+        if self.taken and any(step.skill in MUSICAL for step in plan.steps):
+            raise ValueError(IN_HANDS)
 
     def perform(self, plan, effect, now, *, by_rule=False):
         """Start a checked plan. Whatever ran before gives way to it without a stop."""
@@ -454,6 +571,8 @@ class StreamBody:
             plan = replace(plan, steps=(first, *plan.steps[1:]))
         if self.hatted(now) and isinstance(plan, Performance):  # a look around has views and no steps to soften
             plan = replace(plan, steps=tuple(soften(step) for step in plan.steps))
+        if self.watch is not None and self.watch.thing:
+            self.policy._take_back_the_gaze()  # or the tracker would have her look there anew on the next tick, and a dance that somebody asks for would be lost
         if self.mind is not None:
             self.mind.scene.order(now, "perform", "", plan.steps)
             if any(step.skill in MUSICAL for step in plan.steps):
@@ -470,10 +589,10 @@ class StreamBody:
         self.perform(sweep.plan, effect, now)
         self.run, self.been_away = sweep, True
 
-    def stay(self, effect, now, request):
+    def stay(self, effect, now, request, at=None):
         """An exact look has arrived where somebody wanted it and nobody has said "hold still": she goes on looking there, but not like a
-        statue. Whoever stands rigid until her lease runs out looks as if she were stuck."""
-        pose, up, down = self.motion.pose, *self.stream.pitches[1]
+        statue. Whoever stands rigid until her lease runs out looks as if she were stuck. ``at`` is where a thing stands that she is to watch."""
+        pose, up, down = at or self.motion.pose, *self.stream.pitches[1]
 
         def near(yaw, pitch):
             pitch = max(up, min(down, pitch))
@@ -481,18 +600,129 @@ class StreamBody:
             return max(-far, min(far, yaw)), pitch
 
         def quiet(now):
-            return now - max(self.voiced_at, self.voice_until, -1e9)
+            return now - max(self.talked_at if self.watch is not None else self.voiced_at, self.voice_until, -1e9)
 
         self._drop(now, "a new request")
-        self.run, self.effect, self.outcome, self.by_rule, self.lacks = Stay(pose.yaw, pose.pitch, near, quiet, until=effect.expires_at - LEAVES_S, request=request, seed=self.rng.random()), effect, None, False, []
+        if self.keeps_looking:
+            effect = self._keep(now, pose, near, quiet, effect, request)
+        else:
+            self.run = Stay(pose.yaw, pose.pitch, near, quiet, until=effect.expires_at - LEAVES_S, request=request, seed=self.rng.random())
+        self.effect, self.outcome, self.by_rule, self.lacks = effect, None, False, []
         self.about, self.lost, self.whom, self.been_away = "", set(), {}, True
         self._let_go(now)
+
+    def _keep(self, now, at, near, quiet, effect=None, request=None):
+        """She looks there as ``Watch`` has it, without a lease that would end it. Returns the effect it hangs on, which is none. ``effect`` is of an order to
+        turn somewhere, and without one it is the thing that Robotics ER follows."""
+        yaw, pitch, kind, thing, until, before = at.yaw, at.pitch, "thing", self.follows, math.inf, self.watched
+        if effect is not None:
+            until, kind, thing = effect.expires_at - LEAVES_S, "view" if self.told_to_watch > self.policy.issued - ASKED_S else "way", ""
+            if before is not None and before.lasting and now - before.since < SHOWN_LATELY_S and abs(before.place[0] - yaw) < SAME_DEG:  # "turn back"
+                (yaw, pitch), kind, thing = before.place, before.kind, before.thing
+            self.policy.resume_attention()
+        self.run = self.watched = Watch(yaw, pitch, near, quiet, lambda now: now - max(self.voice_until, -1e9), kind=kind, until=until, thing=thing, request=request, seed=self.rng.random())
+        LOG.info("She keeps looking %.0f degrees aside: a %s", yaw, kind)
+
+    @property
+    def watch(self):
+        """What she watches for somebody until they release her, as a ``Watch``, or None."""
+        return self.run if isinstance(self.run, Watch) and self.run.lasting and self.run.outcome is None else None
+
+    def watches(self, now, target):
+        """Whether she looks by herself at what Robotics ER follows (``motion.Motion.step``), because it stands still. She breathes there, and her judgment goes
+        on. While it moves the writer goes after it. ``target`` is a ``Face`` where the tracker has it, or None when that has just let go of it."""
+        if not self.keeps_looking:
+            return False
+        watch = self.watch
+        if target is None:
+            if watch is not None and watch.moves(now):  # it was carried off, and is looked for as ever
+                self.leave()
+            return self.watch is not None
+        if watch is None or watch.thing != self.follows:
+            if self._held(now) or self.policy.effect is not None or not self.follows:
+                return False
+            self.stay(None, now, None, target)
+        return self.watch.stands(now, target.yaw, target.pitch)
+
+    def watch_there(self, now, thing, yaw, pitch):
+        """She has found what somebody wants her to look at, and the tracker cannot follow it. There it stands all the same."""
+        self.follows = thing
+        self.stay(None, now, None, SimpleNamespace(yaw=yaw, pitch=pitch))
+
+    def turned(self, by):
+        """Somebody has turned her by so many degrees to her left, or has put her elsewhere (None)."""
+        if by is not None:
+            self.watched.place = self.watched.place[0] - by, self.watched.place[1]
+        elif self.watched is not self.run:
+            self.watched = None
+        if self.mind is not None and self.mind.quick is not None:
+            self.mind.quick.shown = None if self.watched is None else self.watched.place[0]
+
+    def look_away(self, now):
+        """Somebody releases her from what she watches. The tracker lets go of it too, and she looks at whoever asked."""
+        if isinstance(self.run, Watch):
+            thing = self.run.thing
+            self.leave()
+            if thing:
+                self.policy._take_back_the_gaze()
+
+    def _keep_looking(self, now, seen=()):
+        """On every tick with ``keeps_looking``: what goes on there, who speaks meanwhile, and who comes."""
+        watch = self.watch
+        if self.mind is not None:
+            self.mind.watches = watch is not None
+            if (quick := self.mind.quick) is not None and isinstance(self.run, Watch):
+                quick.show(self.run.place[0])
+        if watch is None:
+            return
+        talks = bool(self.hears_talk(now)) if self.music else now - self.voiced_at < .2
+        if talks:
+            self.talked_at = now
+        if now - self.compared > 1. and self.policy.frames and max(abs(self.motion.vel.yaw), abs(self.motion.vel.pitch)) < 5.:
+            _, picture, there = self.policy.frames[-1]
+            self.compared = now
+            if self.changes(picture, there[2], there[1]) and now >= watch.back_at:
+                watch.changed = now
+        voice = self._voice(now)
+        known = self.home is not None and (voice is None or abs(voice - self.home[1]) < ASIDE_DEG)  # a television gets no glance
+        came = next((ident for ident, (at, *_) in self.people.born.items() if now - at < 2.), None) if any(e.kind == "arrive" for e in seen) else None
+        watch.hears(now, now - self.voiced_at < .2 and now > self.voice_until, self.people.tracks[came][1:] if came in self.people.tracks else self.home[1:] if known else None, came is not None)
+        watch.spoken(now, now <= self.voice_until or talks and (voice is None or abs(voice - watch.place[0]) > ASIDE_DEG / 2), self.music)  # what a film says is no other talk
+
+    def _to_her(self, words):
+        """What somebody has said to her with her name. The judgment may have no more than the end of their line, "do you like, Loopy?"."""
+        return next((said for text in reversed(self.texts.values()) if (said := by_name(text)) is not None), None) or by_name(words) or ""
+
+    def _somebody_new_calls(self, now, watch):
+        """Whether her name comes from elsewhere than from whoever shows her this or from what she looks at. Then it is no question about that, whatever its words: "Hello Loopy, it's nice to be ashore"."""
+        call = self.mind.unseen(now)
+        if call is None or not call[3] or call[0] <= (watch.began or now) or self.home is None:
+            return False
+        if call[2] and (shows := self.mind.judge.read.watcher.names.called(self.with_then)):
+            return call[2] != shows
+        return min(abs(call[1] - self.home[1]), abs(call[1] - watch.place[0])) > ASIDE_DEG
+
+    def _hears_of_it(self, now, text, new):
+        """Somebody's words, as they come: whether they are about what she looks at, ask her to keep to it, or release her."""
+        run = self.run if isinstance(self.run, Watch) else None
+        if run is not None and about_it(new, run.thing):
+            run.of_it = now
+        if run is not None and shows_it(text, new, run.thing) and (not self.music or now - self.talked_at < LATE_ASK_S):  # and no words of a song
+            run.is_shown(now)
+        if watch_this(text, new):
+            self.told_to_watch = now
+            if run is not None:
+                run.is_shown(now, keep=True)
+                if not run.lasting:
+                    run.last("view")
+        elif run is not None and look_away(text, new) and (self.judging is None or self.mind.ours(now - LATE_ASK_S, now)):
+            self.look_away(now)
 
     def leave(self):
         """She need not look there any more, and turns back from there without a stop."""
         if self.staying:
             asked, self.run, self.effect, self.step, self.cue_at = self.effect, None, None, None, None
-            if self.policy.effect is asked:
+            if asked is not None and self.policy.effect is asked:
                 self.policy.resume_attention()
 
     def blink(self, now, run, since):
@@ -516,13 +746,15 @@ class StreamBody:
             if self.lent != (yaw, pitch):
                 self.leave()
                 self.been_away = True
-                self.lent, self.lent_view, self.due, self.attending = (yaw, pitch), within(self.stream, yaw, pitch), 0, None
+                self.lent, self.lent_view, self.due, self.attending = (yaw, pitch), self.near([within(self.stream, yaw, pitch)])[0], 0, None
                 self._let_go(now)
                 self._look_far(self._spot(*self.lent_view, now), Stop(*self.lent_view, FOUND if self.pleased else SEEKS), now)
             self._notice(now)
             self._think(now)
             if not self.stream.holding.all() and now >= self.nods_until and arrived(self.motion, *self.lent_view):
                 self.stream.hold(now, FIELDS)
+            if self.hands is not None:
+                self._keep_in_hands(now)
             if self.due <= 0:
                 self._refresh(now, pose)
             self.due -= 1
@@ -574,6 +806,8 @@ class StreamBody:
         if (reaction is None or self.run is not None or self._held(now) or self.doubt or now - self.stepped > GONE_S or self._slowing()
                 or not self.stream.react(now, reaction, epoch=epoch, keep=keep)):
             return False
+        if self.feeling:
+            self.hands.put_off(now)
         self.asked, self.due, self.attending, self.led = now, 0, None, True
         if reaction.phase in ("start", "revise"):
             self._looks_at(now, reaction.about, reaction.bearing, why)
@@ -645,6 +879,10 @@ class StreamBody:
         show = self.doubt, self.stepped, self.shown_at, self.danced_at, self.dancing, self.danced, self.stopped_by
         self.stream = self._new()
         self._notice_anew(now)
+        if self.hands is not None and not again:
+            self.hands.forget()
+            self.taken = self.downs = self.tied = self.feeling = False
+            self.stood = None
         self.people.lose()
         if self.wardrobe is not None:
             self.wardrobe.wake()
@@ -697,7 +935,7 @@ class StreamBody:
         once for a call, and again whenever it is ``asked`` to and has not found them. Returns the side in words, or "" when there is no such call."""
         call = call or (self.mind.unseen(now) if self.mind is not None and self.thought is not None else None)
         lookout = self.policy.lookout
-        if call is None or lookout is None or self._held(now):
+        if call is None or lookout is None or self._held(now) or self.taken:
             return ""
         at, bearing, who = call[:3]
         way = bearing - self.motion.pose.yaw
@@ -819,14 +1057,21 @@ class StreamBody:
             until = max(until, doubt.said + PATIENT_S)
         if now - doubt.agreed < WHOLE_S and now < until:
             return
-        obey = self.policy.hold_until <= now  # or it has been told in so many words already
+        if doubt.order and doubt.order[0] == self.bidden and self.mind is not None and not self.mind.ours(doubt.said - WORD_S, now):
+            self.bidden = None
+            return self._go_on(now, "it was said to somebody else")
+        since = self.policy.hold_until  # it may have been told in so many words already, or the voice has asked for the same meanwhile. Then the hold is still theirs, and "carry on" ends it
+        obey = since <= now or bool(doubt.order) and not self.policy.spoken_hold
         # One other word there is what the ear took for a stop. More are somebody who talks on, and of two voices at once the conversation
         # writes down one. Then the stop may have been the other's, and an ear that was sure is believed.
         others = sum(THEN_S[0] < at - doubt.said < THEN_S[1] for at in self.wrote)
         if obey and not doubt.order and not (doubt.busy and (doubt.sure and others != 1 or doubt.echoed and not others)):
             return self._go_on(now, "the conversation has other words" if others else "nobody has written one down")
         if obey:
-            self._heed(now, *(doubt.order or (("ear", doubt.since), "stop", True)))
+            order = doubt.order or (("ear", doubt.since), "stop", True)
+            self._heed(now, *order, self.texts.get(order[0], "") if order[0] == self.bidden else "")  # a "stop" does not keep her from turning for a picture that is asked for after it
+            if self.policy.spoken_hold:
+                self.policy.hold_until = max(self.policy.hold_until, since)
         self.stops["obeyed"] += 1
         self.doubt = None
         LOG.info("It was a stop, %s", "as the words say" if doubt.order else "by the ear alone" if doubt.sure else "by two ears")
@@ -853,24 +1098,38 @@ class StreamBody:
         """Do at once what somebody, whoever it is, plainly tells Loopy's body. System 2 hears it too, but only answers a second or two later.
 
         "Stop" and "wait" are for what somebody has asked of it, or for a dance of its own, also when that has just ended. When there is
-        nothing of the kind they may be meant for anybody, so its own judgment answers them. ``ended`` is when the last word had been said.
+        nothing of the kind they may be meant for anybody, so its own judgment answers them. But whoever only wants her still ("please halt for a
+        while") gets that, too, though she only moves by herself. They may have her in their hands. ``ended`` is when the last word had been said.
         """
         self.cheers.told(now, line, text, self.judging is None or self.mind.ours(now - LATE_ASK_S, now))
+        if self.hands is not None:
+            self.hands.hear(now, line, text)
         before, heard = self.texts.get(line, ""), line[0] == "quick"
         if text != before and before.startswith(text) or heard and begun(text):  # the last word was held back, or is not whole. Nobody has said less than before
             return
         order, last = self.orders(line, text)
-        if heard and order == "taken back" and not explained(text):  # "halt", and then "halt still". The order stands
+        stands = heard and order == "taken back" and not explained(text)  # "halt", and then "halt still". The order stands
+        if stands:
             order = ""
         self.texts = dict([*self.texts.items()][-31:]) | {line: text}
         same = text.rstrip(" .,;!?…") == before.rstrip(" .,;!?…")  # the conversation adds a space or a full stop, and gives a line once more when it is over
         new = "" if same and not heard else text[text.rfind(" ", 0, len(commonprefix((before, text)))) + 1:]
         if new and not heard:
             self.wrote.append(ended)
-        if self.doubt and order not in ("hold", "stop") and mentions(new):
+        if new and self.keeps_looking:
+            self._hears_of_it(now, text, new)
+        plain = order == "stop" and stills(text) and not self._stoppable(now)
+        if plain:
+            order = "hold"
+        elif line == self.bidden and order in ("", "other"):
+            order = order if stands or stills(text) else "taken back"  # "stop", and then "it, you silly turnip"
+        elif self.doubt and order not in ("hold", "stop") and mentions(new):
             order = again(text) or order
+        if plain or line == self.bidden and order not in ("", "other"):
+            self.bidden = line if plain else None
         if self.doubt and (order in ("hold", "stop") or ended > self.doubt.said - WORD_S):  # these are the words that it was about, or some after them
             if order in ("hold", "stop"):  # the body rests already, and what follows may still take it back
+                order = "hold" if "hold" in self.doubt.order else order  # "Stop. That's enough"
                 self.doubt.agreed, self.doubt.order, self.stopped_at = now, (line, order, last), now if last else -math.inf
                 return
             if order in ("release", "dance", "go") or order == "taken back" and (not self.doubt.order or line == self.doubt.order[0]):
@@ -883,8 +1142,24 @@ class StreamBody:
         elif (new and not heard and order in ("", "other") and self.policy.spoken_hold and mentions(new)
               and any(by == "ear" and -WORD_S < ended - at < ABOUT_S for by, at in self.stopped_by)):
             order = "go"  # nobody had written that stop down, and it was none
-        if order:
+        if plain and self.policy.hold_until <= now:  # she rests at once, and is held when nothing follows that makes it something else
+            self.doubt, self.stopped_at = Doubt(now, ended, False, "", False, True, now, (line, order, last)), now if last else -math.inf
+            self.told_to = text, now
+        elif order:
             self._heed(now, line, order, last, text)
+        elif line in self.stopped_by:
+            self._lengthen(line)
+
+    def _stoppable(self, now):
+        """Whether there is anything that a "stop" would end: what somebody has asked of it, a dance of its own, or a look to and fro."""
+        self._note_the_show(now)
+        asked = self.mind and self.mind.judge.whom.asked
+        return self._lately(self.shown_at, now) or bool(asked) and asked.kind == "each"
+
+    def _lengthen(self, line):
+        """"Don't move" holds her at once, and only then somebody says "for two minutes"."""
+        if self.policy.spoken_hold:
+            self.policy.hold_until = max(self.policy.hold_until, self.told_to[1] + min(MAX_SECONDS, lasts(self.texts.get(line, ""))))
 
     def _heed(self, now, line, order, last, text=""):
         """``text`` is all of the line, for whoever asks for a dance."""
@@ -919,11 +1194,13 @@ class StreamBody:
                 self._dance(now, text)
         self.stopped_at = now if order in ("hold", "stop") and last else -math.inf
         self.told_to = (text or dict(hold="hold still").get(order, order), now) if order in ("hold", "stop") else self.told_to  # the ear for stops writes nothing down
+        if order in ("hold", "stop"):
+            self._lengthen(line)
 
     def _dance(self, now, text):
         """Dance at once, as large as it goes: to the music if there is some, as long as that lasts, or to a beat of its own, until told to stop.
         System 2 hears it too, and may think of something else."""
-        if self._held(now) or self.run is not None and self.run.plan.steps[self.run.index].skill in DANCES:
+        if self._held(now) or self.taken or self.run is not None and self.run.plan.steps[self.run.index].skill in DANCES:
             return
         if self.policy.effect is not None:
             self.policy.resume_attention()
@@ -1031,8 +1308,12 @@ class StreamBody:
             self.led = False
             self.due = 0
         seen = self._notice(now)
-        self.stream.voiced, self.stream.gentle = now <= self.voice_until, self.hatted(now)
+        if self.hands is not None:
+            self.handle(now)
+        self.stream.voiced, self.stream.gentle = now <= self.voice_until, self.hatted(now) or self.taken
         self._think(now)
+        if self.keeps_looking:
+            self._keep_looking(now, seen)
         self._govern(now, seen, away)
         with self._or_without("player"):
             self._hum(now)
@@ -1041,6 +1322,8 @@ class StreamBody:
             with self._or_without("aloud"):
                 self.aloud.step(now)
         self._shiver(now)
+        if self.hands is not None:
+            self._keep_in_hands(now)
         if self.due <= 0:
             self._refresh(now, pose)
         self.due -= 1
@@ -1049,7 +1332,7 @@ class StreamBody:
     def _held(self, now):
         """Someone or something ahead of the stream wants the body still, or for itself."""
         policy = self.policy
-        return not policy.active() or policy.hold_until > now or policy.precise_request is not None or self.hat is not None and self.hat.still(now) and not self.frozen
+        return not policy.active() or policy.hold_until > now or policy.precise_request is not None or self.downs or self.hat is not None and self.hat.still(now) and not self.frozen
 
     @property
     def frozen(self):
@@ -1072,6 +1355,11 @@ class StreamBody:
         """End a stop and every hold, except on what the performance has to leave alone."""
         self.gripped = False
         kept = () if self.run is None else self.run.plan.kept.difference(KEEP["gaze"])  # leaving the gaze alone lets it go on
+        if self.taken:
+            kept = {*kept, "body"}
+        if self.feeling:
+            self.feeling = False
+            self.hands.put_off(now)
         self.stream.release([f for f in FIELDS if f not in kept])
         if kept:
             self.stream.hold(now, tuple(kept))
@@ -1115,7 +1403,7 @@ class StreamBody:
     def _heed_rules(self, now, seen):
         """Begin what somebody has asked for whenever this happens, unless something else has the body. A freeze that a rule has begun gives way."""
         free = self.run is None or self.by_rule and all(s.skill in FREEZES for s in self.run.plan.steps)
-        if free and self.policy.effect is None and (plan := self.rules.advance(now, seen)) is not None:
+        if free and self.policy.effect is None and (plan := self.rules.advance(now, seen)) is not None and not (self.taken and any(s.skill in MUSICAL for s in plan.steps)):
             self.perform(plan, None, now, by_rule=True)
 
     def _refresh(self, now, pose):
@@ -1267,6 +1555,8 @@ class StreamBody:
         requested, begun, steps = self.effect, self.step is not None, run.plan.steps
         if self.staying and run.outcome == "finished" and self.policy.lookout is not None:  # or she would have to make up why she looks elsewhere now
             self.policy.lookout.tell(dict(kind="turning_back", why=run.why + ", so you are turning back by yourself"), self.policy.host.runtime.snapshot.scope, response=False)
+        if isinstance(run, Watch) and run.thing:
+            self.policy._take_back_the_gaze()  # the tracker may still have it, and would have her look there anew
         plays = any(s.until == "music_stop" for s in steps) or self.statue and all(s.skill in FREEZES for s in steps)
         self.statue = self.by_rule and plays and run.outcome == "finished" and self.rules.wait_for("music_start", now)
         self.run = self.effect = self.step = self.move = self.cue_at = self.attending = None
@@ -1320,7 +1610,10 @@ class StreamBody:
             return
         if said.partner in said.tracks and not self.been_away and not self.called:
             self.home, self.with_then = said.tracks[said.partner], self.mind.company.who
-        if self.staying and self.mind.calls_her(now, self.policy.issued):
+        if (watch := self.watch) is not None:
+            if self.mind.calls_her(now, watch.began or now, lambda words: asks_of_it(self._to_her(words), watch.thing)) or self._somebody_new_calls(now, watch):
+                self.look_away(now)
+        elif self.staying and self.mind.calls_her(now, self.policy.issued):
             self.leave()  # and does not go on looking there, as if she had not heard
         elif self.seeking is not None and self.run is self.seeking:
             if self.mind.comes_in(now, self.motion.pose.yaw, self.seen_then):
@@ -1367,6 +1660,8 @@ class StreamBody:
             reaction = soften(reaction)  # which is also what she remembers having done
             if reaction.phase == "start" and reaction.skill == self._plays(now):  # she had wanted a wilder dance than this sway, and would begin it anew every other second
                 reaction = None if reaction.about == self.mind.company.about else replace(reaction, phase="revise")
+        if reaction is not None and self.taken:
+            reaction = self._in_hands(reaction)
         if reaction is not None and not asked:
             # Sympathy stays with the face it is for, whatever the clip would do with the head.
             keep = ("yaw", "body") if reaction.about and reaction.mood in SORRY else ()
@@ -1892,6 +2187,12 @@ class StreamBody:
         return whole_words(text, self.ahead if len(self.ahead.rstrip()) > len(text.rstrip()) else None)
 
     def _tell_words(self, words, at):
+        if isinstance(self.run, Watch) and words:  # she may still speak of it herself
+            now, said = self.policy.host.clock(), " ".join(words)
+            if any(about_it(word, self.run.thing) for word in words):
+                self.run.of_it = now
+            if shows_it(said, said, self.run.thing):
+                self.run.is_shown(now)
         self.seen.extend(Seen("word", at, word) for word in words)
 
     # What System 2 hears about it.
@@ -1952,4 +2253,5 @@ class StreamBody:
             standing_rules=len(self.rules.rules), cues=list(self.cues), watching=len(self.people.tracks), looks=list(self.looks),
             stops=dict(self.stops), mind=self.mind and self.mind.status(), words=self.words and self.words.status(),
             refresh_ms=dict(p50=round(1000 * took[len(took) // 2], 1), worst=round(1000 * took[-1], 1)) if took else None,
+            **({} if self.hands is None else dict(hands=self.hands.status(now))),
             **{name: value for name, value in self.stream.status(now).items() if name not in ("second", "rate")})

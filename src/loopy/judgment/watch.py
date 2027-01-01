@@ -26,6 +26,7 @@ from loopy.judgment.facts import (
 from loopy.judgment.feel import KIND_COMPANY, Feelings
 from loopy.judgment.held_gaze import STRAYS_S, HeldGaze
 from loopy.judgment.meant import ABOUT, LOOPY, NOT_OURS, Listener, praised
+from loopy.judgment.orders import stills
 from loopy.judgment.pastime import Pastime
 from loopy.judgment.reaction import (
     MUSICAL,
@@ -1043,7 +1044,8 @@ class Watcher:
             unseen = who is None and not v.quiet and act not in STRAIGHT and self._note("voice_found" if found else "voice_offscreen", v.id, True)
             if act:
                 again = self.feel.again(act, self.names.get(about, about), p.t - v.ago)
-                out.append(Cue(SPOKEN.get(act, "speech"), since, about, bearing, 0.7, sure, again, detail="" if act in SPOKEN else act, off=off))
+                aside = 0.0 if act == "stop" and stills(v.words) else off  # whoever wants her still does not want her to turn to them first
+                out.append(Cue(SPOKEN.get(act, "speech"), since, about, bearing, 0.7, sure, again, detail="" if act in SPOKEN else act, off=aside))
             if called is not None and called < SHORT and act in ("", "chat"):  # what else it says is the point of the line
                 out.append(Cue("speech", called, about, bearing, 0.7, 0.85, detail="call", off=off))
             elif unseen and unseen[0] < SHORT:  # whatever they say, first it has to see them

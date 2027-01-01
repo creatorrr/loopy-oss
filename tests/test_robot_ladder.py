@@ -193,6 +193,26 @@ console.log(JSON.stringify(sent))""" % json.dumps([*shown, last, *shown])
     assert ran.returncode == 0 and json.loads(ran.stdout) == ["/answer/1/A", "/answer/2/A"] * 2, ran.stderr
 
 
+def test_two_cures_are_compared_mostly_on_the_longest_way_and_nobody_is_told(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(ladder, "AGAINST", ("ways", "fall"))
+    report, puppet = climb(tmp_path, rungs=[ladder.DOWNS])
+    (rung, end), ways = report["rungs"], report["rungs"][0]["ways"]
+    assert rung["passed"] and end["passed"] and ladder.ended_safely(report, puppet) is None
+    assert [w["pair"] for w in ways] == [n for n in range(1, 7) for _ in "AB"] and all({a["glides"], b["glides"]} == {"ways", "fall"} and a["way"] == b["way"] for a, b in zip(ways[::2], ways[1::2], strict=True))
+    firsts = [(a["way"], a["glides"]) for a in ways[::2]]
+    assert [firsts.count(("proud to tender", how)) for how in ("ways", "fall")] == [2, 2] and {way for way, _ in firsts} == {f"{a} to {b}" for a, b in ladder.DOWN}
+    assert sum(how == "fall" for _, how in firsts) == 3 and rung["against"] == ["ways", "fall"]  # no habit of saying "A" can win
+    assert not any(word in capsys.readouterr().out for word in ("glide", "ways", "fall", "tender", "proud"))
+    assert puppet.sent[-1][0] - puppet.sent[0][0] < 130
+
+
+@pytest.mark.parametrize("argv", [["--downs", "--against", "ways"], ["--downs", "--against", "one:one"], ["--downs", "--against", "ways:slow"], ["--slow", "--against", "ways:one"]])
+def test_what_to_compare_is_two_different_choices_of_plays_and_only_for_the_ways_down(argv, capsys):
+    with pytest.raises(SystemExit) as wrong:
+        ladder.main(["--dry-run", *argv])
+    assert wrong.value.code == 2 and "--against" in capsys.readouterr().err
+
+
 def test_what_trembles_is_told_from_what_was_asked_for():
     t = np.arange(0., 6., .02)
     sent = np.zeros((len(t), 10))

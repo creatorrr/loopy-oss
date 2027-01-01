@@ -22,6 +22,8 @@ Streams (all times host ``time.monotonic()`` seconds unless named ``*_ms``):
   targets.jsonl                      every set_target call (head 4x4, antennas, body yaw)
   directions.jsonl                   every answer of the microphone array that reached the body, old ones too:
                                      degrees from the head, positive left, and its flag
+  motion_sensor.jsonl                every reading of the sensor in the head that the app took, about 33 a second: gyroscope in rad/s, accelerometer
+                                     in m/s2, quaternion (w, x, y, z), and where the encoders had the head: yaw, height in metres, body
   wake_scores.jsonl                  every 80 ms wake score (None during warm-up)
   er_gate.jsonl                      ER pose-history speed checks (window, coverage, result) and any
                                      pose sample the history refused, with the value types
@@ -60,6 +62,7 @@ TARGETS = (
     ("websockets.asyncio.connection", "Connection", "recv", "_ws_in"),
     ("reachy_mini", "ReachyMini", "set_target", "_target"),
     ("loopy.motion.body_policy", "BodyPolicy", "offer_direction", "_direction"),
+    ("loopy.runtime.lookout", "Lookout", "feel", "_feel"),
     ("loopy.behavior.wake", "LivekitDetector", "feed_scores", "_wake"),
     # ER's quiet-head gate inputs: why looks become untrusted_geometry (2026-09-27: 7/8 with a still head)
     ("loopy.perception.fusion", "PoseHistory", "sample", "_pose_sample"),
@@ -267,6 +270,11 @@ class SessionRecorder:
     def _direction(self, args, kwargs, result) -> None:
         self._put("direction", dict(zip(("bearing", "speech"), args[1:], strict=False)) | kwargs)
 
+    def _feel(self, args, kwargs, result) -> None:
+        lookout, now, reading = args[:3]
+        if reading is not None:
+            self._put("feel", now, reading, getattr(getattr(lookout, "balance", None), "last", None))
+
     def _wake(self, args, kwargs, frames) -> None:
         self._put("wake", tuple((f.end_sample, f.score) for f in frames or ()))
 
@@ -382,6 +390,11 @@ class SessionRecorder:
 
     def _write_direction(self, t, row) -> None:
         self._jsonl("directions.jsonl", {"t": t, **row})
+
+    def _write_feel(self, t, now, reading, last) -> None:
+        """Every threshold of ``perception.held`` and ``footing.Balance`` can only be checked against these."""
+        row = {k: [round(float(x), 6) for x in v] for k, v in reading.items() if k in ("gyroscope", "accelerometer", "quaternion")}
+        self._jsonl("motion_sensor.jsonl", {"t": now, **row, "head": last and [round(float(x), 5) for x in last[1:]]})
 
     def _write_gate(self, t, row) -> None:
         self._jsonl("er_gate.jsonl", {"t": t, **row})

@@ -122,6 +122,16 @@ async def test_nobody_thinks_twice_about_what_is_on_its_way(monkeypatch):
         assert len(r.asked) == 2
 
 
+async def test_what_goes_on_in_her_is_given_to_her_at_once(monkeypatch):
+    """Nobody else brings it to her, and without it she would have nothing to say when she is asked what she is thinking."""
+    async with Rig(monkeypatch, [("own_mind", {})]) as r:
+        r.says = lambda item: dict(action="own_mind", accepted=True, status="found", thought="I want another look at that harp.", tell="Hers.")
+        r.delegates("one")
+        await until(lambda: r.told("one"), timeout=3)
+        [(how, what)] = r.told("one")
+        assert how == "session.commentary.append" and json.loads(what) == dict(kind="response_opportunity", content=dict(status="found", thought="I want another look at that harp.", tell="Hers."))
+
+
 @pytest.mark.parametrize("wrong", [500, 429])
 async def test_she_hears_it_when_the_helper_is_not_there_and_the_talk_goes_on(monkeypatch, wrong):
     async with Rig(monkeypatch, wrong, [("move", dict(movement="nod"))]) as r:

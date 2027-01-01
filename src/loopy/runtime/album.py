@@ -77,6 +77,7 @@ TWICE_S = 15.  # who says "not that one" again so soon means the same one
 MEANT = .6  # so well a picture has to fit before it is taken out, as in ``book.memory``
 WORTH_S = 45.  # a moment is worth asking for so long
 AWAKE_S, QUIET_S = 20., 1.5
+HAT_S = 13.  # so long after a hat went on there are hands at her head, and then she has her remark about it. A question just before that would be left hanging
 ROUGH, ROUGH_S = frozenset({"bad_news", "scold", "argue"}), 900.  # a sad evening isn't over because somebody has begun a game. Nor is one with a confidence
 SAYS_NO = re.compile(r"\b(?:no|not|don['’]?t|never|stop|without)\b[^.!?]{0,30}\b(?:picture|photo|camera)s?\b", re.I)
 COUNTED = re.compile(r"\b(?:one|two|three|smile|cheese)\b", re.I)
@@ -851,7 +852,8 @@ class Photographer:
         self.heard = talk.count
         if any((BEATEN if t.who == LOOPY else LOST).search(t.text) for t in new):
             why = "You've just won a game."
-        if self.host.hats is not None and self.host.hats.hat.on and not self._had_a_hat():
+        hat = self.host.hats.hat if self.host.hats is not None else None
+        if hat is not None and hat.on and (hat.since is None or now - hat.since > HAT_S) and not self._had_a_hat():
             why = "You're wearing a hat, and it would be the first hat in your album."
         known = {n.casefold() for n in self.known()}
         if stranger := next((p for p in keepsake.people if p.by == "said" and p.met and p.name and p.name.casefold() not in known), None):
@@ -871,7 +873,7 @@ class Photographer:
             self.quiet_at = now
             return False
         here = keepsake.here(now)
-        if now - self.quiet_at < QUIET_S or not 0 <= now - self.worth[1] <= WORTH_S or mind is None or now - mind.began < AWAKE_S or not here or any(p.unkept for p in here):
+        if now - self.quiet_at < QUIET_S or not 0 <= now - self.worth[1] <= WORTH_S or mind is None or mind.carried or now - mind.began < AWAKE_S or not here or any(p.unkept for p in here):
             return False
         feel = mind.judge.read.watcher.feel
         rough = mind.downcast or any({*key[:2]} & ROUGH and feel.t - at < ROUGH_S for key, at in feel.began.items())

@@ -144,6 +144,8 @@ def side(bearing):
 
 
 class Pastime:
+    carried = False  # whether somebody has it in their hands. That is company enough
+
     def __init__(self, seed=0):
         self.rng = random.Random(seed)
         self.things, self.tracks, self.serial = {}, {}, 0
@@ -274,9 +276,8 @@ class Pastime:
             return False
         return p.t - self.talked_at >= TALKED_S and p.t - self.disturbed_at >= UNDISTURBED_S and x.left_alone >= WITH_S
 
-    @staticmethod
-    def _busy(x):
-        return x.stays or x.met or x.held or x.then or x.tender or x.sorrow or x.hurt or x.speaking or x.spoken_to
+    def _busy(self, x):
+        return self.carried or x.stays or x.met or x.held or x.then or x.tender or x.sorrow or x.hurt or x.speaking or x.spoken_to
 
     def _needs_a_look_aside(self, p, x):
         """Whether it has looked into a face for long enough. Somebody may sit there and only watch it, and nod or seem to nod now and then."""

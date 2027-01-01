@@ -82,6 +82,8 @@ class Felt(NamedTuple):
 class Mood:
     """Every cause with how much of it there still is. A new touch takes the place of the old ones by as much as it counts, and an ordinary line of nothing."""
 
+    carried = False  # whether somebody has her in their hands. Then nobody can tell her that she is alone
+
     def __init__(self):
         self.wake()
 
@@ -90,7 +92,7 @@ class Mood:
         self.when = {}  # {cause: when that was}
 
     def _faded(self, t):
-        return {c: a * math.exp(-max(0., t - self.t) / FADES_S[c]) for c, a in self.much.items()}
+        return {c: 0. if self.carried and c == "alone" else a * math.exp(-max(0., t - self.t) / FADES_S[c]) for c, a in self.much.items()}
 
     def touch(self, t, key, chances, strong=3., whom="", when=None):
         """``key`` is the line's: when that has grown it counts once, as it is now. ``when`` it was said, if that was before ``t``."""
@@ -99,6 +101,7 @@ class Mood:
         self.before = key, self.much, self.whom, self.sore, self.when
         self.much, self.whom, self.when, self.t = self._faded(t), dict(self.whom), dict(self.when), t
         size = min(1., strong / CLEARLY)
+        chances = {c: p for c, p in chances.items() if c != "alone"} if self.carried else chances
         new = {c: size * chances.get(c, 0.) for c in WORTH}
         sore = self.sore[0] * math.exp(-max(0., t - self.sore[1]) / FADES_S["mean_to_her"])  # which one kind word does not wipe out
         if sore > SOFTENS:

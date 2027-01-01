@@ -33,10 +33,19 @@ CORRECTS = re.compile(
     r"\W*(?:(?:oh|ah|um|uh|well|okay|ok|wait|sorry|hey|actually|loopy)\W+)*(?:"
     r"no\W+(?:(?:no|oh|wait|sorry|actually|loopy)\W+)*(?:(?:the )?(?!you)\w+(?: is| was| are| were|['’](?:s|re))\b|i (?:said|asked)\b)"
     r"|(?:no\W+)*(?:not (?:that|this)\b.*\b(?:other|want\w*|meant?)\b|i(?: was|['’]m| am)?(?: just| only)? (?:asking|talking|kidding|joking|wondering|meant?|want(?:ed)?)\b))", re.I)
-SHARP = re.compile(r"\b(?:bad|naughty|stupid|dumb|useless|terrible|awful|horrible|rude|annoying|disappoint\w*|hate|enough|told you|never|again|always|supposed|ruin\w*|"
-                   r"br[eo]ke?n?|fault|disaster|mess|listening|don['’]?t|shut up|stop|ridiculous|not (?:okay|ok|cool|nice|funny|fair|acceptable)|"
-                   r"nasty|gross|cruel|careless|disgusting|pathetic|rubbish|unacceptable|unbelievable|uncalled|shame\w*|behave|wrong of|(?:is|was|so|very|really|['’]s) mean|"
-                   r"said (?:no|quiet)|ask(?:ed|ing) you (?:to|not)|talking (?:here|to you))\b", re.I)
+INSULTS = (r"bad|naughty|stupid|dumb|useless|terrible|awful|horrible|rude|annoying|disappoint\w*|hate|ruin\w*|br[eo]ke?n?|fault|disaster|mess|shut up|ridiculous|not (?:okay|ok|cool|nice|funny|fair|acceptable)|"
+           r"nasty|gross|cruel|careless|disgusting|pathetic|rubbish|unacceptable|unbelievable|uncalled|shame\w*|behave|wrong of|(?:is|was|so|very|really|['’]s) mean")
+SHARP = re.compile(rf"\b(?:{INSULTS}|enough|told you|never|again|always|supposed|listening|don['’]?t|stop|said (?:no|quiet)|ask(?:ed|ing) you (?:to|not)|talking (?:here|to you))\b", re.I)
+# Whoever has her in their hands says what they do with her: "I am setting you on the ledge", "I am turning you over". The reader may hear a scolding in the one
+# and teasing in the other, and she must not flinch or sulk while somebody sets her down. "I'll put you in the blender" and "I'm turning you into a teapot" stay what they are.
+_CARRY = r"(?:lift|pick|mov|carr[iy]|hold|held|turn|rotat|put|set|plac|tak|took|bring|brought|shift|slid|tilt|lower|rais)"
+CARRIES = re.compile(
+    r"(?:\b(?:i|i['’]?(?:m|ll|ve|d)|we|we['’]?(?:re|ll|ve|d)|let me|lemme|let['’]?s|let us|gonna|going to|(?:he|she|they)(?:['’](?:s|re|ll))?)\b(?:\W+(?!not\b)\w+){0,4}?\W*\b"
+    rf"{_CARRY}\w*|(?:^|[^\w\s'’]|\b(?:okay|ok|now|just|and|so)\b)\s*{_CARRY}\w*ing(?: \w+)?)\W+(?:you|her|loopy)\b"
+    r"(?!\W+(?:(?:back|right|straight|all|up|down|over)\W+)*(?:off|out|away|into|apart|through|seriously|responsible|accountable|for (?:granted|a fool)|"
+    r"(?:in|on|to|with|under|at) (?:(?:the|a|that|my|your) )?(?:\w+ )?(?:bin|trash|garbage|rubbish|dump|dustbin|drawer|closet|cupboard|box|basement|oven|sale|ebay|shop|store|toaster|blender|scrap\w*|recycl\w*)))"
+    r"|\byou(?:['’]?re| are) going back (?:down|up|over|on)\b|\b(?:back|down|up) (?:you go|on (?:the|your) \w+ with you)\b", re.I)
+MOCKS = re.compile(rf"\b(?:{INSULTS}|idiot|moron|loser|ugly|fat|heavy|lazy|haha\w*|silly|clumsy|toaster)\b", re.I)
 # Told to get lost she is told off, whatever tone the reader hears in that. Not if they tell of somebody who did, nor with "don't" before it.
 TOLD_OFF = re.compile(r"(?:^|[.!?,;:…—–-]|\b(?:loopy|robot|and)\b)[\s.,!]*(?:(?:loopy|robot|just|oh|ah|okay|ok|well|now|so|no|hey|please|and|then|yeah|you can|why don['’]t you|(?:can|could|will|would) you)\b[\s.,!]*)*"
                       r"(?:(?:fuck|piss|bugger|sod|buzz|naff|eff) off|get lost(?! in\b)|"
@@ -46,10 +55,12 @@ UNWANTED = re.compile(r"\b(?:don't|do not|stop|quit|not|never|no need to|why)\b"
 
 def plainly(words, act) -> str:
     """What a line is for when its words leave no doubt, or else ``act``. Somebody who misses Loopy's face does not scold, however it
-    sounds, nor does "No, I was asking something else", and "Hi, Loopy" is a greeting and not only its name."""
+    sounds, nor does "No, I was asking something else" or whoever says that they lift, move or put her down, and "Hi, Loopy" is a greeting and not only its name."""
     found = WANTED.search(words)
     if found and act != "stop" and not UNWANTED.search(words[:found.start()]):
         return "call"
+    if act in ("scold", "tease") and CARRIES.search(words) and not MOCKS.search(words):
+        return "chat"
     if act == "scold" and CORRECTS.match(words) and not SHARP.search(words):
         return "correction"
     return "hello" if act in ("", "chat", "call") and GREETING.match(words) else act

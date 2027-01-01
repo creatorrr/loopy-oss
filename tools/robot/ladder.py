@@ -8,6 +8,7 @@
     python tools/robot/ladder.py --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 --slow      six slow ways, each twice in a row: as planned and without creeping, two minutes
     python tools/robot/ladder.py --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 --long      three rounds of two long slow stretches, one of them without creeping, with a sign before each, two and a half minutes
     python tools/robot/ladder.py --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 --downs --ask DIR   the face sinks slowly, six times twice, and a screen asks which was calmer (python tools/robot/downs.py DIR)
+        ... --downs --ask DIR --against ways:one      any two of Play's --glide against each other, four times from proud to tender and once each other way
 
 Each rung is climbed only after the one before has passed, in this run or in an earlier one of the last day. Rung 8 is the
 End and always comes last. No camera, no sound, no model and no cloud: the host, the body policy, StreamBody, the motion
@@ -69,6 +70,7 @@ from loopy.motion.bank import Bank  # noqa: E402
 from loopy.motion.body import SLEEP, BodyState, Pose  # noqa: E402
 from loopy.motion.body_policy import BodyPolicy  # noqa: E402
 from loopy.motion.expression import FIELDS  # noqa: E402
+from loopy.motion.glide import HOW  # noqa: E402
 from loopy.motion.mirror import Look  # noqa: E402
 from loopy.motion.motion import (  # noqa: E402
     Motion,
@@ -128,6 +130,7 @@ NAMES = ("read everything", "wake and hold", "the known nod", "looks", "gestures
 BEDS, SLOW, LONG, DOWNS = 9, 10, 11, 12  # beside the ladder, for ``--beds``, ``--slow``, ``--long`` and ``--downs``
 WAITS_S = 45.  # so long somebody has to say which was calmer
 ASKS = None  # the folder in which a screen finds what to show, and puts what somebody has said (downs.py)
+AGAINST = None  # two of ``glide.HOW`` that ``--downs`` compares. Without it that is as planned and without creeping
 # What she does slowly: how long it takes, and in which mood she holds herself before and after.
 WAYS = {"up into another posture": (CARRY_S, "calm", "proud"), "down into another posture": (CARRY_S, "proud", "calm"), "bowing into another posture": (CARRY_S, "calm", "tender"),
         "down after company": (6., "calm", "calm"), "breath alone": (5.5, "calm", "calm"), "breath in lively company": (5.5, "calm", "calm")}
@@ -1479,12 +1482,16 @@ class Ladder:
 
     async def _rung12(self):
         """The face sinks slowly, twice in a row, once as planned and once without creeping: three ways, each with the cure first and with the
-        cure second. The ears keep still. A screen says A and B, and between two pairs she waits for whoever looks on to say which was calmer."""
+        cure second. The ears keep still. A screen says A and B, and between two pairs she waits for whoever looks on to say which was calmer.
+        Two cures (``--against``) differ most on the longest way, so four of the six pairs are that one, and each of the two still comes first three times."""
         stream, chance = self.body.stream, random.Random()
         await self._look("ahead", AHEAD, AHEAD, 0., 2.5)
         self.body.led, self.body.asked = True, math.inf
         phases, ways = stream.idle_at.copy(), []
+        before, after = AGAINST or ("off", "all")
         pairs = [(way, cured) for way in DOWN for cured in (0, 1)]
+        if AGAINST:
+            pairs = pairs[:2] * 2 + list(zip(DOWN[1:], chance.sample((0, 1), 2), strict=True))
         chance.shuffle(pairs)
         ears = _carried("calm", 1.)[EARS]
         for i, ((above, below), cured) in enumerate(pairs):
@@ -1499,7 +1506,7 @@ class Ladder:
                 await self._without_twitches(STANDS_S + 1. - CALLED_S * (ASKS is not None))
                 self._show(i, "AB"[j])
                 await self._without_twitches(CALLED_S * (ASKS is not None))
-                stream.glides = "all" if j == cured else "off"
+                stream.glides = after if j == cured else before
                 name = f"pair {i + 1}, {'AB'[j]}"
                 say(f"  {name}")
                 with self.piece(name, "pitch", wall=time.time()) as p:
@@ -1510,7 +1517,7 @@ class Ladder:
             ways[-1]["said"] = ways[-2]["said"] = await self._answer(i)
         self._show(len(pairs), "end")
         stream.glides, self.body.asked = "off", time.monotonic()
-        return dict(ways=ways)
+        return dict(against=[before, after], ways=ways)
 
     def _show(self, pair, what):
         """What stands on the screen beside her, if there is one: "A" or "B" while she moves, nothing in between, a question, or the end."""
@@ -1761,14 +1768,22 @@ def rehearse(args, rungs):
     return min(bad, 1)
 
 
+def two_of_them(text):
+    two = tuple(text.split(":"))
+    if len(two) != 2 or two[0] == two[1] or not set(two) <= set(HOW):
+        raise argparse.ArgumentTypeError(f"two different ones of {', '.join(HOW)} with a colon between them, as ways:one")
+    return two
+
+
 def main(argv=None):
-    global ASKS, WAITS_S
+    global ASKS, WAITS_S, AGAINST
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--rung", default="0-8", help="one, as 3, or several, as 1-4 (default 0-8)")
     p.add_argument("--beds", action="store_true", help="no rung: to bed by way of upright and in one glide, three times each in turn, with what trembles")
     p.add_argument("--slow", action="store_true", help="no rung: six slow ways, each twice in a row, as planned and without creeping (Play's --glide all), in an order that only the report tells")
     p.add_argument("--long", action="store_true", help="no rung: three rounds of two long slow stretches, as planned and without creeping. The ears spread once before the first and twice before the second")
     p.add_argument("--downs", action="store_true", help="no rung: six times two slow ways down with the face, as planned and without creeping, and a screen that asks which was calmer")
+    p.add_argument("--against", type=two_of_them, metavar="THIS:THAT", help=f"with --downs: which two of Play's --glide ({', '.join(HOW)}), four times from proud to tender and once each other way")
     p.add_argument("--ask", type=Path, metavar="FOLDER", help="with --downs: where the screen (tools/robot/downs.py) looks")
     p.add_argument("--wait", type=float, default=WAITS_S, metavar="SECONDS", help="with --ask: so long somebody has after each pair to say which was calmer")
     p.add_argument("--dry-run", action="store_true", help="the gym's motors in place of the robot. Nothing is connected")
@@ -1781,7 +1796,9 @@ def main(argv=None):
     low, _, high = args.rung.partition("-")
     if not (low.isdigit() and (high or low).isdigit() and 0 <= int(low) <= int(high or low) <= 8):
         p.error("--rung takes a number from 0 to 8, or two with a hyphen")
-    ASKS, WAITS_S = args.ask, args.wait
+    if args.against and not args.downs:
+        p.error("--against is for --downs")
+    ASKS, WAITS_S, AGAINST = args.ask, args.wait, args.against
     if ASKS is not None:
         ASKS.mkdir(parents=True, exist_ok=True)
         for old in [*ASKS.glob("answer-[1-9]"), ASKS / "state.json"]:  # what somebody said in another run is no answer in this one, nor what they say to its last question

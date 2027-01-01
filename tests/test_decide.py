@@ -348,6 +348,15 @@ def test_a_sentence_of_hers_is_asked_about_once_however_its_beginning_is_rounded
     assert len(quick.decider.asked) == 1
 
 
+def test_two_sentences_of_hers_that_begin_together_are_asked_about_once_each():
+    """Under one key the two would take turns, and each would be news after the other on every tick."""
+    quick = Quick(Answers({"It has sails.": {}, "Oh, that's a serious turnip.": {}}), "on")
+    for n in range(40):
+        t = 5. + n / 12
+        quick.step(t, Listener(), [dict(words=words, whole=words, ago=round(t - 4.551, 2), ended=round(n / 12, 2), speaking=False) for words in ("It has sails.", "Oh, that's a serious turnip.")])
+    assert sorted(words for _, words, _ in quick.decider.asked) == ["It has sails.", "Oh, that's a serious turnip."]
+
+
 def test_a_look_that_nobody_was_there_to_begin_is_dropped():
     quick, ears = Quick(Answers({"Look left": LEFT}), "on"), room("Look left")
     for t in (2.6, 2.7):

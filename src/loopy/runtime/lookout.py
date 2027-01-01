@@ -15,9 +15,9 @@ from datetime import timedelta
 
 import numpy as np
 
-from loopy.contracts.wall import wall
+from loopy.contracts.wall import short, wall
 from loopy.motion.look_around import BLIND, Sweep, arrived, reach, stops, within
-from loopy.perception.footing import Balance, Landmarks, points
+from loopy.perception.footing import STAYS_DEG, Balance, Landmarks, points
 from loopy.perception.keepsake import SNAP, Keepsake
 from loopy.perception.keepsake import cut as snap
 from loopy.perception.room import Still
@@ -47,6 +47,7 @@ LAST_S = 1.2  # the voice model keeps the last picture this long, since it only 
 SENT_S = .4   # and has it by then
 OLD_S = .5    # so long after the link has stood still a picture may be older than it seems
 SHORT_DEG = 15.  # far aside her head comes up to 9 degrees less far than it is sent. More than this and something is in its way
+KNOWS_S = 12.  # once she stands again the pictures have so long to say how, before the voice is told what is known
 AROUND_S, FACE_M = 5., .9  # who was seen so long before or after a picture is taken to be in it, since whoever bends down is not gone, and a face alone to be so far away
 
 
@@ -106,11 +107,13 @@ class Lookout:
         self.landmarks, self.balance = Landmarks(), Balance()
         self.study, self.next, self.checks = None, -math.inf, set()  # the look that goes on, when the next is due, and questions about what the voice has chosen
         self.doubted = -math.inf  # when Loopy may have been moved last
+        self.handled = None  # when she last felt that, or was told of it
         self.still, self.era = None, 0  # a picture that may be one of the room once the eyes have looked at it, and how often the room was forgotten
         self.serial = itertools.count(1)
         self.home_era = 0  # and how often her home was, when that picture was taken
         self.home_kept = -math.inf  # when the pictures of her home were written down last
         self.given = set()  # the numbers of the sharp pictures that the voice model has been sent
+        self.carried, self.landed = None, None  # every turn that the pictures have told of since somebody took her in their hands, and when she stood again
 
     def anew(self, wakes=False):
         """Loopy falls asleep or wakes up: nothing that it was shown before counts, and none of it is kept. Things keep their names, and their
@@ -179,7 +182,7 @@ class Lookout:
         if "at" in args:
             return self.host.album.pose
         scope, pace = self.host.runtime.snapshot.scope, args.get("pace", "normal")
-        where = stops(self.reach, part=args.get("part", "all"), also=args.get("also"), pace=pace, start=self.host.motion.pose.yaw)
+        where = self.policy.stream.near(stops(self.reach, part=args.get("part", "all"), also=args.get("also"), pace=pace, start=self.host.motion.pose.yaw))
 
         def say(sweep):
             sent, unsent = ([v for v in sweep.views if (v.sequence in self.given) is had] for had in (True, False))
@@ -348,11 +351,40 @@ class Lookout:
         """The motion sensor's reading, or None from a robot that has none."""
         if reading is None:
             return
-        pose = self.policy.read_pose()
+        pose, body = self.policy.read_pose(), getattr(self.policy, "stream", None)
+        hands = getattr(body, "hands", None)
+        if hands is not None:
+            hands.feel(now, reading)
         if self.balance.feel(now, reading, float(pose.yaw), float(pose.z), float(pose.body)):
             LOG.info("Somebody may have moved Loopy")
+            self.handled = wall()
             self.views.forget()
             self.doubt()
+            if hands is not None:
+                body.moved(now)
+        elif hands is not None:
+            body.handle(now)
+        if self.landed is not None and (not self.landmarks.doubtful or now - self.landed > KNOWS_S):
+            self._tell_where(now)
+
+    def held(self, now, held):
+        """Somebody has taken her in their hands, or she stands again. The voice is told of each once, and not of every turn meanwhile."""
+        if held:
+            if self.carried is None:
+                self.carried = []
+                self.tell(dict(kind="held", what="You are in somebody's hands.", note="Your body keeps still for them, and only your head looks about a little. You stand again when you are told so."),
+                          self.host.runtime.snapshot.scope, response=False)
+            self.landed = None
+        elif self.carried is not None:
+            self.landed = now  # where that is the next pictures tell
+
+    def _tell_where(self, now):
+        turns, self.carried, self.landed = self.carried, None, None
+        net = None if None in turns else float((sum(turns) + 180.) % 360. - 180.)
+        where = ("somewhere else than before" if net is None else "facing the way you did before" if abs(net) < STAYS_DEG else
+                 f"turned about {5 * max(1, round(abs(net) / 5))} degrees to your {'left' if net > 0 else 'right'}")
+        also = {} if net is not None and abs(net) < STAYS_DEG else dict(note="Whatever you saw is in another direction now than you remember.")
+        self.tell(dict(kind="moved", what=f"You are out of their hands and stand again, {where}.", **also), self.host.runtime.snapshot.scope, response=False)
 
     def doubt(self):
         """Nobody knows whether Loopy stands where it stood. Until the room says so, no place counts."""
@@ -378,6 +410,8 @@ class Lookout:
         self.views.forget()
         if (eyes := self.policy.stream and self.policy.stream.eyes) is not None and hasattr(eyes, "moved"):
             eyes.moved()
+        if getattr(self.policy.stream, "watched", None) is not None:
+            self.policy.stream.turned(by)
         if by is None:
             self.keepsake.let_go()
         else:
@@ -389,8 +423,18 @@ class Lookout:
             embodied._search.anew(self.clock(), by)
         how = "moved you" if by is None else f"turned you about {5 * round(abs(by) / 5)} degrees to your {'left' if by > 0 else 'right'}"
         LOG.info("Somebody has %s", how.replace("your", "its").replace("you", "Loopy"))
-        self.tell(dict(kind="moved", what=f"Somebody has {how}.", note="Whatever you saw is in another direction now than you remember."),
+        if self.carried is not None:
+            self.carried.append(by)
+            return
+        self.tell(dict(kind="moved", what=f"Somebody has {how}{self._while_she_slept()}.", note="Whatever you saw is in another direction now than you remember."),
                   self.host.runtime.snapshot.scope, response=False)
+        self.handled = wall()
+
+    def _while_she_slept(self):
+        """Since when, if that was in her sleep: no picture since then has found the room as it was, so whoever is there now need not have done it. Once the sensor has
+        felt a move, or the pictures have told of one, the next is no longer put down to the night. The pictures always tell later than the sensor."""
+        woke, stood = getattr(self.host.runtime, "woke_at", None), self.room and self.room.checked
+        return f" since {short(stood)}, most likely while you were asleep" if woke and stood and stood < woke and not (self.handled and self.handled > woke) else ""
 
     def chosen(self, name, frames):
         """The voice has picked a thing and pointed at it roughly. Robotics ER says where it is in the picture that it was picked in, or in the

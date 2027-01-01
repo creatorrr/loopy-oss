@@ -33,7 +33,7 @@ from loopy.motion.look_around import ASIDE_PITCH, Stay, Turn, reach
 from loopy.motion.movement_events import movement_for_plan
 from loopy.motion.pose_goals import ConversationalGoals, PoseGoals
 from loopy.motion.speech_motion import ACCENTS, QUOTED, RESPONSES
-from loopy.motion.stream_body import read_reaction
+from loopy.motion.stream_body import ASKED_FOR, read_reaction
 from loopy.paths import CHECKOUT_ROOT
 from loopy.perception.attention import Attention, Face, Visibility
 from loopy.perception.track import LagEstimator, small_gray
@@ -708,6 +708,8 @@ class BodyPolicy:
             self.hold_until, self.spoken_hold = 0.0, False
             self.pending_cue = self.pending_user_text = None
             self.resume_attention()
+            if self.stream is not None:
+                self.stream.look_away(self.host.clock())
             self.decision_requested.set()
             if args.get("focus") == "speaker":
                 self.scope = effect.scope
@@ -728,6 +730,8 @@ class BodyPolicy:
             self.stream.rule(plan.rules, effect.id, self.host.clock())
             if not plan.steps:
                 return {"status": "set", "result": "Standing reactions updated.", "physical_completion": "unconfirmed"}
+        if self.stream is not None and self.stream.downs and purpose == "request" and not args.get("hold_across_interruptions"):
+            raise ValueError("Somebody is putting Loopy down, and she keeps still until she stands")
         around = args.get("look_around")
         if around is not None and (not self.streaming or self.lookout is None):
             raise ValueError("Loopy cannot look around here")
@@ -748,8 +752,13 @@ class BodyPolicy:
             raise ValueError("numeric demeanor requires a conversational checkpoint")
         if not self.conversation and args.get("hold_across_interruptions"):
             raise ValueError("holding across interruptions requires a conversational checkpoint")
-        self.hold_until = effect.expires_at if args.get("hold_across_interruptions") else 0.0
-        self.spoken_hold = False
+        until = effect.expires_at if args.get("hold_across_interruptions") else 0.0
+        # When System 2 only says once more what somebody's words have done already, the hold stays theirs: it lasts as long as they have counted,
+        # and "carry on" ends it at once.
+        self.spoken_hold = self.spoken_hold and self.stream is not None and not args.get("movement") and self.hold_until > self.host.clock() and until > 0
+        self.hold_until = max(until, self.hold_until) if self.spoken_hold else until
+        if self.spoken_hold:
+            self.stream.stopped_by.add(("voice", effect.id))  # so two have understood it, and one of them alone does not take it back
         if self.stream is None:  # what was said before this may still turn out to be a stop, and then it counts
             self.pending_user_text = None
         self.scope = effect.scope
@@ -788,6 +797,8 @@ class BodyPolicy:
         if args.get('movement') and purpose == 'request':
             if self.stream is not None and self.stream.hatted(self.issued):
                 args = unhurried(args)
+            if self.stream is not None and (self.stream.taken or self.stream.stream.torso_dps):
+                args = dict(args, speed="slow") if args["movement"].startswith("look_") else unhurried(args)
             self.precise_request = dict(args)
             self.paired_turn = paired_turn
             self.last_movement = dict(
@@ -880,7 +891,8 @@ class BodyPolicy:
         host, now = self.host, self.host.clock()
         self.resume_attention()
         self.pending_cue = None
-        self.scope, self.spoken_hold, self.hold_until = host.runtime.snapshot.scope, True, at + SPOKEN_HOLD_S
+        asked = self.hold_until if self.spoken_hold else 0.  # whoever says it again does not want less of it than the two minutes from before
+        self.scope, self.spoken_hold, self.hold_until = host.runtime.snapshot.scope, True, max(asked, at + SPOKEN_HOLD_S)
         self.instruction = "Hold your head still."
         self.stream.rule((), None, now)
         self._end_all("told to stop")
@@ -1129,6 +1141,8 @@ class BodyPolicy:
                                  else "movement scheduled")
         elif self.stream is not None and self.stream.staying:
             state.update({k: v for k, v in self.stream.run.request.items() if k in ("movement", "size", "endpoint")}, body="holding target")
+            if self.stream.watch is not None and self.stream.watch.thing:
+                state["looking_at"] = self.stream.watch.thing
         elif self.effect is not None:
             state["body"] = "directed" if self.stream is None or self.stream.run is None else "performing"
         return state
@@ -1623,6 +1637,8 @@ class BodyPolicy:
         far = ()
         if self._aside(intent):  # then the torso may come along as far as for a look around
             far = (ASIDE_PITCH, reach(self.stream.stream, ASIDE_PITCH)),
+        if self.stream is not None and self.stream.taken:
+            far = None, ASKED_FOR
         try:
             if self.waiting_samples and self.waiting_samples[0] == origin:
                 samples = self.waiting_samples[1]

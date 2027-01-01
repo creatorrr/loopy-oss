@@ -211,7 +211,9 @@ or for a voice that is not in it, lines are given out by direction and lips as b
 With the streaming body, `runtime/lookout.py` ties looking around together.
 `motion/look_around.py` plans the stops. `StreamBody` plays them as it plays
 a performance, so every stop, hold and lease ends them. A direction that
-somebody only asks her to look in is such a plan as well (`Stay`). `perception/views.py`
+somebody only asks her to look in is such a plan as well (`Stay`). With `--keeps-looking on`
+it is a `Watch` (`motion/keeps_looking.py`), which also takes over from the object track as long as
+the thing stands still, and outlives that track. `perception/views.py`
 takes the pictures. `Stills` waits until two pictures in a row show a still
 head, dates the picture by its exposure and publishes it on the hub for
 everybody. `Views` keeps one picture for each direction in memory, with the
@@ -254,7 +256,10 @@ Every direction is measured from Loopy's foot. `perception/footing.py`
 notices when somebody turns or lifts her. The motion sensor in the head only
 raises a doubt, which hides every place. Then the points that a picture
 shares with those from before say by how much Loopy was turned, and all
-places turn with it. If nothing fits for a while, they are let go.
+places turn with it. If nothing fits for a while, they are let go. With
+`--held on` `perception/held.py` tells from people's words, that sensor and its
+gyroscope whether somebody has her in their hands. `StreamBody` then keeps her
+torso still for them.
 
 <p align="center">
   <a href="illustrations/README.md"><picture>
@@ -295,6 +300,12 @@ the names and words that stay here, and a question with one of them goes back
 to the backend with the reason. What pages say passes through a form that
 GPT-6 Luna fills in. It has no functions to call, so an order on a page has
 nobody to obey it, and the voice only reads the form's few sentences.
+
+`runtime/chest.py` decides what the screen on her chest shows. It gets a few facts (`Facts`), the captions and a way to tell
+the voice something, and no host, so nothing in it can move her. `operator/chest_cards.py` draws the cards in a thread. `devices/chest_screen.py`
+hands them to `devices/chest_link.py`, a process of its own, because the screen's protocol wants other libraries than the app
+and because whatever becomes of the network then happens there. The voice hears in a quiet note what stands there, so that goes to OpenAI. Only of the
+word for the guessing game nobody tells it, and `GPTLiveProvider._snapshot` has no picture for it until that is over.
 
 Programmer feedback is a separate SQLite object kind. An explicit request
 uses the coordinator's request ledger. Optional feedback during a quiet

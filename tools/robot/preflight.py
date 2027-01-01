@@ -134,7 +134,7 @@ def copy_tree(tree: Path, place: Path, keep_s=6 * 3600.) -> Path:
 # The settings and one run -------------------------------------------------------------------------
 
 
-def choose(motion="stream", *, fake=False, character="classic", place="auto", reserve_ms=800, hats="off", asleep=False, decide="off", decider="gemini", mouth="clean", voice="marin", will="off", helper="hosted", feel="off", inner="off", glide="off", body_sounds="off"):
+def choose(motion="stream", *, fake=False, character="classic", place="auto", reserve_ms=800, hats="off", asleep=False, decide="off", decider="gemini", mouth="clean", voice="marin", will="off", helper="hosted", feel="off", inner="off", glide="off", body_sounds="off", keeps_looking="off", held="off"):
     """This tree's own defaults for the Mac with everything new switched on, never what the owner has saved."""
     from loopy.perception import faces
     from loopy.runtime.config import play_defaults, validate
@@ -143,7 +143,7 @@ def choose(motion="stream", *, fake=False, character="classic", place="auto", re
                                     recording=True, laptop_mic=False, memstore=False, autonomy=False, cognition=False, er_budget_usd=5., playback_reserve_ms=reserve_ms,
                                     motors_on_wake=asleep)
     if motion == "stream":
-        chosen.update(web="auto", hats=hats, glide=glide, body_sounds=body_sounds, decide=decide, decider=decider, decider_model=str(LIVE / "decide/own") if decider == "own" else None, feel=feel, inner=inner, line_reader=str(LIVE / "lines/m400-r4"), line_reader_python=str(LIVE / "lines/env/bin/python"),
+        chosen.update(web="auto", hats=hats, glide=glide, body_sounds=body_sounds, keeps_looking=keeps_looking, held=held, decide=decide, decider=decider, decider_model=str(LIVE / "decide/own") if decider == "own" else None, feel=feel, inner=inner, line_reader=str(LIVE / "lines/m400-r4"), line_reader_python=str(LIVE / "lines/env/bin/python"),
                       quick_words=str(LIVE / "words/env/bin/python"), quick_ears="auto", quick_pictures=False)  # nobody has measured the pictures yet
     if fake:
         for key, name in SUPPLIED.items():
@@ -174,6 +174,34 @@ def at_home(settings, places):
     from loopy.runtime.config import validate
 
     return validate(settings | dict(places=places if settings["body_motion"] == "stream" and settings["camera"] else "off"))
+
+
+def with_chest(settings, chest):
+    """The same settings with the screen on her chest, which only the new body tells anything. A rehearsal leaves the real one alone."""
+    from loopy.runtime.config import validate
+
+    return validate(settings | dict(chest=chest if settings["body_motion"] == "stream" else "off"))
+
+
+def no_chest():
+    """Why the screen on her chest can't show anything in this run, or "". The app looks for it once, at its start. Without it she would still offer to wear what somebody
+    dictates, and her voice would hear every now and then that nobody can tell what her chest shows."""
+    from loopy.runtime import chest
+
+    where = chest.private_place()
+    if not (where / "screen.json").is_file():
+        return "this Mac knows of no screen. loopy chest --at and its address, and then start again"
+    return "" if (python := where.parent / "chest-venv/bin/python").exists() else f"there is no {python}, which speaks with it"
+
+
+def hat_note():
+    """Whether anybody will hear the sensor in her hat. Without that she only doesn't know of a hat, so this only tells."""
+    from loopy.runtime import hats
+
+    if not Path(hats.command()[0]).exists():
+        return f"NOBODY HEARS IT: there is no {hats.command()[0]}"
+    known = hats.read("sensor.json").get("address")
+    return ("known" if known else "NOBODY KNOWS IT: loopy hats, and bring the magnet to it") + ", and it was on her head when last heard of" * bool(hats.read("last.json").get("on"))
 
 
 def rehearsed(memory):
@@ -788,6 +816,8 @@ def local_rows(settings, *, fake=False, minutes=0., practice=False, late=""):
             except (OSError, ValueError):
                 network = None
             yield row(f"finds people in pictures of her home, by their {'shape' if name == 'home' else 'face'}", network is not None, "" if network else f"python -m loopy.perception.{name} fetch")
+    if settings.get("hats") == "mac":
+        yield row("the sensor in her hat", True, hat_note())
     blocked = readiness(settings)
     if silent := blocked.pop("body_sounds", None):
         yield row("noises of her body", True, silent["remedy"])  # she starts without them, so this only tells
@@ -1519,7 +1549,12 @@ def arguments():
     p.add_argument("--hats", choices=("off", "mac"), default="off", help="listen for the sensor in her hat over this Mac's Bluetooth. loopy hats learns it before")
     p.add_argument("--body-sounds", choices=("off", "on"), default="off", help="she can be heard to sneeze, yawn, snore, hiccup, sigh, whistle and clear her throat, seldom, and when somebody asks for it. "
                    "The sounds are not supplied (assets/sound/README.md), and without them she moves in silence")
-    p.add_argument("--glide", choices=("off", "ways", "all"), default="off", help="no creeping: slow ways of the head are rested out and gone in one go. all: her breath too")
+    p.add_argument("--chest", choices=("off", "on"), default="off", help="the small screen on her chest: what somebody dictates, a word to guess, and that she's not in while she sleeps. "
+                   "Everybody in the room can read it, and her voice at OpenAI is told. You need the screen for it (docs/operation.md), and loopy chest --at learns where it is")
+    p.add_argument("--keeps-looking", choices=("off", "on"), default="off", help="what somebody asks her to look at she goes on looking at until they release her. Robotics ER gets a picture now and then to look for what is lost. Without LOOPY_ER_PAID_TIER=1 only a view or a direction counts")
+    p.add_argument("--held", choices=("off", "log", "on"), default="off", help="she knows by their words and the motion sensor in her head that somebody has her in their hands, and keeps her body still for them until she stands. "
+                   "log only writes down what she would have known")
+    p.add_argument("--glide", choices=("off", "ways", "all", "one", "fall"), default="off", help="no creeping: slow ways of the head are rested out and gone in one go. all: her breath too. one: a long way never in two goes. fall: and down with a slow start and a quick end")
     p.add_argument("--feel", choices=("off", "shadow", "on"), default="off", help="with --decide: how she feels and why. shadow is only written down, on corrects the sulking of the body as well. "
                    "Google then also gets that somebody came in, that everybody has gone, that a song began or ended, and that it was quiet for a minute")
     p.add_argument("--inner", choices=("off", "write", "look"), default="off", help="with --decide: what she would like and does not say. write is only noted, with look she may look there. "
@@ -1653,7 +1688,7 @@ async def launch(args):
     """The check, and after it the rehearsal or the run."""
     try:
         settings = choose("plans" if args.plans else "stream", fake=args.dry_run, character=args.character, place=args.place, reserve_ms=args.reserve_ms, hats=args.hats,
-                          asleep=args.asleep, decide=args.decide, decider=args.decider, mouth=args.mouth, voice=args.voice, will=args.will, helper=args.helper, feel=args.feel, inner=args.inner, glide=args.glide, body_sounds=args.body_sounds)
+                          asleep=args.asleep, decide=args.decide, decider=args.decider, mouth=args.mouth, voice=args.voice, will=args.will, helper=args.helper, feel=args.feel, inner=args.inner, glide=args.glide, body_sounds=args.body_sounds, keeps_looking=args.keeps_looking, held=args.held)
     except ValueError as why:  # such as --decide without LOOPY_ER_PAID_TIER=1, which needs a sentence and no traceback
         say(f"Nothing was started. {why}")
         return 2
@@ -1663,6 +1698,10 @@ async def launch(args):
         loop.add_signal_handler(sig, stop.set)
     settings = remembering(settings, rehearsed(args.memory) if args.dry_run else args.memory, "off" if args.dry_run else args.album)
     settings = at_home(settings, rehearsed(args.places) if args.dry_run else args.places)
+    bare = no_chest() if args.chest == "on" and not args.dry_run else ""
+    settings = with_chest(settings, "off" if args.dry_run or bare else args.chest)
+    if bare:
+        say(f"SHE WEARS NO SCREEN in this run: {bare}")
     say("Keys in the environment: " + ", ".join(lend_keys(fake=args.dry_run, memory=settings["her_memory"])))
     try:
         ready = await unless(stop, check(settings, host=None if args.dry_run else args.robot, fake=args.dry_run or args.check and not args.robot,
@@ -1686,7 +1725,7 @@ async def launch(args):
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     awake = subprocess.Popen(["caffeinate", "-ims", "-w", str(guard.pid)], start_new_session=True)
     census.start()
-    report = dict(tree=run.facts["copy"], settings={k: settings[k] for k in ("body_motion", "live_model", "voice", "character", "mouth", "will", "helper", "decide", "decider", "feel", "inner", "glide", "body_sounds", "er", "line_reader", "quick_words", "quick_ears", "quick_pictures", "host")}, check=ready)
+    report = dict(tree=run.facts["copy"], settings={k: settings[k] for k in ("body_motion", "live_model", "voice", "character", "mouth", "will", "helper", "decide", "decider", "feel", "inner", "glide", "body_sounds", "keeps_looking", "held", "hats", "chest", "her_memory", "album", "places", "playback_reserve_ms", "er", "line_reader", "quick_words", "quick_ears", "quick_pictures", "host")}, check=ready)
 
     def settled():
         for helper in (guard, awake):

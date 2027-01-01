@@ -10,6 +10,7 @@ and System 2 understand the rest a moment later. ``Orders`` is asked with every 
 
 from __future__ import annotations
 
+import itertools
 import re
 import unicodedata
 
@@ -21,15 +22,17 @@ _FIRST = (rf"(?:{_CALLED}|okay|ok|hey|hi|oi|oh|ooh|ah|no|nope|yeah|yes|alright|a
           r"let's|try to|simon says|thanks|thank you)")
 _DOING = "dancing|nodding|wiggling|wobbling|bouncing|jumping|spinning|swaying|twitching|fidgeting|rocking|headbanging|bobbing|whirring|buzzing|beeping"
 _PERHAPS = "moving|turning|rolling|shaking|following|copying|mimicking|mirroring|staring|looking|laughing|giggling|performing|playing|acting"  # their own, too
+_COUNTS = dict(one=1, two=2, three=3, four=4, five=5, six=6, seven=7, eight=8, nine=9, ten=10, fifteen=15, twenty=20, thirty=30, forty=40, fifty=50, sixty=60, ninety=90)
+_COUNT = "|".join(_COUNTS)
 # What may come after it: words that only stress it, each by itself since they come one by one, and words that begin something new.
 _MORE = (rf"(?:{_CALLED}|it|that|this|now|right|there|here|please|already|again|up|okay|ok|just|all|completely|everything|thanks|thank you|yourself|for|me|of|today|"
-         r"a|an|one|two|three|five|ten|twenty|thirty|few|couple|half|another|little|seconds?|secs?|minutes?|moments?|bit|ticks?|tic|while|inch|muscle|"
+         rf"a|an|{_COUNT}|\d+|few|couple|half|another|little|whole|seconds?|secs?|minutes?|moments?|bit|ticks?|tic|while|inch|muscle|"
          rf"yahin|wahin|zara|ab|abhi|na|yaar|bhai|beta|ek|thoda|{_DOING}|{_PERHAPS}|stop|wait|freeze|halt)")
 _NEW = (r"(?:i|i'm|i'll|i've|i'd|you|you're|you'll|you've|we|we're|we'll|he|he's|she|she's|they|they're|it's|that's|there's|what|why|who|how|not|let|lemme|let's|don't|do not|before|or|and|then|"
         r"because|cause|while|so|but|doing|where|exactly|as|like|with|main|mujhe|yeh?|woh?|kya|tum|aap|hum|pehle|kyunki)")
 _THEN = rf"(?: {_MORE})*(?: {_NEW}(?: .*)?)?"
 _STILL = (r"(?:hold|stay|keep|sit|stand|be|remain)(?: (?:very|really|perfectly|completely|absolutely|right|just|both|it|your head|your body|yourself|yourselves))* (?:still|steady)|"
-          r"(?:stop|quit|no) moving|freeze|(?:don't|do not|don't you|don't you dare|don't even|no one|nobody) (?:move|budge|twitch)|"
+          r"(?:stop|quit|no) moving|freeze|(?:don't|do not|don't you|don't you dare|don't even|no one|nobody) (?:move|budge|twitch)|(?:i told you |try )?not (?:to )?(?:move|budge|twitch)|"
           r"stay (?:exactly |just |right )?(?:like (?:that|this)|as you are)|hold (?:that|this|the|your) (?:pose|position)|"
           r"(?:mat|na) hil(?:o|na|iye)|hil(?:o|na) (?:mat|nahi)|(?:aise|waise) hi (?:raho|ruko)|(?:freeze|still) (?:ho jao|raho)")
 # Romanized Hindi. A word that is not here makes a line something else: "ruko mat" is not to stop.
@@ -52,6 +55,7 @@ _DANCE = (r"(?:(?:(?!.*\b(?:when|if|said|says|asked|told|tell|he|she|they)\b).* 
 _KINDS = [(kind, re.compile(rf"(?:{_FIRST} )*(?:{words})")) for kind, words in (
     ("dance", _DANCE), ("release", _FREE), ("go", _AGAIN), ("hold", f"(?:{_STILL}){_THEN}"), ("stop", rf"(?:(?:stop|quit) (?:{_DOING})(?: .*)?|(?:stop|quit) the (?:dance|dancing|show|performance)|"
                                                           rf"(?:stop|halt|(?:{_RUKO})(?: (?:{_RUKO}))*|quit (?:it|that)|(?:cut|knock) it (?:out|off)|no more dancing|(?:don't|do not) dance){_THEN}|{_BAS})"), ("wait", f"(?:{_SOFTLY}){_THEN}"))]
+_HOLD = dict(_KINDS)["hold"]
 _MENTIONS = re.compile(r"\b(?:stop\w*|fr(?:ee|o)z\w*|still|wait\w*|halt\w*|ruk\w*|bas)\b")
 _ALONE = re.compile(rf"(?:{_FIRST} )*(?:hold|stay)")  # an order only when nothing comes after it
 _THEIRS = dict(word.split("=") for word in (  # Transliterate supported Hindi words from captions.
@@ -61,11 +65,15 @@ _THEIRS = dict(word.split("=") for word in (  # Transliterate supported Hindi wo
     "थोडा=thoda मैं=main मुझे=mujhe क्या=kya तुम=tum आप=aap हम=hum पहले=pehle क्योंकि=kyunki ऐसे=aise वैसे=waise ही=hi रहो=raho हो=ho गया=gaya बहुत=bahut जब=jab तक=tak अगर=agar बाद=baad "
     "ने=ne उसने=usne उन्होंने=unhone कि=ki बोला=bola बोली=boli बोले=bole कहा=kaha कहता=kehta कहती=kehti कहते=kehte चिल्लाया=chillaya चिल्लाई=chillayi "
     "चल=chal चालू=chalu शुरू=shuru शुरु=shuru रखो=rakho फिर=phir से=se दोबारा=dobara दुबारा=dobara जारी=jaari बार=baar और=aur नाचो=nacho नाच=nach नाचते=nachte करते=karte चलते=chalte").split())
-# GPT-Live writes "Nod twice Stop" when people pause between the two for less than a turn. Only the capital shows where the second began.
-_BEGINS = re.compile(r"(?<=[^\W_])\s+(?=(?:Stop|Halt|Freeze|Unfreeze|Wait|Hold|Enough|Quit|Don['’]t|Do not|No|Okay|Hey|Keep|Stay|Hang|Cut|That['’]s|You can|Go|Dance)\b)")
+# GPT-Live writes "Nod twice Stop" when people pause between the two for less than a turn, or "on the ledgeWould you not budge".
+# Only the capital shows where the second began.
+_BEGINS = re.compile(r"(?:(?<=[^\W_])\s+|(?<=[a-z]))(?=(?:Can|Could|Would|Just|Please|Stop|Halt|Freeze|Unfreeze|Wait|Hold|Enough|Quit|Don['’]t|Do not|No|Okay|Hey|Keep|Stay|Hang|Cut|That['’]s|You can|Go|Dance)\b)")
 # And whoever calls it by its name in the middle of a line begins anew: "the goose is winning okay Loopy stop". Unless somebody says that one should.
 _CALLS = re.compile(rf"(?<=[^\W_])\s+(?=(?:okay|ok|hey|oh|no|now|alright)[ ,]+(?:{_HER})[ ,]+(?:stop|halt|freeze|wait|hold|enough|ruko|bas)\b)", re.I)
 _CITES = re.compile(r"\b(?:sa(?:y|ys|id|ying)|tell|tells|told|i go|goes|went|like|yell\w*|shout\w*|call\w*)(?: (?:to )?\w+)?$", re.I)
+# The quick recogniser writes neither capitals nor full stops. But nobody says "can you not move" in the middle of something else, unless they tell or wonder about it.
+_PLEADS = re.compile(r"(?<=[^\W_])\s+(?=(?:can|could|would) you (?:(?:please|just) )*not (?:move|budge)\b)", re.I)
+_WONDERS = re.compile(rf"{_CITES.pattern}|\b(?:ask\w*|how|why|what|when|where|if|whether)(?: \w+)?$", re.I)
 _SOUNDS = re.compile(r"\[[\w ]{0,20}(?:\]|$)")  # "[laugh] Stop!" is how GPT-Live writes it when somebody laughs
 _ONLY = re.compile(rf"{_FIRST}(?: {_FIRST})*")
 _WHEN = re.compile(r"(?:.* )?(?:when|whenever|if|once|after|unless|every time|as soon as|jab|agar|jaise hi|baad)(?: .*)?")  # for later
@@ -149,12 +157,52 @@ def again(text):
     return (found(text[ends[-2]:])[0] or [""])[-1] if len(ends) > 1 else ""
 
 
+# A stop that is about nothing but being still. "Stop it" may be about anything, and "you can halt now" and "let's stop here" are not for her to obey.
+_BARE = re.compile(rf"(?!(?:.* )?(?:you can|let's|try to)(?: (?:just|please|now))* (?:stop|halt))(?:(?:{_FIRST}|wait) )*(?:stop|halt)(?: (?!(?:it|that|this|up|again|today|staring|looking|laughing|giggling|following|copying|mimicking|mirroring|performing|playing|acting)\b){_MORE})*"
+                   r"(?: (?:i|i'm|i'll|i've|i'd|we|we're|we'll|he|he's|she|she's|they|they're|there's|what|why|who|how|let|lemme)(?: .*)?)?")
+_SPAN = re.compile(rf"\bfor (?:another )?(\d{{1,3}}|half a|(?:{_COUNT})(?:[ -](?:{_COUNT}))?) (?:whole )?(sec|min)\w*")
+_LEADS_UP = re.compile(rf"(?:{_FIRST}|wait)(?: (?:{_FIRST}|wait))*")
+# And it is none when it goes on about her, "stop, you're such a riot", or names somebody else, "Stop, Bruno!"
+_BANTER = re.compile(r"(?:you|you'\w+|that's|that is|it's|this is)\b.*|\w+")
+_FUNNY = re.compile(r"\b(?:funny|hilarious|silly|laugh\w*|giggl\w*|killing|dying|breathe|cute|adorable|sweet|love|blush\w*|flatter\w*|kidding|joking|ridiculous|embarrass\w*|tickl\w*|no way)\b")
+
+
+def stills(text):
+    """Whether the last order in these words is a plain wish that she keeps still, so that it counts as well when she only moves by herself.
+    "Please halt for a while" is one. "Wait, wait" may be said to sad news, and "stop it, you silly turnip" in fun."""
+    sentences = _sentences(text)
+    at = next((i for i in reversed(range(len(sentences))) if {"hold", "stop"} & set(found(sentences[i])[0])), None)
+    if at is None or _FUNNY.search(" ".join(sentences[at:at + 2])):
+        return False
+    clauses = [" ".join(re.sub(r"[^a-z0-9' ]", " ", c).split()) for c in re.split(r"[,;:—–]+|\s-+\s|\s(?=and\s)", sentences[at])]
+    clauses = [*itertools.dropwhile(_LEADS_UP.fullmatch, filter(None, clauses))]
+    if not clauses or not (_BARE.fullmatch(clauses[0]) or _HOLD.fullmatch(clauses[0])):
+        return False
+    more = [c for c in clauses[1:] if not (_LEADS_UP.fullmatch(c) or any(order.fullmatch(c) for _, order in _KINDS))]
+    return not any(c.startswith("and ") or _BANTER.fullmatch(c) for c in more)
+
+
+def lasts(text):
+    """The seconds for which the last such wish in these words asks, or 0. "For a second" and "for a minute" are no measure of time."""
+    spans = [_SPAN.search(sentence) for sentence in _sentences(text) if {"hold", "stop"} & set(found(sentence)[0])]
+    if not spans or spans[-1] is None:
+        return 0.
+    many, unit = spans[-1].groups()
+    many = .5 if many == "half a" else float(many) if many.isdigit() else sum(_COUNTS[word] for word in re.split("[ -]", many))
+    return many * (60. if unit == "min" else 1.)
+
+
+def _sentences(text):
+    text = _BEGINS.sub(". ", _SOUNDS.sub(" ", text))
+    text = _CALLS.sub(lambda m: m[0] if _CITES.search(text[:m.start()]) else ". ", text)
+    text = _PLEADS.sub(lambda m: m[0] if _WONDERS.search(text[:m.start()]) else ". ", text)
+    return re.findall(r"[^.!?…]+[.!?…]*", _latin(text))
+
+
 def found(text):
     """(every order in these words, in turn, whether the last is all that is said): "hold", "stop", "release", "go" or "dance"."""
     out, last, asked = [], False, False  # ``asked``: something else than an order was said before
-    text = _BEGINS.sub(". ", _SOUNDS.sub(" ", text))
-    text = _latin(_CALLS.sub(lambda m: m[0] if _CITES.search(text[:m.start()]) else ". ", text))
-    for sentence in re.findall(r"[^.!?…]+[.!?…]*", text):
+    for sentence in _sentences(text):
         only, plainly = True, True  # whether this sentence has been nothing but an order, and nothing that makes it somebody else's or one for later
         before = len(out)
         parts = re.split(r"([,;:.!?…—–\"“”]+|\s-+\s|\sand\s)", sentence)

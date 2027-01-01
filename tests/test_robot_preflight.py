@@ -128,6 +128,53 @@ def test_forget_that_reaches_her_store_also_after_a_visit_of_which_nothing_is_ke
     assert not day.to_be_forgotten()
 
 
+EVENING = ("--character new --reserve-ms 400 --decide on --feel shadow --inner write --memory on --album on --voice marin --body-sounds on --glide ways --held on "
+           "--keeps-looking on --chest on --hats mac").split()  # nearly all that can be on at once
+
+
+@pytest.mark.parametrize("how, screen", [(["--check"], True), (["--check"], False), (["--dry-run"], True)])
+async def test_every_switch_of_an_evening_gets_to_the_app(monkeypatch, tmp_path, how, screen):
+    """launch.sh refuses a start with a switch that it doesn't know. A rehearsal leaves out what would ask a paid service or touch what is hers."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("LOOPY_ER_PAID_TIER", "1")  # which --decide on needs
+    monkeypatch.setattr(day, "DAY", tmp_path / "day")
+    (tmp_path / "day").mkdir()
+    monkeypatch.setattr(day, "lend_keys", lambda **_: [])
+    base = tmp_path / ".local/share/loopy"
+    if screen:
+        (base / "chest").mkdir(parents=True)
+        (base / "chest/screen.json").write_text('{"host": "192.0.2.7"}')
+        (base / "chest-venv/bin").mkdir(parents=True)
+        (base / "chest-venv/bin/python").touch()
+    seen, told = [], []
+    monkeypatch.setattr(day, "say", told.append)
+
+    async def check(settings, **_):
+        seen.append(settings)
+        return dict(ready=False)
+
+    monkeypatch.setattr(day, "check", check)
+    chosen = args(*how, *EVENING)
+    assert day.refused(chosen) is None and await day.launch(chosen) == 1
+    got = {k: seen[0][k] for k in ("body_motion", "character", "playback_reserve_ms", "body_sounds", "glide", "held", "keeps_looking", "hats")}
+    assert got == dict(body_motion="stream", character="new", playback_reserve_ms=400, body_sounds="on", glide="ways", held="on", keeps_looking="on", hats="mac")
+    rest = tuple(seen[0][k] for k in ("decide", "feel", "inner", "her_memory", "album", "chest"))
+    assert rest == (("off", "off", "off", "read", "off", "off") if how == ["--dry-run"] else ("on", "shadow", "write", "on", "on", "on" if screen else "off"))
+    assert any("SHE WEARS NO SCREEN" in line for line in told) is not screen
+
+
+def test_it_says_when_nobody_can_hear_her_hat(monkeypatch, tmp_path):
+    from loopy.runtime import hats
+    monkeypatch.setattr(hats, "folder", lambda: tmp_path / "hats")
+    assert day.hat_note().startswith("NOBODY HEARS IT")
+    (tmp_path / "hats-venv/bin").mkdir(parents=True)
+    (tmp_path / "hats-venv/bin/python").touch()
+    assert day.hat_note().startswith("NOBODY KNOWS IT")
+    hats.write("sensor.json", dict(address="made up"))
+    hats.write("last.json", dict(on=True))
+    assert day.hat_note() == "known, and it was on her head when last heard of"
+
+
 @pytest.mark.parametrize("word", ["--yes", "--yes-the-robot", "--rob", "--en"])
 def test_no_word_may_be_shortened(word):
     """launch.sh looks for the whole word before it takes the lock of the Linux machine."""
@@ -155,6 +202,8 @@ def test_the_run_has_everything_new_and_nothing_that_the_owner_saved(monkeypatch
     assert (chosen["web"], chosen["place"], day.choose(place="Lisbon")["place"], day.choose(fake=True)["web"], day.choose("plans")["web"]) == ("auto", "auto", "Lisbon", "off", "auto")  # a rehearsal asks nobody
     assert chosen["playback_reserve_ms"] == 800 and day.choose(reserve_ms=400)["playback_reserve_ms"] == 400
     assert (chosen["hats"], day.choose(hats="mac")["hats"], day.choose("plans", hats="mac")["hats"], day.choose("none", hats="mac")["hats"]) == ("off", "mac", "off", "off")
+    assert (chosen["chest"], args().chest, *(day.with_chest(day.choose(motion), "on")["chest"] for motion in ("stream", "plans", "none"))) == ("off", "off", "on", "off", "off")
+    assert (chosen["held"], args().held, *(day.choose(motion, held="on")["held"] for motion in ("stream", "plans", "none"))) == ("off", "off", "on", "off", "off")
     # What is said near her goes to Google only when asked for and with paid billing, and never from a rehearsal or with the old body
     monkeypatch.setenv("LOOPY_ER_PAID_TIER", "0")
     for how in ("shadow", "on"):

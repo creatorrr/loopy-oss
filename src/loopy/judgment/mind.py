@@ -48,6 +48,7 @@ AWAY_S = 15.  # whoever is out of view for less than that has not been away
 EARLY_S = .6  # so much too early at the most the ears say that a line began
 MINUTE_S = 75.  # so much of the talk her inner voice gets
 CALLED_S = .6  # after her name and nothing else for so long somebody wants her eyes, and will not go on with what she is to do
+WHOLE_S = .9  # words come one by one, and "Loopy, what do you" may still become "make of it"
 WISHED_S = 6.  # what somebody has asked for so long ago is passed on by now
 ASK_S = 4.  # what a line meant that ended longer ago than this nobody needs to know, and an answer would pass for news
 
@@ -70,7 +71,8 @@ class LiveMind:
         self.reader, self.looks, self.persona, self.picks, self.seed, self.quick, self.inner = reader, looks, persona, picks, seed, quick, inner
         self.room, self.thing_at = room, lambda yaw, pitch: ""  # and what a thing in that direction is called, for whoever has heard
         self.scene, self.late_s = LiveScene(persona), SOUND_LATE_S
-        self.aloud = None
+        self.aloud, self.watches = None, False  # and whether she watches something for somebody (``motion.keeps_looking``), from which her own wishes do not call her away
+        self.carried = False  # whether somebody has her in their hands
         self.wake(0.)
 
     def sounds(self, aloud):
@@ -87,6 +89,7 @@ class LiveMind:
         self.pastime.rng.seed(f"{self.seed} {now}")  # no two days are alike
         self.pastime.aloud = self.aloud
         self.starts, self.asked, self.mood = [], {}, "calm"
+        self.newest = "", -np.inf  # the words of the newest line, and since when it has had no more
         self.kept = -np.inf, ""  # when she promised a look, and what became of it
         self.on_screen, self.greeted, self.glanced = 0, None, -np.inf  # how many people on a screen she is shown to, their last line that got a glance, and when that was
         if self.reader is not None:
@@ -120,6 +123,7 @@ class LiveMind:
         if self.looks is not None:
             self.looks.know(*spoken(scene))
         self._read(scene, now)
+        self.pastime.carried = self.carried
         decided = self.judge.decide(SimpleNamespace(quick=SimpleNamespace(seen_at=t, scene=scene), log=self.log, mirror=stream.mirror, now=t))
         if self.quick is not None:
             self._ask_quickly(t, scene, held, asked)
@@ -152,7 +156,10 @@ class LiveMind:
         if feel.show and feel.show[0].landed is not None and self.told_of.get("show") != feel.show[1]:
             self.told_of["show"] = feel.show[1]
             quick.mood.touch(t, None, dict(she_won=.9) if feel.show[0].landed else dict(she_failed=.6))
-        if self.here():
+        quick.mood.carried = self.carried
+        if self.carried:  # whoever holds her is there, seen or not, and says nothing for as long as they like
+            self.seen_at, self.away, self.hushed = t, False, self.spoke_at
+        elif self.here():
             if self.away:
                 quick.event(t, "somebody comes in")
             self.seen_at, self.away = t, False
@@ -441,11 +448,15 @@ class LiveMind:
         there = line.bearing if ballot is not None or not here else watcher.beyond(line.bearing)
         return round(self.began + line.began, 1), there, ballot and ballot["voice"] or "", call
 
-    def calls_her(self, now, since):
-        """Whether the newest line is somebody's who has said nothing but her name since then, such as "Hey Loopy"."""
+    def calls_her(self, now, since, about=None):
+        """Whether the newest line is somebody's who has said nothing but her name since then, such as "Hey Loopy". With ``about``, which knows a question about what
+        she watches for them, it may also be her name with anything else: "Loopy, come and dance"."""
         t = now - self.began
         line = next(iter(reversed(self.judge.read.watcher.listener.lately(t))), None)
-        return line is not None and self.began + line.began > since and t - line.ended > CALLED_S and line.meant.kind not in NOT_OURS and only_calls(line.words)
+        if about is not None and line is not None and line.words != self.newest[0]:
+            self.newest = line.words, t
+        return line is not None and self.began + line.began > since and t - line.ended > CALLED_S and line.meant.kind not in NOT_OURS and (
+            only_calls(line.words) or about is not None and "called" in line.meant.why and t - self.newest[1] > WHOLE_S and not about(line.words))
 
     def aside(self, now):
         """[(when, where, name)] of those whose voices were heard from where she sees nobody. Nobody who is before her by now, nor who is with somebody else."""

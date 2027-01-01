@@ -1,6 +1,7 @@
 """Compile the v8 gesture families against the current writer pose."""
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, replace
 
 from loopy.motion.body import Pose
@@ -32,13 +33,13 @@ SIZES = {'small': .45, 'normal': 1., 'large': 1.8, 'maximum': 4.}
 SHORT_DEG = 4.  # a turn that ends so much before it was told to has not found the room for it. Less is made good once it is measured
 
 
-def _nod(intent, origin, check):
+def _nod(intent, origin, check, tied=None):
     """Fit an entire rhythm. A separate clearance fit per beat can fade to nothing."""
     distance = {'small': 7., 'normal': 16., 'large': 22., 'maximum': 28.}[intent.get('size', 'normal')]
     count = intent.get('cycles', 1)
     pace = {'slow': 20, 'normal': 10, 'fast': 5}[intent.get('speed', 'normal')]
     state = asdict(origin)
-    aligned = max(-CLAMP['body'], min(CLAMP['body'], origin.yaw))
+    aligned = origin.body if tied else max(-CLAMP['body'], min(CLAMP['body'], origin.yaw))
 
     def attempt(depth, body, pitch, center=False, restore_lean=True):
         # Bring the torso under the gaze before dipping a turned head. Give
@@ -191,8 +192,11 @@ def _as_far_as_it_goes(intent, origin, check, far):
     return best
 
 
-def compile_request(intent, origin, check, far=None):
-    """The poses of a named movement. With ``far`` a held turn that would end short goes on with the torso, as ``_as_far_as_it_goes``."""
+def compile_request(intent, origin, check, far=None, tied=None):
+    """The poses of a named movement. With ``far`` a held turn that would end short goes on with the torso, as ``_as_far_as_it_goes``.
+    ``tied`` is for somebody's hands: the torso stays as it is, and a look goes no farther from it than so many degrees, and at so many a second."""
+    if tied is not None:
+        return _compile(intent, origin, check, tied)
     if far is None or intent['movement'] not in ('look_left', 'look_right'):
         return _compile(intent, origin, check)
     sign, wanted, poses, fault = PATTERNS[intent['movement']][1][0], _wanted(intent, origin), None, None
@@ -211,9 +215,9 @@ def compile_request(intent, origin, check, far=None):
     return _compile(intent, origin, check) if poses is None else poses
 
 
-def _compile(intent, origin, check):
+def _compile(intent, origin, check, tied=None):
     if intent['movement'] == 'nod':
-        return _nod(intent, origin, check)
+        return _nod(intent, origin, check, tied)
     if intent['movement'] == 'wave':
         return _wave(origin, check)
     axis, pattern, normal = PATTERNS[intent['movement']]
@@ -221,9 +225,15 @@ def _compile(intent, origin, check):
     speed = intent.get('speed', 'normal')
     pace = {'slow': 20, 'normal': 9, 'fast': 5}[speed]
     count = intent.get('cycles', 1)
+    if tied and intent['movement'].startswith('look_'):
+        if axis == 'yaw_deg':
+            distance = min(distance, tied[0] - pattern[0] * (origin.yaw - origin.body))
+            if distance < 1.:
+                raise ValueError('Insufficient room for every requested movement')
+        speed, pace = 'slow', max(pace, math.ceil(math.pi / 2 * distance / tied[1] * FPS))  # eased by a cosine, it is so much faster in the middle
     # Leave enough neck travel for the next instruction. A head-only
     # sweep near the top of the envelope often ends a few degrees in.
-    share = intent['movement'] in ('look_left', 'look_right') and (
+    share = not tied and intent['movement'] in ('look_left', 'look_right') and (
         distance > normal or count == 1 and intent.get('endpoint') == 'hold')
     state = asdict(origin)
     steps = []

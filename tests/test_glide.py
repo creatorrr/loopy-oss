@@ -1,13 +1,23 @@
 """No creeping: a slow way is rested out and gone in one go, and whatever is quick stays as it is."""
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
 from loopy.motion import glide
 from loopy.motion.expression import FIELDS
-from loopy.motion.motion_stream import ACCEL, CARRY_S, EARS, SPEED, Beat, MotionStream
+from loopy.motion.motion_stream import (
+    ACCEL,
+    CARRY_S,
+    EARS,
+    PAST,
+    SPEED,
+    Beat,
+    MotionStream,
+    _carried,
+)
 from loopy.motion.stream_body import StreamBody
 from loopy.runtime.arguments import parser, validate_args
 from tests.test_mirror import Person, company
@@ -51,12 +61,12 @@ def both(how, act, seconds, **options):
 
 def test_it_is_off_unless_somebody_asks_for_it_and_belongs_to_the_streaming_body():
     assert Robot().stream.glide is None and MotionStream.__init__.__kwdefaults__["glide"] == StreamBody.__init__.__kwdefaults__["glide"] == "off"
-    assert parser().parse_args([]).glide == "off"
+    assert parser().parse_args([]).glide == "off" and next(a for a in parser()._actions if a.dest == "glide").choices == glide.HOW
     with pytest.raises(ValueError, match="--glide needs --body-motion stream"):
         validate_args(parser().parse_args(["--glide", "ways"]))
 
 
-@pytest.mark.parametrize("how", ["ways", "all"])
+@pytest.mark.parametrize("how", ["ways", "all", "one", "fall"])
 def test_another_posture_is_taken_on_in_one_go_that_ends_when_the_slow_way_would_have(how, size):
     def feels(now, stream):
         stream.carriage = ("proud", 1.) if now > 1. else None
@@ -71,14 +81,15 @@ def test_another_posture_is_taken_on_in_one_go_that_ends_when_the_slow_way_would
     np.testing.assert_array_equal(quick[:, EARS], slow[:, EARS])  # they have their own way of not creeping
 
 
-def test_after_company_she_stays_up_and_sinks_once(size):
+@pytest.mark.parametrize("how", ["all", "fall"])
+def test_after_company_she_stays_up_and_sinks_once(how, size):
     def leaves(how):
         robot = Robot(glide=how)
         company(6., Person(lambda t: {}, jitter=0.), robot=robot)
         robot.stream.mirror.who = ""
         return robot.run(7.)[-350:]
 
-    slow, quick = leaves("off"), leaves("all")
+    slow, quick = leaves("off"), leaves(how)
     down = lambda rows: next(i for i in range(len(rows)) if rows[i, Z] < rows[0, Z] - .5 * np.ptp(rows[:, Z])) * DT  # noqa: E731
     assert np.ptp(slow[:, Z]) > .008 and np.ptp(quick[:, Z]) > .008
     assert 2. < down(slow) < 4. and down(quick) > 4.8
@@ -96,13 +107,62 @@ def test_while_she_only_breathes_nothing_creeps_and_she_goes_on_breathing(size):
     assert 8 < len(ends) < 40 and max(b - a for a, b in ends) * DT < 2 * glide.GO_S
 
 
-def test_with_ways_her_breath_in_a_pause_is_the_same_to_the_last_bit():
-    (_, slow), (robot, quick) = both("ways", None, 30.)
+def into(how, above, below, seed, seconds=5.):
+    """(the stream, the rows) of her way from one posture into another, which begins at the first row."""
+    robot = Robot(glide=how, seed=seed)
+    robot.run(.5)
+    for mood, takes in ((above, 3.), (below, seconds)):
+        there = dict(posture=_carried(above, 1.), toward=(robot.now, _carried(below, 1.))) if mood == below else dict(posture=_carried(above, 1.), toward=None)
+        robot.stream.queued = replace(robot.stream.plan.acts[PAST], stage="rest", clip=None, mood=mood, until=math.inf, landing="", blend=.5, then=None, **there)
+        rows = robot.run(takes)[-round(takes / DT) - 1:]
+    np.testing.assert_allclose(rows[:, SHELL], np.array(robot.asked)[-len(rows):, SHELL], atol=1e-9)  # and the writer finds nothing to do
+    return robot.stream, rows
+
+
+@pytest.mark.parametrize("above, below", [("proud", "tender"), ("proud", "calm"), ("tender", "proud")])
+def test_a_long_way_is_one_single_go_whatever_her_breath_is_doing(above, below, size):
+    """Her breath has her on the way at a degree or two a second, and a mood that casts her eyes down draws the head back at ten."""
+    first = lambda rows: size(rows[round(2.8 / DT)] - rows[round(.1 / DT)])  # noqa: E731
+    two = [first(into("ways", above, below, seed)[1]) for seed in (0, 1, 5)]
+    one = [first(into("one", above, below, seed)[1]) for seed in (0, 1, 5)]
+    assert min(two) > .25 and max(one) < .05
+    for seed in (0, 1, 5):
+        stream, rows = into("one", above, below, seed)
+        moves = np.flatnonzero(speeds(rows[round(.1 / DT):round((CARRY_S + .1) / DT)], size) > .5) * DT + .1
+        assert stream.glide.goes == 1 and moves[0] > CARRY_S - glide.GO_S - .1 and moves[-1] < CARRY_S + .05
+
+
+def test_she_goes_down_as_things_fall_and_up_as_ever(size):
+    (_, one), (_, fall) = (into(how, "proud", "tender", 3) for how in ("one", "fall"))
+    assert size(one[-1] - fall[-1]) < .1
+    fastest = [int(np.argmax(speeds(rows, size))) * DT for rows in (one, fall)]
+    assert fastest[0] == pytest.approx(CARRY_S - glide.GO_S / 2, abs=.05) and fastest[1] == pytest.approx(CARRY_S - .28 * glide.FALL_S, abs=.05)
+    np.testing.assert_array_equal(*(into(how, "tender", "proud", 3)[1] for how in ("one", "fall")))
+
+
+@pytest.mark.parametrize("how", ["one", "fall"])
+def test_a_look_on_a_long_way_comes_as_soon_as_ever(how, size):
+    """She stays farther behind on such a way, but that is her posture. Whoever moves aside meanwhile is followed as before."""
+    def follows(which):
+        robot = Robot(glide=which)
+        robot.stream.react(0., reaction("look", about="p1"))
+        there = lambda now: {"p1": (now - .1, 14. * max(0., min(now - 5., 1.8)), -6.)}  # noqa: E731
+        robot.run(4., tracks=there)
+        robot.stream.queued = replace(robot.stream.plan.acts[PAST], posture=_carried("proud", 1.), toward=(robot.now, _carried("tender", 1.)), mood="tender", blend=.3, then=None)
+        return robot.run(4.5, tracks=there)[:, 2]
+
+    off, ways, now = follows("off"), follows("ways"), follows(how)
+    assert np.ptp(off) > 15 and abs(now - ways).max() < 1.
+
+
+@pytest.mark.parametrize("how", ["ways", "one", "fall"])
+def test_her_breath_in_a_pause_is_the_same_to_the_last_bit(how):
+    (_, slow), (robot, quick) = both(how, None, 30.)
     np.testing.assert_array_equal(slow, quick)
     assert robot.stream.glide.goes == 0
 
 
-@pytest.mark.parametrize("how", ["ways", "all"])
+@pytest.mark.parametrize("how", ["ways", "all", "fall"])
 def test_a_gesture_and_its_moment_stay_as_they_are(how, size):
     def nods(now, stream):
         if now in (6., 12.) or abs(now % 6.) < 1e-9 and now:
@@ -136,25 +196,32 @@ def test_a_dance_is_the_same_to_the_last_digit():
             stream.react(now, reaction("groove", intensity=.8))
 
     out = []
-    for how in ("off", "all"):
+    for how in ("off", "all", "fall"):
         robot = Robot(StarterBank(STARTER) if STARTER.exists() else None, glide=how)
         out.append(robot.run(14., lambda now, robot=robot: dances(now, robot.stream), beat=lambda now: Beat(math.floor(now / .52) * .52, .52)))
-    np.testing.assert_allclose(*(rows[round(4. / DT):] for rows in out), atol=1e-9)
+    for rows in out[1:]:
+        np.testing.assert_allclose(rows[round(4. / DT):], out[0][round(4. / DT):], atol=1e-9)
 
 
 @pytest.mark.parametrize("seed", range(4))
 def test_whatever_happens_the_writer_never_intervenes(seed):
-    robot, act = Robot(glide="all"), wander(seed + 20)
-    rows = robot.run(30, lambda now: act(now, robot.stream))
+    robot, act = Robot(glide=("all", "fall")[seed % 2]), wander(seed + 20)
+
+    def lives(now):
+        if now % 10. > 5. or seed < 2:
+            act(now, robot.stream)
+        robot.stream.carriage = ("proud", "tender")[int(now / 9.) % 2], 1.
+
+    rows = robot.run(30, lives)
     np.testing.assert_allclose(rows[:, SHELL], np.array(robot.asked)[:, SHELL], atol=1e-9)
     assert (abs(np.diff(rows, axis=0)) <= SPEED * DT + 1e-6).all()
     assert (abs(np.diff(rows, 2, axis=0)) <= ACCEL * DT**2 + 1e-6).all()
     assert robot.stream.stats["slipped"] == 0
 
 
-@pytest.mark.parametrize("mode", ["rest", "go", "join"])
-def test_a_stop_is_as_quick_as_ever_and_comes_from_where_she_is(mode, size):
-    robot = Robot(glide="all")
+@pytest.mark.parametrize("how, mode", [("all", "rest"), ("all", "go"), ("all", "join"), ("fall", "rest"), ("fall", "go")])
+def test_a_stop_is_as_quick_as_ever_and_comes_from_where_she_is(how, mode, size):
+    robot = Robot(glide=how)
     robot.run(3.)
     due = iter((5., 7.))
     robot.stream.carriage = "tender", 1.

@@ -1,6 +1,7 @@
 """What GPT-Live is told of Loopy: who she is and what she can do, whatever happens to be there, and what her backend is told."""
 import itertools
 import re
+from dataclasses import replace
 from datetime import datetime
 
 import pytest
@@ -69,6 +70,15 @@ def test_every_function_that_is_there_is_told_of_and_no_other(who):
         # have a life, and what she is like in a hundred situations. It costs nothing at her first word, and about a second when she connects.
         assert len(text.encode()) < dict(classic=24000, new=60000)[who]
     assert n > 300
+
+
+@pytest.mark.parametrize("will", ["off", "on"])
+def test_everything_at_once_still_fits_into_what_the_server_takes(will):
+    """The server takes 16,384 tokens of instructions. With everything on some 500 are left."""
+    there = ALL - WEB - LOCAL - {"feedback"} | OUTSIDE | {"body_noise", "own_mind", "own_body", "think_back", "take_picture", "chest", "where_is"}
+    config = GPTConfig(gemma_body=True, motion_available=True, camera_enabled=True, conversational_body=True, er_looks=True, recorded_moves=True, character="new", mouth="cheeky", own_mind="all", will=will)
+    longest = max(len(play_instructions(replace(config, talk=("one", n)), there, functions=there, reading=True, notes=True, memory="on").encode()) for n in range(12))
+    assert longest + 1000 < 16384 * 4.27  # as many bytes make a token there, and the last thousand are how her voice sounds
 
 
 def test_each_paragraph_is_there_exactly_when_it_holds():

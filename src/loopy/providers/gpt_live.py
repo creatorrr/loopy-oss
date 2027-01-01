@@ -17,7 +17,7 @@ from loopy.judgment.live import TOLD_LATE_S
 from loopy.judgment.meant import NOT_OURS, SHOWN_S, sentences
 from loopy.judgment.orders import found
 from loopy.perception.views import thing, words_of
-from loopy.prompts.character import MADE
+from loopy.prompts.character import MADE, on_her_mind
 from loopy.prompts.play import greeting, play_instructions
 from loopy.prompts.play_functions import STILL
 from loopy.providers import gpt_tools
@@ -56,6 +56,9 @@ THINKS = "She is still thinking back. What comes of it goes to her by itself, se
 NOBODY = "Nobody out there answered. Say so in a few words."
 FEELS = "She is feeling for it. It goes to her by itself in a moment. Say only: You're feeling for it, and nothing is known yet."
 LOOKS = "She is going through her pictures of this place. What comes of it goes to her by itself, seconds from now. Say only: You're still looking, and nothing is known yet."
+HERS = "These are her own. She says it as hers, in one plain sentence."
+TODAY = "What's on her mind today. She tells a piece of one that she hasn't told yet, a step further along, with nobody she knows in it. A look had no reason."
+FINE = "Loopy feels fine"  # and with all that her own helper gets 500 bytes to her, so three of them have to do
 HEARSAY = "Kept as something that somebody has spoken of. Loopy has not seen it."
 SHOWN = re.compile(r"\b(?:this|these|here['’]s|here (?:is|are)|look at my)\b|(?<!\w)(?:ये|यह|इसे|इसको|इस)(?!\w)", re.I)  # words for what somebody holds up or stands beside
 ENROLLED_S = 20.  # so long before the voice asks for it the words may have done it
@@ -282,7 +285,7 @@ class GPTLiveProvider(GeminiProvider):
 
     def __init__(self, *args, face=lambda: None, mark=None, task_status=lambda _: None,
                  history_required=lambda: False, body_context=None, coordination_ready=lambda: True,
-                 memstore=None, reader=None, object_tool=None, people_tool=lambda: None, research_enabled=True, keepsake=None, talk=None, lookout=None, judging=lambda: None, outside=None, memory=None, album=None, errands=None, places=None, own_body=None, **kwargs):
+                 memstore=None, reader=None, object_tool=None, people_tool=lambda: None, research_enabled=True, keepsake=None, talk=None, lookout=None, judging=lambda: None, outside=None, memory=None, album=None, errands=None, places=None, own_body=None, chest=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.judging = judging  # the judgment of the body, which knows whom something was meant for, or None
         self._floor, self._stash, self._asked_at = True, [], -float("inf")  # whether its reply may be heard, what waits for that, and since when
@@ -319,6 +322,7 @@ class GPTLiveProvider(GeminiProvider):
         self.errands = errands  # an ``errands.Errands``, what she has set out to find and hasn't yet
         self.places = places  # a ``providers.where.Where``, what she knows of her home
         self.own_body = own_body  # a ``runtime.own_body.OwnBody``, how her body is doing
+        self.chest = chest  # a ``runtime.chest.Chest``, the screen that she wears
         self._lookups = {}
         self._rollup_confirmation = None
         self.object_tool, self.people_tool = object_tool, people_tool
@@ -413,7 +417,7 @@ class GPTLiveProvider(GeminiProvider):
             composes=COMPOSES in self.capabilities.body_reactions, cues=self.capabilities.performance_cues,
             people=self.people_tool() is not None, looks=self.lookout is not None,
             keepsake=self.reminder is not None and self.reminder.keepsake is not None, outside=self.outside.kinds if self.outside is not None else (), memory=self.memory is not None, album=self.album is not None,
-            places=self.places is not None, body=self.own_body is not None),
+            places=self.places is not None, body=self.own_body is not None, chest=self.chest is not None),
             patient=COMPOSES in self.capabilities.body_reactions)
         self.functions.ours = self._ours
         self.functions.will = self.will = Will(self, self.config.talk) if self.config.will == "on" and self.functions.patient else None
@@ -445,7 +449,7 @@ class GPTLiveProvider(GeminiProvider):
         self._ws = await self._open_transport()
         self._ws.glances = self.functions.patient
         self._ws.view = self.view
-        self._ws.level = Level(self.config.voice.gain_db) if self.config.voice.id else None  # anew each time, for no two sessions are equally loud
+        self._ws.level = Level(self.config.voice.gain_db, self.config.voice.tone) if self.config.voice.id else None  # anew each time, for no two sessions are equally loud
         self._check_history()
         self.history_timings["hydration_started_at"] = self.clock()
         active = await self._ws.start(session, self._pull,
@@ -521,6 +525,8 @@ class GPTLiveProvider(GeminiProvider):
 
     def _moves_herself(self, name, args, now):
         """Nobody has asked for it, so it answers nobody, and the voice hears nothing of it."""
+        if name == "move" and getattr(self.judging(), "watches", False):
+            return False  # somebody has something to show her, and that is more than a wish of her own
         cap, moved = Caption(self.supervisor.snapshot.scope, f"wish-{uuid4().hex}", 0, 0, now), self._moved_at
         done = self._dispatch(cap, gpt_tools.normalize(name, args), dict(call_id=cap.ident, name=name, arguments=json.dumps(args), answered="", own=True))
         self._moved_at, self._own_look = moved, now if done else -float("inf")
@@ -533,17 +539,20 @@ class GPTLiveProvider(GeminiProvider):
             self._moves_herself("body_action", dict(action="release"), now)
 
     def _own_mind(self):
-        """What goes on in her, for whoever has asked: her mood, and what she has wished for in the last minute."""
+        """What goes on in her, for whoever has asked: her mood, and what she has wished for in the last minute. If that is nothing, whoever asks what she is thinking gets a piece of
+        what is on her mind today, as her own pages have it. "Nothing in particular" would be true and dull. A mood with a reason needs no daydream beside it."""
         mind = self.judging() or self._knew  # it is None while her body recovers, and she has not lost her mind over that
         quick, inner = getattr(mind, "quick", None), getattr(mind, "inner", None)
-        if quick is None:
-            return dict(thought="She can't tell just now.")
-        t, out = self.clock() - mind.began, {}
+        t, out = self.clock() - mind.began if mind else 0., {}
+        if quick is None and self.config.own_mind == "all":
+            return dict(mood="She can't tell just now.", tell=HERS)
         if quick is not None and quick.feel == "on":
             out["mood"] = f"Loopy {quick.why(t)}"
         if inner is not None and (wish := inner.now(t)) is not None:
             out["thought"] = wish.words
-        return out or dict(thought="Nothing in particular just now.")
+        if "thought" in out or out.get("mood", FINE) != FINE:
+            return dict(out, tell=HERS)
+        return dict(out, thought="; ".join(on_her_mind(self.config.talk)[:3]), tell=("Asked how she feels, only the mood. " if out else "") + TODAY)
 
     def _looked(self, request, item):
         """Whether the quick decision has already done the look that the backend calls for now."""
@@ -581,7 +590,8 @@ class GPTLiveProvider(GeminiProvider):
                 and self.supervisor.is_current(self.supervisor.snapshot.scope))
 
     def _snapshot(self):
-        frame = self.observations.voice_snapshot(max_age=self.config.camera_max_age) if self._current() else None
+        peeks = self.chest is not None and self.chest.secret  # there may be a mirror
+        frame = self.observations.voice_snapshot(max_age=self.config.camera_max_age) if self._current() and not peeks else None
         return self.reminder.frame(frame, self.clock()) if self.reminder else frame
 
     def _frame(self, frame, *, view=None):
@@ -1285,8 +1295,9 @@ class GPTLiveProvider(GeminiProvider):
         if self._moved and (self._moved[0] != cap.ident or self.functions.asked_anew(cap, self._moved[1], item["of"], same in self._moved)):
             self._moved = []
             self._give_up("Something else was asked for before its turn came.")
-        still = gpt_tools.holds_still(request)
+        still = gpt_tools.holds_still(request) and not ("perform" in request[1] and self._moved and item["of"] == self._moved[1])  # "look left, and then be still" is one request
         if still:
+            request = gpt_tools.as_a_hold(request, self.functions.news(cap, self.functions.requests[item["of"]])[1])
             self._give_up("Loopy was told to stop.")
         waits = self._moved and not still and not request[1].get("correction") and (self._next or self._busy(now))
         if same in self._moved or waits and (item["of"] != self._moved[1] or self.body_context is None):
@@ -1373,6 +1384,8 @@ class GPTLiveProvider(GeminiProvider):
 
     def _dispatch(self, cap, request, item):
         name, args = request
+        if self.chest is not None and (name == "chest" or (why := self.chest.forbids(name))):
+            return self._reply_function(item, action=name, **(self.chest.wish(**args) if name == "chest" else dict(accepted=False, status="not_now", result=why)))
         if name == "background_task":
             args["task_id"] = f"research-{cap.scope.epoch}-{self._user_number}"
         elif name in ("revise_task", "cancel_task"):
@@ -1411,7 +1424,7 @@ class GPTLiveProvider(GeminiProvider):
             follow = self.people_tool()
             result = follow(**args) if follow else dict(accepted=False, status="unavailable")
         elif name == "own_mind":
-            return self._reply_function(item, action=name, accepted=True, status="found", **self._own_mind(), tell="These are her own. She says it as hers, in one plain sentence.")
+            return self._reply_function(item, action=name, accepted=True, status="found", **self._own_mind())
         elif name == "keep_in_mind":
             result = self._keep_in_mind(**args)
             if args["action"] == "forget":

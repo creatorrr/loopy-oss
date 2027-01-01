@@ -160,6 +160,18 @@ def only_calls(words):
     return _ONLY_CALLED.search(_spaced(words)) is not None
 
 
+def by_name(words):
+    """What somebody says to her by name, or None without it. That is what follows the last "Loopy", or the clause before it when nothing does, as in "What do you think,
+    Loopy?". It is "" for no more than a call, whatever they had said before in the same line: "That oar is mine. Hey Loopy"."""
+    x = _spaced(words)
+    if (last := next(reversed([*re.finditer(f" {_NAME}(?= )", x)]), None)) is None:
+        return None
+    if after := x[last.end():].strip(" ,.!?।…"):
+        return after
+    before = re.split(r"[.!?।…]", x[:last.start()].rstrip(" ,"))[-1].strip(" ,")
+    return "" if re.search(f"(?:^| )(?:hey|hi|hello|अरे|ओ|हेलो|हैलो|हाय)$|^(?:{_FIRST}[ ,]*)*$", before) else before
+
+
 @lru_cache(512)
 def signs(sentence, names=()):
     """What the words of one sentence say about whom it is for, as names of ``POINTS``. ``names`` are what people here are called."""
