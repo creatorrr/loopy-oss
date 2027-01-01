@@ -1300,6 +1300,32 @@ def test_go_is_about_a_dance_only_after_one_and_when_nothing_else_follows(bank, 
     virtual(session())
 
 
+@pytest.mark.parametrize("then", [" to", ""])
+def test_long_after_the_stop_half_a_go_to_bed_makes_her_hop_no_more(bank, virtual, then):
+    """The first word of "go to bed" is all that a recogniser has of it for a moment, and a "go" makes a dance go on."""
+    async def session():
+        async with play(bank, ears=Hearing()) as p:
+            clock = p.host.clock
+            await asyncio.sleep(1.)
+            p.policy.offer_words("u2", "Can you dance?", clock())
+            await asyncio.sleep(3.)
+            p.policy.offer_words("u3", "Stop!", clock())
+            await asyncio.sleep(15.)
+            p.policy.offer_words("u4", "Sleep tight. Go", clock())
+            for sequence in range(1000, 1015):  # it is looked at with every sound that comes in
+                p.policy.offer_audio(SimpleNamespace(pcm=b"", sequence=sequence, captured_at=clock()))
+                await asyncio.sleep(.02)
+            assert p.body.run is None
+            if then:
+                p.policy.offer_words("u4", "Sleep tight. Go to", clock())
+            for sequence in range(1015, 1070):
+                p.policy.offer_audio(SimpleNamespace(pcm=b"", sequence=sequence, captured_at=clock()))
+                await asyncio.sleep(.02)
+            assert (p.body.run is None) is bool(then)  # and with nothing after it, it is one
+
+    virtual(session())
+
+
 def test_what_happened_before_a_performance_neither_ends_it_nor_moves_it_on(bank, virtual):
     async def session():
         ears, eyes = Hearing(), Eyes()

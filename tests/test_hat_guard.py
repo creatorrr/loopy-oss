@@ -376,6 +376,27 @@ def test_whoever_wants_something_else_meanwhile_does_not_want_her_to_sleep_any_m
     virtual(session())
 
 
+def test_a_hold_still_while_the_hat_comes_off_does_not_keep_her_up(bank, virtual):  # noqa: F811
+    """Whoever says stop while she says good night wants her up after all. But not with her hat still on."""
+    async def session():
+        async with play(bank) as p:
+            put = wears(p)
+            put(True)
+            await asyncio.sleep(6.)
+            type(p.host.provider).wanted_up, said = lambda self: said, True
+            try:
+                p.host.on_tool("runtime_sleep", {}, "c1")
+                await asyncio.sleep(2.)
+                assert p.host._deferred_sleep
+                put(False)
+                await asyncio.sleep(12.)
+                assert p.host.runtime.snapshot.state != State.ENGAGED
+            finally:
+                del type(p.host.provider).wanted_up
+
+    virtual(session())
+
+
 def test_hey_loopy_takes_back_a_sleep_that_waited_for_the_hat(bank, virtual):  # noqa: F811
     async def session():
         async with play(bank) as p:

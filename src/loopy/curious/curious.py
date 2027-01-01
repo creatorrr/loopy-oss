@@ -503,7 +503,7 @@ def wear(host, policy, key, how, *, known=lambda: (), usd=USD, decide_key=None):
         return taken
 
     def private():
-        return household(getattr(host, "keepsake", None), host.talk, known())
+        return household(getattr(host, "keepsake", None), host.talk, known(), places=True)
 
     def room():
         """What is there for everybody to see: nothing that she only knows from hearsay, nor what somebody has told her of in confidence."""

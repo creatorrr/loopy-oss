@@ -305,7 +305,7 @@ class LiveMind:
 
     def shown(self, now):
         """Whether Loopy is being shown to people, by ``meant.Listener.shown``."""
-        return self.judge.read.watcher.listener.shown(now - self.began)
+        return self.judge.read.watcher.listener.shown(now - self.began, bool(self.on_screen))
 
     def sees_on_screen(self, now, faces):
         """People on a screen to whom Loopy is shown. Returns whether they are worth a glance now: when they turn up, and again when one of
@@ -330,6 +330,10 @@ class LiveMind:
     def ours(self, begin, end):
         """Whether anything that was said between two moments may have been meant for Loopy."""
         return self.judge.read.watcher.listener.ours(begin - self.began, end - self.began)
+
+    def alone(self, begin, end):
+        """Whether all that was said between two moments was for Loopy, with nobody else there."""
+        return self.judge.read.watcher.listener.alone(begin - self.began, end - self.began)
 
     def most(self, begin, end):
         """How much speaks for it that anything said between two moments was meant for Loopy, in points, or None if nothing was said."""
@@ -404,7 +408,7 @@ class LiveMind:
         lines += [(True, o["ago"], o["ended"], o["words"], o is scene.own[-1] and told(o["words"], o["ended"], o["ended"] > SILENT_S), o["whole"]) for o in scene.own]
         for own, ago, quiet, words, over, whole in lines:
             begun = self._start(own, t - ago)
-            self.meanings.hear(begun, own, over, t)
+            self.meanings.hear(begun, own, over, t, words)
             words, over = (whole, True) if whole else (words, over)  # its own sentence can be read before it has been said
             if self.reader is None or not words or quiet > ASK_S or own and not over:  # and not sooner: nearly half of its beginnings read like something else
                 continue
@@ -508,6 +512,11 @@ class LiveMind:
     def sees(self, yaw, half):
         """How many people her eyes see just now within so many degrees of this direction, also by the back of their heads."""
         return sum(s.ago < 1. and abs(s.bearing - yaw) < half for s in self.judge.read.watcher.here())
+
+    def in_company(self, now):
+        """Whether more than one person has been seen or heard lately."""
+        watcher, t = self.judge.read.watcher, now - self.began
+        return len({watcher.names.called(who) or who for who in {*watcher.seen, *watcher.unseen} if (at := watcher.lost(who)) and t - at[0] < TALKS_S}) > 1
 
     def speaker(self, now):
         """Who says the newest line, in words for the voice, or "" while only one person is about or nobody knows. The voice hears no difference

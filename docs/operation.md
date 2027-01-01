@@ -319,10 +319,25 @@ During Play, GPT-Live handles conversation and uses [Responses delegation](https
 for actions. Your OpenAI project needs GPT-6.2 Astra with Ultrafast service.
 The delegate uses medium reasoning effort. Check `live_media` for the negotiated
 `tool_model`, `tool_reasoning` and `tool_service_tier`, then `last_tool` and
-`last_tool_status`. Backend usage is billed separately. A caption or a spoken
-promise alone cannot trigger sleep, movement, search or a memory operation.
+`last_tool_status`. Backend usage is billed separately, and it is most of what
+she costs. A caption or a spoken promise alone cannot trigger movement, search or
+a memory operation, nor sleep, but for the one order below.
 If a spoken sleep request fails, `loopy sleep` still works locally. “Hey Loopy”
 uses the local detector while the cloud session is closed.
+
+`--helper-model gpt-6.2-sol` asks a smaller model for actions, at a quarter of the
+price. `--helper-tier priority` or `default` asks it at a lower speed, for two thirds or a third.
+In 2,000 made-up requests the call of `default` came a quarter of a second later.
+Nobody gets either without choosing it: `gpt-6.2-astra` and `ultrafast` stay the
+defaults. Those shares are from OpenAI's price list of December 30, 2026. From
+March 1, 2027 Ultrafast costs twice as much. `live_media.helper` in the status counts
+the requests, what they have read and written and what that has cost at the
+prices of December, and `app.log` has the sum at the end of a session.
+
+With the streaming body “Loopy, go to bed” works without the delegate. She goes by the
+words alone, 0.6 s after the last of them. Without her name that takes a good night as
+well, and nobody else there. Whatever is less plain still goes to the delegate. She says good
+night before she sleeps, and “stop”, “not yet” or “don't go” meanwhile keeps her up.
 
 Try “Search the web for the latest news about Mars exploration.” Chord runs
 GPT-6.2 Astra at high reasoning effort and Ultrafast speed in the background.
@@ -347,8 +362,13 @@ The next day Loopy names that town with its weather, and drops it if the clock o
 another one than the town's. `--place Lisbon` sets it
 at the start. With `--place auto` and no word from anybody, GeoJS is asked once per wake which
 town the network's address belongs to, and only when something needs it, so Loopy says “I think”.
-`--place off` never asks. Names of people Loopy knows, and what they told her, are kept out of
-every question. The weather is Open-Meteo's, which is free for homes and not for businesses.
+`--place off` never asks. Names of people Loopy knows are kept out of every question. What they
+told her stays here as well, unless somebody asks about it in so many words. Then a name out of it may
+go along, such as that of the circus where somebody's aunt works, also if they only point at it
+right after (“is it far from here?”). A question that says whose aunt that is gets refused. The name
+of somebody at whose place it was, and where somebody's doctor is, stay here. If nothing can be
+asked, she's told to own up that she hasn't looked. All of this goes by certain words and can
+miss some. The weather is Open-Meteo's, which is free for homes and not for businesses.
 
 Try “Read the text on my screen.” High detail keeps up to 1920 pixels on
 the long side of each frame. The [measured wireless stream](../research/measurements/play-feedback-2026-12-21.md#physical-checks-with-the-mac-partner)
@@ -488,7 +508,7 @@ What she set out to find or see and couldn't is kept for three days in `~/.local
 at most, and then lets it go with a word. "Forget that" empties the list. Striking a card with `tools/robot/book.sh` doesn't, so say it to her as well if one of these may have come of it. If an answer that you wait for is lost with the connection, she asks for it once more by herself.
 
 **Each of those wishes is one more paid request to OpenAI**, with the talk and the picture as for any request of yours, and a question that she looks up goes to the web without anybody having asked, six times an hour at most. If she thinks back by herself and no page of her book has the answer, her store at mem.store gets the question, with the names of whoever is there. With GPT-Live asking the model, a request comes to about 75 cents, by our own
-estimate of December 2026, and a quiet hour can have a dozen. `--helper own` makes that about 5 cents: Loopy then asks the model herself, and not GPT-Live with everything it was ever told. One picture goes along, and the last lines of the talk, 24 at most: what she said, was told and did in the last minute and a half, and what people said, **also if that was long before**. OpenAI is asked not to store it. It is on trial, and all
+estimate of December 2026, and a quiet hour can have a dozen. `--helper own` makes that about 5 cents: Loopy then asks the model herself, and not GPT-Live with everything it was ever told. One picture goes along, and the last lines of the talk, 24 at most: what she said, was told and did in the last minute and a half, and what people said, **also if that was long before**. The line that says who is speaking always goes along, with their name if she knows it, until only one person has been about for two minutes. OpenAI is asked not to store it. It is on trial, and all
 made-up talks that were held to try `--will on` ran with it. `--helper hosted` is the default.
 
 With `--will on` you can also ask her how her own body is doing: how long she's been awake, how warm she is inside, how quick the Wi-Fi to her body is and how often it was lost, her motors, eyes, ears and hat. The app knows most of that anyway. For the warmth, the Wi-Fi and the pace of the motors

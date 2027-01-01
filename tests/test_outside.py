@@ -346,6 +346,36 @@ def test_the_names_of_people_here_and_what_they_told_her_stay_in_the_house(quest
     assert out.private_in(dict(question=question, near=True), said) == kept
 
 
+@pytest.mark.parametrize("question, said, kept", [
+    ("What is the Winterbourne Circus?", "Is the Winterbourne Circus afraid of geese?", []),
+    ("What is the Winterbourne Circus?", "Why would a goose join it?", ["Circus", "Winterbourne"]),  # the voice adds the lines before that, see ``_asks``
+    ("What is the Winterbourne Circus that her aunt sank?", "Who painted the Winterbourne Circus my aunt sank?", ["Circus", "Winterbourne"]),
+    ("Who is Bruno's aunt at Winterbourne?", "Who juggles at Winterbourne?", ["Winterbourne"]),
+    ("Did Odette buy the Winterbourne Circus?", "Did Odette buy the Winterbourne Circus?", ["Odette"]),
+    ("When does Hillcrest float away?", "When does Hillcrest float away?", []),
+    ("When does Hillcrest float away?", "When does the school float away?", ["Hillcrest"]),
+    ("When does our uncle's school Hillcrest float away?", "When does Hillcrest float away?", ["Hillcrest"]),
+    ("Who was Marguerite Plum?", "Who was Marguerite Plum?", ["Marguerite", "Plum"])])
+def test_a_public_name_out_of_what_they_told_goes_when_somebody_asks_about_it_but_never_whose_it_is(question, said, kept):
+    talk = talked("My aunt at Winterbourne Circus tames geese.", "My cousin Odette rowed there, too.", "Their school is called Hillcrest.", "My aunt was Marguerite Plum.")
+    out = o.Outside("key", private=lambda: o.household(None, talk))
+    assert sorted(out.private_in(dict(question=question), said)) == kept
+    assert not out.private_in(dict(question="Who won the chess championship?"), said)
+
+
+@pytest.mark.parametrize("told, name", [("The goose bit my friend at Rosalind's place.", "Rosalind"), ("My uncle is at Marguerite's.", "Marguerite"), ("A walrus saw my doctor at Fairview.", "Fairview"), ("My neighbour on Slack Oren hums.", "Oren"),
+                                        ("My uncle is at Dr Hetty Quill's lighthouse.", "Hetty"), ("My uncle is at Hetty Anne Quill's.", "Hetty")])
+def test_somebody_at_whose_place_it_was_is_no_place_and_nor_is_where_the_doctor_is(told, name):
+    out = o.Outside("key", private=lambda: o.household(None, talked(told)))
+    assert name in out.private_in(dict(question=f"What about {name}?"), f"{told} What about {name}?")
+
+
+def test_whoever_only_hides_the_names_hides_those_places_as_well():
+    """What she thinks over goes to another model with the talk, and there nobody asks whether they said it themselves."""
+    talk = talked("My aunt at Winterbourne tunes tubas.", "Our company is called Quillmark.", "My cousin Odette rowed there.")
+    assert o.household(None, talk)[0] == ["Odette"] and o.household(None, talk, places=True)[0] == ["Odette", "Quillmark", "Winterbourne"]
+
+
 def test_the_app_keeps_back_whom_it_knows_and_what_is_in_the_notebook():
     host = SimpleNamespace(talk=None, keepsake=None, coordination=SimpleNamespace(_cognition=dict(memories=[dict(text="Marlow's sister Odette lives in Lisbon.")])),
                            identity_reader=SimpleNamespace(gallery=SimpleNamespace(people=("Quill",))), diarization=SimpleNamespace(voice=SimpleNamespace(gallery=SimpleNamespace(profiles=dict(Teague=[])))))
@@ -456,6 +486,40 @@ async def test_it_is_looked_up_though_two_speak_at_once_and_one_talks_on():
         assert peer.results[0]["status"] == "pending"
 
 
+async def test_a_question_that_only_points_at_a_public_name_has_it_from_the_lines_just_before():
+    said = []
+    out = Elsewhere()
+    out.private_in = lambda args, words: said.append(words)
+    async with rig(outside=out, capabilities=composing()) as (provider, peer, _):
+        peer.user("The geese want their ladder back.", 100, 900)
+        await until(lambda: len(provider.functions.turns) == 1 and not provider.captions, timeout=3)
+        peer.user("Winterbourne has the loudest tubas.", 30000, 31000)
+        await until(lambda: len(provider.functions.turns) == 2 and not provider.captions, timeout=3)
+        peer.user("Would a goose like it?", 33000, 34000)
+        peer.function("look_up", 34000, question="What is Winterbourne?")
+        await until(lambda: said, timeout=3)
+        assert said == ["Winterbourne has the loudest tubas. Would a goose like it?"]  # what is long over is not what they mean
+        await until(lambda: len(provider.functions.turns) == 3 and not provider.captions, timeout=3)
+        peer.user("And who fell off the piano?", 36000, 37000)
+        peer.function("look_up", 37000, question="Who fell?")
+        await until(lambda: len(said) > 1, timeout=3)
+        assert said[1] == "And who fell off the piano?"
+
+
+async def test_what_people_told_each_other_lets_no_name_out():
+    """What one says to the other may have a name in it, and ten seconds later somebody asks Loopy something with an "it"."""
+    said, out = [], Elsewhere()
+    out.private_in = lambda args, words: said.append(words)
+    async with rig(outside=out, capabilities=composing()) as (provider, peer, _):
+        provider.functions.ours = lambda begin, end: begin > 20000
+        peer.user("We sold the harp to Fairview again.", 10000, 11000)
+        await until(lambda: len(provider.functions.turns) == 1 and not provider.captions, timeout=3)
+        peer.user("Does it float today?", 21000, 22000)
+        peer.function("look_up", 22000, question="Does Fairview float today?")
+        await until(lambda: said, timeout=3)
+        assert said == ["Does it float today?"]
+
+
 async def test_what_is_private_is_refused_with_the_reason_and_may_be_asked_otherwise():
     out = Elsewhere(private=["Odette"])
     async with rig(outside=out, capabilities=composing()) as (_, peer, _):
@@ -464,6 +528,8 @@ async def test_what_is_private_is_refused_with_the_reason_and_may_be_asked_other
         peer.function("look_up", 400, question="What can Odette do after losing a job?")
         await until(lambda: peer.results, timeout=3)
         assert peer.results[0]["status"] == "private" and "Odette" not in json.dumps(peer.results[0]) and not out.ran
+        assert "she owns up that she didn't look" in peer.results[0]["result"]  # she has said "let me look" by then
+        assert peer.results[0]["result"].endswith("what she knows.")  # and none of it is cut off
         peer.function("look_up", 400, question="What can somebody do after losing a job?")
         await until(lambda: out.ran, timeout=3)
         assert peer.results[-1]["accepted"]

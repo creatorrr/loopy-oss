@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from loopy.providers.gpt_live import ON_SHOW, UNHEARD
+from loopy.providers.gpt_live import ON_SHOW, SHOW_OVER, UNHEARD
 from tests.test_gemini_runtime import until
 from tests.test_gpt_live import patient_rig
 
@@ -42,6 +42,11 @@ class Mind:
 
     def speaker(self, now):
         return self.speaks
+
+    def in_company(self, now):
+        return self.two
+
+    two = True
 
     def promised(self, now):
         return self.looks
@@ -108,6 +113,16 @@ async def test_the_voice_is_told_once_that_loopy_is_shown_to_people():
         for mind.on_show in (True, False, True):  # they talk among themselves for a while, and come back to her
             await asyncio.sleep(.1)
         assert len(told(peer, ON_SHOW)) == 1
+
+
+async def test_the_voice_is_told_once_that_the_showing_is_over(monkeypatch):
+    """Once for each showing. A short break in it makes no second one."""
+    monkeypatch.setattr("loopy.providers.gpt_live.SHOW_OVER_S", .3)
+    async with patient_rig(judging=lambda: mind) as (provider, peer, outputs):
+        mind = Mind()
+        for mind.on_show, seconds, begun, over in ((True, .5, 1, 0), (False, .1, 1, 0), (True, .2, 1, 0), (False, .6, 1, 1), (True, .1, 2, 1)):
+            await asyncio.sleep(seconds)
+            assert (len(told(peer, ON_SHOW)), len(told(peer, SHOW_OVER))) == (begun, over)
 
 
 @pytest.mark.parametrize("then", [True, False])
@@ -314,6 +329,14 @@ async def test_the_voice_is_told_who_speaks_when_that_is_somebody_else():
             mind.speaks = f"That is {name} speaking now, by the voice, out of your view, to your left."
             await asyncio.sleep(.1)
         assert heard() == [f"That is {name} speaking now, by the voice." for name in ("Ada", "Bea", "Ada")]
+        peer.with_one = lambda: gone.append(True)
+        gone, mind.speaks = [], ""
+        await asyncio.sleep(.1)
+        assert not gone  # nobody knows whose voice it is just now
+        mind.two = False
+        await until(lambda: gone)
+        await asyncio.sleep(.1)
+        assert gone == [True] and "speaker" not in provider._orientation_sent  # and whoever comes back is told again
 
 
 async def test_the_voice_is_told_whom_she_looks_at_after_it_has_said_so():

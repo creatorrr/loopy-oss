@@ -421,6 +421,7 @@ ALONE_S, FORGET_S, INVITED_S, PHONE_S = 45., 60., 15., 15.
 LATELY_S, OWED_S, WORDS_S = 12., 9., 1.7  # what Loopy may be answering, how long a request waits for its answer, and how long words take to be known
 MAYBE, PLAINLY = .2, 4.  # points above which it answers in company although that is not certain, and from which nobody doubts it
 SHOWN_S, GOES_ON_SHOWN_S = 180., 60.  # she takes part more freely for so long after she has been shown to somebody, and after a line for her in that time
+WITH_ONE_S = 60.  # but not once nobody else has been seen or heard for so long. Otherwise one person alone with her prolongs it line by line
 TELLS, MARVELS = 18, 4  # but rather not to a sentence of more words than this without a "you", and in so few people only marvel at her, one after the other
 LATELY_OURS_S = 15.  # a talk is still with her for so long after her last word
 SILENT_S = 45.  # whoever has said nothing for so long has waited for long enough
@@ -452,6 +453,7 @@ class Line:
     looks: float | None = None  # as in ``Around``
     nobody: bool = False  # as there
     loud: bool = False  # it comes out of a loudspeaker, it seems: from where nobody is, or from somebody who had another voice before
+    beside: bool = False  # and whether anybody else was about, in the room or on a call, as far as eyes and ears could tell
     meant: Meant = Meant()
 
     def by(self, other):
@@ -493,9 +495,11 @@ def hushes(line):
 
 def _go_on_showing(show, lines):
     """What ``Listener.show`` is after these lines. Two in a row that are plainly for others end it, until
-    somebody speaks to her again, and "shh" or "not you" ends it for good."""
-    until, others, last, said, unhushed = show
+    somebody speaks to her again, and "shh" or "not you" ends it for good. A line for her prolongs it while anybody else is about."""
+    until, others, last, said, unhushed, beside = show
     for x in lines:
+        if x.beside or last and last.by(x) is False:
+            beside = x.ended
         before = said if last and x.began - last.ended < BREATH_S and last.by(x) is not False else ""
         last, said = x, f"{before} {x.words}"
         if unhushed and before and not _on_words(said)[3]:
@@ -504,12 +508,12 @@ def _go_on_showing(show, lines):
         if hushes(x):
             until, others, unhushed = -math.inf, 0, (until, others)
         elif seconds := shows_her_off(x, before):
-            until, others = max(until, x.ended + seconds), 0
+            until, others, beside = max(until, x.ended + seconds), 0, x.ended
         elif x.meant.kind == LOOPY:
-            until, others = max(until, x.ended + GOES_ON_SHOWN_S) if x.began < until else until, 0
+            until, others = max(until, x.ended + GOES_ON_SHOWN_S) if x.began < until and x.began - beside < WITH_ONE_S else until, 0
         elif x.meant.kind in NOT_OURS:
-            others += 1
-    return until, others, last, said, unhushed
+            others, beside = others + 1, x.ended  # and whoever that was for
+    return until, others, last, said, unhushed, beside
 
 
 class Listener:
@@ -517,8 +521,9 @@ class Listener:
 
     def __init__(self):
         # Until when she is shown to people, how many lines in a row were plainly for others, the last line, what its voice said in one go, and
-        # what the first two were before a hush. All of it up to the first line that is remembered.
-        self.show = -math.inf, 0, None, "", None
+        # what the first two were before a hush, and when anybody else was last about. All of it up to the first line that is remembered.
+        self.show = -math.inf, 0, None, "", None, -math.inf
+        self.screen_at = -math.inf  # when the eyes last saw people on a screen while she was shown to them
         self.lines: dict = {}
         self.own = []  # [began, ended, words] of what Loopy has said, one entry for all that it said in one go
         self.names = ()  # what the people here are called
@@ -532,8 +537,9 @@ class Listener:
         else:
             self.own = [*self.own[-7:], [began, ended, words]]
 
-    def hear(self, key, began, ended, words, *, who="", voice="", looks=None, others=False, seen=False, nobody=False, whom=False, act="", bearing=None, hidden=False):
-        """``others`` is whether more than one person has been seen lately, ``seen`` whether there is anybody who may be saying this, ``looks`` as in ``Around``, ``bearing`` where the voice comes from, and ``hidden`` whether nobody is to be seen there."""
+    def hear(self, key, began, ended, words, *, who="", voice="", looks=None, others=False, seen=False, nobody=False, whom=False, act="", bearing=None, hidden=False, beside=None):
+        """``others`` is whether more than one person has been seen lately, ``seen`` whether there is anybody who may be saying this, ``looks`` as in ``Around``, ``bearing`` where the voice comes from, ``hidden`` whether nobody is to be seen there,
+        and ``beside`` whether there certainly is somebody else now. ``others`` is also true for a while after the eyes have seen one person twice."""
         before = self.lines.get(key)
         if before and "called" in before.meant.why and _CALLS_FIRST.match(_spaced(before.words)) and not _NAMED.search(_spaced(words)):
             words = "Loopy, " + words.lstrip(" ,")  # when that word was said is known only roughly, and now it counts for the line before
@@ -547,6 +553,7 @@ class Listener:
         line.who = "" if line.hidden else who
         line.looks = looks = None if line.hidden else looks
         line.loud = nobody or line.who != "" and any(x.who == line.who and line.by(x) is False for x in self.lines.values() if x.began < began)
+        line.beside = (others or line.hidden if beside is None else beside) or line.loud or began - self.screen_at < WITH_ONE_S
         line.meant = weigh(words, self._around(key, line, looks, others, seen, nobody, whom), self.names)
         if self.second is not None:
             line.meant = self.second(line, line.meant)
@@ -571,10 +578,12 @@ class Listener:
     def _silent(self, t):
         return t - max((ended for _, ended, _ in self.own), default=-math.inf) > SILENT_S
 
-    def shown(self, t):
-        """Whether she is being shown to people, in the room or on a screen, and they have not gone back to talking with each other."""
-        until, others, *_ = _go_on_showing(self.show, sorted((x for x in self.lines.values() if x.began < t), key=lambda x: x.began))
-        return t < until and others < 2
+    def shown(self, t, faces=False):
+        """Whether she is being shown to people, in the room or on a screen, and they have neither gone back to talking with each other nor left her
+        with one of them. ``faces`` is whether the eyes see people on a screen now."""
+        self.screen_at = t if faces else self.screen_at
+        until, others, *_, beside = _go_on_showing(self.show, sorted((x for x in self.lines.values() if x.began < t), key=lambda x: x.began))
+        return t < until and others < 2 and t - max(beside, self.screen_at) < WITH_ONE_S
 
     def floor(self, t, done=-math.inf, waited=False, kept=0):
         """Whether Loopy may speak now: True, or False when people are talking among themselves, or None while the words of whoever has just
@@ -634,6 +643,11 @@ class Listener:
         """Whether any of what was said between two moments may have been meant for Loopy. Of what nobody has heard anything may be true."""
         lines = [x for x in self.lines.values() if x.words and x.ended > begin and x.began < end]
         return not lines or any(x.meant.kind not in NOT_OURS for x in lines)
+
+    def alone(self, begin, end):
+        """Whether all that was said between two moments was for Loopy, with nobody else there whom it could have been said to."""
+        lines = [x for x in self.lines.values() if x.words and x.ended > begin and x.began < end]
+        return bool(lines) and all("alone" in x.meant.why and x.meant.kind == LOOPY for x in lines)
 
     def most(self, begin, end):
         """The most points that any of it has, or None if nothing was said."""

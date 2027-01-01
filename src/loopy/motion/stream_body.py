@@ -13,6 +13,7 @@ import itertools
 import logging
 import math
 import random
+import re
 import time
 import traceback
 from collections import deque
@@ -137,6 +138,8 @@ FIND_S = 1.      # it takes a picture or two to find whoever is there
 LAST_WORD_S = .5  # nothing follows a word for this long, so it is whole
 VOICED_S = 1.5  # rustling and Loopy's own motors pass for speech. So long after a voice with a pitch it is one
 SURE = .8        # from here on a line that the reader takes for a stop is one
+FRESH_S, HALF_S = 8., .7  # but when that is longer ago than this, a "go" with nothing after it yet is only heeded after so long
+HALF_A_GO = re.compile(r"\bgo\s*$", re.I)
 AGAIN_S = 120.   # and a dance that somebody stopped this lately is the one that is to go on
 SAME_STOP_S = 10.  # a request to freeze that comes so soon after a stop means that one, and its seconds began there
 LATE_ASK_S = 4.  # a request may still be on its way for this long after the words that asked for it
@@ -510,6 +513,7 @@ class StreamBody:
         self.written = {}  # each line as the quick recogniser last had it
         self.orders, self.stopped_at, self.stopped_by = Orders(), -math.inf, set()  # what people tell its body, when that was a stop, and the lines that hold it now
         self.dancing = False, ()  # whether anybody had asked for the last dance, and the rules that it was danced by
+        self.half = None  # (line, words, when they ended, when they came) of what may only be half an order
         self.danced = -math.inf, *self.dancing  # when somebody last stopped a dance with a word, and what it was
         self.went = None  # the line that last made something go on
         self.told_to_watch, self.watched, self.changes, self.compared = -math.inf, None, Changes(), -math.inf  # when somebody last asked her to watch something, the last ``Watch``, and when its picture was last compared
@@ -1007,6 +1011,9 @@ class StreamBody:
         self._flinch(now)
         if self.words is not None:
             self._read(now)
+        if self.half and now - self.half[3] > HALF_S:
+            half, self.half = self.half[:3], None
+            self._obey(now, *half, whole=True)
         self._make_up_its_mind(now)
 
     def _plays(self, now):
@@ -1094,19 +1101,24 @@ class StreamBody:
             for key, line in new if self.mind is not None else ():
                 self.mind.scene.write(key, line.began, line.words, line.ended)
 
-    def _obey(self, now, line, text, ended):
+    def _obey(self, now, line, text, ended, whole=False):
         """Do at once what somebody, whoever it is, plainly tells Loopy's body. System 2 hears it too, but only answers a second or two later.
 
         "Stop" and "wait" are for what somebody has asked of it, or for a dance of its own, also when that has just ended. When there is
         nothing of the kind they may be meant for anybody, so its own judgment answers them. But whoever only wants her still ("please halt for a
         while") gets that, too, though she only moves by herself. They may have her in their hands. ``ended`` is when the last word had been said.
         """
-        self.cheers.told(now, line, text, self.judging is None or self.mind.ours(now - LATE_ASK_S, now))
-        if self.hands is not None:
+        if not whole:
+            self.cheers.told(now, line, text, self.judging is None or self.mind.ours(now - LATE_ASK_S, now))
+        if self.hands is not None and not whole:
             self.hands.hear(now, line, text)
         before, heard = self.texts.get(line, ""), line[0] == "quick"
         if text != before and before.startswith(text) or heard and begun(text):  # the last word was held back, or is not whole. Nobody has said less than before
             return
+        if not whole and HALF_A_GO.search(text) and FRESH_S < now - self.danced[0] < AGAIN_S:  # or the first word of "go to bed" makes her hop
+            self.half = line, text, ended, now
+            return
+        self.half = None if self.half and self.half[0] == line else self.half
         order, last = self.orders(line, text)
         stands = heard and order == "taken back" and not explained(text)  # "halt", and then "halt still". The order stands
         if stands:

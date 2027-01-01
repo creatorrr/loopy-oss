@@ -7,6 +7,7 @@ import contextlib
 import json
 import os
 import re
+import shutil
 import signal
 import socket
 import subprocess
@@ -1166,6 +1167,60 @@ async def test_a_stop_during_the_check_waits_until_every_worker_is_gone(monkeypa
     assert gone[-2:] == [last, "the scene"] and len(gone) == many  # nobody loads Gemma for a stream that never asks it
 
 
+@pytest.mark.parametrize("where", ["on the path", "by Nix", "by Nix for one user", "by Homebrew", "by a manager of versions", "where the shell has it", "nowhere"])
+def test_launch_sh_finds_node_wherever_it_was_installed(where, tmp_path):
+    """Her notebook runs in it, and a command that somebody starts from elsewhere has a shorter path than a Terminal."""
+    whole, per_user = "/opt/homebrew/bin /usr/local/bin /opt/local/bin", "/etc/profiles/per-user/"
+    text = (day.ROOT / "tools/robot/launch.sh").read_text()
+    assert text.count(whole) == text.count(per_user) == 1
+
+    def add(path, text):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("#!/bin/sh\n" + text)
+        path.chmod(0o700)
+        return path
+
+    path = tmp_path / "bin"
+    add(path / "uname", "echo Darwin\n")
+    for name in ("bash", "sh", "dirname", "tail"):
+        (path / name).symlink_to(shutil.which(name))
+    add(tmp_path / ".local/share/loopy/simulator-venv/bin/python", 'command -v node || echo none\necho "$PATH"\n')
+    places = {"on the path": path, "by Nix": tmp_path / ".nix-profile/bin", "by Nix for one user": tmp_path / "per-user/ada/bin", "by Homebrew": tmp_path / "brew", "by a manager of versions": tmp_path / ".volta/bin", "where the shell has it": tmp_path / "some where/else/bin"}
+    node = add(places[where] / "node", "") if where in places else None
+    shell = add(tmp_path / "shell", f"""echo "Welcome back"\n{f'echo "{node}"' if where == "where the shell has it" else "exit 1"}\n""")
+    launch = add(tmp_path / "checkout/tools/robot/launch.sh", "")
+    launch.write_text(text.replace(whole, str(tmp_path / "brew")).replace(per_user, f"{tmp_path}/per-user/"))  # this computer may have one in those places
+    done = subprocess.run(["bash", launch, "--check"], env=dict(HOME=str(tmp_path), USER="ada", PATH=str(path), SHELL=str(shell)), capture_output=True, text=True, timeout=30)
+    assert done.returncode == 0, done.stderr  # it goes on without, and the check says so
+    found, had = done.stdout.splitlines()
+    assert found == str(node or "none") and had == (str(path) if where in ("on the path", "nowhere") else f"{path}:{node.parent}")  # what was there already still comes first
+
+
+def test_without_node_nothing_starts_and_without_the_models_for_faces_it_only_says_so(monkeypatch):
+    from loopy.perception import faces
+
+    def look():
+        rows = {}
+        for row in day.local_rows(day.choose()):
+            rows[row["name"]] = row
+            if "node for her notebook" in rows and "the faces she knows" in rows:
+                return rows
+    monkeypatch.setattr(day.shutil, "which", lambda name: None)
+    monkeypatch.setattr(faces, "fetched", lambda: None)
+    rows = look()
+    assert not rows["node for her notebook"]["ok"] and "Node 24" in rows["node for her notebook"]["detail"]
+    assert rows["the faces she knows"]["ok"] and "loopy.perception.faces fetch" in rows["the faces she knows"]["detail"]  # they are not supplied
+
+    def broken():
+        raise ValueError("another file than the one that was tried")
+    monkeypatch.setattr(faces, "fetched", broken)
+    monkeypatch.setattr(day.shutil, "which", lambda name: f"/somewhere/{name}")
+    rows = look()
+    assert rows["node for her notebook"] == dict(name="node for her notebook", ok=True, detail="/somewhere/node") and rows["the faces she knows"]["ok"]
+    monkeypatch.setattr(faces, "fetched", lambda: dict(finder="a", reader="b"))
+    assert look()["the faces she knows"]["detail"] == "their two models are here"
+
+
 def test_it_starts_with_the_environment_of_scripts_loopy():
     def exported(path):
         text = Path(path).read_text().replace("$base/simulator-venv", "$sim").split("Darwin", 1)[1]
@@ -1221,4 +1276,7 @@ def test_a_will_of_her_own_gets_to_the_app_only_when_it_is_asked_for():
     from tools.robot.preflight import choose
     plain, willing = choose(character="new"), choose(character="new", will="on", helper="own")
     assert (plain["will"], plain["helper"]) == ("off", "hosted") and (willing["will"], willing["helper"]) == ("on", "own")
+    assert (plain["helper_model"], plain["helper_tier"]) == ("gpt-6.2-astra", "ultrafast")  # nobody gets another by an update
+    small = choose(character="new", helper_model="gpt-6.2-sol", helper_tier="default")
+    assert {k for k, v in small.items() if plain[k] != v} == {"helper_model", "helper_tier"}
     assert {k: v for k, v in plain.items() if k not in ("will", "helper")} == {k: v for k, v in willing.items() if k not in ("will", "helper")}

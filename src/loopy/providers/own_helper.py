@@ -34,6 +34,7 @@ ALONE_S, HER_WORDS_S = 4., 2.5  # nobody has spoken for so long, so it's somethi
 ROUNDS = 3  # so often it may try again when the app says no
 ANSWERS_S = 60.
 PENDING_S = 15.  # by then an answer from outside has come, or word that there is none
+SPEAKS = " speaking now, by the voice"  # as ``judgment.mind`` tells whose voice it is, each time that it is somebody else's
 LOOKING = "You're looking, and it comes to you by itself."
 PONDERS = "You're thinking it over, and what you come to comes to you by itself. Nothing of it is there yet. Stay quiet."
 EFFORT = "low"
@@ -49,6 +50,7 @@ class OwnHelperPeer(LivePeer):
         super().__init__(key, **kwargs)
         self.http = http or httpx.AsyncClient(timeout=20., headers={"Authorization": "Bearer " + key})
         self.lines, self.picture, self.heard_at, self.said_at = deque(maxlen=200), None, 0., 0.  # [when, who, words, when the last of them came, whether more may come]
+        self.speaks = None  # the line that says who is speaking. It may be minutes old, and out of the last lines
         self.brief, self.began, self.waiting, self.own = None, time.monotonic(), {}, deque(maxlen=256)
         self.asked_at = self.looking = -float("inf")  # when it last thought, and until when an answer is on its way that goes to her by itself
         self.pending = LOOKING  # and what she is told of it meanwhile
@@ -114,13 +116,20 @@ class OwnHelperPeer(LivePeer):
             return
         if event["type"].endswith(".append") and event.get("content"):
             self._line("APP", event["content"][:600], new=True)
+            if SPEAKS in event["content"]:
+                self.speaks = self.lines[-1]
         super().send_event(event)
+
+    def with_one(self):
+        """Only one person has been about for long. Whoever spoke last may have left, and is not who speaks now."""
+        self.speaks = None
 
     def forget(self):
         """Somebody wants something forgotten, so nothing before their last words is read again. Else it would go out once more with each wish of the next minutes."""
         last = next((n for n in reversed(range(len(self.lines))) if self.lines[n][1] == "HEARD"), len(self.lines))
         for _ in range(last):
             self.lines.popleft()
+        self.speaks = None
 
     def _tell(self, ident, words, aloud=False):
         event = uuid4().hex
@@ -140,6 +149,8 @@ class OwnHelperPeer(LivePeer):
     def _talk(self, came):
         now = time.monotonic()
         rows = [row for row in self.lines if now - row[3] < BACK_S or row[1] == "HEARD"][-LINES:]
+        if self.speaks is not None and not any(row is self.speaks for row in rows):  # or it can't tell whose words "what did I say?" is about
+            rows.insert(0, self.speaks)
         return "\n".join([*(f"[{at - self.began:.0f}] {who}: {' '.join(words.split())}" for at, who, words, *_ in rows), f"[{came - self.began:.0f}] Loopy wants something of you."])
 
     def _seen(self):

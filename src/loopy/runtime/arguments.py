@@ -152,7 +152,11 @@ def parser() -> argparse.ArgumentParser:
                    help="on: the helper behind GPT-Live's voice is Loopy's own. She also hands it what she wants herself, and what people want they ask of her. "
                         "Each wish of her own is one more paid request to OpenAI, once in three to six quiet minutes at most. Needs --character new and --body-motion stream")
     p.add_argument("--helper", choices=("hosted", "own"), default="hosted",
-                   help="Who asks the model behind GPT-Live's voice. hosted: GPT-Live does, with all it was ever told. own: Loopy does, with the last lines of the talk and one picture. That costs a small part of it and is on trial")
+                   help="Who asks the model behind GPT-Live's voice. hosted: GPT-Live does, with all it was ever told. own: Loopy does, with the last lines of the talk, one picture and always the name of whoever is speaking, if she knows it. That costs a small part of it and is on trial")
+    p.add_argument("--helper-model", choices=("gpt-6.2-astra", "gpt-6.2-sol"), default="gpt-6.2-astra",
+                   help="Which model that is. Sol costs a quarter of Astra")
+    p.add_argument("--helper-tier", choices=("ultrafast", "priority", "default"), default="ultrafast",
+                   help="How fast it is asked to be. priority costs two thirds of ultrafast and default a third, by the price list of 30 December 2026. From 1 March 2027 ultrafast costs twice as much")
     p.add_argument("--decide", choices=("off", "shadow", "on"), default="off",
                    help="A quick decision about every line near Loopy: whom it is for, and which look or small movement it asks for. shadow only "
                         "writes it down beside the rules, on gives it a word in whom a line is for and begins plain looks. --decider says who makes it")

@@ -62,6 +62,11 @@ def arguments():
         each.add_argument("--draws", choices=("off", "on"), default="off", help="whether she draws on that screen. For --chest on")
         each.add_argument("--own-pictures", choices=("off", "on"), default="off", help="whether she takes a picture when she wants one herself, in a conversation with an album")
         each.add_argument("--patience", choices=("off", "some", "on"), default="off", help="whether the beginning of a reply waits until they have finished. Then the body has ears for words, too, which are told truly")
+        each.add_argument("--glide", choices=("off", "ways", "all", "one", "fall"), default="off", help="no creeping, as in Play")
+        each.add_argument("--held", choices=("off", "log", "on"), default="off", help="whether she notices that somebody has her in their hands. The drawn robot has no motion sensor, so only by the words")
+        each.add_argument("--keeps-looking", choices=("off", "on"), default="off", help="whether she goes on looking at what somebody has shown her")
+        each.add_argument("--hats", choices=("off", "on"), default="off", help="whether there is a sensor in her hat. hat on and hat off in the script are what it says")
+        each.add_argument("--reserve-ms", type=int, default=800, help="how much of her voice is kept ahead, as in Play")
         each.add_argument("--inner", choices=("off", "write", "look"), default="off", help="what she wants without saying it, with --decide. A cent for each pause, not in the cost either")
     say = sub.add_parser("say")
     say.add_argument("folder", type=Path)
@@ -82,7 +87,7 @@ def arguments():
 
 def hold(talk, folder, args, live=False):
     asyncio.run(session.converse(talk, folder, live=live, echo_db=args.echo_db, far=not args.near, tier=args.tier, character=args.character, decide=args.decide, mouth=args.mouth, whose=args.voice, will=args.will, helper=args.helper, thinks=args.thinks, full=args.full_machine,
-                                 more=("--curious", args.curious, "--feel", args.feel, "--inner", args.inner, "--body-sounds", args.body_sounds, "--deep-thought", args.deep_thought, *(("--chest", "on", "--chest-folder", str(Path(folder) / "chest"), "--draws", args.draws) if args.chest == "on" else ()), *(("--history", "on", "--history-folder", str(args.history.absolute())) if args.history and talk.book else ()), *(("--own-pictures", args.own_pictures) if talk.album else ()),
+                                 more=("--glide", args.glide, "--held", args.held, "--keeps-looking", args.keeps_looking, "--playback-reserve-ms", str(args.reserve_ms), *(("--hats", "replay", "--hats-file", os.devnull) if args.hats == "on" else ()), "--curious", args.curious, "--feel", args.feel, "--inner", args.inner, "--body-sounds", args.body_sounds, "--deep-thought", args.deep_thought, *(("--chest", "on", "--chest-folder", str(Path(folder) / "chest"), "--draws", args.draws) if args.chest == "on" else ()), *(("--history", "on", "--history-folder", str(args.history.absolute())) if args.history and talk.book else ()), *(("--own-pictures", args.own_pictures) if talk.album else ()),
                                        *(("--patience", args.patience, "--quick-words", "made-up") if args.patience != "off" else ()))))
     report.make(folder, witness=not args.no_witness)
 
@@ -102,7 +107,7 @@ def main():
             voices.keys()
             asyncio.run(voices.prepare([line for t in talks for line in t.lines]))
             waiting, running = list(talks), []
-            extra = ["--tier", args.tier, "--character", args.character, "--mouth", args.mouth, "--voice", args.voice, "--decide", args.decide, "--feel", args.feel, "--body-sounds", args.body_sounds, "--chest", args.chest, "--curious", args.curious, "--deep-thought", args.deep_thought, "--draws", args.draws, "--own-pictures", args.own_pictures, "--inner", args.inner, "--patience", args.patience, "--will", args.will, "--helper", args.helper, "--thinks", args.thinks, *(("--history", str(args.history)) if args.history else ())] + [w for flag, w in ((args.near, ["--near"]), (args.no_witness, ["--no-witness"]), (args.full_machine, ["--full-machine"]), (args.echo_db is not None, ["--echo-db", str(args.echo_db)])) if flag for w in w]
+            extra = ["--tier", args.tier, "--character", args.character, "--mouth", args.mouth, "--voice", args.voice, "--decide", args.decide, "--feel", args.feel, "--body-sounds", args.body_sounds, "--chest", args.chest, "--curious", args.curious, "--deep-thought", args.deep_thought, "--draws", args.draws, "--own-pictures", args.own_pictures, "--inner", args.inner, "--patience", args.patience, "--glide", args.glide, "--held", args.held, "--keeps-looking", args.keeps_looking, "--hats", args.hats, "--reserve-ms", str(args.reserve_ms), "--will", args.will, "--helper", args.helper, "--thinks", args.thinks, *(("--history", str(args.history)) if args.history else ())] + [w for flag, w in ((args.near, ["--near"]), (args.no_witness, ["--no-witness"]), (args.full_machine, ["--full-machine"]), (args.echo_db is not None, ["--echo-db", str(args.echo_db)])) if flag for w in w]
             while waiting or running:
                 running = [r for r in running if r.poll() is None]
                 if waiting and len(running) < args.jobs:

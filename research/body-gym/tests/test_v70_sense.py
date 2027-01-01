@@ -260,8 +260,8 @@ def test_a_line_means_nothing_until_the_reader_is_sure_and_then_from_that_moment
     assert said(1.0, 1.3, False)[0] == ""
     said.land([reading("bad_news", 0.5)], 1.6)
     assert said(1.0, 1.7, False)[0] == ""
-    said.land([reading("bad_news", 0.8)], 2.0)
-    assert said(1.0, 2.5, False) == ("bad_news", pytest.approx(0.5), 0.8) and said(1.0, 2.5, True)[0] == ""
+    said.land([reading("tease", 0.8)], 2.0)
+    assert said(1.0, 2.5, False) == ("tease", pytest.approx(0.5), 0.8) and said(1.0, 2.5, True)[0] == ""
     said.land([reading("good_news", 0.9)], 3.0)  # it can change its mind
     assert said(1.0, 3.0, False)[0] == "good_news"
 

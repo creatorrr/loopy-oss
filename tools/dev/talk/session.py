@@ -26,6 +26,7 @@ from .script import Step, step_of
 LIVE_USD = .07 / 60  # a second with the camera on
 ASTRA_USD = dict(ultrafast=(24e-6, 1.2e-6, 120e-6), priority=(16e-6, .8e-6, 80e-6), default=(8e-6, .4e-6, 40e-6))
 LUNA_USD = dict(ultrafast=(.6e-6, .06e-6, 3e-6), priority=(.4e-6, .04e-6, 2e-6), default=(.2e-6, .02e-6, 1e-6))  # read, read from the cache, written
+SOL_USD = {tier: tuple(usd / 4 for usd in each) for tier, each in ASTRA_USD.items()}
 MOVING = "move", "look_around", "body_action", "dance", "perform", "find_object"
 ANSWER_S, DONE_S = 7., 12.  # how long somebody waits for Loopy's answer before going on, and for something they asked it to do
 PATIENCE_S = 45.  # and for a moment that a script waits for
@@ -208,6 +209,9 @@ class Conversation:
         elif step.what == "turn":
             self.room.foot += float(step.rest[0])
             self.notes.tell("noise", what=f"somebody turns Loopy {step.rest[0]} degrees to its left")
+        elif step.what == "hat":
+            self.host.hats.hat.report(self.host.clock(), step.rest[0] == "on")
+            self.notes.tell("noise", what=f"the sensor says that her hat is {step.rest[0]}")
         elif step.what == "leave":
             self.room.leave(step.rest[0])
             self.notes.tell("leaves", who=step.rest[0])
@@ -253,6 +257,8 @@ class Conversation:
         if not await self.until(lambda: self.host.provider is not None and getattr(self.host.provider, "ready", False), 40):
             raise RuntimeError("no connection to GPT-Live")
         await asyncio.sleep(3)  # it gets up
+        if self.host.hats is not None:
+            self.host.hats.hat.report(self.host.clock(), False)
         self.ended = time.monotonic()
 
     async def run(self, live=None):
@@ -362,7 +368,7 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
     room = world.Room(motors, room=talk.room, people=talk.people, things=talk.things, sources=talk.sources)
     room.foot, room.apart = talk.turned, .2 * full
     air = world.Air(room, late=world.HEARD_LATE_S if far else 0., echo_db=echo_db, hiss=talk.hiss)
-    peer = tapped(own_helper.OwnHelperPeer if helper == "own" else gpt_media.LivePeer, notes, (LUNA_USD if "luna" in thinks else ASTRA_USD)[tier])
+    peer = tapped(own_helper.OwnHelperPeer if helper == "own" else gpt_media.LivePeer, notes, (LUNA_USD if "luna" in thinks else SOL_USD if "sol" in thinks else ASTRA_USD)[tier])
     peer.names, peer.spent = {}, [0., 0]
     people = Conversation(talk, notes, room, air, motors)
     real, observe, failed = app.serve, LoopyHost.observe_provider, []

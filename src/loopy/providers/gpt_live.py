@@ -14,8 +14,8 @@ import numpy as np
 from loopy.contracts.embodiment import COMPOSES, MAX_TURN
 from loopy.contracts.wall import exact, short, wall
 from loopy.judgment.live import TOLD_LATE_S
-from loopy.judgment.meant import NOT_OURS, SHOWN_S, sentences
-from loopy.judgment.orders import found
+from loopy.judgment.meant import NOT_OURS, sentences
+from loopy.judgment.orders import found, says_good_night, to_bed
 from loopy.perception.views import thing, words_of
 from loopy.prompts.character import MADE, on_her_mind
 from loopy.prompts.play import greeting, play_instructions
@@ -65,6 +65,8 @@ SHOWN = re.compile(r"\b(?:this|these|here['’]s|here (?:is|are)|look at my)\b|(
 ENROLLED_S = 20.  # so long before the voice asks for it the words may have done it
 HEARD = 12  # turns, in which somebody has said a name that the voice wants kept
 BUSY = frozenset({"movement requested", "movement scheduled", "performing", "recorded performance"})
+PRIVATE = ("Not sent, something private is in it. Ask only for the public name itself. If that won't do, she owns up that she didn't look, "
+           "and may say what she knows.")  # she has said "let me look" by then
 OUTSIDE_S = 14.  # the longest she waits for an answer from outside the house
 STILL_S = 3.  # nobody has said anything or been given a movement for so long when she looks somewhere by herself
 OWN_LOOK_S = 12.  # and by then that look is over
@@ -82,6 +84,12 @@ CLOCK_S, TALK_CLOCK_S = 300., 60.  # the time is told again so long after the la
 HELLO_S = 10.  # the first time not before she has said hello, or every hello is a good morning
 LINE_S = 5.  # a line that led to a reply has ended so long before it at the most
 BREATH_S = 3.  # but within a sentence it may pause for so long
+BED_S, NIGHT_S = .6, 180.  # so long an order to go to bed has to stand with nothing after it, and so long a good night counts
+BIDS_S, BIDDING_S = 2.5, 3.  # if she has not said her own good night yet, she has so long to begin with it, and so long for it
+BIDS = re.compile(r"(?:^|[.!?,…—-])\s*(?:good ?)?night\b|\bgood ?night\b|\bsleep (?:well|tight)\b|\bsweet dreams\b", re.I)  # how she says it herself
+STAYS_UP = re.compile(r"\b(?:do not|don['’]?t) (?:you )?(?:go(?! on)|sleep|leave)\b|\b(?:stay up|not yet)\b", re.I)
+POINTS = re.compile(r"\b(?:it|that|this|they|them|those|these|there|one)\b", re.I)  # "is it far from here?" asks about what was said just before
+POINTS_MS = 20000
 UNHEARD_S = 1.5  # what nobody hears is over when nothing more of it has come for so long
 # A model that is told to be quiet can stay so, also for the next direct question. One that is not told which of its words nobody has heard believes
 # that it has answered, and waits for them. So this says what happened and no more. Nor does it ask for the words again, or they come at once, into a
@@ -92,6 +100,8 @@ UNHEARD = ("Nobody heard you say this: “{}” Your voice didn't come through, 
 LOOKED = "[BODY] Loopy's body has just begun to look {}, because they asked for it. That wish is done. Call nothing for it and ask nothing about it."
 ON_SHOW = ("You're being shown to people now. Some may be on a call: then their voices come out of a loudspeaker, whoever shows you looks at a screen, and they're company like anybody at the desk. "
          "Take part. Answer whoever greets you, asks you or talks about you to your face, also without your name. When they explain something to each other, let them.")
+SHOW_OVER = "The showing is over. Nobody new is looking at you any more, and this is an ordinary talk again with whoever speaks to you. No need to mention it."
+SHOW_OVER_S = 45.  # people talk among themselves for a while and come back to her. That is still the same showing
 # What comes back before a question of hers can have been heard is no answer to it. She is heard 1.2 to 1.9 s after the caption of her words, and their
 # caption comes 1.6 to 1.9 s after theirs, so the soonest true answers came 3 s after it. And a question that began this long before an answer on the
 # connection's clock was no reaction to it: all but one of those began .8 s before it at the most, and the others 1.0 at the least. Measured in 27 made-up games
@@ -151,6 +161,7 @@ class GPTConfig:
     mouth: str = "clean"  # or "cheeky", for the new one alone
     own_mind: str = ""  # "wishes" if she can be asked what she is thinking, and "all" if also how she feels, see judgment/inner.py and judgment/mood.py
     will: str = "off"  # "on" if the helper is her own, see prompts/play_functions.py and gpt_tools.HERS
+    helper: tuple = ("gpt-6.2-astra", "ultrafast")  # the model behind her voice and the tier it is asked at, see gpt_tools.HELPER_USD
     own_pictures: bool = False  # whether she takes a picture when she wants one herself, see runtime/snaps.py
     draws: bool = False  # whether she draws on the screen on her chest, see providers/draws.py
     body_sounds: bool = False  # whether her body can be heard to sneeze, yawn, snore and so on, see motion/aloud.py
@@ -303,7 +314,7 @@ class GPTLiveProvider(GeminiProvider):
         self._kept = self._kept_was = 0  # to how many lines that may have been for her nobody has heard its reply since one was heard, and how many that were before the newest
         self._kept_line = -float("inf")  # when the last line began to which its reply was kept back
         self._reply, self._unheard = "", None  # the words of its reply so far, and those that nobody has heard, until it is told so
-        self._told_shown = -float("inf")  # when it was last told that people are being shown Loopy
+        self._told_shown, self._shown_at = False, -float("inf")  # whether it believes that people are being shown Loopy, and when that was last so
         self._broke_in = None  # the last line that has cut its voice short
         self._first = FirstWords(self, self.config.patience, tune, self.config.reserve_s) if self.config.patience != "off" else None
         self.face, self.mark = face, mark
@@ -349,6 +360,8 @@ class GPTLiveProvider(GeminiProvider):
         self.hers = hers  # a ``runtime.one_thing.OneThing``, which all that she does unasked goes by
         self._saying = []  # the words of its sentence so far
         self._posed = deque(maxlen=4)  # its last questions, when each began and when its end was told
+        self._bade = -float("inf")  # when she last said good night herself
+        self._bed, self._bed_said = None, 0  # the turn that has sent her to bed, and how much of it there was then
         self._waiting = None  # a turn that asks for something, as long as the voice has neither said nor done anything about it
         self._spoke_from = -1  # when the voice's newest words began
         self._asked, self._missed = -float("inf"), False  # when the last question to it was over, and whether nothing has come of that yet
@@ -444,7 +457,7 @@ class GPTLiveProvider(GeminiProvider):
             instructions += f"\n\nHow you sound, always: {self.config.voice.sound}\n"
         if omitted:
             instructions += " Earlier exchanges were omitted from the available history."
-        delegation = gpt_tools.delegation(self.functions.tools, self.config.will, " and ".join(["a picture she wants"] * (self.config.own_pictures and self.album is not None) + ["a drawing"] * (self.config.draws and self.chest is not None)))
+        delegation = gpt_tools.delegation(self.functions.tools, self.config.will, " and ".join(["a picture she wants"] * (self.config.own_pictures and self.album is not None) + ["a drawing"] * (self.config.draws and self.chest is not None)), self.config.helper)
         if self.config.character == "new":
             delegation["responses"]["instructions"] += MADE
         self.view = self.observations.voice_view if self.functions.patient and self.config.camera_enabled else None
@@ -834,12 +847,21 @@ class GPTLiveProvider(GeminiProvider):
                 self._bring_up(f"That was for you after all: “{cap.text.strip()[-200:]}” Nobody has heard your answer. Answer what was said to you now.")
 
     def _is_shown(self, now):
-        """The voice takes most of what people say near it for theirs. While somebody shows her to others that is wrong, and it is told so once."""
+        """The voice takes most of what people say near it for theirs. While somebody shows her to others that is wrong, and it is told so once,
+        and once more when that is over."""
         mind = self.judging()
-        if mind is not None and now - self._told_shown > SHOWN_S and mind.shown(now):
-            LOG.info("Loopy is being shown to people")
-            self._told_shown = now
-            self._append("instructions", ON_SHOW)
+        if mind is None:
+            return
+        if mind.shown(now):
+            self._shown_at = now
+            if not self._told_shown:
+                LOG.info("Loopy is being shown to people")
+                self._told_shown = True
+                self._append("instructions", ON_SHOW)
+        elif self._told_shown and now - self._shown_at > SHOW_OVER_S:
+            LOG.info("The showing of Loopy is over")
+            self._told_shown = False
+            self._append("instructions", SHOW_OVER)
 
     def _was_missed(self, now):
         """The voice goes by the sound alone, and when people also talk with each other it takes one question in twenty for theirs and says nothing.
@@ -966,6 +988,9 @@ class GPTLiveProvider(GeminiProvider):
             speaks, before = (mind.speaker(now) if (mind := self.judging()) is not None else ""), self._orientation_sent.get("speaker", ("",))[0]
             if speaks and speaks.partition(" speaking")[0] not in before:  # that the same one has gone out of her view meanwhile is no news
                 self._orient("speaker", f"[APP NOTES] {speaks}", now)
+            elif before and not speaks and mind is not None and not mind.in_company(now):  # and once the other one has long gone nobody is told it again
+                self._orientation_sent.pop("speaker")
+                getattr(self._ws, "with_one", lambda: None)()
             if looks := mind.promised(now) if mind is not None else "":
                 self._orient("looks", f"[APP NOTES] {looks}", now)
         if self.body_context and now >= self._next_sensors:
@@ -1030,8 +1055,10 @@ class GPTLiveProvider(GeminiProvider):
                 if self.reminder and self.reminder.usage(value):
                     # The body's state and the notebook were told to an engine that is gone.
                     self._orientation_sent.clear()
-                    self._told_time = None
+                    self._told_time, self._told_shown = None, False
             elif kind == "response.event":
+                if (spent := gpt_tools.spent(value, self.media_status.get("helper"), self.media_status.get("tool_model"), self.media_status.get("tool_service_tier"))) is not None:
+                    self.media_status["helper"] = spent
                 request = self.functions.receive(value)
                 if request:
                     self._reserve_accent(self.functions.turn, request)
@@ -1210,6 +1237,8 @@ class GPTLiveProvider(GeminiProvider):
     def _note_question(self, value):
         """It goes by the words alone, because a caption may be over before the question mark comes."""
         self._saying = [v for v in self._saying if value["start_ms"] - self._saying[-1]["end_ms"] < 1500] + [value]
+        if BIDS.search("".join(v["delta"] for v in self._saying)):
+            self._bade = self.clock()
         *whole, rest = SENTENCE.split("".join(v["delta"] for v in self._saying))
         for sentence in filter(POSED.search, whole):
             self._posed.append((sentence.strip(), self._saying[0]["start_ms"], self.clock()))
@@ -1252,6 +1281,53 @@ class GPTLiveProvider(GeminiProvider):
         LOG.info("Nothing has come of a request, so the voice is asked about it")
         self._bring_up(f"Nothing has come of this yet: “{cap.text.strip()[-300:]}” If it was said to you, do it now or say why not. "
                        "If it was not, stay quiet.")
+
+    def good_night(self):
+        """Whether her own good night is still to come or being said, once somebody has sent her to bed, for the host to wait for. The helper and the words are quicker than her
+        voice, which begins some 2.7 s after theirs. Sent to bed in the same breath as the good night she would be gone before a word of it."""
+        cap, now, hers = self.functions.turn, self.clock(), self._last_remote_voice
+        if cap is None or not self.functions.patient or now - cap.at > BIDS_S + BIDDING_S:
+            return False
+        if hers > min(cap.at, max(self._last_sent_voice, cap.at - TOLD_LATE_S)):  # their words are written down up to two seconds after they were said
+            return now - hers < BED_S / 2 or self.outputs.speech_pending or getattr(self.outputs, "speech_audible", False)
+        return now - cap.at < BIDS_S and not (now - self._bade < NIGHT_S and hers > self._bade - 1)  # or she has said it already, and it has been heard
+
+    def wanted_up(self):
+        """Whether somebody has changed their mind since they sent her to bed, while she was saying good night: "No, wait, stay up." She must not lie down in the middle of that."""
+        cap = self.functions.turn
+        if cap is None or self._bed is None or cap.start < self._bed.start or not self.functions.ours(cap.start - 300, cap.end + 300):
+            return False
+        since = cap.text[self._bed_said:] if cap is self._bed else cap.text  # it may be written down as one line with the order
+        return bool(STAYS_UP.search(since)) or bool({"hold", "stop"} & {*found(since)[0]})
+
+    def _goes_to_bed(self, now):
+        """Somebody sends her to bed by name, or after a good night with nobody else there. She goes by the words, like a stop, because the voice and the
+        helper take seconds over it. Anything that is not as plain as that is still for them: in company "now go to bed" is
+        for somebody else as often as for her."""
+        cap = self.functions.turn
+        if not self.functions.patient or cap is None or cap is self._bed or not BED_S <= now - cap.at < LINE_S / 2:
+            return
+        if now - self._last_sent_voice < BED_S or "runtime_sleep" not in self.functions.validators or "runtime_sleep" in self.functions.used:
+            return  # somebody is still talking, or she has been told already
+        rests = [n for n, (a, b) in enumerate(itertools.pairwise(cap.pieces), 1) if b[0] - a[0] > 1000]  # a turn goes on over a pause, and only the end of it counts
+        before, words = ("".join(w for _, w in part) for part in (cap.pieces[:rests[-1] if rests else 0], cap.pieces[rests[-1] if rests else 0:]))
+        before = before or next((c.text for c in reversed(self.functions.turns) if c is not cap and 0 <= cap.start - c.end < 1000 * BREATH_S), "")  # "Please don't", and a caption later "go to bed"
+        speakers = cap.speakers if cap.settled.is_set() else self._speakers()
+        if speakers and len({s.speaker for s in speakers.spans}) > 1:
+            return  # one calls her, and the other sends somebody else to bed
+        if not (how := to_bed(words, before)) or not self.supervisor.is_current(cap.scope) or not self.functions.ours(cap.start - 300, cap.end + 300):
+            return
+        if how != "named":
+            mind, night = self.judging(), how == "night" or any(says_good_night(c.text) for c in self.functions.turns if now - c.at < NIGHT_S)
+            if not night or mind is None or self._started_at is None or not mind.alone(*(self._started_at + ms / 1000 - TOLD_LATE_S for ms in (cap.start - 300, cap.end + 300))):
+                return
+        self._bed, self._bed_said = cap, len(cap.text)
+        self.functions.used.add("runtime_sleep")
+        result = self._tool_result(_Call(f"bed-{uuid4().hex}", "runtime_sleep", {}, cap.scope))
+        LOG.info("Tool runtime_sleep by the words: %s, %.1f s after the last of them", result.get("reason"), now - cap.at)
+        self._source("tool_outcome", utterance=cap.ident, name="runtime_sleep", response=result)
+        if result.get("result"):  # her hat is still on
+            self._bring_up(result["result"])
 
     def _reply_function(self, item, **result):
         self._log_call(item, result)
@@ -1421,6 +1497,8 @@ class GPTLiveProvider(GeminiProvider):
         self._append("instructions", "Yield immediately to the correction. Do not finish the superseded reply.")
 
     def _dispatch(self, cap, request, item):
+        if request[0] == "runtime_sleep":
+            self._bed, self._bed_said = cap, len(cap.text)
         name, args = request
         if self.chest is not None and (name == "chest" or (why := self.chest.forbids(name))):
             return self._reply_function(item, action=name, **(self.chest.wish(**args) if name == "chest" else dict(accepted=False, status="not_now", result=why)))
@@ -1576,11 +1654,16 @@ class GPTLiveProvider(GeminiProvider):
         self._errands.add(task)
         task.add_done_callback(self._errands.discard)
 
+    def _asks(self, cap):
+        """What somebody asks with. If that only points at something ("is it far from here?"), then with the lines just before, where it has its name."""
+        before = [c.text for c in self.functions.turns if c is not cap and 0 <= cap.start - c.end < POINTS_MS and self.functions.ours(c.start - 300, c.end + 300)] if POINTS.search(cap.text) else []
+        return " ".join([*before, cap.text])
+
     def _go_outside(self, cap, name, args):
         """Asked of the world outside. The answer goes to the voice by itself, also if people have said more meanwhile, since most of what
         they say then is "okay" or "take your time"."""
-        if name in gpt_tools.OUTSIDE and self.outside.private_in(args, cap.text):  # and which words those are stays out of the log
-            return dict(accepted=False, status="private", result="Not sent. A name, an address or something else private is in it. Ask as a stranger would, or say that she doesn't look that up.")
+        if name in gpt_tools.OUTSIDE and self.outside.private_in(args, self._asks(cap)):  # and which words those are stays out of the log
+            return dict(accepted=False, status="private", result=PRIVATE)
         now, same = self.clock(), json.dumps([cap.ident, name, args], sort_keys=True)
         if len(self._errands) >= 4 or now - self._sent_out.get(same, -float("inf")) < OUTSIDE_S:
             return dict(accepted=False, status="already_handled", result="She is looking for that already, or for enough other things.")
@@ -1773,6 +1856,7 @@ class GPTLiveProvider(GeminiProvider):
                 self._is_shown(now)
                 self._was_missed(now)
                 self._decided(now)
+                self._goes_to_bed(now)
                 self._looks_for_herself(now)
                 self._run_functions(now)
                 self._go_on(now)
@@ -1877,4 +1961,6 @@ class GPTLiveProvider(GeminiProvider):
             self.media_status.update(session_seconds=round(elapsed, 2),
                                      estimated_session_usd=round(elapsed / 60 * (.07 if self.config.camera_enabled else .05), 4))
             self._started_at = None
+            helper = self.media_status.get("helper") or dict(requests=0, usd=0.)
+            LOG.info("This session has cost some $%.2f for %.0f s of her voice and $%.2f for %d requests of the helper", self.media_status["estimated_session_usd"], elapsed, helper["usd"], helper["requests"])
         await super().close()

@@ -39,6 +39,8 @@ accurate status. Queued means a request was accepted. Motion and pending work re
 separately. An unavailable function or a missing result means you cannot verify success."""
 BACKEND = THEIRS + DOES
 SAID_SO = "Never act simply because Loopy said she would."
+HELPER_USD = {"gpt-6.2-astra": (8., .4, 10., 40.), "gpt-6.2-sol": (2., .1, 2.5, 10.)}  # for a million tokens read, read from the cache, written into it, and written. The price list of 30 December 2026
+TIMES = dict(default=1, priority=2, ultrafast=3)  # ultrafast is six times from 1 March 2027
 # For ``--will on``: the helper is hers, and learns what she wants from what she passes on or from her own words
 # A small helper gives its own opinion while she is still thinking, and then she has two
 PONDERS = "\nWhile she thinks something over, never answer it for her. If she passes it on once more, say only: Stay quiet until it comes to you."
@@ -81,6 +83,18 @@ goes to her and not to you. What Loopy's body does by itself, such as a nod whil
 and opinions are Loopy's own. Never write them for her, because nothing else can be asked for as long as you write."""
 
 
+def spent(value, before, model, tier):
+    """What the helper has cost in this session, once another request of it is over. None if this event says nothing of it."""
+    use = ((value.get("event") or {}).get("response") or {}).get("usage")
+    if not use:
+        return None
+    read, kept = use.get("input_tokens", 0), (use.get("input_tokens_details") or {})
+    kept, stored, wrote = kept.get("cached_tokens", 0), kept.get("cache_write_tokens", 0), use.get("output_tokens", 0)
+    usd = TIMES.get(tier, 1) * sum(n * p for n, p in zip((read - kept - stored, kept, stored, wrote), HELPER_USD.get(model, (0.,) * 4), strict=True)) / 1e6
+    before = before or dict(model=model, tier=tier, requests=0, read=0, kept=0, wrote=0, usd=0.)
+    return before | {k: round(before[k] + more, 4) for k, more in dict(requests=1, read=read, kept=kept, wrote=wrote, usd=usd).items()}
+
+
 def hers(text):
     """The same for a helper of her own, where the words speak of a user's request."""
     for theirs, own in (("without a new user request", "without a new wish"), ("If their last words ask for nothing,", "If neither their last words nor her own ask for anything,")):
@@ -88,7 +102,7 @@ def hers(text):
     return text
 
 
-def delegation(tools, will="off", wishes=""):
+def delegation(tools, will="off", wishes="", helper=("gpt-6.2-astra", "ultrafast")):
     """``wishes``: what she may want herself although nobody has asked, also if the helper isn't hers."""
     waits = any("with_sound" in tool["parameters"]["properties"] for tool in tools)
     itself = ITSELF * any(tool["name"] == "body_noise" for tool in tools)
@@ -97,7 +111,7 @@ def delegation(tools, will="off", wishes=""):
     if any(tool["name"] == "deep_thought" for tool in tools):
         told = told.replace(WORKED_OUT, "If she wants a sum worked out, do it yourself and give her the answer.") + PONDERS
     return dict(type="responses", acknowledgement_delay_ms=800, responses=dict(
-        model="gpt-6.2-astra", service_tier="ultrafast", reasoning={"effort": "medium"},
+        model=helper[0], service_tier=helper[1], reasoning={"effort": "medium"},
         instructions=told, tools=tools, parallel_tool_calls=False, tool_choice="auto"))
 
 

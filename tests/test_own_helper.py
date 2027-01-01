@@ -189,6 +189,31 @@ async def test_what_people_said_is_read_for_longer_than_what_she_said(monkeypatc
         assert len(r.peer._talk(now).splitlines()) == own_helper.LINES + 1
 
 
+async def test_who_is_speaking_is_known_however_long_ago_the_app_has_told_it(monkeypatch):
+    """The app tells it only when it is somebody else, and in company its other quiet lines soon fill what the helper reads. Without that line it can't tell who asks "what did I say?"."""
+    async with Rig(monkeypatch, "Nothing.", "Nothing.", "Nothing.") as rig:
+        def tells(text):
+            rig.peer.send_event(dict(type="session.thinking.append", event_id="x", delegation_id=None, content=text))
+        tells("[APP NOTES] That is Bruno speaking now, by the voice.")
+        tells("[APP NOTES] That is Ada speaking now, by the voice, out of your view, to your right.")
+        for n in range(own_helper.LINES + 200):
+            tells(f"Her body nods {n}.")
+        rig.hears("input_transcript.delta", delta="What did I say about the windmill?", start_ms=0, end_ms=900)
+        await until(lambda: rig.got)
+        for n, ident in enumerate(("d1", "d2")):
+            rig.delegates(ident)
+            await until(lambda n=n: len(rig.asked) > n, timeout=4)
+        for asked in rig.asked:
+            read = asked["input"][0]["content"][0]["text"]
+            assert read.count("Ada speaking now") == 1 and "Bruno" not in read and read.index("Ada") < read.index("windmill")
+        rig.peer.with_one()  # Ada has long gone, and nobody tells it that the one who is left speaks now
+        assert rig.peer.speaks is None
+        rig.peer.forget()  # of whom, only a new line of the app can say
+        rig.delegates("d3")
+        await until(lambda: len(rig.asked) > 2, timeout=4)
+        assert "Ada" not in json.dumps(rig.asked[2]["input"])
+
+
 async def test_what_is_to_be_forgotten_goes_out_no_more(monkeypatch):
     """The last lines are read anew with each wish, so what somebody wants forgotten would go to the model again and again."""
     async with Rig(monkeypatch, "Nothing.", "Nothing.") as rig:

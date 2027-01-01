@@ -36,6 +36,16 @@ export PYTHONPATH="$root/src:$root:$root/research/body-gym:$gst/python3.12/site-
 export GI_TYPELIB_PATH="$gst/girepository-1.0" HF_HUB_OFFLINE=1
 export LOOPY_PYTHON="$PY"
 if [[ "$root" == "$HOME"/OrbStack/dev/* ]]; then export LOOPY_WAKE_GUEST=dev; fi
+# Her notebook runs in node, and the path here may be shorter than the one of your Terminal. So look where Nix and others put it, and then ask your own shell.
+if ! command -v node >/dev/null; then
+    for bin in "$HOME/.nix-profile/bin" "/etc/profiles/per-user/${USER:-$(id -un)}/bin" /opt/homebrew/bin /usr/local/bin /opt/local/bin "$HOME/.local/bin" "$HOME/.local/share/mise/shims" "$HOME/.volta/bin" "$HOME/.asdf/shims"; do
+        if [[ -x "$bin/node" ]]; then export PATH="$PATH:$bin"; break; fi
+    done
+fi
+if ! command -v node >/dev/null; then
+    node="$("${SHELL:-/bin/zsh}" -lc 'command -v node' </dev/null 2>/dev/null | tail -n 1)" || node=""
+    if [[ "$node" == /* && -x "$node" ]]; then export PATH="$PATH:$(dirname -- "$node")"; fi
+fi
 umask 077
 cd "$root"
 exec "$PY" -u "$here/preflight.py" "$@"

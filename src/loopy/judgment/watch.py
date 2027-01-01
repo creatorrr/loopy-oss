@@ -25,7 +25,7 @@ from loopy.judgment.facts import (
 )
 from loopy.judgment.feel import KIND_COMPANY, Feelings
 from loopy.judgment.held_gaze import STRAYS_S, HeldGaze
-from loopy.judgment.meant import ABOUT, LOOPY, NOT_OURS, Listener, praised
+from loopy.judgment.meant import ABOUT, ENOUGH, LOOPY, NOT_OURS, Listener, praised
 from loopy.judgment.orders import stills
 from loopy.judgment.pastime import Pastime
 from loopy.judgment.reaction import (
@@ -86,11 +86,17 @@ NEW_S = 5.0  # somebody who has been here for longer has not just arrived, and b
 OVER = (r"(?:^|[.!?;…—–])(?:(?!\b(?:if|when\w*|once|until|till|unless|before|whether|did|do you|have you|say you|hope|wish|would|could|might|never|nobody)\b)[^.!?;…—–])*?"
         r"\b(?:(?:%s)(?: again| this (?:one|round)| the game)?(?=[^\w?]*$|\s*[.!,;…—–-])%s)")
 LOST = re.compile(OVER % (r"i(?:['’]ve| have)? (?:lose|lost)|you(?:['’]ve| have)? (?:win|won)", r"|you beat me|(?:another|one|two|three|four|five) loss(?:es)?\b"), re.I)
+# The reader also takes a grumble of hers for a lost game. So it takes a game, somewhere in the last minute of talk.
+GAMES = re.compile(r"\b(?:games?|rematch|another round|this round|round (?:one|two|three|four|five|\d)|scores?|points?|(?:my|your|last|first|second|third|next|one more|a|the|good|bad|wrong) guess(?:es)?|guess(?:ed|ing)|"
+                   r"quiz|riddles?|rock,? paper|scissors|i spy|tic[- ]tac|chess|noughts|checkers|hangman|charades|trivia|cards|secret word|(?:you|i|we|she|he|loopy)(?:['’](?:ve|ll|d))? (?:win|won|lose|lost)|beat (?:me|you)|"
+                   r"winner|loser|cheat\w*|best (?:of|out of) (?:three|five|\d)|twenty questions|freeze dance|guess (?:what (?:i[\'’]m|i am|it is|this is|animal)|who i|which|how many|my|it|again)|guesses|(?:am|['’]m) thinking of (?:an?|some\w+)|"
+                   r"heads or tails|(?:it['’]s|its|say|said) (?:heads|tails)|contest|(?:you|i) blinked|i bet you|hide[- ]and[- ]seek|simon says|(?:let['’]?s|wanna|want to) play(?! (?:(?:a|some|the|that|this|my|your) )?(?:song|music|record|album|video|it)\b)|(?:your|whose) turn)\b", re.I)
 HUFFS = re.compile(r"^\W*(?:(?:well|fine|okay|ok|right|oh)\W+)*(?:(?:good)?bye\W+then|suit yourself|be (?:like that|that way)|i(?:['’]m| am) (?:not talking to you|sulking|offended))\b", re.I)
 LOOKS_AT_YOU = re.compile(  # what she says of herself, and what has to be true then
     r"\bi(?:['’]m| am) (?:(?:now|right|straight|already|definitely|really|still|only|all) )*(?:looking|staring|watching|facing|turned|turning) (?:(?:right|straight|back|only|directly) )*(?:at |to |towards? )?you\b"
     r"|\b(?:my|both|all) eyes (?:are )?(?:(?:right|back|only) )*on you\b|(?:^|[.!?] ?)eyes on you\b|\bi(?:['’]ve| have) (?:got )?(?:my |both )?eyes on you\b", re.I)
 PROMISED_S = 8.0  # for so long she stays with them then
+MORE_WORDS = 5  # of her sentence are to come, and a glance at whoever else is there is over before it ends
 BEAT_S = 2.0  # she turns away so long after her curt goodbye: what was said before may have been a kind goodbye, and its words come up to two seconds late
 BEATEN = re.compile(OVER % (r"i win|you(?:['’]ve| have)? (?:lose|lost)", ""), re.I)
 SPOKEN = dict(quoted_command="quoted", correction="correction", joke="punchline")
@@ -358,6 +364,7 @@ class Watcher:
         self.whose, self.whom = Whose(), Whom()  # whose a voice is, and whom Loopy is with
         self.sings = False  # whether a song is playing
         self.promised = -math.inf, "", -math.inf  # the line in which she last said that she is looking at somebody, who that is, and since when that is known
+        self.both_at = -math.inf  # when two people were last plain to see at once
         self.told_off = False  # whether somebody has just told her to get lost
         self.enrolled = ()  # whom the gallery of voices knows
         self.ballots = {}  # {line: how the clues have voted on who said it, and where to look for whoever is out of view}
@@ -388,6 +395,8 @@ class Watcher:
         self.whom.look(p.t, {self.names[s.id]: s.ago for s in people}, self.names.vain, [self.names[s.id] for s in self.here()])
         self.names.awaited = self.whom.chosen
         near = self._company(people)
+        plain = [s.bearing for s in self.here() if s.ago < 1 and s.known > SHORT]
+        self.both_at = p.t if len(plain) > 1 and max(plain) - min(plain) > SIDE_DEG / 2 else self.both_at  # a tracker sees somebody twice in one place now and then
         company_mood = self._seems(near, p.t - before)
         cues += self._sounds(p)
         cues = [*self._looked(p, people, cues, music), *self._voices(p, [*people, *self._turned_from()]), *self._tunes(p, near), *self._own(p, near, people)]
@@ -422,6 +431,8 @@ class Watcher:
             doing = replace(doing, left=0.0)
         looking = [s for s in people if not self.whom.chosen and s.ago < 1 and regards(s.moves) and 12 < self._off(s) and abs(s.bearing) < 50]
         eyes = min(looking, key=lambda s: s.distance, default=None)
+        beside = min((s for s in self.here() if near is not None and not (self.whom.asked or tender) and self.names[s.id] != self.near and abs(s.bearing) < REACH_DEG), key=lambda s: s.distance, default=None)
+        goes_on = any(o["speaking"] and len((o.get("whole") or "").split()) - len(o["words"].split()) > MORE_WORDS for o in p.own)
         hush = not self.talking and any(o.get("closing") if o["speaking"] else o["ended"] < HUSH_S for o in p.own[-1:])
         tired = self.body.tired(p.t)
         if any(c.kind in SONG and c.ongoing and c.sure >= PLAIN for c in cues):  # nobody tires of dancing while there is a beat
@@ -432,7 +443,7 @@ class Watcher:
             tired |= MUSICAL
         spoke_at = p.t - min((o["ended"] for o in p.own), default=math.inf)  # whoever says something waits for the answer
         context = Context(tuple(cues), doing, recent, tired=tired, speaking=speaking, hush=hush, quiet_for=p.t - self.busy_at, held=held, company=near and (near.id, near.bearing),
-                          eyes=eyes and (eyes.id, eyes.bearing), tender=tender, astray=astray, answers=answers, aside=self._aside(near), rested=p.t - min(last.end, p.t) if last else math.inf,
+                          eyes=eyes and (eyes.id, eyes.bearing), tender=tender, beside=beside and (beside.id, beside.bearing), goes_on=goes_on, astray=astray, answers=answers, aside=self._aside(near), rested=p.t - min(last.end, p.t) if last else math.inf,
                           facing=p.facing[0], hurt_by=self._where(self.feel.hurt_by, people), other=self._other(self.feel.hurt_by),
                           dance=self.dance, company_mood=company_mood, together=together, busy=busy, spoken_to=self.talking,
                           moving=near is not None and p.t - self.moved_at < STILL_S, taken=math.inf if self.body.copied is None else p.t - self.body.copied,
@@ -475,7 +486,7 @@ class Watcher:
     def _turned_from(self):
         """Whoever was there when Loopy turned to something else is there still, and what is said from their place is theirs, whether they
         are in view or not."""
-        seen = {self.names[s.id] for s in self.people}
+        seen = {self.names[s.id] for s in self.people if s.ago < HERE_S}
         return [replace(s, ago=HERE_S / 2, moves={}, signs=[]) for name, (_, s, vain) in self.names.last.items()
                 if s.kind == "person" and name not in seen and vain < 1 and abs(s.bearing - self.facing[0]) > HALF_VIEW - SIDE_DEG / 4]
 
@@ -486,7 +497,10 @@ class Watcher:
             who = self.names[s.id]
             far = abs(s.bearing) > REACH_DEG and (who != self.whom.who or s.ago > 1)  # unless it has turned there for them, and sees them
             return s.ago > HERE_S or far, not self.names.somebody(s), who != self.feel.back_to, who != self.whom.who, not s.moves.get("contact"), s.distance * (0.75 if who == self.near else 1.0)
-        there = [s for s in people if self.whom.chosen in ("", self.names[s.id])]
+        # Whoever she talks with is there while she looks elsewhere, or she would tell her answer to somebody else who happens to be in view.
+        _, last, vain = self.names.last.get(self.whom.who, (0.0, None, 1.0)) if self.whom.talks(self.t) else (0.0, None, 1.0)
+        turned = [replace(last, ago=HERE_S / 2, moves={}, signs=[])] if vain < 1 and last.kind == "person" and not any(self.names[s.id] == self.whom.who and s.ago < HERE_S for s in people) else []
+        there = [s for s in [*(s for s in people if not turned or self.names[s.id] != self.whom.who), *turned] if self.whom.chosen in ("", self.names[s.id])]
         near = min(there, key=rank, default=None)
         self.near = self.names[near.id] if near else ""
         return near
@@ -1001,6 +1015,8 @@ class Watcher:
             bearing = None if who is None and people and self._late(v) else self._way(bearing)
             if (plain := plainly(v.words, act)) != act:
                 act, since, sure = plain, self._first(plain, v, p.t), 0.85
+            if act == "lost" and not BEATEN.search(v.words) and not self._plays():
+                act = "chat"
             called = self._first("name", v, p.t) if named(v.words) else None
             if who and not v.quiet:
                 self.spoke = self.names[who.id], p.t
@@ -1013,6 +1029,7 @@ class Watcher:
             off, known = self.calls.get("told off", {}), TOLD_OFF.search(v.words)
             if act != "stop" and meant.kind == LOOPY and (known or self._line(off, v) in off):  # the transcript of it may lose a word again
                 act, since, sure, self.told_off = "scold", self._first("told off", v, p.t), 0.9, True
+            # Whoever complains to her that she looks at somebody else sounds to the reader like two who argue. That must not pass for a talk of theirs, or she stays where she is
             soon = self.whose.era and not v.voice and v.ago < VOICE_S and len(people) > 1 and who and self.names[who.id] != self.whom.who
             if who is None and bearing is None or soon:  # too soon to tell who it is
                 continue
@@ -1023,7 +1040,8 @@ class Watcher:
                 heeded = True
             else:
                 heeded = self.whom.hears(p.t, line, self.names[who.id], quiet=v.quiet, act=act, words=v.words, called=called is not None,
-                                         facing=who.moves.get("facing", 1) >= 0.5, aside=act in PASSING, meant=meant.kind)
+                                         facing=who.moves.get("facing", 1) >= 0.5, aside=act in PASSING and not (act == "argue" and meant.kind == LOOPY), meant=meant.kind,
+                                         hers=meant.kind == LOOPY or meant.points > -ENOUGH)
                 heeded = heeded or act not in ("", "chat") and not self._certain(v, who)  # it may have been meant for Loopy, by whoever it is with
             about, bearing, off = (who.id, who.bearing, self._off(who)) if who else ("speaker", bearing, abs(bearing - self.facing[0]))
             if meant.kind in NOT_OURS and act not in ("stop", "bad_news", *SPOKEN):  # said among others, and no joke. It enjoys the company, and what is about it goes home
@@ -1045,9 +1063,9 @@ class Watcher:
             if act:
                 again = self.feel.again(act, self.names.get(about, about), p.t - v.ago)
                 aside = 0.0 if act == "stop" and stills(v.words) else off  # whoever wants her still does not want her to turn to them first
-                out.append(Cue(SPOKEN.get(act, "speech"), since, about, bearing, 0.7, sure, again, detail="" if act in SPOKEN else act, off=aside))
+                out.append(Cue(SPOKEN.get(act, "speech"), since, about, bearing, 0.7, sure, again, detail="" if act in SPOKEN else act, off=aside, began=p.t - v.ago))
             if called is not None and called < SHORT and act in ("", "chat"):  # what else it says is the point of the line
-                out.append(Cue("speech", called, about, bearing, 0.7, 0.85, detail="call", off=off))
+                out.append(Cue("speech", called, about, bearing, 0.7, 0.85, detail="call", off=off, began=p.t - v.ago))
             elif unseen and unseen[0] < SHORT:  # whatever they say, first it has to see them
                 out.append(Cue("voice_offscreen", unseen[0], "speaker", bearing, 1.0, 0.8, unseen[1], off=off, other=v.other))
             elif not act and not v.quiet:
@@ -1078,11 +1096,12 @@ class Watcher:
             self.eyes_on = dict([*self.eyes_on.items()][-32:])
         here = [s for s in people if s.ago < HERE_S]
         empty = who is None and bearing is not None and not v.name and v.again is not None and abs(self._way(v.again) - self.facing[0]) < HALF_VIEW - SIDE_DEG / 2
+        beside = self.t - self.both_at < WORD_S or bool(v.name) and bool(here) and v.name not in {self.names.called(self.names[s.id]) for s in here}
         words = v.told if len(v.told) > 0.6 * len(v.words) else v.words  # quick ears are sooner, and know English only
         return self.listener.hear(line, line, self.t - silent, words, who=self.names[who.id] if who else "", voice=v.voice, looks=looks,
                                   others=len({self.names[s.id] for s in here if s.known > SHORT}) > 1 or self._lately(here) or who is None and bool(v.name and here), seen=bool(here), nobody=empty,
                                   whom=bool(who) and self.names[who.id] == self.whom.who, act=act, hidden=who is None and bearing is not None,
-                                  bearing=bearing if who is None and v.name != "" else v.again if v.again is not None else v.bearing)
+                                  beside=beside, bearing=bearing if who is None and v.name != "" else v.again if v.again is not None else v.bearing)
 
     def _first(self, what, v, t):
         """Seconds since this was first heard in this line."""
@@ -1156,6 +1175,8 @@ class Watcher:
             if joke := jokes.told(before + (whole or o["words"])):  # she knows her own. The reader finds few of them, and takes others for a sulk
                 act, sure = "punchline" if joke == "over" and not o["speaking"] else "plain", 0.95
                 since = self._first(act, SimpleNamespace(ago=o["ago"]), p.t)
+            if act == "lost" and not LOST.search(whole or o["words"]) and not self._plays():
+                act = "sad"
             line = SimpleNamespace(ago=o["ago"])
             if HUFFS.search(whole or o["words"]) and o["ago"] > BEAT_S and not self.sings and not any(what == "goodbye" and -SHORT < p.t - o["ago"] - began < WORD_S for (what, _), lines in self.feel.lines.items() for began in lines):
                 act, since, sure = "huff", self._first("huff", line, p.t), 0.95
@@ -1166,6 +1187,10 @@ class Watcher:
             if act or o["speaking"]:
                 out.append(Cue("own_speech", since if act else o["ago"], about, bearing, 0.7, sure if act else 0.3, detail=act, off=off))
         return out
+
+    def _plays(self):
+        """Whether anybody has spoken of a game in the last minute, so that there is one to lose."""
+        return any(GAMES.search(words) for words in (*(x.words for x in self.listener.lines.values() if self.t - x.ended < 60), *(words for _, ended, words in self.listener.own if self.t - ended < 60)))
 
     def _promise(self, began, people):
         """Whom she tells that she is looking at them: whoever has asked for that or spoken last. From now on it is them, unless somebody has chosen

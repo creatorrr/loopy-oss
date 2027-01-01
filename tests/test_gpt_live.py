@@ -13,6 +13,7 @@ from loopy.contracts.observations import ObservationHub
 from loopy.coordination.coordination import Coordination
 from loopy.prompts.character import GREETING as NEW_GREETING
 from loopy.prompts.texts import GREETING
+from loopy.providers import gpt_tools
 from loopy.providers.gemini_contracts import GeminiConfig, ProviderFault
 from loopy.providers.gpt_intent import local_request
 from loopy.providers.gpt_live import GPTConfig, GPTLiveProvider
@@ -83,7 +84,7 @@ class FakePeer:
 
 
 @asynccontextmanager
-async def rig(*, recorded_moves=False, character="classic", own_mind="", own_pictures=False, **options):
+async def rig(*, recorded_moves=False, character="classic", own_mind="", own_pictures=False, helper=GPTConfig.helper, **options):
     peer = FakePeer()
 
     async def connect():
@@ -93,7 +94,7 @@ async def rig(*, recorded_moves=False, character="classic", own_mind="", own_pic
     outputs = Outputs(runtime)
     provider = GPTLiveProvider(runtime, outputs, ObservationHub(), connect,
                                config=GPTConfig(gemma_body=True, conversational_body=True,
-                                                recorded_moves=recorded_moves, character=character, own_mind=own_mind, own_pictures=own_pictures), **options)
+                                                recorded_moves=recorded_moves, character=character, own_mind=own_mind, own_pictures=own_pictures, helper=helper), **options)
     try:
         runtime.wake()
         await runtime.wait_for(lambda s: s.state == State.ENGAGED)
@@ -342,6 +343,26 @@ async def test_what_is_louder_than_an_empty_room_can_be_is_never_cut(before, kep
         while provider._input_bytes:
             heard.append(peer.pull(640))
         assert heard[-len(line):] == line
+
+
+async def test_a_smaller_helper_is_asked_for_and_what_it_costs_is_counted():
+    def over(read, kept, stored, wrote):
+        return dict(type="response.event", delegation_id="d1", event=dict(type="response.completed", response=dict(id="r1", usage=dict(
+            input_tokens=read, output_tokens=wrote, input_tokens_details=dict(cached_tokens=kept, cache_write_tokens=stored)))))
+
+    async with rig(helper=("gpt-6.2-sol", "default")) as (provider, peer, _):
+        backend = peer.session["delegation"]["responses"]
+        assert (backend["model"], backend["service_tier"], backend["reasoning"]["effort"]) == ("gpt-6.2-sol", "default", "medium")
+        assert "helper" not in provider.media_status
+        for _ in range(2):
+            peer.events.put_nowait(over(24000, 4000, 3000, 100))
+        peer.events.put_nowait(dict(type="response.event", delegation_id="d1", event=dict(type="response.completed", response=dict(id="r1"))))  # as our own helper ends one
+        await until(lambda: provider.media_status.get("helper", {}).get("requests") == 2)
+        told = provider.media_status["helper"]
+        assert told["usd"] == pytest.approx(2 * (17000 * 2 + 4000 * .1 + 3000 * 2.5 + 100 * 10) / 1e6, abs=2e-4) and (told["read"], told["kept"], told["wrote"]) == (48000, 8000, 200)
+    use = over(24000, 4000, 3000, 100)
+    assert gpt_tools.spent(use, None, "gpt-6.2-astra", "ultrafast")["usd"] == pytest.approx(12 * gpt_tools.spent(use, None, "gpt-6.2-sol", "default")["usd"], rel=.01)
+    assert gpt_tools.spent(use, None, "one of tomorrow", None)["usd"] == 0 and gpt_tools.spent(dict(type="response.event", event=dict(type="response.created")), None, "gpt-6.2-sol", "default") is None
 
 
 @pytest.mark.parametrize("words", ["Okay, go to sleep.", "No, go to sleep, like bye."])

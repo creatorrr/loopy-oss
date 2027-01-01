@@ -30,6 +30,7 @@ from loopy.runtime.runtime import Channel, Effect, Source, State, Supervisor
 from loopy.runtime.tools import runtime_tools as runtime_tools
 
 LOG = logging.getLogger("loopy.host")
+GOOD_NIGHT_S, WHOLE_S = 2., 6.  # so long she may go on being heard once somebody has sent her to bed, and so long at the most if that is her own good night. A quick helper would cut her off in the middle of it
 
 
 def _text(value, limit=128):
@@ -120,7 +121,7 @@ class LoopyHost:
         self._allow_rollover = False
         self._rollovers = deque()
         self._rollover_notice = False
-        self._deferred_sleep = False
+        self._deferred_sleep, self._sent_to_bed = False, -math.inf  # and when somebody last sent her to bed
         self.hats = None  # a ``runtime.hats.Hats``, with --hats
         self.chest = None  # a ``runtime.chest.Chest``, with --chest
         self.curious = None  # a ``curious.curious.Curious``, with --curious
@@ -1256,7 +1257,7 @@ class LoopyHost:
         if name == "runtime_sleep":
             if args:
                 return self._reply(False, "invalid_sleep")
-            self._deferred_sleep = True
+            self._deferred_sleep, self._sent_to_bed = True, self.clock()
             self._allow_rollover = False
             if self.hats is not None and self.hats.holds_back():
                 return self._reply(True, "waits_for_her_hat", result=self.hats.ASK)
@@ -1469,6 +1470,13 @@ class LoopyHost:
         self.motion.hold_body()
         self._clear_input()
 
+    def _says_good_night(self):
+        """Whether she is still to be heard after somebody has sent her to bed."""
+        since = self.clock() - self._sent_to_bed
+        if since < GOOD_NIGHT_S and (self.outputs.speech_audible or self.outputs.speech_pending):
+            return True
+        return since < WHOLE_S and (night := getattr(self.provider, "good_night", None)) is not None and night()
+
     async def _maintain(self):
         try:
             while True:
@@ -1476,7 +1484,10 @@ class LoopyHost:
                     self.hats.forget_sleep()
                 if self._deferred_sleep and self.hats is not None and (waits := self.hats.holds_back()) is not False:
                     self._deferred_sleep, self._allow_rollover = waits is not None, waits is None  # None: the talk goes on after all
-                elif self._deferred_sleep:
+                    self._sent_to_bed = -math.inf  # and "hold still" while the hat comes off keeps nobody up
+                elif self._deferred_sleep and self.clock() - self._sent_to_bed < WHOLE_S and (up := getattr(self.provider, "wanted_up", None)) is not None and up():
+                    self._deferred_sleep, self._allow_rollover = False, True
+                elif self._deferred_sleep and not self._says_good_night():
                     self._deferred_sleep = False
                     self._end_history('sleep')
                     self._clear_input()

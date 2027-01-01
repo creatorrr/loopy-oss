@@ -442,7 +442,7 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
                       gemma_body=getattr(args, "body_controller", "classic") == "gemma",
                       conversational_body=getattr(getattr(host, "body_policy", None), "conversation", False))
         if gpt:
-            config = config_class(**shared, eagerness=args.speech_eagerness, character=args.character, mouth=args.mouth, will=args.will, decide=args.decide, own_mind="all" if args.feel == "on" else "wishes" if args.inner != "off" else "", voice=live_voice.chosen(args.voice),
+            config = config_class(**shared, eagerness=args.speech_eagerness, character=args.character, mouth=args.mouth, will=args.will, helper=(args.helper_model, args.helper_tier), decide=args.decide, own_mind="all" if args.feel == "on" else "wishes" if args.inner != "off" else "", voice=live_voice.chosen(args.voice),
                                   body_sounds=getattr(getattr(getattr(host, "body_policy", None), "stream", None), "aloud", None) is not None,  # she is told of them only if they are there
                                   curious=args.curious != "off", own_pictures=args.own_pictures == "on", draws=args.draws == "on",
                                   patience=args.patience if args.quick_words else "off",  # by the sound of a voice alone it would hold back what answers somebody
@@ -1382,7 +1382,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                 from loopy.providers.talk_notes import SmallModel
                 from loopy.providers.thoughts import Thinker
                 from loopy.runtime.deep_thought import DeepThought
-                host.deep = DeepThought(Thinker(key), SmallModel(key, timeout=5.), memory=getattr(host, "memory", None), names=lambda: household(getattr(host, "keepsake", None), host.talk, known_by_name(host))[0])
+                host.deep = DeepThought(Thinker(key), SmallModel(key, timeout=5.), memory=getattr(host, "memory", None), names=lambda: household(getattr(host, "keepsake", None), host.talk, known_by_name(host), places=True)[0])
                 owned.push_async_callback(host.deep.close)
             streaming_voice = args.body_motion == "stream" and args.live_model == GPT_LIVE_MODEL and not args.no_camera
             if args.hud != 'off':

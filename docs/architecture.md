@@ -54,7 +54,9 @@ a stop the manager waits for the lock that the app has named as its first, since
 </p>
 
 `providers/gpt_tools.py` advertises the host's available functions to GPT-6.2
-Astra through GPT-Live Responses delegation. Only a completed function call
+Astra through GPT-Live Responses delegation. `--helper-model` and `--helper-tier` choose
+another model and speed, `--helper own` asks it with a short question instead of the whole
+session, always with the name of whoever is speaking if she knows it, and `live_media.helper` in the status counts what that has cost. Only a completed function call
 bound to the current speaker turn can authorize an action. The host checks
 arguments, scope and duplicate calls before dispatch. Captions supply context
 and timing. With the streaming body every call gets a result, because GPT-Live
@@ -67,7 +69,10 @@ written down yet. A second movement of the same request waits for the first. Wit
 music in the room a turn can go on for minutes, so a new wish in it counts as one of its own. Whatever is not done comes
 back with the reason, for the voice to say. A request that the voice hears and
 neither answers nor passes on, or in which the backend finds nothing, is brought
-up once more after four seconds. `app.log` has a line with the time,
+up once more after four seconds. One thing does not wait for a call, besides a stop: `Loopy, go to bed`, or `go to bed`
+after a good night with nobody else there (`judgment.orders.to_bed`). With the streaming body the app sends her to sleep by the words, 0.6 s after
+the last of them. If she has not said her own good night yet, the host waits for it, 2.5 s for its beginning and 6 s in all, whether the words or the
+helper sent her. A "stop" or "don't go" meanwhile keeps her up. `app.log` has a line with the time,
 the outcome and the reason for each call. The legacy grammar in `providers/gpt_intent.py` is offline only.
 `motion/dialogue.py` gives Gemma short conversational cues. The
 writer records starts and outcomes in `motion/movement_events.py`. The host
@@ -91,7 +96,8 @@ The voice keeps back a reply to what people say to each other before anybody hea
 tells the model which of its words that were, or it would wait for an answer to them. A
 sentence that has begun aloud is finished, unless somebody speaks to her or says stop.
 While she is shown to people (`Listener.shown`), voices out of a loudspeaker are company, and people who go back to talking with
-each other, or a "shh", end it. A voice is learnt as somebody's only from their side, so
+each other, or a "shh", end it, and so does a minute in which nobody but one person has been seen or heard. The voice is told once that it begins and once
+that it is over. A voice is learnt as somebody's only from their side, so
 a call or a film beside the only one in view is not theirs. With one person there nothing waits. In company a reply waits for the last words, 1.2 s at the
 most. A question that was plainly for Loopy and has had no answer for 3.5 s is put
 to the voice once more. A request made by a line for somebody else is not carried
@@ -192,7 +198,9 @@ a search or track.
 
 With `--body-motion stream` Loopy is with one person at a time, and her
 gaze, company and mirroring all go by that (`judgment/whom.py`). Whoever
-greets her, calls her or talks to her is that person. `follow_person` lets
+greets her, calls her or talks to her is that person, and stays it for twelve seconds after their last word to her, also while she
+looks elsewhere. What the other one says to them meanwhile, or what nobody can place while she is answering, gets a glance and no more. In a long sentence of
+her own she glances at the other as well. `follow_person` lets
 the voice choose somebody instead: whoever asked, the other one, a side, a
 face the gallery knows, whoever is talking, or each in turn. The receipt
 says whom she is with, or who is in view when nobody fits. A quiet local
@@ -299,7 +307,10 @@ that the answer is on its way, because GPT-Live passes nothing on while a call
 is open. The answer goes to the voice by itself, in one piece of at most 500
 bytes, with a word on how to tell it. Before anything leaves, `household` gives
 the names and words that stay here, and a question with one of them goes back
-to the backend with the reason. What pages say passes through a form that
+to the backend with the reason. A public name that came up with something of
+their own, such as the circus that somebody's aunt works for, may leave when
+somebody asks about it, but not with whose aunt it was. If nothing can be
+asked, she says that she hasn't looked. What pages say passes through a form that
 GPT-6 Luna fills in. It has no functions to call, so an order on a page has
 nobody to obey it, and the voice only reads the form's few sentences.
 

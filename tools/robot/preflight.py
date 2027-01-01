@@ -136,12 +136,12 @@ def copy_tree(tree: Path, place: Path, keep_s=6 * 3600.) -> Path:
 # The settings and one run -------------------------------------------------------------------------
 
 
-def choose(motion="stream", *, fake=False, character="classic", place="auto", reserve_ms=800, hats="off", asleep=False, decide="off", decider="gemini", mouth="clean", voice="marin", will="off", helper="hosted", feel="off", inner="off", glide="off", body_sounds="off", keeps_looking="off", held="off", patience="off"):
+def choose(motion="stream", *, fake=False, character="classic", place="auto", reserve_ms=800, hats="off", asleep=False, decide="off", decider="gemini", mouth="clean", voice="marin", will="off", helper="hosted", helper_model="gpt-6.2-astra", helper_tier="ultrafast", feel="off", inner="off", glide="off", body_sounds="off", keeps_looking="off", held="off", patience="off"):
     """This tree's own defaults for the Mac with everything new switched on, never what the owner has saved."""
     from loopy.perception import faces
     from loopy.runtime.config import play_defaults, validate
 
-    chosen = play_defaults() | dict(character=character, mouth=mouth, will=will, helper=helper, voice=voice, place=place, body_motion=motion if motion != "none" else "plans", host=ROBOT, hardware_id=HARDWARE, body_checkpoint=str(CHECKPOINT),
+    chosen = play_defaults() | dict(character=character, mouth=mouth, will=will, helper=helper, helper_model=helper_model, helper_tier=helper_tier, voice=voice, place=place, body_motion=motion if motion != "none" else "plans", host=ROBOT, hardware_id=HARDWARE, body_checkpoint=str(CHECKPOINT),
                                     recording=True, laptop_mic=False, memstore=False, autonomy=False, cognition=False, er_budget_usd=5., playback_reserve_ms=reserve_ms,
                                     motors_on_wake=asleep)
     if motion == "stream":
@@ -844,6 +844,13 @@ def local_rows(settings, *, fake=False, minutes=0., practice=False, late=""):
         yield row(name, found == known, found[:12] if found == known else f"{found} and not {known[:12]}")
     from loopy.sound.names import SHA256, fetched
     encoder = fetched()
+    from loopy.perception import faces
+    yield row("node for her notebook", bool(where := shutil.which("node")), where or "not on the path. Without it she has no notebook. It takes Node 24 or later")
+    try:
+        found = faces.fetched()
+    except (OSError, ValueError):
+        found = None
+    yield row("the faces she knows", True, "their two models are here" if found else "without their two models she goes by the names that people say. python -m loopy.perception.faces fetch")  # they are not supplied, so this only tells
     yield row("encoder of the namer", bool(encoder) and hashlib.sha256(encoder.read_bytes()).hexdigest() == SHA256, str(bool(encoder)))
     if settings["her_memory"] != "off":
         from loopy.book.shelf import Shelf, place
@@ -1578,7 +1585,7 @@ def arguments():
         do.add_argument("--" + name, action="store_true")
     p.add_argument("--robot", help=f"has to be {ROBOT}")
     p.add_argument("--yes-the-robot-is-clear", type=just_now, metavar="HH:MM", dest="clear", help="when somebody looked, just now: nothing stands within reach of its head and ears")
-    p.add_argument("--minutes", type=float, default=10., help="then it is put away. Every minute awake costs about 7 cents and more")
+    p.add_argument("--minutes", type=float, default=10., help="then it is put away. A minute awake costs 7 cents for her voice. With the helper as it is by default a minute with requests in it comes to about a dollar, at the prices of 30 December 2026. See --helper, --helper-model and --helper-tier")
     p.add_argument("--late", type=typed_late, default="", metavar="HH:MM", help=f"until when she may be up, for this one run. "
                    f"Without it she is still from {HOURS[1]}:00, and with it never up after {LATEST[0]}:00, or after {LATEST[1]:02}:00 in the small hours")
     p.add_argument("--memory", choices=("off", "read", "on"), default="off", help="what she knows from before today. read: it comes to her mind when she sees somebody or is asked. "
@@ -1618,7 +1625,9 @@ def arguments():
     p.add_argument("--inner", choices=("off", "write", "look"), default="off", help="with --decide: what she would like and does not say. write is only noted, with look she may look there. "
                    "In pauses the last minute of the talk goes to OpenAI for it, with names, about a cent each time")
     p.add_argument("--will", choices=("off", "on"), default="off", help="on: the helper behind her voice is her own, and in a quiet moment she wants things herself. Each of those is one more paid request to OpenAI. With --character new")
-    p.add_argument("--helper", choices=("hosted", "own"), default="hosted", help="own: Loopy asks the model behind her voice herself, for a small part of the money. On trial")
+    p.add_argument("--helper", choices=("hosted", "own"), default="hosted", help="own: Loopy asks the model behind her voice herself, for a small part of the money. OpenAI then gets the last lines of the talk for it, a picture and always the name of whoever is speaking, if she knows it. On trial")
+    p.add_argument("--helper-model", choices=("gpt-6.2-astra", "gpt-6.2-sol"), default="gpt-6.2-astra", help="who that model is. Sol costs a quarter of Astra")
+    p.add_argument("--helper-tier", choices=("ultrafast", "priority", "default"), default="ultrafast", help="how fast it is asked to be. default costs a third, and its call comes a quarter of a second later. From 1 March 2027 ultrafast costs twice as much")
     p.add_argument("--decide", choices=("off", "shadow", "on"), default="off", help="shadow: a quick decision about every line is asked for and only written down. "
                    "on: it has a word in whom a line is for, and she looks at once where somebody plainly asks her to.")
     p.add_argument("--decider", choices=("gemini", "own"), default="gemini", help="who decides. With gemini the last lines of the talk go to Google, with how many people are in view, where the voice comes from and "
@@ -1752,7 +1761,7 @@ async def launch(args):
     """The check, and after it the rehearsal or the run."""
     try:
         settings = choose("plans" if args.plans else "stream", fake=args.dry_run, character=args.character, place=args.place, reserve_ms=args.reserve_ms, hats=args.hats,
-                          asleep=args.asleep, decide=args.decide, decider=args.decider, mouth=args.mouth, voice=args.voice, will=args.will, helper=args.helper, feel=args.feel, inner=args.inner, glide=args.glide, body_sounds=args.body_sounds, keeps_looking=args.keeps_looking, held=args.held, patience=args.patience)
+                          asleep=args.asleep, decide=args.decide, decider=args.decider, mouth=args.mouth, voice=args.voice, will=args.will, helper=args.helper, helper_model=args.helper_model, helper_tier=args.helper_tier, feel=args.feel, inner=args.inner, glide=args.glide, body_sounds=args.body_sounds, keeps_looking=args.keeps_looking, held=args.held, patience=args.patience)
     except ValueError as why:  # such as --decide without LOOPY_ER_PAID_TIER=1, which needs a sentence and no traceback
         say(f"Nothing was started. {why}")
         return 2
@@ -1795,7 +1804,7 @@ async def launch(args):
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     awake = subprocess.Popen(["caffeinate", "-ims", "-w", str(guard.pid)], start_new_session=True)
     census.start()
-    report = dict(tree=run.facts["copy"], settings={k: settings[k] for k in ("body_motion", "live_model", "voice", "character", "mouth", "will", "helper", "decide", "decider", "feel", "inner", "glide", "body_sounds", "keeps_looking", "held", "patience", "hats", "chest", "deep_thought", "draws", "her_memory", "history", "album", "curious", "own_pictures", "places", "playback_reserve_ms", "er", "line_reader", "quick_words", "quick_ears", "quick_pictures", "host")}, check=ready)
+    report = dict(tree=run.facts["copy"], settings={k: settings[k] for k in ("body_motion", "live_model", "voice", "character", "mouth", "will", "helper", "helper_model", "helper_tier", "decide", "decider", "feel", "inner", "glide", "body_sounds", "keeps_looking", "held", "patience", "hats", "chest", "deep_thought", "draws", "her_memory", "history", "album", "curious", "own_pictures", "places", "playback_reserve_ms", "er", "line_reader", "quick_words", "quick_ears", "quick_pictures", "host")}, check=ready)
 
     def settled():
         for helper in (guard, awake):

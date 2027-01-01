@@ -145,6 +145,32 @@ def explained(text):
     return bool(_PART.fullmatch(before[-1]) or _WHEN.fullmatch(" ".join(before[-8:])) or words[at] == "stop" and words[at - 1] in ("bus", "train", "full", "pit") or _QUOTED.fullmatch(line))
 
 
+# To bed. The whole line has to be that and nothing else: her name, a good night, and small words around it. Only her own names, since "go to bed, sailor" is for somebody else.
+_GOOD_NIGHT = r"(?:good ?night|night night|nighty night|sweet dreams|sleep (?:well|tight))"
+_NIGHT = re.compile(rf"\b{_GOOD_NIGHT}\b")
+_BY_NAME = re.compile(rf"\b(?:{_HER})\b")
+_TO_BED = re.compile(rf"(?:(?:{_HER}|robot|okay|ok|alright|all right|right|well|hey|oh|no|yes|yeah|so|and|now|then|please|just|uh|um|{_GOOD_NIGHT}|(?:can|could|will|would) you|you (?:can|may|should|have to|need to)) )*"
+                     r"(?:(?:go|get)(?: on)?(?: back)? to (?:sleep|bed)|off to (?:bed|sleep) with you)"
+                     rf"(?: (?:{_HER}|robot|now|then|please|okay|ok|for (?:now|today|tonight)|again|{_GOOD_NIGHT}|bye|bye bye|goodbye|thanks|thank you|see you (?:later|soon|tomorrow|in the morning)))*")
+
+
+def says_good_night(text):
+    return bool(_NIGHT.search(_plain(text)))
+
+
+def _plain(text):
+    return " ".join(re.sub(r"[^a-z0-9' ]", " ", _latin(text)).split())
+
+
+def to_bed(text, before=""):
+    """Whether somebody sends her to sleep with these words and says nothing else: "" if not, "named" if her name is among them, "night" with a good night,
+    and "bare" for a plain "go to bed", which may be for anybody. ``before`` is what they said until a pause: after "don't" or "she said" it is no order."""
+    words, last = _plain(text), _plain(before).split()[-1:]
+    if not _TO_BED.fullmatch(words) or "?" in text and not re.search(r"\b(?:can|could|will|would) you\b", words) or last and _PART.fullmatch(last[0]):  # "Go to bed?" asks
+        return ""
+    return "named" if _BY_NAME.search(words) else "night" if _NIGHT.search(words) else "bare"
+
+
 def mentions(text):
     """Whether one of the words that the ear for stops listens for (``sound.stops``) is among these, order or not."""
     return bool(_MENTIONS.search(_latin(text)))

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
@@ -570,6 +571,37 @@ async def test_user_sleep_tool_defers_only_to_next_host_tick_and_never_claims_bo
         await host.runtime.wait_for(lambda s: s.state == State.ASLEEP)
         assert not created[0].active
         assert host.runtime.snapshot.resources_closed
+
+
+@pytest.mark.parametrize("how", ["speech_audible", "speech_pending"])  # it is on its way to the loudspeaker for up to a second before anybody hears it
+@pytest.mark.parametrize("goes_on", [.4, 9.])
+async def test_a_good_night_that_is_being_heard_may_end_but_a_long_story_may_not(monkeypatch, goes_on, how):
+    from loopy.runtime import host as module
+    monkeypatch.setattr(module, "GOOD_NIGHT_S", 1.)
+    async with rig() as (host, _audio, _motion, _created):
+        await wake(host)
+        began = time.monotonic()
+        monkeypatch.setattr(type(host.outputs), how, property(lambda _: time.monotonic() - began < goes_on))
+        assert host.on_tool("runtime_sleep", {}, "sleep-call")["accepted"]
+        await host.runtime.wait_for(lambda s: s.state == State.ASLEEP)
+        assert min(goes_on, 1.) <= time.monotonic() - began < min(goes_on, 1.) + .5
+
+
+async def test_she_waits_for_her_own_good_night_and_whoever_holds_her_meanwhile_keeps_her_awake(monkeypatch):
+    async with rig() as (host, _audio, _motion, _created):
+        await wake(host)
+        began, up = time.monotonic(), []
+        monkeypatch.setattr(type(host.provider), "good_night", lambda self: time.monotonic() - began < .5, raising=False)
+        monkeypatch.setattr(type(host.provider), "wanted_up", lambda self: bool(up), raising=False)
+        assert host.on_tool("runtime_sleep", {}, "sleep-call")["accepted"]
+        await asyncio.sleep(.1)
+        assert host.runtime.snapshot.state == State.ENGAGED and host._deferred_sleep
+        up.append("No, wait, don't budge.")
+        await asyncio.sleep(.6)
+        assert host.runtime.snapshot.state == State.ENGAGED and not host._deferred_sleep
+        up.clear()
+        assert host.on_tool("runtime_sleep", {}, "sleep-again")["accepted"]
+        await host.runtime.wait_for(lambda s: s.state == State.ASLEEP)
 
 
 async def test_many_goaway_rollovers_stop_at_the_configured_hourly_limit():
