@@ -38,6 +38,7 @@ GLANCES_S = 8.  # between two glances at people on a screen at the least
 DANCING = frozenset({"groove", "headbang", "sway", "antenna_dance", "copy_rhythm", "bounce", "wiggle"})
 KEPT = 400  # rows of the log, about half a minute
 TALKS_S = 120.  # whoever was seen or heard so lately is still in the talk
+LOOKS_S, LOOKS_DEG = 1.6, 16.  # so long a look takes, and so far off it is still at somebody
 ASK_S = 4.  # what a line meant that ended longer ago than this nobody needs to know, and an answer would pass for news
 
 
@@ -70,6 +71,7 @@ class LiveMind:
         self.judge.reset(SimpleNamespace(persona=self.persona, modes=tuple(modes), seed=self.seed), self.meanings)
         self.pastime.rng.seed(f"{self.seed} {now}")  # no two days are alike
         self.starts, self.asked, self.mood = [], {}, "calm"
+        self.kept = -np.inf, ""  # when she promised a look, and what became of it
         self.on_screen, self.greeted, self.glanced = 0, None, -np.inf  # how many people on a screen she is shown to, their last line that got a glance, and when that was
         if self.reader is not None:
             self.reader.forget()
@@ -77,7 +79,8 @@ class LiveMind:
             self.looks.forget(now)
         if self.quick is not None:
             self.quick.wake()
-            self.judge.read.watcher.listener.second = self.quick.meant if self.quick.mode == "on" else None
+            if self.quick.mode == "on":
+                self.judge.read.watcher.listener.second, self.judge.read.watcher.listener.pending = self.quick.meant, self.quick.pending
 
     def step(self, now, stream, *, facing, modes, held=False, asked=False, about="") -> Said:
         """``facing`` is the head's yaw and pitch, ``held`` whether it must keep still, ``asked`` whether a request has the body,
@@ -95,7 +98,7 @@ class LiveMind:
         self._read(scene, now)
         decided = self.judge.decide(SimpleNamespace(quick=SimpleNamespace(seen_at=t, scene=scene), log=self.log, mirror=stream.mirror, now=t))
         if self.quick is not None:
-            self._ask_quickly(t, scene, held)
+            self._ask_quickly(t, scene, held, asked)
         reflex = self.reflexes(t, None, scene)
         partner = self.company.partner(scene, self.judge.read.watcher.names, self.judge.whom)
         share = 0. if held or asked else self.judge.mirror
@@ -104,7 +107,7 @@ class LiveMind:
         return Said(decided[0][1] if decided else None, reflex, partner, share, self.company.at_ease(share, self.mood),
                     None if held or asked else self.judge.carriage, tracks, scene, self.judge.hush and not (held or asked))
 
-    def _ask_quickly(self, t, scene, held=False):
+    def _ask_quickly(self, t, scene, held=False, asked=False):
         """Beside the rules, which know nothing of it unless it is on. Whatever goes wrong there ends it and nothing else."""
         listener, doing = self.judge.read.watcher.listener, self.log.doing[-1]["skill"] if self.log.doing else ""
         try:
@@ -112,11 +115,12 @@ class LiveMind:
             view = {0: "nobody is in view", 1: "one person is in view"}.get(n := len(self.here()), f"{n} people are in view")
             self.quick.happened.now("ears", song, t)
             self.quick.happened.now("eyes", view, t)
-            self.quick.step(t, listener, scene.own, facing=scene.facing[0], people=len(self.here()), held=held,
+            self.quick.step(t, listener, scene.own, facing=scene.facing[0], people=len(self.here()), held=held, asked=asked, song=song == "music plays",
                             doing="holding still" if doing in ("freeze", "still") else "dancing" if doing in DANCING else "looking around" if doing in ("scan", "look_around") else "resting")
         except Exception as wrong:
             LOG.error("The quick decision failed (%s). The rules go on without it", type(wrong).__name__)
             self.quick = listener.second = None
+            listener.pending = lambda line: False
 
     def hears_after(self, late_s):
         """The ears get their sound another way, and it is so old by now when anything here can know of it."""
@@ -327,7 +331,26 @@ class LiveMind:
             return ""
         if any(x.meant.kind in NOT_OURS for k, x in watcher.listener.lines.items() if abs(k - line["at"]) < .05):
             return ""
+        if any(k > line["at"] + .05 for k in watcher.listener.lines):  # somebody else has begun meanwhile, whom nobody knows by the voice yet, and would be taken for them
+            return ""
         return f"That is {line['voice']} speaking now, by the voice{line['side'] and ', out of your view, to your ' + line['side']}."
+
+    def promised(self, now):
+        """What has become of her promise to look at somebody, for the voice, as soon as the head has had time for it, or ""."""
+        (line, who, since), t = self.judge.read.watcher.promised, now - self.began
+        if who and self.kept[0] != line and t - since > LOOKS_S:
+            self.kept = line, self._looks_at(who) if t - since < ASK_S else ""
+        return self.kept[1] if self.kept[0] == line else ""
+
+    def _looks_at(self, who):
+        watcher, here = self.judge.read.watcher, self.here()
+        yaw, them = watcher.facing[0], self._call(who, here) or watcher.names.called(who) or "whoever you said that to"
+        near = min(here, key=lambda h: abs(h[2] - yaw), default=None)
+        near = near if near and abs(near[2] - yaw) < LOOKS_DEG else None
+        if near and near[0] == who:
+            return f"You're looking at {them} now, as you said."
+        aside = f", and {them} is to your {'left' if where[1] > yaw else 'right'}" if (where := watcher.lost(who)) else ""
+        return f"You said that you're looking at {them}, and you aren't. You're looking at {self._call(near[0], here) if near else 'nobody'}{aside}. Turn there, or own up."
 
     def out_of_view(self, now, kind, name=""):
         """(when, where, name) of the one who is meant by ``whom.PICKS`` and is not to be seen: whoever has just asked, "the other one" while only

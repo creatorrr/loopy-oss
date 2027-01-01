@@ -13,7 +13,7 @@ from loopy.runtime.app import parser, validate_args
 
 ROOT = CHECKOUT_ROOT
 NO_HOST, NO_ROBOT = 'configure-your-reachy.invalid', 'configure-your-reachy'  # until .env names one
-SPECIAL = {'run', 'seconds', 'socket', 'coordination_socket', 'coordination_database', 'room_file', 'hats_file',
+SPECIAL = {'run', 'seconds', 'socket', 'coordination_socket', 'coordination_database', 'room_file', 'hats_file', 'memory_folder',
            'operator_config',
            'coordination_promote', 'wake_model', 'wake_manifest', 'wake_trial',
            'no_motion', 'no_camera', 'no_face_tracking'}
@@ -26,8 +26,9 @@ LABELS = {'motion': 'Motion commands', 'camera': 'Cloud camera', 'face_tracking'
           'pointer': 'Visual pointing', 'body_assist': 'Body turn assist', 'sounds': 'Nonverbal sounds',
           'recording': 'Session recording', 'laptop_mic': 'Record laptop microphone',
           'reach_model': 'Head clearance model', 'coordination': 'Coordination mode'}
+LABELS['her_memory'] = 'What she knows from before'
 LABELS.update({'memstore': 'Personal MemStore', 'media_resolution': 'Live video detail', 'include_thoughts': 'Live thinking summaries',
-               'live_model': 'Live voice model', 'character': 'Character', 'decide': 'Quick decision about every line', 'web': 'Web, weather and news', 'web_budget_usd': 'Web spending limit a day', 'place': 'Town',
+               'live_model': 'Live voice model', 'character': 'Character', 'mouth': 'Swearing', 'decide': 'Quick decision about every line', 'web': 'Web, weather and news', 'web_budget_usd': 'Web spending limit a day', 'place': 'Town',
                'live_history_mode': 'Live conversation history',
                'hud_sound_direction': 'HUD sound direction (experimental)',
                'behavior_provider': 'Behavior inference', 'identity_provider': 'Face matching inference',
@@ -52,6 +53,7 @@ LABELS.update({'memstore': 'Personal MemStore', 'media_resolution': 'Live video 
                'quick_words': 'Quick words Python', 'quick_ears': 'Body hears sooner', 'quick_pictures': 'Pictures without waiting', 'hats': 'A hat with a sensor',
                'look_reader': 'Look reader model', 'look_reader_python': 'Look reader Python'})
 DESCRIPTIONS = {
+    'mouth': 'Clean is the default. Cheeky lets the new character swear now and then, in fun. She is told not to before children and guests, or with anybody who is sad, hurt or angry. That is no filter: nothing takes the words out.',
     'live_history_mode': 'Native keeps provider compression. Shadow prepares and measures local conversation history without switching sessions. Reconstruct uses that history for fresh-session handoffs. Shadow and Reconstruct require the coordinator. Apply through the managed restart; sleep ends the conversation.',
     'worker_model': 'OpenAI model used for background research and memory consolidation. Requires a matching verified pricing card; separate from the live voice model and local behavior.',
     'worker_effort': 'How much reasoning the research worker uses: low is quicker; higher levels spend more time and tokens on analysis. Applies to search, synthesis and memory consolidation.',
@@ -68,6 +70,7 @@ DESCRIPTIONS = {
     'interaction': 'Coordinate conversation actions through Chord: track turns and route requests through the robot host. The host still controls all motion.',
     'memory': 'Save completed user transcripts and sourced notes in a local database across sessions. Review, correct or forget them in Memory; consolidation needs Autonomous work.',
     'memstore': 'Use MemStore MCP for requested notes, recall, briefings and personal rollups. Ordinary memories stay in the local notebook.',
+    'her_memory': 'What Loopy knows from before today, about the people she lives with and herself. It is off until you choose it, and everybody at home should be asked. Read: it comes to her mind when she sees somebody or is asked, and then the question goes to her own store at mem.store, if LOOPY_MEMSTORE_TOKEN is set. On also keeps the talk on this computer until she sleeps. A large OpenAI model then makes a few notes of it, which costs money, and they go to that store. Begin a book with python -m loopy.book seed. It takes the place of the notebook in the conversation.',
     'cognition': 'Enable a separate research worker to search the web and summarize findings. Jobs can continue while Loopy sleeps; this does not enable self-directed jobs.',
     'autonomy': 'Let Loopy start research and consolidate saved notes during quiet time or sleep, within her daily budget. Does not grant autonomous movement.',
     'hardware_id': 'The expected physical robot ID. Connection checks reject a different robot; this is not a person or face identity.',
@@ -85,7 +88,7 @@ DESCRIPTIONS = {
     'allow_image_contention': 'Allow experimental local vision features to share the decision service. This can increase latency; it does not enable a camera or upload images by itself.',
     'er_arm': 'Auto sends Gemini Live transcripts during conversation and microphone speech in ER-only mode. Select transcript in ER-only mode for typed prompts only.',
     'er_paid_tier': 'Confirm the Google project used by Robotics ER already has paid billing. This switch does not enable billing or change your Google account.',
-    'decide': 'A quick decision by Gemini Decision 2 about each line that somebody says near Loopy. The last lines of the talk go to Google for it, with how many people are in view, where the voice comes from and whether whoever speaks looks at her. Only the names of people she has seen and can name are taken out, so it is off until you choose it. It needs the streaming body, GPT-Live, a camera, GEMINI_API_KEY and confirmed paid billing (er_paid_tier). Shadow writes down what it would do and changes nothing. On lets it judge whom a line is for and start looks and small movements sooner than the backend would.',
+    'decide': 'A quick decision by Gemini Decision 2 about each line that somebody says near Loopy. The last lines of the talk go to Google for it, with how many people are in view, where the voice comes from and whether whoever speaks looks at her. Only the names of people she has seen and can name are taken out, so it is off until you choose it. It needs the streaming body, GPT-Live, a camera, GEMINI_API_KEY and confirmed paid billing (er_paid_tier). Shadow writes down what it would do and changes nothing. On gives it a word in whom a line is for, beside the rules, and she begins a look sooner where somebody plainly asks her for one.',
     'er_calibration': 'Convert image positions into gaze directions using camera calibration: sdk uses supplied values; measured uses local measurements; measured-pitch changes only vertical aim.',
     'pointer': 'Ask Perceptron to locate an object named by Robotics ER in the camera image. ER and local object tracking work with this off.',
     'pointer_mode': 'Choose whether visual pointing only compares and logs results (shadow), or can refine approved gaze targets (on). Requires Visual pointing and Robotics ER.',

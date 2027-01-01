@@ -16,8 +16,10 @@ It has no picture of anybody: none with a name to it may go to OpenAI, which doe
     keepsake.marks(now, pose, calibration) names of people and things, and where they are in or beside a picture taken from this pose
 
 It recognises nobody. A name is here because somebody said it, or because the enrolled gallery knows the face (``perception/faces.py``),
-which counts more than whatever somebody else says about that face: people joke, and Loopy has eyes. Only whoever it is can take that
-name away, and what the others say is kept as a claim that the voice hears of. A name stays with whoever was in view without a break, or came back within ``AWAY_S`` to the same place
+which counts more than whatever somebody else says about that face: people joke, and Loopy has eyes. What the others say is kept as a
+claim that the voice hears of. Whoever it is can take the name away, since a stranger may have been taken for them, but not while face and
+voice both say that it is them, or the face alone does beyond doubt (``stands``): then that is a joke, too. Said in earnest it is still
+theirs, and Loopy does not say it any more. A name stays with whoever was in view without a break, or came back within ``AWAY_S`` to the same place
 in the same clothes. Whoever comes back later is somebody new, dressed like somebody known, unless the gallery knows better. All of it is in memory only, and gone two minutes after
 Loopy fell asleep or as soon as Play ends.
 
@@ -66,6 +68,8 @@ NEAR_DEG, PLACE_DEG = 14., 20.  # nobody gets farther between two looks, and the
 ALIKE, UNLIKE = 20., 40.  # two views of the same clothes differ less than the first, in Lab, and never more than the second
 MOST, THINGS = 6, 12  # people, and things. The newest six of these are told of
 DENIED_S = 60.  # "that's not me" is about a name that somebody had so lately
+BLURRED_S = 10.  # a face that the gallery has not known for less than this is most often only a head that moves
+EARNEST, EARNEST_S = 3, 180.  # so often within that time is no joke any more
 SNAP = 400, 300  # width and height of a kept picture
 CLOSER = 1., .75, .55, .4  # and by how much less it shows where somebody's head would be in it. Nearer to a head than that a thing has no picture
 HEAD_DEG = 15., 13.  # so far beside and above or below a thing somebody's head is in a picture that a search has cut out
@@ -143,6 +147,7 @@ class Person:
     given_at: float = 0.  # when it was given, however often they came back since
     lately: list = field(default_factory=list)  # the last colours below the chin
     start: tuple = ()  # where they were first seen
+    face: str = ""  # whom the gallery takes them for, if they have said that they are somebody else
     unkept: bool = False  # asked to be forgotten: only where they are and the colour that tells them from the next one
 
     @property
@@ -240,6 +245,14 @@ class Keepsake:
         self.gave = {}  # {name: when somebody in view last had it from the gallery}
         self.claims = {}  # {(name by the gallery, what somebody else called them or ""): when they said so last}
         self.denied = {}  # {name by the gallery: when they themselves said that this is not who they are}
+        self.bluffs = {}  # {name: when they said so for the last time, though it is them}
+        self.denials = {}  # {name: when that was, each time}
+        self.unspoken = {}  # {name: since when they do not want to be called that, though it is them}
+        self.instead = {}  # {name: what they want to be called then}
+        self.restored = {}  # {name: when somebody said that it is them after all}
+        self.twice = set()  # names that were denied again after that. Then only they themselves can take one back
+        self.agreed = set()  # names that a face and a voice have both had
+        self.certain = lambda name: False  # ``faces.Faces.certain`` where faces are matched on this computer
         self.voices = ()  # whose voices are known as well (``perception.voice``). One without a name is hardly theirs
         self.stays = -math.inf  # when somebody was last to be forgotten whose face is still in the gallery, which is not forgotten here
         self.mind = None  # a ``judgment.mind.LiveMind``, which knows what Loopy has been up to by itself
@@ -257,6 +270,7 @@ class Keepsake:
         if self.people or self.things:
             self.revision += 1
         self.people, self.things, self.back, self.wrong, self.gave, self.claims, self.denied, self.frame = [], [], [], {}, {}, {}, {}, None
+        self.bluffs, self.denials, self.unspoken, self.instead, self.restored, self.twice, self.agreed = {}, {}, {}, {}, {}, set(), set()
         self.unwanted.clear()
         self.unsaid.clear()
 
@@ -308,6 +322,7 @@ class Keepsake:
         """The gallery is sure of somebody who is in the newest picture. That counts more than what others have called them until now."""
         if p.unkept or p.by == "said" and p.own and name.casefold() != p.name.casefold():  # so that is who they are, and nobody else either is to be told
             self.unsaid |= {name.casefold()} - {""}
+            p.face = name
         p.faced = p.by == "said" and name.casefold() == p.name.casefold()
         if not name or name.casefold() in self.unsaid or name == p.name:
             return
@@ -439,7 +454,12 @@ class Keepsake:
         if p is None:
             here = self.here(now) if why == "which_person" else ()
             return "known_face" if here and all(q.by == "gallery" for q in here) else why
+        joke = own is not None and p.by == "gallery" and self.stands(p.name, own)
         own = own is not None and (own.casefold() == p.name.casefold() or p.name not in self.voices and (not own or own.startswith("voice ")))
+        if heard and own and joke and p.name in self.unspoken and p.name.casefold() != name.casefold():
+            self.instead[p.name] = name
+            return "kept"
+        own = own and not joke
         if p.by == "gallery" and p.name.casefold() == name.casefold() and not (heard and own):
             return "kept"
         if p.by == "gallery" and not own:
@@ -450,13 +470,15 @@ class Keepsake:
         self.takes(now, p, name, own)
         p.unkept = False
         self.unsaid.discard(name.casefold())
+        self.denied = {n: at for n, at in self.denied.items() if n.casefold() != name.casefold()}
         return "kept"
 
     def takes(self, now, p, name, own):
         """They have the name that somebody said. If they said it themselves, it holds against whoever the gallery takes them for."""
         if p.by == "gallery" and p.name.casefold() != name.casefold():
             self.unsaid.add(p.name.casefold())
-            self.denied[p.name] = now
+            self.denied[p.name], p.face = now, p.name
+            self.agreed.discard(p.name)
         p.name, p.by, p.own, p.faced, p.known_at, p.given_at = name, "said", own, False, now, now
 
     def take_back(self, now, name):
@@ -466,15 +488,60 @@ class Keepsake:
                 self.wrong[p.name] = now
                 p.name = p.by = ""
 
+    def stands(self, name, who=""):
+        """Whether it is them whatever they say: the face has just been theirs, and the voice (``who``) is as well, or the face leaves no doubt."""
+        face = any(p.by == "gallery" and p.name == name and self.looked_at - p.seen < AWAY_S for p in self.people)
+        blurred = self.looked_at - self.wrong.get(name, -math.inf) < BLURRED_S
+        theirs, known = who.casefold() == name.casefold(), name in self.agreed
+        if theirs and known:  # she need not be looking at them
+            return True
+        return (face or blurred) and (theirs or known and not who) or face and self.certain(name)  # two spoke at once, and nobody could tell which of them it was
+
+    def beyond_doubt(self, name):
+        """Whether they could not talk her out of it any more, as the voice is told once."""
+        return name in self.agreed or self.certain(name)
+
+    def denies(self, now, name, who="", *, wish=False):
+        """Somebody says that this is not them. ``who`` said it, as ``TalkNotes`` tells it, and ``wish`` is for "don't call me that" and for
+        whoever says that they mean it. Where there is any doubt they are believed. Otherwise it is a joke the first few times."""
+        if not self.stands(name, who):
+            return self.mistaken(name)
+        self.denials[name] = [at for at in self.denials.get(name, ()) if 0 < now - at < EARNEST_S] + [now]  # however often in one breath
+        if wish or len(self.denials[name]) >= EARNEST:
+            self.unspoken.setdefault(name, now)
+        elif who.casefold() == name.casefold() or name not in self.voices:
+            self.bluffs[name] = now
+        else:  # it may be somebody out of view, and then it is even true
+            self.claims.setdefault((name, ""), now)
+        return False
+
+    def believes(self, now, name, themselves=False):
+        """Somebody says that it is them after all. The gallery has thought so all along, so they have the name again at once. Whoever did not
+        want to be called by it has to say so ``themselves``."""
+        if themselves:
+            self.unspoken.pop(name, None)
+            self.instead.pop(name, None)
+            self.denials.pop(name, None)
+        if name in self.twice and not themselves or self.denied.pop(name, None) is None:
+            return
+        self.unsaid.discard(name.casefold())
+        self.restored[name] = now
+        for p in self.people:
+            if p.face == name and not p.unkept:
+                p.name, p.by, p.own, p.known_at, p.given_at = name, "gallery", False, now, now
+
     def mistaken(self, name=""):
         """Somebody says that this is not them. The gallery is not believed about that name any more until somebody says it, or about any name
         it has given lately if they don't say which: a wrong name is worse than none."""
         wrong = {n for n, at in self.gave.items() if (name.casefold() == n.casefold() if name else self.looked_at - at < DENIED_S) and n.casefold() not in self.unsaid}
         for p in self.people:
             if p.by == "gallery" and p.name in wrong:
-                p.name = p.by = ""
+                p.face, p.name, p.by = p.name, "", ""
         if wrong:
             self.denied |= dict.fromkeys(wrong, self.looked_at)
+            self.twice |= wrong & set(self.restored)
+            self.agreed -= wrong
+            self.restored = {n: at for n, at in self.restored.items() if n not in wrong}
             self.claims = {k: at for k, at in self.claims.items() if k[0] not in wrong}
             self.unsaid |= {n.casefold() for n in wrong}
             self.revision += 1
@@ -566,6 +633,10 @@ class Keepsake:
         if (self.unsaid - before) & {n.casefold() for n in self.gave}:
             self.stays = now
         self.claims = {k: at for k, at in self.claims.items() if k[0].casefold() not in self.unsaid}
+        for names in (self.denied, self.bluffs, self.denials, self.unspoken, self.instead, self.restored):  # nobody can give back what is to be forgotten
+            for n in [n for n in names if n.casefold() in self.unsaid]:
+                del names[n]
+        self.agreed = {n for n in self.agreed if n.casefold() not in self.unsaid}
         self.unwanted |= {t.name.casefold() for t in gone}
         self.revision += 1
         self.forgotten()
@@ -576,7 +647,7 @@ class Keepsake:
         another time may have been them as well."""
         for q in [k for k in self.people if k is p or abs(k.seen - p.seen) > HERE_S and differ(k.wears, p.wears) < ALIKE]:
             self.unsaid |= {q.name.casefold()} - {""}
-            q.name, q.by, q.unkept = "", "", True
+            q.name, q.by, q.face, q.unkept = "", "", "", True
         for t in self.things:  # they may be in the pictures of things as well
             t.picture = t.sight = None
         if self.room is not None:
@@ -682,6 +753,7 @@ class Keepsake:
 
     def line(self, p, now):
         name = f"{p.name}, {'as somebody here said' if p.by == 'said' else 'whose face you know from before'}" if p.name else self._like(p)
+        name += (" and who does not want to be called that" + (f", but {self.instead[p.name]}" if p.name in self.instead else "")) * (p.name in self.unspoken)
         there = f"here now, {side(p.yaw)}" if now - p.seen < HERE_S else f"last seen {ago(now - p.seen)}, {side(p.yaw)}"
         wears = f"{colour(p.wears).capitalize()} top, " if p.wears is not None else ""
         return f"Person {p.number}: {name}. {wears}{there}. Met {ago(now - p.born)}."
@@ -728,7 +800,8 @@ class Keepsake:
         """Counts for the operator. No name, colour or picture: this is written down."""
         met = [p for p in self.people if p.met]
         return dict(people=len(met), named=sum(bool(p.name) for p in met), things=len(self.things),
-                    unkept=sum(p.unkept for p in self.people), forgotten=self.revision)
+                    unkept=sum(p.unkept for p in self.people), forgotten=self.revision,
+                    denied=len(self.denied), joked=sum(map(len, self.denials.values())), unspoken=len(self.unspoken), beyond_doubt=sum(self.beyond_doubt(p.name) for p in met if p.by == "gallery"))
 
 
 def write(sheet, text, x, y, scale, thick, wide=None):

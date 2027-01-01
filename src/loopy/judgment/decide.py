@@ -4,7 +4,7 @@
     QUESTIONS, HER_QUESTIONS, ABOUT     what a small model on the net is asked about it, everything in one go
     read(answers), read_hers(answers)   a ``Decision``, or None if they are not whole
     quick = Quick(decider, "shadow")    keeps up with the lines of a ``meant.Listener`` and writes down what it would have made of them
-    Quick(decider, "on")                also answers ``meant``, and has ``deeds``: looks and small movements for the body, at once
+    Quick(decider, "on")                also has a word in ``meant``, and has ``deeds``: looks for the body, at once
 
 It says what a line means and never moves anything itself. ``providers.decide.Decider`` does the asking. Where no answer comes in time, or
 none that is sure enough, ``meant`` and the voice's own helper judge as before.
@@ -13,13 +13,22 @@ none that is sure enough, ``meant`` and the voice's own helper judge as before.
 from __future__ import annotations
 
 import logging
+import math
 import re
 from collections import deque
 from dataclasses import dataclass, replace
 
 from loopy.judgment.happened import Happened
 from loopy.judgment.meant import ABOUT as ABOUT_HER
-from loopy.judgment.meant import ENOUGH, LOOPY, OTHERS, UNCLEAR, Meant, answered
+from loopy.judgment.meant import (
+    ENOUGH,
+    LOOPY,
+    NOT_OURS,
+    OTHERS,
+    UNCLEAR,
+    Meant,
+    answered,
+)
 
 LOG = logging.getLogger("loopy.decide")
 LINES = 8  # of the talk before it go along
@@ -107,6 +116,7 @@ class Decision:
     movement: str = "other"
     move_sure: float = 0.  # that it is this one, and that it is a plain wish
     mended: str = "no"
+    plain: float = 0.  # that it is one plain thing, and no second one after it
 
 
 KINDS = {"loopy": LOOPY, "about_her": ABOUT_HER, "others": OTHERS}
@@ -159,7 +169,7 @@ def read(answers, words=""):
     said = said_degrees(words)
     return Decision(KINDS[kind], whom["loopy"], v, verb[v], w, way[w], far(answers["far"]["probabilities"]) if said is None else said, answers["tone"]["choice"],
                     *(answers[k]["noul"] >= .5 for k in ("takes_back", "wrong_name")), answers["movement"]["choice"],
-                    min(answers["movement"]["probabilities"][answers["movement"]["choice"]], answers["plain"]["noul"] + .2), answers["mended"]["choice"])
+                    min(answers["movement"]["probabilities"][answers["movement"]["choice"]], answers["plain"]["noul"] + .2), answers["mended"]["choice"], answers["plain"]["noul"])
 
 
 def read_hers(answers):
@@ -176,10 +186,10 @@ def place(bearing):
     return "in front of her" if abs(bearing) < SIDE_DEG else f"{abs(bearing):.0f} degrees to her {'left' if bearing > 0 else 'right'}"
 
 
-def moment(talk, words, *, who="", over=True, looks=None, bearing=None, hidden=False, people=None, doing="", ago=None, facing=None, turned=None, lately=()):
+def moment(talk, words, *, who="", over=True, looks=None, bearing=None, hidden=False, people=None, doing="", ago=None, facing=None, turned=None, asked=False, lately=()):
     """What the model is told. ``talk`` is [(who, words)], ``who`` whatever the speaker is called, ``looks`` how much of the time they
     looked at her, ``bearing`` where the voice comes from, ``hidden`` whether nobody is to be seen there, ``people`` how many are in view,
-    ``facing`` where she looks, ``turned`` where she looked before her last turn, and ``lately`` what has just happened, by ``happened.Happened``."""
+    ``facing`` where she looks, ``turned`` where she looked before her last turn, ``asked`` whether somebody wanted that, and ``lately`` what has just happened, by ``happened.Happened``."""
     now = {}
     if people is not None:
         now["people_in_view"] = people
@@ -196,14 +206,19 @@ def moment(talk, words, *, who="", over=True, looks=None, bearing=None, hidden=F
     if facing is not None:
         now["loopy_looks"] = "straight ahead" if abs(facing) < 3 else f"{abs(facing):.0f} degrees to her {'left' if facing > 0 else 'right'}"
         if turned is not None and abs(facing - turned) > 5:
-            now["loopy_has_just"] = f"turned {'left' if facing > turned else 'right'}"
+            now["loopy_has_just"] = f"turned {'left' if facing > turned else 'right'}" + (", because she was asked to" if asked else "")
     if lately:
         now["just_happened"] = [f"{who} {what}" for who, what in lately]
     return dict(talk=[f"{name}: {said}" for name, said in talk[-LINES:]], last_line=dict(who=who or "somebody", words=words, finished=over), now=now)
 
 
 SURE, SURE_HERS = .6, .8  # from which something is done. What she says of herself is mostly a manner of speaking
-HERS, THEIRS = .7, .3  # a line for her, and one for others. Between them the rules go on judging
+RATHER, HERS = .5, .6  # from the first on a line is rather for her than not, and nothing holds her voice back. From the second on it is hers
+# Below that the rules judge, unless it is a plain no: how likely it is, as a logarithm of the odds, so much for each of their points, and a lead for her, come to
+# less than nothing. On recorded and made-up talk the rules alone judged about one line in five wrongly, and both together about one in ten.
+# Of 206 replies that GPT-Live really began after a line for somebody else in 130 made-up talks they let through 95 and 85
+RULES, FOR_HER = .3, 1.5
+WAITS_S = .4  # and so long her voice waits for an answer that is on its way
 AGAIN_S = .25  # a line that grows is not asked about more often
 OLD_S = 5.  # nobody needs to know any more what a line was that ended longer ago
 OVER_S = .55  # without a voice for so long a line is over, as far as a look goes. What comes after that may still turn it round. While somebody speaks the listener
@@ -212,12 +227,14 @@ LOST_S = .9  # an answer that has not come by then never will. The last words of
 SETTLES_S = .7  # and a line that breaks off, or does not say which side, has to stay as it is for so long. Its words come in a second after they were said
 SIDED = re.compile(r"(?<!\w)(?:left|right|(?:other|wrong) (?:way|side|one)|more|further|farther|again|back|same|बाएँ|बाएं|बायें|दाएँ|दाएं|दायें|लेफ्ट|राइट|दूसरी|और"
                    r"|ba+ye?i?n?|da+ye?i?n?|dusri|aur)(?!\w)", re.I)
-OPEN = re.compile(r"(?:(?<!\w)(?:to|the|your|my|a|an|of|and|or|at|in|on|for|with|you|can|could|will|look|turn|over|that|this|मेरी|अपने|की|के|को)|[,–—-])\W*$", re.I)
+OPEN = re.compile(r"(?:(?<!\w)(?:to|towards?|above|behind|near|the|your|my|a|an|of|and|or|at|in|on|for|with|you|can|could|will|look|turn|face|find|see|watch|follow|over|that|this|मेरी|अपने|की|के|को)|[,–—-])\W*$", re.I)
 LATE_S = 3.5  # and for a look or a nod it is too late after this
 FURTHER_DEG, FURTHER_S = 8., 2.  # "turn left", and then "ten degrees": from such a difference on, and for so long, a look that has begun is put right
 TURNED_S = 15.  # a turn is there to be put right for so long
 STILL_S, SWAYS_DEG = .3, 6.  # so long she looks at one place before that is where she looks, and so much she sways there
 AT_ONCE = {"look": {"left", "right", "around", "voice", "back", "ahead"}, "move": {"nod", "shake", "wave", "look_up", "look_down", "tilt"}}
+IN_CHARGE = {"left", "right", "voice", "back", "ahead"}  # and this it does itself while it is on. Whoever looks round the room has to say what was there, so that is the helper's
+TO_A_SONG = {"voice"}  # and this while music plays. A turn ends a dance, and "turn to the right" may be the song: 11 of 30 made-up lines in the manner of songs set her off, five of them with a turn, and the helper hears that they are sung
 
 
 @dataclass(frozen=True)
@@ -230,6 +247,7 @@ class Deed:
     late: float  # seconds since its last word
     at: float = 0.  # when it was made
     again: bool = False  # the same look as before, but not so far or further, now that the rest of the line is there
+    words: str = ""  # all that the line had by then
 
 
 @dataclass
@@ -248,32 +266,33 @@ class Quick:
         self.wake()
 
     def wake(self):
-        self.asked, self.known, self.told, self.done, self.since, self.waiting, self.names = {}, {}, {}, {}, {}, deque(maxlen=8), []
+        self.asked, self.known, self.told, self.done, self.since, self.ruled, self.waiting, self.names = {}, {}, {}, {}, {}, {}, deque(maxlen=8), []
         self.happened, self.counts = Happened(), dict(lines=0, same=0, hers=0, deeds=0)
-        self.held = False  # whether somebody wants her to stay as she is
+        self.held = self.for_them = self.song = False  # whether somebody wants her to stay as she is, whether her last turn was asked for, and whether music plays
+        self.voices, self.helped = {}, -math.inf  # whose face goes with a voice, and until when what was said has been answered with a look by the helper
+        self.t, self.lines, self.asked_for = 0., {}, False
         self.facing, self.rest, self.turned, self.turned_at, self.moved_at = 0., 0., 0., -1e9, -1e9  # where she looks, where she last kept still, and where before that
 
-    @property
-    def up(self):
-        """Whether it can be relied upon now. If not, the helper has all its tools."""
-        return self.mode == "on" and self.decider.up
-
-    def _look(self, t, facing):
+    def _look(self, t, facing, asked=False):
         if abs(facing - self.facing) > .5:
+            if t - self.moved_at > STILL_S:
+                self.asked_for = False
             self.moved_at = t
+        self.asked_for |= asked
         self.facing = facing
         if t - self.moved_at > STILL_S and abs(facing - self.rest) > SWAYS_DEG:
-            self.turned, self.rest, self.turned_at = self.rest, facing, t
+            self.turned, self.rest, self.turned_at, self.for_them = self.rest, facing, t, self.asked_for
 
     def _before(self, t):
         """Where she looked before the turn that she is at or has just made, or where she looks now if there is none."""
         return self.rest if abs(self.facing - self.rest) > SWAYS_DEG else self.turned if t - self.turned_at < TURNED_S else self.facing
 
-    def step(self, t, listener, own, *, facing=0., people=0, doing="", held=False):
+    def step(self, t, listener, own, *, facing=0., people=0, doing="", held=False, asked=False, song=False):
         """Take in what has been answered and ask about what is new. ``t`` and the lines are on the clock of the ``listener``. While she is ``held``, by a
-        "freeze" or in a look that was asked for, nothing that she says herself moves her: "I'm looking left now" would turn her further each time."""
-        self._look(t, facing)
-        self.held = held
+        "freeze" or in a look that was asked for, nothing that she says herself moves her: "I'm looking left now" would turn her further each time.
+        ``asked`` is whether a request has the body, and ``song`` whether music plays."""
+        self._look(t, facing, asked or held)
+        self.t, self.held, self.song, self.lines = t, held, song, listener.lines
         for key, words, answers, ms in self.decider.answers():
             if (asked := self.asked.get(key)) is not None:
                 decision = read(answers, words) if key[0] == "room" else read_hers(answers)
@@ -285,7 +304,7 @@ class Quick:
         for o in own:
             if (whole := o.get("whole")) and re.search(r"\w", whole) and o["ended"] < OLD_S:
                 self._ask(t, self._hers(t - o["ago"]), whole, True, lambda whole=whole, at=t - o["ago"]: moment(self._talk(listener, at), self._bare(whole, listener), who="Loopy"), HER_QUESTIONS)
-        for old in (self.asked, self.known, self.told, self.done, self.since):
+        for old in (self.asked, self.known, self.told, self.done, self.since, self.ruled):
             for key in [k for k in old if t - k[1] > 60.]:
                 del old[key]
         for key in tuple(self.known):
@@ -293,11 +312,11 @@ class Quick:
 
     def _line(self, t, key, line, listener, people, doing):
         over = t - line.ended > OVER_S
-        who = line.who or line.voice.rpartition("-")[2]
+        who = self._who(line)
         ago = next((max(0., line.began - ended) for _, ended, _ in reversed(listener.own) if ended < line.began + .3), None)
         self._ask(t, key, line.words, over, lambda: moment(
             self._talk(listener, line.began), self._bare(line.words, listener), who=self._name(who), over=over, looks=line.looks, bearing=None if line.bearing is None else line.bearing - self.facing,
-            hidden=line.hidden, people=people, doing=doing, ago=ago, facing=self.facing, turned=self._before(t), lately=[(who, self._bare(what, listener)) for who, what in self.happened.lately(t)]), QUESTIONS)
+            hidden=line.hidden, people=people, doing=doing, ago=ago, facing=self.facing, turned=self._before(t), asked=self.for_them, lately=[(who, self._bare(what, listener)) for who, what in self.happened.lately(t)]), QUESTIONS)
 
     def _hers(self, began):
         """The key of a sentence of hers. When it began is told in hundredths of a second, and not quite the same each time."""
@@ -314,6 +333,12 @@ class Quick:
         if self.decider.ask(key, words, state(), questions):
             self.asked[key] = _Asked(words, over, t, lost)
 
+    def _who(self, line):
+        """Who says it, by the face or else by the voice. While she looks elsewhere there is only the voice, and it is still the one she has just talked with."""
+        if line.who and line.voice:
+            self.voices[line.voice] = line.who
+        return line.who or self.voices.get(line.voice) or line.voice.rpartition("-")[2]
+
     def _name(self, who):
         """One letter for each of them, in the order in which they were first heard."""
         if who and who not in self.names:
@@ -328,22 +353,61 @@ class Quick:
         return words
 
     def _talk(self, listener, before):
-        rows = [(x.began, self._name(x.who or x.voice.rpartition("-")[2]) or "somebody", x.words) for x in listener.lines.values() if x.began < before - .05 and x.words]
+        rows = [(x.began, self._name(self._who(x)) or "somebody", x.words) for x in listener.lines.values() if x.began < before - .05 and x.words]
         rows += [(began, "Loopy", words) for began, _, words in listener.own if began < before - .05 and words]
         return [(who, self._bare(words, listener)) for _, who, words in sorted(rows)]
 
+    def _answer(self, line):
+        """What is known of a line, unless it has grown to more than twice as much since. "Can" says nothing about what came after it. Its first word may be
+        gone again, since the transcript and the ears do not always agree where a line begins."""
+        if (known := self.known.get(("room", line.began))) is None:
+            return None
+        words, then = line.words.split(), known[1].split()
+        return known[0] if 2 * sum(w in then for w in words) >= len(words) else None
+
     def meant(self, line, meant):
-        """What a line counts as, for ``meant.Listener``. The decision has the word where it is sure, and the rules everywhere else."""
-        known = self.known.get(("room", line.began)) if self.mode == "on" else None
-        half = max(1, len(line.words) // 2)
-        if known is None or len(known[1]) < half or not line.words.startswith(known[1][:half]):  # "Can" says nothing about what came after it
+        """What a line counts as, for ``meant.Listener``. The rules alone do not hold her voice back from a line that is rather for her than not, nor drop what is
+        asked for in it. A plain no of the decision keeps her voice back and nothing else: the line stays open, so that her body does what it always has, and a
+        look is dropped as said to others only if the rules say so too. Between the two, and without an answer, the rules go on as before."""
+        if self.mode != "on":
             return meant
-        p = known[0].loopy
-        if p >= HERS and meant.kind != LOOPY:
-            return Meant(LOOPY, max(meant.points, ENOUGH), (*meant.why, "decided"))
-        if p <= THEIRS and meant.kind not in (OTHERS, ABOUT_HER):
-            return Meant(known[0].kind if known[0].kind != LOOPY else OTHERS, min(meant.points, -ENOUGH), (*meant.why, "decided"))
-        return meant
+        self.ruled["room", line.began] = meant
+        if (d := self._answer(line)) is None:
+            return meant
+        why, p = (*meant.why, "decided"), max(.001, d.loopy)
+        if p >= HERS or p >= RATHER and meant.kind == LOOPY:
+            return Meant(LOOPY, max(meant.points, ENOUGH), why)
+        if p >= RATHER:
+            return Meant(UNCLEAR, max(ENOUGH / 3, min(meant.points, ENOUGH)), why)
+        doubt = math.log(p / (1 - p)) + RULES * meant.points + FOR_HER < 0
+        return Meant(UNCLEAR, -ENOUGH, why) if doubt and meant.kind not in NOT_OURS else meant
+
+    def pending(self, line):
+        """Whether an answer about this line may still come, so that her voice should wait for a moment."""
+        asked = self.asked.get(("room", line.began)) if self.mode == "on" and self.decider.up else None
+        return asked is not None and self.t - asked.at < WAITS_S and self._answer(line) is None
+
+    def helper_looks(self, what, passed_on):
+        """The helper is about to turn her eyes somewhere, for what was said until ``passed_on``. Returns False if she has already looked for that very line, or
+        there. In "look left, or rather right" the rest came after she had begun, and may be plain to the helper alone. A person by name and a thing are its own
+        business, and then ``what`` is None."""
+        key = "room", max((k for k in self.lines if k < passed_on), default=None)
+        if what is not None:
+            verb, before, at, to, words = self.done.get(key, (None,) * 5)
+            if verb and (what == before or len(self.lines[key[1]].words.split()) <= len(words.split())) or not self._free(what, "helper", self.t):
+                return False
+            self.done.pop(key, None)
+        self.helped = passed_on
+        return True
+
+    def _free(self, what, by, t):
+        """Whether nobody has just turned her there. Whoever calls her eyes to themselves may be somebody else each time."""
+        return what == "voice" or self.happened.claim(("look", what), by, t)
+
+    def came_to_nothing(self, deed):
+        """The body could not do it, so the helper may."""
+        self.done.pop(deed.line, None)
+        self.happened.undone((deed.verb, deed.what))
 
     def _made_of(self, t, key, listener):
         """Once for every line that is over: write down what was made of it, and hand on what is to be done."""
@@ -357,14 +421,17 @@ class Quick:
         late = t - (line.ended if line else key[1])
         sure = decision.sure >= (SURE_HERS if hers else SURE) and decision.loopy >= .5
         deed = self._deed(key, decision, line, t, late) if sure else None
-        rules = "" if hers else f"{line.meant.kind} {line.meant.points:.1f}"
+        if not hers:
+            ruled = self.ruled.get(key, line.meant)
+            rules = f"rules {ruled.kind} {ruled.points:.1f}" + (f", both {line.meant.kind} {line.meant.points:.1f}" if self.mode == "on" else "")
         self.counts["hers" if hers else "lines"] += 1
         if not hers:
             self.counts["same"] += answered(line) == (decision.loopy >= .5)
-        LOG.info("%s at %.1f: %s%s %.2f%s%s, %.0f ms, %.1f s after the last word%s", "Her own words" if hers else "A line", key[1], "" if hers else f"for her {decision.loopy:.2f} (rules {rules}), ",
+        LOG.info("%s at %.1f: %s%s %.2f%s%s, %.0f ms, %.1f s after the last word%s", "Her own words" if hers else "A line", key[1], "" if hers else f"for her {decision.loopy:.2f} ({rules}), ",
                  decision.verb, decision.sure, f" {decision.way} {decision.way_sure:.2f}" if decision.verb == "look" else f" {decision.movement} {decision.move_sure:.2f}" if decision.verb == "move" else "",
                  "" if decision.tone == "neutral" else f", {decision.tone}", ms, late, f". Would {deed.verb} {deed.what}" + (f" to {deed.to:.0f}" if deed.to is not None else "") if deed else "")
-        if deed is not None and self.mode == "on":
+        if deed is not None and self.mode == "on" and not hers and deed.what in (TO_A_SONG if self.song else IN_CHARGE) and decision.plain >= SURE and not OPEN.search(words):  # everything else is only
+            # written down, and a line that breaks off at "could you face" is the helper's, who hears the rest of it. Here it could only be guessed at
             self.waiting.append(deed)
 
     def _deed(self, key, d, line, t, late):
@@ -377,11 +444,13 @@ class Quick:
         if d.verb == "look" and what in ("left", "right", "back", "ahead"):
             before = self._before(t)
             now = before if key in self.done else self.facing  # they have gone on in the same breath: "left, I mean the right side"
-            to = where(what, 30. if key[0] == "hers" else d.degrees, d.mended, now, before)
-        return Deed(d.verb, what, to, key, late, t)
+            asked = self.asked_for if abs(self.facing - self.rest) > SWAYS_DEG else self.for_them  # nobody puts right what she did by herself. After a turn of her
+            # own "the harp stands on the right" counts from where she looks now, and not from where she looked before
+            to = where(what, 30. if key[0] == "hers" else d.degrees, d.mended if asked or key in self.done else "no", now, before)
+        return Deed(d.verb, what, to, key, late, t, words=line.words if line else "")
 
     def deeds(self, t):
-        """What the body should do now. Theirs goes before hers, and what one of the two has set going the other does not do again."""
+        """Where the body should look now. A line for which the helper has already turned her is done."""
         out = []
         while self.waiting:
             deed = self.waiting.popleft()
@@ -392,11 +461,9 @@ class Quick:
                 if deed.to is None or before[3] is None or abs(deed.to - before[3]) < FURTHER_DEG or t - before[2] > FURTHER_S:
                     continue
                 deed = replace(deed, again=True)
-            if deed.line[0] == "hers" and any(t - at < 8. and verb == deed.verb for verb, _, at, _ in self.done.values()):
+            if deed.line[1] < self.helped or not self._free(deed.what, deed.line[0], t):
                 continue
-            if not self.happened.claim((deed.verb, deed.what), deed.line[0], t):
-                continue
-            self.done[deed.line] = deed.verb, deed.what, before[2] if deed.again else t, deed.to
+            self.done[deed.line] = deed.verb, deed.what, before[2] if deed.again else t, deed.to, deed.words
             self.counts["deeds"] += 1
             out.append(deed)
         return out

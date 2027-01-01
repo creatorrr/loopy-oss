@@ -227,6 +227,7 @@ def test_who_loopy_is_gets_from_the_harness_to_the_app(monkeypatch, tmp_path, ch
     assert held == [character] * 2 and [harness.arguments().parse_args(c[3:]).character for c in begun] == [character] * 2
     args = parser().parse_args(session.options(tmp_path, tmp_path, character, "2026-12-26T23:58 x10"))
     validate_args(args)
+    assert args.mouth == "clean" and parser().parse_args(session.options(tmp_path, tmp_path, character, mouth="cheeky")).mouth == "cheeky"
     assert args.character == character and args.pretend_time == "2026-12-26T23:58 x10"
 
 

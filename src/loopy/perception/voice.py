@@ -109,7 +109,7 @@ class VoiceIdentity:
     name: str
     similarity: float
     audio_end: float
-    matched_at: float
+    matched_at: float | None  # None while this turn has its name only from the ones before it
     gallery_version: str
 
 
@@ -125,7 +125,7 @@ class Turn:
     asked: float = 0.  # how many of them were there when it was last looked at
     scores: dict = field(default_factory=dict)
     known: str | None = ''  # whose it is by its own sound, as ``VoiceGallery.whose``
-    known_at: float = -math.inf
+    known_at: float | None = None
 
     def add(self, pcm, end):
         self.pcm.extend(pcm)

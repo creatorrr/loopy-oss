@@ -3,7 +3,7 @@
     launch.sh --check [--robot IP]          every part once, in under a minute. Moves nothing. The robot is only read, and only with --robot
     launch.sh --dry-run [--seconds 120]     the whole of Play on this Mac against a stand-in robot, room and conversation. Needs no robot,
                                             no key and no optional model: what is not there is named and gone without
-    launch.sh --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 [--minutes 10] [--plans] [--character new] [--place Lisbon] [--hats mac] [--partner scripted]
+    launch.sh --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 [--minutes 10] [--plans] [--character new] [--place Lisbon] [--hats mac] [--memory read] [--partner scripted]
               with --asleep everything is loaded and she stays in bed, motors off, until somebody says "Hey Loopy" to her or --wake is given
     launch.sh --wake                        get up, from another terminal (with both robot flags, for it moves her)
     launch.sh --status | --end [--bare]     the run that is going on, from another terminal. --bare: you have looked, and she has no hat on
@@ -50,7 +50,7 @@ DAY = LIVE / "robot-day/launch"  # the run that is going on, and the rehearsals
 CHECKPOINT = Path.home() / ".local/share/loopy/models/v62/checkpoint"
 KEYS = "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "CELERIS_API_KEY"
 PINNED = {  # digest() of what was tried here on 25 December 2026
-    "line reader's model": (LIVE / "lines/m400", "7c5e495e12bb48c410bd8414c5b7e0c99ad4992b8783b7258198e18f65fcd385"),
+    "line reader's model": (LIVE / "lines/m400-r4", "7d25b597fa43f6cc1cefd6f9888393938b1724da2303260d0f9646727fb0abb4"),
     "quick words' model": (LIVE / "words/models", "7345c2f00726eb95c1f7eaa994c96b91431e753870bfe21cf313c06d1b5789cd"),
     "Gemma's checkpoint": (CHECKPOINT, "49a69d28eaac33e3ed7ebdd3c9a5f86a8a1e1127c09051c37fb12cdefe0083a1")}
 GUEST = "~/loopy-gym/activate.sh"  # the gym's Python, rooms and people
@@ -132,16 +132,16 @@ def copy_tree(tree: Path, place: Path, keep_s=6 * 3600.) -> Path:
 # The settings and one run -------------------------------------------------------------------------
 
 
-def choose(motion="stream", *, fake=False, character="classic", place="auto", reserve_ms=800, hats="off", asleep=False, decide="off"):
+def choose(motion="stream", *, fake=False, character="classic", place="auto", reserve_ms=800, hats="off", asleep=False, decide="off", mouth="clean"):
     """This tree's own defaults for the Mac with everything new switched on, never what the owner has saved."""
     from loopy.perception import faces
     from loopy.runtime.config import play_defaults, validate
 
-    chosen = play_defaults() | dict(character=character, place=place, body_motion=motion if motion != "none" else "plans", host=ROBOT, hardware_id=HARDWARE, body_checkpoint=str(CHECKPOINT),
+    chosen = play_defaults() | dict(character=character, mouth=mouth, place=place, body_motion=motion if motion != "none" else "plans", host=ROBOT, hardware_id=HARDWARE, body_checkpoint=str(CHECKPOINT),
                                     recording=True, laptop_mic=False, memstore=False, autonomy=False, cognition=False, er_budget_usd=5., playback_reserve_ms=reserve_ms,
                                     motors_on_wake=asleep)
     if motion == "stream":
-        chosen.update(web="auto", hats=hats, decide=decide, line_reader=str(LIVE / "lines/m400"), line_reader_python=str(LIVE / "lines/env/bin/python"),
+        chosen.update(web="auto", hats=hats, decide=decide, line_reader=str(LIVE / "lines/m400-r4"), line_reader_python=str(LIVE / "lines/env/bin/python"),
                       quick_words=str(LIVE / "words/env/bin/python"), quick_ears="auto", quick_pictures=False)  # nobody has measured the pictures yet
     if fake:
         for key, name in SUPPLIED.items():
@@ -159,19 +159,28 @@ def choose(motion="stream", *, fake=False, character="classic", place="auto", re
     return validate(chosen)
 
 
-def lend_keys(fake=False):
-    """The app finds its keys in the environment, because the copy has no .env. Only their names are ever told."""
+def remembering(settings, memory):
+    """The same settings with what she knows from before today, which needs the new body. The installed Play has the same book."""
+    from loopy.runtime.config import validate
+
+    return validate(settings | dict(her_memory=memory if settings["body_motion"] == "stream" else "off"))
+
+
+def lend_keys(fake=False, memory="off"):
+    """The app finds its keys in the environment, because the copy has no .env. Only their names are ever told. That of her store goes along only if she is to remember,
+    and that of the wiki never: only her nights read it."""
     from dotenv import dotenv_values
 
     from loopy.devices.devices import owner_lock_path
     saved = {} if fake else dotenv_values(owner_lock_path(ROOT, HARDWARE).parent / ".env")
-    for key in ("LOOPY_MEMSTORE_TOKEN", "LOOPY_MEMSTORE_SERVICE_TOKEN", "PERCEPTRON_API_KEY", "OPENROUTER_API_KEY", *KEYS):
+    keys = (*KEYS, "LOOPY_MEMSTORE_TOKEN") if memory != "off" else KEYS
+    for key in ("LOOPY_MEMSTORE_TOKEN", "LOOPY_MEMSTORE_SERVICE_TOKEN", "LOOPY_WIKI_TOKEN", "PERCEPTRON_API_KEY", "OPENROUTER_API_KEY", *KEYS):
         os.environ.pop(key, None)
-        if key in KEYS and saved.get(key) and not fake:
+        if key in keys and saved.get(key) and not fake:
             os.environ[key] = saved[key]
     if fake:
         os.environ["OPENAI_API_KEY"] = "rehearsal"
-    return sorted(k for k in KEYS if os.environ.get(k))
+    return sorted(k for k in keys if os.environ.get(k))
 
 
 class Run:
@@ -602,7 +611,7 @@ def summary(folder, spans=None):
         wrong.update(filter(None, [trouble(value)[0]]))
     body, times = last.get("body_controller") or {}, [r["t"] for r in rows_of(folder and folder / "targets.jsonl")]  # when each target went to the robot
     spans = {"all": (-np.inf, np.inf)} | ({"awake": (awake[0], awake[-1])} if awake else {}) | (spans or {})
-    return dict(folder=str(folder), writer={name: ticks(times, *span) for name, span in spans.items()}, faults=sorted(wrong),
+    return dict(folder=str(folder), writer={name: ticks(times, *span) for name, span in spans.items()}, late_orders=last.get("body_orders"), faults=sorted(wrong),
                head_error_deg=dict(p95=round(float(np.percentile(errors, 95)), 1), worst=max(errors), readings=len(errors)) if errors else None,
                planner=dict(refresh_ms=dict(p50=round(float(np.median([t["p50"] for t in took])), 1), worst=max(t["worst"] for t in took)) if took else None,
                             failures=stream.get("failures"), fault=stream.get("fault")),
@@ -715,6 +724,16 @@ def local_rows(settings, *, fake=False, minutes=0., practice=False):
     from loopy.sound.names import SHA256, fetched
     encoder = fetched()
     yield row("encoder of the namer", bool(encoder) and hashlib.sha256(encoder.read_bytes()).hexdigest() == SHA256, str(bool(encoder)))
+    if settings["her_memory"] != "off":
+        from loopy.book.shelf import Shelf, place
+        try:
+            known = (shelf := Shelf(place())).status() | dict(lines=len([*shelf.lines()]))
+            without = "" if known["lines"] else "nothing is written yet, and tools/robot/book.sh seed begins a book" if not shelf.book["home"] else "nothing is written yet"
+        except Exception as exc:  # whatever has happened to those files
+            known, without = {}, f"her book cannot be read ({type(exc).__name__})"
+        yield row("her memory", True, without or ", ".join(f"{v} {k}" for k, v in known.items()))  # she wakes up without one, so this only tells
+        if not os.environ.get("LOOPY_MEMSTORE_TOKEN"):
+            yield row("her store", True, "no LOOPY_MEMSTORE_TOKEN, so what she knows stays on this computer")
     blocked = readiness(settings)
     yield row("Play's own check", not blocked, "; ".join(f"{k}: {v['remedy']}" for k, v in blocked.items()))
     bodies = default_body()
@@ -1411,13 +1430,18 @@ def arguments():
     p.add_argument("--robot", help=f"has to be {ROBOT}")
     p.add_argument("--yes-the-robot-is-clear", type=just_now, metavar="HH:MM", dest="clear", help="when somebody looked, just now: nothing stands within reach of its head and ears")
     p.add_argument("--minutes", type=float, default=10., help="then it is put away. Every minute awake costs about 7 cents and more")
+    p.add_argument("--memory", choices=("off", "read", "on"), default="off", help="what she knows from before today. read: it comes to her mind when she sees somebody or is asked. "
+                   "on: the talk is also kept on this Mac until she sleeps. Then it goes to a large OpenAI model, which costs money and makes a few notes of it, and those go to her own "
+                   "store at mem.store (LOOPY_MEMSTORE_TOKEN). tools/robot/book.sh seed begins a book. Ask everybody in the room first")
     p.add_argument("--asleep", action="store_true", help='load everything and leave her in bed until "Hey Loopy" or --wake. --minutes count from then')
     p.add_argument("--plans", action="store_true", help="the owner's present body in this tree, to compare")
     p.add_argument("--character", choices=("classic", "new"), default="classic", help="who Loopy is, for comparison")
+    p.add_argument("--mouth", choices=("clean", "cheeky"), default="clean", help="cheeky: the new character swears now and then, in fun. Nothing takes a word out when a child or a guest is there, so ask everybody first")
     p.add_argument("--place", default="auto", help="the town Loopy is in. auto: as people have said, else as the network's address has it. off: she doesn't know")
     p.add_argument("--reserve-ms", type=int, default=800, help="how much of her voice is kept ahead against gaps (200 to 2000). Every answer is heard so much later. After a gap in a word it grows by itself, up to 800")
     p.add_argument("--hats", choices=("off", "mac"), default="off", help="listen for the sensor in her hat over this Mac's Bluetooth. loopy hats learns it before")
-    p.add_argument("--decide", choices=("off", "shadow"), default="off", help="shadow: a quick decision about every line is asked for and only written down. "
+    p.add_argument("--decide", choices=("off", "shadow", "on"), default="off", help="shadow: a quick decision about every line is asked for and only written down. "
+                   "on: it has a word in whom a line is for, and she looks at once where somebody plainly asks her to. "
                    "The last lines of the talk go to Google, with how many people are in view, where the voice comes from and whether whoever speaks looks at her. "
                    "Only the names of people she has seen and can name are taken out. It needs LOOPY_ER_PAID_TIER=1 and GEMINI_API_KEY. Ask everybody in the room first")
     p.add_argument("--bare", action="store_true", help="with --end: you have looked and she has no hat on, whatever the sensor in it says")
@@ -1441,6 +1465,8 @@ def refused(args):
         return f"This moves the robot. It needs --robot {ROBOT} and --yes-the-robot-is-clear HH:MM"
     if not .5 <= args.minutes <= 60:
         return "--minutes is from 0.5 to 60"
+    if args.memory == "on" and args.partner:
+        return "What the Mac says as a visitor is not for her to remember. Use --memory read with --partner"
     return None
 
 
@@ -1538,7 +1564,7 @@ async def launch(args):
     """The check, and after it the rehearsal or the run."""
     try:
         settings = choose("plans" if args.plans else "stream", fake=args.dry_run, character=args.character, place=args.place, reserve_ms=args.reserve_ms, hats=args.hats,
-                          asleep=args.asleep, decide=args.decide)
+                          asleep=args.asleep, decide=args.decide, mouth=args.mouth)
     except ValueError as why:  # such as --decide without LOOPY_ER_PAID_TIER=1, which needs a sentence and no traceback
         say(f"Nothing was started. {why}")
         return 2
@@ -1546,7 +1572,8 @@ async def launch(args):
     stop, loop = asyncio.Event(), asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         loop.add_signal_handler(sig, stop.set)
-    say("Keys in the environment: " + ", ".join(lend_keys(fake=args.dry_run)))
+    settings = remembering(settings, "off" if args.dry_run else args.memory)
+    say("Keys in the environment: " + ", ".join(lend_keys(fake=args.dry_run, memory=settings["her_memory"])))
     try:
         ready = await unless(stop, check(settings, host=None if args.dry_run else args.robot, fake=args.dry_run or args.check and not args.robot,
                                          parts=not (args.skip_parts or args.dry_run), minutes=args.minutes if real else 0., practice=args.dry_run))
@@ -1569,7 +1596,7 @@ async def launch(args):
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     awake = subprocess.Popen(["caffeinate", "-ims", "-w", str(guard.pid)], start_new_session=True)
     census.start()
-    report = dict(tree=run.facts["copy"], settings={k: settings[k] for k in ("body_motion", "live_model", "decide", "er", "line_reader", "quick_words", "quick_ears", "quick_pictures", "host")}, check=ready)
+    report = dict(tree=run.facts["copy"], settings={k: settings[k] for k in ("body_motion", "live_model", "character", "mouth", "decide", "er", "line_reader", "quick_words", "quick_ears", "quick_pictures", "host")}, check=ready)
 
     def settled():
         for helper in (guard, awake):
@@ -1603,10 +1630,29 @@ async def launch(args):
     if "end" not in report:
         report["end"] = await finish(run, tell=tell)
     tidy = await wind_up(run, report, tell=tell, settled=settled)
+    if (settings["her_memory"] == "on" or settings["her_memory"] == "read" and to_be_forgotten()) and report.get("motors_off") and report["end"]["stopped"]:
+        her_night(run.root, tell)
     if args.dry_run and not args.trouble and report["why"] != "time is up" and not str(report["why"]).startswith("stopped"):
         tell(f"The practice did not go through. What the app said about it is in {run.root / 'backend.log'}")
         return 1
     return 0 if tidy else 3
+
+
+def to_be_forgotten():
+    """Whether her store has still to hear of something that she was asked to forget. She has said that it is on its way out, also in a visit of which nothing is kept."""
+    from loopy.book.shelf import Shelf, place
+    try:
+        return any(row["state"] == "asked" for row in Shelf(place()).gone.values())
+    except Exception:  # whatever has happened to those files
+        return False
+
+
+def her_night(root, tell):
+    """She is in bed with her motors off, and what was said becomes what she will know. Nobody waits for it: it goes on beside whatever comes next, and if it breaks off
+    the next night goes on from there."""
+    with (root / "night.log").open("w") as log:
+        subprocess.Popen(["caffeinate", "-i", sys.executable, "-u", "-m", "loopy.book", "night"], start_new_session=True, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+    tell(f"She goes through her day now, which takes a minute or two. What comes of it: {root / 'night.log'}, and tools/robot/book.sh show")
 
 
 async def guard_part(root):

@@ -40,7 +40,8 @@ def line(row):
         doing=lambda: f"            body {r['what']:11s} {r['tool']}",
         meant=lambda: f"            meant for  {r['what']} ({r['points']:+.1f}: {r['why']}) {r['who']}/{r['voice']}, since {r['began']}: {r['words']!r}", kept=lambda: "        KEPT BACK",
         error=lambda: f"        ERROR      {short({k: v for k, v in r.items() if k not in ('t', 'kind')})}",
-        log=lambda: f"            log  {r['who'].removeprefix('loopy.')}: {short(r['text'], 160)}" if r["who"] in ("loopy.voice", "loopy.outside") else None).get(kind, lambda: f"    [{kind}]" + (f" {r['what']}" if "what" in r else ""))()
+        recalled=lambda: f"        RECALLED   after {r['took']} s: {short(r['question'], 120)} -> {short(r['answer'], 160)}  {r['of']}",
+        log=lambda: f"            log  {r['who'].removeprefix('loopy.')}: {short(r['text'], 160)}" if r["who"] in ("loopy.voice", "loopy.outside", "loopy.memory") else None).get(kind, lambda: f"    [{kind}]" + (f" {r['what']}" if "what" in r else ""))()
     return told and f"{r['t']:7.2f}  {told}"
 
 

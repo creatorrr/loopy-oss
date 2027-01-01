@@ -184,7 +184,7 @@ class VoiceView:
     def named(self, p):
         """Whether this person in the keepsake has a name for the picture. It gives one back to whoever sits at the same place in the same clothes,
         and that is not enough here: where faces are matched on this computer, a name of theirs comes from this track's own face."""
-        return bool(p.name) and (p.by != "gallery" or getattr(self.host, "faces", None) is None)
+        return bool(p.name) and p.name not in getattr(getattr(self.host, "keepsake", None), "unspoken", ()) and (p.by != "gallery" or getattr(self.host, "faces", None) is None)
 
     def offer(self, frame, sequence, received, exposure, publish):
         try:
@@ -223,6 +223,7 @@ class VoiceView:
         still = {p.name for p in store.people if self.named(p)} if store else ()
         by_face = getattr(self.host, "faces", None)
         given = {p.id: by_face.called(p.id) for p in sight[3] if store is None or not store.hides(received, p.head)} if by_face else {}
+        given = {ident: name for ident, name in given.items() if store is None or name not in getattr(store, "unspoken", ())}  # what she does not see there she won't say
         self.submit(self.pending, (tuple(self.history), camera, sight, self.known(store, received), things(store, at, pose, camera), speech, shown, still, given))
 
     def run(self):

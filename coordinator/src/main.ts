@@ -68,6 +68,32 @@ export function parseOptions(args: string[]): Options {
     throw new Error('Invalid worker speed');
   return options as Options;
 }
+function note(text: string) {
+  process.stderr.write(`${new Date().toISOString()} ${text}\n`);
+}
+/** What went wrong and where, for the log. JSON and SQL quote what they choke on, so a message with quotes in it is withheld. */
+export function why(error: unknown): string {
+  if (!(error instanceof Error)) return 'unknown reason';
+  const message = /^[\w .,:;()-]{1,120}$/.test(error.message)
+    ? error.message
+    : `${error.name}, message withheld`;
+  const place = /([\w.-]+\.[jt]s:\d+)/.exec(error.stack?.split('\n    at ')[1] ?? '')?.[1];
+  return place ? `${message} (${place})` : message;
+}
+/** The status without the older halves of its longest lists, until it is short enough for one message. */
+export function fitting(payload: Dict, limit = 60000): Dict {
+  const size = (value: unknown) => Buffer.byteLength(JSON.stringify(value) ?? '');
+  const status: Dict = { ...payload.status };
+  while (size({ ...payload, status }) > limit) {
+    const [longest] = Object.keys(status)
+      .filter((key) => Array.isArray(status[key]) && status[key].length > 0)
+      .sort((a, b) => size(status[b]) - size(status[a]));
+    if (!longest)
+      return { ...payload, status: { autonomy_enabled: status.autonomy_enabled === true } };
+    status[longest] = status[longest].slice(Math.ceil(status[longest].length / 2));
+  }
+  return { ...payload, status };
+}
 async function privateDirectory(path: string) {
   await mkdir(path, { recursive: true, mode: 0o700 });
   const stat = await lstat(path);
@@ -276,13 +302,22 @@ export async function runCoordinator(options: Options): Promise<void> {
       id: randomUUID(),
       boot,
       generation,
-      sequence: control ? ++outgoing : 0,
+      sequence: control ? outgoing + 1 : 0,
       payload,
     });
+    // A message that is refused for its size is not counted, or the next one would leave a gap.
+    if (control) outgoing++;
+  };
+  const complaints = new Set<string>();
+  const complain = (what: string, error: unknown) => {
+    const text = `${what}: ${why(error)}`;
+    if (closed || complaints.has(text) || complaints.size >= 100) return;
+    complaints.add(text);
+    note(text);
   };
   const link: PythonLink = {
     grant: (payload) => send('grant', payload),
-    event: (payload) => send('event', payload),
+    event: (payload) => send('event', fitting(payload)),
     request: (request) =>
       new Promise((resolveResult, reject) => {
         if (waiters.size >= 64) {
@@ -308,15 +343,16 @@ export async function runCoordinator(options: Options): Promise<void> {
         }
       }),
   };
-  const stop = () => {
+  const stop = (reason: string) => {
     if (!closed) {
+      note(`Closing: ${reason}`);
       closed = true;
       signalStop();
       parent?.destroy();
     }
   };
-  const fail = () => stop();
-  const onSignal = () => stop();
+  const fail = (error: unknown) => stop(why(error));
+  const onSignal = (signal: string) => stop(signal);
   process.once('SIGTERM', onSignal);
   process.once('SIGINT', onSignal);
   try {
@@ -335,7 +371,7 @@ export async function runCoordinator(options: Options): Promise<void> {
       });
     });
     parent.on('error', fail);
-    parent.once('close', stop);
+    parent.once('close', () => stop('the app has closed the link'));
     const handle = async (value: Dict) => {
       if (closed) return;
       if (value.kind === 'welcome') {
@@ -472,8 +508,15 @@ export async function runCoordinator(options: Options): Promise<void> {
             result: { accepted: false, reason: 'continuity_rejected_or_outcome_unknown' },
           });
         }
-      } else if (value.kind === 'event') await services!.event(value.payload);
-      else if (value.kind === 'command') {
+      } else if (value.kind === 'event') {
+        try {
+          await services!.event(value.payload);
+        } catch (error) {
+          // The app sends its last events again to the next process, so hanging up would not get rid of a bad one.
+          if (!db || db.failed) throw error;
+          complain('An event is left out', error);
+        }
+      } else if (value.kind === 'command') {
         try {
           const origin = value.payload.trustedOrigin;
           if (origin !== undefined && origin !== 'explicit' && origin !== 'autonomous')
@@ -502,7 +545,7 @@ export async function runCoordinator(options: Options): Promise<void> {
             },
           });
         }
-      } else if (value.kind === 'shutdown') stop();
+      } else if (value.kind === 'shutdown') stop('the app is done');
       else throw new Error('Unknown control event');
     };
     parent.on('data', (chunk) => {
@@ -563,33 +606,30 @@ export async function runCoordinator(options: Options): Promise<void> {
               eventBytes -= size;
             });
         }
-      } catch {
-        fail();
+      } catch (error) {
+        fail(error);
       }
     });
     let ticking = false;
     let beats = 0;
     timer = setInterval(() => {
       if (closed) return;
-      if (!welcomed) {
-        if (performance.now() - parentHeartbeat > 5000) stop();
-        return;
-      }
       if (performance.now() - parentHeartbeat > 5000) {
-        stop();
+        stop(welcomed ? 'no heartbeat of the app for 5 s' : 'no welcome from the app in 5 s');
         return;
       }
+      if (!welcomed) return;
       try {
         send('heartbeat', {}, false);
-      } catch {
-        stop();
+      } catch (error) {
+        fail(error);
         return;
       }
       if (++beats % 2 === 0 && services && !ticking) {
         ticking = true;
         void services
           .tick()
-          .catch(fail)
+          .catch((error) => (db?.failed ? fail(error) : complain('A round is left out', error)))
           .finally(() => {
             ticking = false;
           });
@@ -622,8 +662,8 @@ export async function runCoordinator(options: Options): Promise<void> {
   }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  runCoordinator(parseOptions(process.argv.slice(2))).catch(() => {
-    process.stderr.write('Coordinator stopped: setup or transport failure (details withheld).\n');
+  runCoordinator(parseOptions(process.argv.slice(2))).catch((error) => {
+    note(`Coordinator stopped: ${why(error)}`);
     process.exitCode = 1;
   });
 }

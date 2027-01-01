@@ -11,7 +11,10 @@ import base64
 import contextlib
 import fcntl
 import hashlib
+import inspect
 import json
+import logging
+import math
 import os
 import secrets
 import socket
@@ -22,6 +25,8 @@ from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 
+from jsonschema import ValidationError
+
 from loopy.coordination.coordination_protocol import encode, read_message
 from loopy.operator.sidechannel import private_directory, same_user
 from loopy.paths import CHECKOUT_ROOT
@@ -29,6 +34,20 @@ from loopy.paths import CHECKOUT_ROOT
 CAPABILITIES = frozenset({'interaction', 'cognition', 'memory', 'autonomy'})
 SOURCES = frozenset({'primary', 'embodied', 'local_behavior'})
 ROOT = CHECKOUT_ROOT
+LOG = logging.getLogger('loopy.coordination')
+STARTS_S, LEAVES_S = 15., 2.  # so long a new process may take to make its link, and one whose link is gone to go, and as long again when it is told to
+
+
+def plain(value, odd, path):
+    """The same as JSON has it. What JSON has no word for, like an infinite number, becomes null, and ``odd`` gets where it was."""
+    if isinstance(value, dict):
+        return {str(k): plain(v, odd, f'{path}.{k}') for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [plain(v, odd, f'{path}[{i}]') for i, v in enumerate(value)]
+    if value is None or isinstance(value, (str, int)) or isinstance(value, float) and math.isfinite(value):
+        return value
+    odd.append(path)
+    return None
 
 
 @dataclass(frozen=True)
@@ -173,6 +192,10 @@ class Coordination:
         self._requests = {}
         self._restarts = deque()
         self._last_start = -float('inf')
+        self._unlinked_at = -float('inf')  # when this process was started, or lost its link
+        self._linked = self._met = self._told = False  # whether there is a link, this process has had one, and has been told to go
+        self._lost_at = None  # when the notebook went away that is not back yet
+        self._said = set()
         self._last_status = -float('inf')
         self._scope = None
         self._utterance = ''
@@ -318,13 +341,28 @@ class Coordination:
                 'generation': self.policy.generation, 'sequence': self._seq if ordered else 0,
                 'payload': payload}
 
+    def _say_once(self, key, text, *args):
+        if key not in self._said and len(self._said) < 256:
+            self._said.add(key)
+            LOG.error(text, *args)
+
+    def _plain(self, value, what):
+        """For JSON. One infinite number in the status, for a third of a second, must not cost a whole talk its notebook."""
+        odd = []
+        value = plain(value, odd, what)
+        for path in odd[:4]:
+            self._say_once(path, 'The notebook is not told %s, because JSON has no word for it', path)
+        return value
+
     def _send(self, kind, payload, *, ordered=True, ident=''):
         if self._writer is None or self._writer.is_closing():
             return False
         try:
             packet = encode(self._envelope(kind, payload, ordered=ordered, ident=ident))
-        except (ValueError, TypeError, RecursionError):
-            self.disconnect('message_too_large')
+        except (ValueError, TypeError, RecursionError, ValidationError) as exc:
+            self._seq -= ordered  # It is left out by itself, and the other side misses nothing.
+            self._say_once((kind, type(exc)), 'A message to the notebook is left out: %s, %s', kind,
+                           exc if type(exc) is ValueError else type(exc).__name__)
             return False
         if self._bytes + len(packet) > 1_048_576:
             if not ordered:
@@ -340,7 +378,12 @@ class Coordination:
         item = {'event': event, 'id': f'{self.boot}:{self._spool_seq}',
                 'spool_sequence': self._spool_seq, 'at': self.clock(), **payload}
         # Keep even individual observations bounded independently of provider limits.
-        if len(json.dumps(item, allow_nan=False)) > 24_000:
+        try:
+            size = len(json.dumps(item, allow_nan=False))
+        except (ValueError, TypeError):
+            item = self._plain(item, event)
+            size = len(json.dumps(item, allow_nan=False))
+        if size > 24_000:
             item = {'event': 'observation_oversize', 'id': item['id'], 'spool_sequence': self._spool_seq}
         size = len(json.dumps(item, allow_nan=False).encode())
         while self._spool and (len(self._spool) >= 256 or self._spool_bytes + size > 262_144):
@@ -354,6 +397,12 @@ class Coordination:
         return item['id']
 
     def disconnect(self, reason):
+        if self._writer is not None and self.policy.withdrawn:
+            reason = self.policy.reason  # Whoever closes first knows why. The other end only sees it closed.
+        if self._linked and not self._closing:
+            self._lost_at = self.clock()
+            LOG.warning('The link to the notebook is closed (%s). It is brought back, and is told then what it misses', reason)
+        self._linked = False
         self.policy.withdraw(reason)
         self.last_fault = reason
         if self._writer is not None:
@@ -463,12 +512,17 @@ class Coordination:
                 hello = await read_message(reader)
             if hello['kind'] != 'hello' or not isinstance(hello['payload'].get('instance'), str):
                 raise ValueError('Hello required')
-            self._writer = writer
+            self._writer, self._met, self._linked = writer, True, True
             self.policy.connect()
             self._seq = self._in_seq = 0
-            self._send('welcome', {'mode': self.policy.mode,
-                                  'capabilities': sorted(self.policy.promoted),
-                                  'snapshot': self._snapshot(initial=True)}, ordered=False)
+            if not self._send('welcome', {'mode': self.policy.mode,
+                                          'capabilities': sorted(self.policy.promoted),
+                                          'snapshot': self._snapshot(initial=True)}, ordered=False):
+                raise ValueError('Welcome refused')
+            self.last_fault = None
+            if self._lost_at is not None:
+                LOG.info('The notebook is back after %.1f s and is told the last %d events again', self.clock() - self._lost_at, len(self._spool))
+                self._lost_at = None
             for item in self._spool:
                 self._send('event', {**item, 'replayed': True})
             while not self._closing:
@@ -488,7 +542,7 @@ class Coordination:
                     if not self.policy.grant(message['generation'], payload.get('version'), payload.get('allowed_sources')):
                         raise ValueError('Invalid policy grant')
                 elif kind == 'command':
-                    result = self._command(payload)
+                    result = self._attempt(self._command, payload) or {'accepted': False, 'reason': 'command_failed'}
                     self._send('reply', {'id': payload.get('id'), 'result': result})
                 elif kind == 'reply':
                     ident = payload.get('id')
@@ -496,7 +550,7 @@ class Coordination:
                     if future is not None and not future.done():
                         future.set_result(payload.get('result', {}))
                     else:
-                        self._live_reply(ident, payload.get('result', {}))
+                        self._attempt(self._live_reply, ident, payload.get('result', {}))
                 elif kind == 'continuity_ack':
                     future = self._continuity_pending.pop(payload.get('request_id'), None)
                     if future is not None and not future.done():
@@ -520,6 +574,21 @@ class Coordination:
                 await writer.wait_closed()
             self._writer = None
             self._client = None
+            self._unlinked_at = self.clock()
+
+    def _attempt(self, do, *args):
+        """What the notebook asks for may fail by itself. That is no reason to hang up."""
+        try:
+            return do(*args)
+        except Exception as exc:
+            self._fell(do, exc)
+
+    def _fell(self, do, exc):
+        at = exc.__traceback__
+        while at.tb_next is not None:
+            at = at.tb_next
+        where = f'{Path(at.tb_frame.f_code.co_filename).name}:{at.tb_lineno}'
+        self._say_once((do.__name__, where), 'Something for the notebook failed and is left out: %s, %s at %s', do.__name__, type(exc).__name__, where)
 
     def _command(self, request):
         ident = request.get('id')
@@ -937,7 +1006,11 @@ class Coordination:
 
     def _snapshot(self, *, initial=False):
         snapshot = self.host.status()
-        size = len(json.dumps(snapshot, allow_nan=False).encode())
+        try:
+            size = len(json.dumps(snapshot, allow_nan=False).encode())
+        except (ValueError, TypeError):
+            snapshot = self._plain(snapshot, 'status')
+            size = len(json.dumps(snapshot, allow_nan=False).encode())
         if size > 524_288 or (initial and size > 48_000):
             return {key: snapshot[key] for key in ('state', 'scope', 'capabilities', 'coordination', 'fault')
                     if key in snapshot} | {'snapshot_pending': size <= 524_288, 'snapshot_oversize': size > 524_288}
@@ -953,14 +1026,17 @@ class Coordination:
         now = self.clock()
         while self._restarts and now-self._restarts[0] >= 60:
             self._restarts.popleft()
-        if self._restart_exhausted or now-self._last_start < 1:
+        if now-self._last_start < 1:
             return
         if len(self._restarts) >= 3:
+            if not self._restart_exhausted:
+                LOG.error('The notebook has gone three times in a minute. It is started again when the first of them is a minute ago')
             self._restart_exhausted = True
             self.last_fault = 'coordinator_restart_exhausted'
             return
+        self._restart_exhausted = self._met = self._told = False
         self._restarts.append(now)
-        self._last_start = now
+        self._last_start = self._unlinked_at = now
         try:
             self.database.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             private_directory(self.database.parent)
@@ -985,77 +1061,108 @@ class Coordination:
                 self._log = None
 
     async def _run(self):
-        try:
-            while not self._closing:
-                self._drain_cognitive_cues()
-                for ident, pending in tuple(self._live_requests.items()):
-                    if self.clock() >= pending['expires_at']:
-                        self._live_reply(ident, {})  # Unknown admission, never replay automatically.
-                if self.launch and (self._process is None or self._process.returncode is not None):
-                    if self._log is not None:
-                        self._log.close()
-                        self._log = None
-                    await self._spawn()
-                _ = self.policy.healthy  # Expiry cannot depend on a tool arriving.
-                if (not self._hydrated and self._hydration_task is None and self.policy.healthy
-                        and hasattr(self.host, 'activities')):
-                    self._hydration_task = asyncio.create_task(self._hydrate_activities(), name='activity-history')
-                if self.policy.withdrawn and self._writer is not None:
-                    self.disconnect('lease_withdrawn')
-                if self._writer is not None and not self._writer.is_closing():
-                    if self.clock() - self._last_status >= .25:
-                        self._last_status = self.clock()
-                        self._send('heartbeat', {}, ordered=False)
-                        snapshot = self._snapshot()
-                        raw = json.dumps(snapshot, allow_nan=False).encode()
-                        if len(raw) <= 48_000:
-                            self._telemetry['status'] = snapshot
-                        else:
-                            ident = secrets.token_hex(8)
-                            chunks = [raw[start:start+24_000] for start in range(0, len(raw), 24_000)]
-                            for index, chunk in enumerate(chunks):
-                                self._send('telemetry', {'topic': 'snapshot_chunk', 'value': {
-                                    'id': ident, 'index': index, 'total': len(chunks),
-                                    'data': base64.b64encode(chunk).decode()}}, ordered=False)
-                    for topic, value in tuple(self._telemetry.items()):
-                        self._send('telemetry', {'topic': topic, 'value': value}, ordered=False)
-                        self._telemetry.pop(topic, None)
-                    while self._control:
-                        packet = self._control.popleft()
-                        self._bytes -= len(packet)
-                        try:
-                            self._writer.write(packet)
-                            async with asyncio.timeout(.2):
-                                await self._writer.drain()
-                        except (TimeoutError, ConnectionError, OSError):
-                            self.disconnect('peer_backpressure')
-                            break
-                if self.host.provider is not None and not self._memory_stale:
-                    for ident, outcome in tuple(self._memory_outcomes.items()):
-                        if ident not in self._memory_deliveries and self.host.runtime.snapshot.state == 'engaged':
-                            if self.host.provider.enqueue_context(json.dumps(outcome), provenance='memory_receipt:' + ident,
-                                                                  expires_at=self.clock()+120, activity_id=outcome.get('activity_id')):
-                                self._memory_deliveries.add(ident)
-                scope = self.host.runtime.snapshot.scope
-                if scope != self._scope:
-                    self._scope = scope
-                    self.event('scope', epoch=scope.epoch, revision=scope.revision,
-                               state=str(self.host.runtime.snapshot.state))
-                if self._memory_stale:
-                    provider = self.host.provider
-                    if scope.epoch != self._memory_refresh_epoch or self.host.runtime.snapshot.state == 'asleep':
-                        self._memory_stale = False
-                        self.event('provider_context_refreshed', revision=self._memory_revision)
-                    elif (provider is not None and provider.decision_complete(None)
-                          and not self.host.outputs.speech_pending and not self.host.outputs.speech_audible):
-                        provider.request_context_refresh()
-                await asyncio.sleep(.05)
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            self.disconnect('coordinator_pump_failed')
-            # Background coordination failure never faults local media/motion.
-            self.last_fault = 'coordinator_pump_failed'
+        """Nobody else brings the notebook back, so whatever goes wrong with one of these, the others go on, and it is tried again."""
+        duties = (self._watch_process, self._drain_cognitive_cues, self._expire_receipts, self._watch_link, self._report, self._write_out,
+                  self._offer_memories, self._note_scope, self._refresh_context)
+        while not self._closing:
+            for duty in duties:
+                try:
+                    if inspect.isawaitable(done := duty()):
+                        await done
+                except Exception as exc:  # Background coordination failure never faults local media/motion.
+                    self._fell(duty, exc)
+            await asyncio.sleep(.05)
+
+    async def _watch_process(self):
+        if not self.launch:
+            return
+        if self._process is None or self._process.returncode is not None:
+            if self._log is not None:
+                self._log.close()
+                self._log = None
+            await self._spawn()
+        elif self._client is None:  # It goes by itself when its link is closed, but perhaps something holds it.
+            alone, patience = self.clock() - self._unlinked_at, LEAVES_S if self._met else STARTS_S
+            if alone > patience + LEAVES_S:
+                self._process.kill()
+            elif alone > patience and not self._told:
+                self._told = True
+                LOG.warning('The notebook runs on without a link. It is told to go')
+                self._process.terminate()
+
+    def _expire_receipts(self):
+        for ident, pending in tuple(self._live_requests.items()):
+            if self.clock() >= pending['expires_at']:
+                self._live_reply(ident, {})  # Unknown admission, never replay automatically.
+
+    def _watch_link(self):
+        _ = self.policy.healthy  # Expiry cannot depend on a tool arriving.
+        if (not self._hydrated and self._hydration_task is None and self.policy.healthy
+                and hasattr(self.host, 'activities')):
+            self._hydration_task = asyncio.create_task(self._hydrate_activities(), name='activity-history')
+        if self.policy.withdrawn and self._writer is not None:
+            self.disconnect('lease_withdrawn')
+
+    def _report(self):
+        if self._writer is None or self._writer.is_closing() or self.clock() - self._last_status < .25:
+            return
+        self._last_status = self.clock()
+        self._send('heartbeat', {}, ordered=False)
+        snapshot = self._snapshot()
+        raw = json.dumps(snapshot, allow_nan=False).encode()
+        if len(raw) <= 48_000:
+            self._telemetry['status'] = snapshot
+            return
+        ident = secrets.token_hex(8)
+        chunks = [raw[start:start+24_000] for start in range(0, len(raw), 24_000)]
+        for index, chunk in enumerate(chunks):
+            self._send('telemetry', {'topic': 'snapshot_chunk', 'value': {
+                'id': ident, 'index': index, 'total': len(chunks),
+                'data': base64.b64encode(chunk).decode()}}, ordered=False)
+
+    async def _write_out(self):
+        if self._writer is None or self._writer.is_closing():
+            return
+        for topic, value in tuple(self._telemetry.items()):
+            self._telemetry.pop(topic, None)
+            self._send('telemetry', {'topic': topic, 'value': value}, ordered=False)
+        while self._control:
+            packet = self._control.popleft()
+            self._bytes -= len(packet)
+            try:
+                self._writer.write(packet)
+                async with asyncio.timeout(.2):
+                    await self._writer.drain()
+            except (TimeoutError, ConnectionError, OSError):
+                self.disconnect('peer_backpressure')
+                break
+
+    def _offer_memories(self):
+        if self.host.provider is None or self._memory_stale:
+            return
+        for ident, outcome in tuple(self._memory_outcomes.items()):
+            if ident not in self._memory_deliveries and self.host.runtime.snapshot.state == 'engaged':
+                if self.host.provider.enqueue_context(json.dumps(outcome), provenance='memory_receipt:' + ident,
+                                                      expires_at=self.clock()+120, activity_id=outcome.get('activity_id')):
+                    self._memory_deliveries.add(ident)
+
+    def _note_scope(self):
+        scope = self.host.runtime.snapshot.scope
+        if scope != self._scope:
+            self._scope = scope
+            self.event('scope', epoch=scope.epoch, revision=scope.revision,
+                       state=str(self.host.runtime.snapshot.state))
+
+    def _refresh_context(self):
+        if not self._memory_stale:
+            return
+        provider = self.host.provider
+        if self.host.runtime.snapshot.scope.epoch != self._memory_refresh_epoch or self.host.runtime.snapshot.state == 'asleep':
+            self._memory_stale = False
+            self.event('provider_context_refreshed', revision=self._memory_revision)
+        elif (provider is not None and provider.decision_complete(None)
+              and not self.host.outputs.speech_pending and not self.host.outputs.speech_audible):
+            provider.request_context_refresh()
 
     async def close(self):
         if self._closing:

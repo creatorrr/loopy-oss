@@ -8,6 +8,7 @@ from dataclasses import dataclass
 SILENT_S = 0.3  # without a voice this long, a line has paused or ended
 PAUSE_S = 1.0  # a pause this long, beyond the time it takes to recognise a word, ends a line that leaves nothing open
 LAST = frozenset({"joke", "punchline"})  # their point is the end, so knowing it early must not spoil it
+GAME = frozenset({"lost", "won"})  # "You lost ..." may go on with a feather, and Loopy sulks for long. So it counts once they have said it all
 
 
 @dataclass(frozen=True)
@@ -29,7 +30,11 @@ class Meanings:
         for r in readings:
             act, p = max(r.chances.items(), key=lambda c: c[1])
             line = next((v for (own, b), v in self.lines.items() if own == r.own and abs(b - r.begun) < 0.06), None)
-            if line is None or p < self.sure:
+            if line is None:
+                continue
+            if line["act"] in GAME and act != line["act"]:
+                line["act"] = ""
+            if p < self.sure:
                 continue
             if act != line["act"]:
                 line.update(act=act, known=t, p=p)
@@ -43,9 +48,12 @@ class Meanings:
     def __call__(self, begun, now, own):
         """(act, seconds since it was understood, how sure), or "" while it is not."""
         line = next((v for (mine, b), v in self.lines.items() if mine == own and abs(b - begun) < 0.02), None)
-        if line is None or not line["act"] or line["act"] in LAST and line["over"] is None:
+        if line is None or not line["act"]:
             return "", 0.0, 0.0
-        return line["act"], now - (max(line["known"], line["over"]) if line["act"] in LAST else line["known"]), line["p"]
+        waits = line["act"] in LAST or not own and line["act"] in GAME
+        if waits and line["over"] is None:
+            return "", 0.0, 0.0
+        return line["act"], now - (max(line["known"], line["over"]) if waits else line["known"]), line["p"]
 
 
 def told(words, quiet, hush):

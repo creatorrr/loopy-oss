@@ -259,12 +259,64 @@ def faces_class(room):
     return Faces
 
 
-def gallery(room, known):
-    """Stands in for ``keepsake.gallery_names``: whose face that is, for everybody the owner has enrolled."""
+def gallery(room, known, sure=False):
+    """Stands in for ``keepsake.gallery_names``: whose face that is, for everybody who is enrolled. ``sure``: whoever is not among them is surely nobody's, as
+    ``faces.Faces`` says after three clear views, and nobody is known without one."""
     def names(_perception, faces):
         there = {name: spot[0] for voice, name in known.items() if (spot := room.bearing(voice))}
-        return [next((name for name, bearing in there.items() if abs(bearing - f.yaw) < 12), "") for f in faces]
+        return [next((name for name, bearing in there.items() if abs(bearing - f.yaw) < 12), None if sure else "") for f in faces]
     return names
+
+
+def book_from(path, folder):
+    """A made-up memory as her shelf has it, written out of one file. Returns the folder and what a made-up store knows besides."""
+    from loopy.book.shelf import Shelf
+
+    told, shelf, serial = json.loads(Path(path).read_text()), Shelf(Path(folder)), iter(range(1, 1000))
+    hears = {}
+
+    def of(line):
+        ident = f"M-MADE{next(serial):04d}"
+        hears[ident] = line.get("hear", "anyone")
+        return ident
+    pages = {name: dict(made=time.time(), lines=[dict(text=line["text"], of=[of(line)], hear=line.get("hear", "anyone"), bring=line.get("bring", False)) for line in lines]) for name, lines in told["pages"].items()}
+    store = [(of(line), line["text"]) for line in told["store"]]
+    shelf.write("pages", pages)
+    shelf.write("cards", [dict(id=f"c-{n}", state="here", kind="fact", day="d0", at="2026-05-20T18:00:00-07:00", bring=False, **card) for n, card in enumerate(told.get("cards", ()), 1)])
+    shelf.write("book", dict(home=told["home"], reads=told["reads"], ids=hears, pages=[dict(subject=name, person=name in told["home"], ask=f"What about {name}?") for name in pages]))
+    return shelf.folder, [*store, *((line["of"][0], line["text"]) for page in pages.values() for line in page["lines"])]
+
+
+def store_class(memories, notes, slow=(3., 6.)):
+    """Stands in for ``book.store.Store``: as slow as the real one, and a small model answers from made-up memories."""
+    import random
+
+    from loopy.providers.talk_notes import SmallModel
+
+    chance, form = random.Random(1), dict(type="object", additionalProperties=False, required=["answer", "of"], properties=dict(answer=dict(type="string"), of=dict(type="array", items=dict(type="string"))))
+
+    class Store:
+        def __init__(self, _key, thread=""):
+            self.thread = thread or "th_made_up"
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_):
+            pass
+
+        async def recall(self, question, context=""):
+            import os
+            began, model = time.monotonic(), SmallModel(os.environ["OPENAI_API_KEY"])
+            try:
+                found = await model("Answer a question from these memories alone. of: the numbers of those that the answer rests on. If they don't say it, answer that nothing is known of it, "
+                                    "and of is empty. " + context, "\n".join(f"{i}: {text}" for i, text in memories) + f"\n\nTHE QUESTION\n{question}", form)
+            finally:
+                await model.close()
+            await asyncio.sleep(max(0., began + chance.uniform(*slow) - time.monotonic()))
+            notes.tell("recalled", question=question, answer=found["answer"], of=found["of"], took=round(time.monotonic() - began, 1))
+            return dict(answer=found["answer"], sources=[(i, dict(memories)[i]) for i in found["of"] if i in dict(memories)])
+    return Store
 
 
 class Pages(httpx.AsyncBaseTransport):

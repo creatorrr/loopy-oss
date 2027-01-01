@@ -57,7 +57,7 @@ POINT_S = 2.0  # so long after one gesture it makes no other for its own words
 UNDER = 0.12  # share of the company that goes on under its own voice. A third of its size is left
 BY_ITSELF = "a pastime"  # beside what it does while nobody needs it. System 2 gets no word of each, but an account
 GLAD_S = 200.0  # after so long without anybody it is glad of whoever comes
-SMALL_TALK = frozenset({"", "chat", "phone", "argue", "count_in", "whisper"})  # nothing a dance has to end for
+SMALL_TALK = frozenset({"", "chat", "assent", "phone", "argue", "count_in", "whisper"})  # nothing a dance has to end for
 PLAIN = 0.45  # music as sure as this has a beat to dance to
 
 
@@ -133,6 +133,7 @@ class Context:
     tired: frozenset[str] = frozenset()  # what it has done so often of its own will that it may not begin it again just yet
     hurt: float = 0.0  # seconds until a scolding has healed
     hurt_by: tuple[str, float] | None = None
+    other: float | None = None  # and where somebody else is, whom it may turn to instead
     lost: bool = False  # and it was no scolding, but a game that went against it
     sorrow: float = 0.0  # seconds that somebody's sadness will still be in the room
     show: Show | None = None  # its own last joke or dance
@@ -752,14 +753,24 @@ def beaten(x):
     return [_r("sulk", 1.0, "sulky", 0.65, 0.25, hold=1.5, onset=(0.1, 1.5), at=("self", turned_from(x.company[1] if x.company else x.facing, x)))]
 
 
+def huffs(x):
+    """Whoever has said a curt goodbye does not go on looking at them."""
+    where = x.hurt_by if x.hurt_by and x.hurt_by[1] is not None else x.company or ("", x.facing)
+    return [_r("sulk", 1.0, "sulky", 0.65, 0.4, hold=1.5, onset=(0.0, 0.5), at=("self", past(where[1], x)))]
+
+
 @rule("own_speech")
 def own_speech(c, x):
     if c.sure < 0.5:
         return [_r("still", 1.0, phase="wait")], (), ""
-    if c.detail == "punchline":  # T9: a quick look to see whether it landed
-        return [_r("check_in", 0.8, "playful", onset=(0.1, 1.0)), _r("proud", 0.2, "proud", 0.4)], ("laugh",), ""
+    if c.detail == "punchline":  # T9: she looks at them with a straight face, one ear goes out sideways and stays there, and she waits to see whether it landed
+        return [_r("ear_perk", 1.0, "playful", 0.9, hold=1.5, onset=(0.1, 0.8))], ("laugh", "giggle"), ""
     if c.detail == "lost":
         return beaten(x), (), ""
+    if c.detail == "huff":
+        return huffs(x), (), ""
+    if c.detail == "looks":  # she has told them that she does, so she had better
+        return [_r("look", 1.0, "calm", 0.6, 0.7, hold=1.5, onset=(0.0, 0.4), at=(c.about, c.bearing)) if c.off > OFF else _r("still", 1.0, phase="wait")], (), ""
     # The first words of a quip pass for a song now and then, and it would sway to its own talk.
     guessed, late = c.detail in FELT and c.sure < (SURE if c.detail == "sing" else SURE - 0.1), x.hush and not x.speaking
     if guessed or c.detail not in SPIRITED and (late or gestured(x) < POINT_S):  # one clear gesture for a line, and none on top of another
@@ -887,8 +898,13 @@ def sulk(x, since):
     """T5: after the shock it turns away and low, for as long as it hurts."""
     if not (x.hurt and x.hurt_by) or frightened_by(x):  # a bang is nobody's fault
         return None
-    away = turned_from(x.facing if x.hurt_by[1] is None else x.hurt_by[1], x)
+    away = past(x.facing if x.hurt_by[1] is None else x.hurt_by[1], x)
     return () if since < 0.9 else [_r("sulk", 1.0, "sulky", 0.65, 0.25, hold=1.5, at=("self", away))]
+
+
+def past(where, x):
+    """To somebody else who is there, which is plainer than any back. Alone with them it only shows them a shoulder."""
+    return turned_from(where, x) if x.other is None or abs(x.other - where) < AVERT else round(x.other, 1)
 
 
 def turned_from(where, x):
@@ -943,7 +959,7 @@ def frightened_by(x):
     return next((c for c in x.cues if c.kind in ("bang", "alarm", "drop_object") and c.age < 4), None)
 
 
-@second("check_in proud", 6.0, "my own joke")
+@second("ear_perk", 6.0, "my own joke")
 def landed(x, since):
     """T9: it waits to see. A smile is a relief. Nothing at all is a small droop, once."""
     if not (x.show and x.show.what == "joke" and x.show.age < 6):
@@ -1056,7 +1072,7 @@ TOLD = frozenset({"speech", "overlap", "quoted", "correction", "punchline"})  # 
 
 def pull(c: Cue) -> float:
     fresh = 1.0 if c.ongoing else max(0.0, 1.0 - c.age / SHORT)
-    base = PULL[c.kind] + (0.35 if c.detail in URGENT_WORDS and c.kind == "speech" or c.detail == "lost" else 0.0)  # no nod gets in the way of a good sulk
+    base = PULL[c.kind] + (0.35 if c.detail in URGENT_WORDS and c.kind == "speech" or c.detail in ("lost", "huff", "looks") else 0.0)  # no nod gets in the way of a good sulk
     if c.kind == "own_speech" and (c.sure < 0.5 or c.detail in ("plain", "story")):
         base = 0.2
     if c.kind in ("speech", "overlap") and c.sure < 0.5 and c.off > OFF:  # somebody is talking and it is looking elsewhere
@@ -1125,8 +1141,8 @@ def note_for(c):
     """At most six words for System 2, stating evidence and never a motive."""
     if c.kind == "ride":
         return RIDDEN.get(c.detail, NOTES["ride"])
-    if c.detail == "lost":
-        return "a lost game"
+    if c.detail in ("lost", "huff"):
+        return "a lost game" if c.detail == "lost" else "a sharp word"
     return "" if c.kind not in NOTES else NOTES[c.kind] + (side(c.bearing) if c.kind in ("bang", "odd_sound", "alarm", "voice_offscreen", "drop_object") else "")
 
 
@@ -1265,6 +1281,8 @@ def _second(x):
 def _nudged(x, small, song):
     """The dance goes on. Somebody who comes in, waves, talks or does something small gets its eyes, and nothing more."""
     doing, talks = x.doing, x.spoken_to and small.about == x.spoken_to[0]
+    if song and small.detail == "looks" and small.off > OFF and (same := next((r for r in _answer(music(song, x)[0], small, x, ()).reactions if r.skill == doing.skill), None)):
+        return Answer([replace(same, phase="revise", about="", bearing=small.bearing, weight=1.0)], small, key="own_speech/looks/dancing")
     if song and (small.kind in SEEN or talks) and (small.sure >= 0.5 or talks) and pull(small) >= 0.12 and small.about != doing.about and small.off > 5:
         ahead = x.company[1] if x.company else 0.0
         same = next((r for r in _answer(music(song, x)[0], small, x, ()).reactions if r.skill == doing.skill), None)

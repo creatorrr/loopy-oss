@@ -51,6 +51,7 @@ SURE = .55  # if they are so much alike on average. No stranger in the trial was
 UNLIKE, DOUBTS = .3, 2  # and so many in a row that are less like it than that take it away
 VAGUE = .34  # what one counts for that is neither like nor unlike. One of 40 invented strangers looked that way time and again
 SOON_S, THEN_S = .25, .5  # from one look at a head to the next, while it is undecided and once it is not
+PICTURES, CERTAIN = 12, .6  # and after so many views it is beyond doubt, if they are so much alike on average. The same person was usually above that against another day
 STRANGER, SELDOM_S = 6, 2.  # after so many clear views of nobody in the gallery that is who it is, and is asked less often
 GONE_S = 6.  # a track that was not seen for so long is over. ``watching`` lets go of it after five
 NEARER = 1.5  # times as high a head is that of whoever is really there, and the other one a picture of them
@@ -206,6 +207,8 @@ class _Track:
     votes: deque = field(default_factory=lambda: deque(maxlen=AGREE))  # (when, whom it speaks for, how alike) of the last clear views
     told: float = -math.inf  # when a view last agreed with the name
     against: float = 0.  # clear views in a row that did not
+    alike: deque = field(default_factory=lambda: deque(maxlen=40))  # how alike the clear views were since then
+    sure: bool = False  # whether that has once been beyond doubt. A head turned aside later on is still theirs
     nobody: int = 0  # and that spoke for nobody
     size: float = 0.  # how high their head is, as a share of the picture
     due: float = -math.inf
@@ -231,6 +234,8 @@ class Faces:
         self.views += 1
         if t.name:
             own = scores.get(t.name, 0.)
+            t.alike.append(own)
+            t.sure = t.sure or len(t.alike) >= PICTURES and sum(t.alike) >= CERTAIN * len(t.alike)
             if own >= LIKE and name in ("", t.name):
                 t.told, t.against = now, 0.
             else:
@@ -242,6 +247,9 @@ class Faces:
         agreed = len(t.votes) == AGREE and all(n == name and now - at < WITHIN_S for at, n, _ in t.votes) and sum(s for *_, s in t.votes) >= SURE * AGREE
         if not t.name and name and agreed and self._free(name, t):
             t.name, t.told, t.against = name, now, 0.
+            t.alike.clear()
+            t.alike.extend(s for *_, s in t.votes)
+            t.sure = False
             self.named += 1
 
     @staticmethod
@@ -274,6 +282,12 @@ class Faces:
         """Their name, once that is sure, or ""."""
         t = self.tracks.get(ident)
         return t.name if t is not None and t.name and not self.hides(t.name) else ""
+
+    def certain(self, name):
+        """Whether this face is theirs beyond doubt, by many views, so that not even they could talk her out of it. Whoever shakes their head as they
+        say so may look a little less like themselves."""
+        t = next((t for t in self.tracks.values() if t.name == name), None)
+        return t is not None and t.against < 1 and t.sure
 
     def met(self):
         """[(name, head in the newest picture, when a view last agreed)] of everybody known, for ``StreamBody``."""

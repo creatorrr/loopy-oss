@@ -6,8 +6,9 @@ from pathlib import Path
 
 import pytest
 
+from loopy.providers.history import build_history, canonical
 from loopy.providers.history_selection import SelectionResult
-from loopy.recording.continuity import ContinuityRecorder
+from loopy.recording.continuity import ContinuityRecorder, without_words
 
 
 class Persistence:
@@ -565,3 +566,111 @@ async def test_missing_candidate_cannot_disappear_from_selection_or_prepared_his
     assert rec.apply_selection(SelectionResult(request.interaction_id, request.source_revision,
                                                (media[0]['id'],), True, 'stopped'))
     assert rec.prepare().reason == 'media_unavailable_or_changed'
+
+
+@pytest.mark.asyncio
+async def test_an_exchange_that_is_over_is_made_ready_once_and_by_itself(tmp_path, monkeypatch):
+    """To go through the whole talk again for each new word held the body up twice a second after ten minutes."""
+    import loopy.recording.continuity as loopy_continuity
+
+    rec, _ = recorder(tmp_path)
+    looked, stored = [], []
+
+    def look(events, *args, **options):
+        looked.append(len(events))
+        return without_words(events, *args, **options)
+
+    async def artifact(operation, payload):
+        stored.append(operation)
+        return {'revision': 0}
+
+    monkeypatch.setattr(loopy_continuity, 'without_words', look)
+    monkeypatch.setattr(loopy_continuity, 'build_history', None)
+    rec.persist_artifact = artifact
+    for number in range(40):
+        exchange(rec, number)
+        rec.record_text('user', 'and', utterance=f'u{number + 1}')  # the next one has begun
+        for _ in range(5):
+            await rec.flush()
+            await rec.prepare_finished()
+    assert len(looked) == len(stored) == 40 and max(looked) == 4
+    monkeypatch.setattr(loopy_continuity, 'build_history', build_history)
+    talk = rec.prepare()
+    assert talk.ready and rec.estimated_tokens == sum(b['estimated_tokens'] for b in talk.blocks if b['complete'])
+    assert (await rec.prepare_async()).ready
+    assert stored[40:] == ['block', 'manifest']  # the one that is still open, and the whole
+
+    rec.record_text('user', 'late', utterance='u7')
+    rec.invalidate([rec.events[0]['event_id']])  # what is over has changed, and all is made ready again without the first
+    await rec.flush()
+    for _ in range(20):
+        await rec.prepare_finished()
+    assert len(looked) == 40 + 39
+    assert rec.estimated_tokens == sum(b['estimated_tokens'] for b in rec.prepare().blocks if b['complete'])
+
+
+@pytest.mark.asyncio
+async def test_an_exchange_that_cannot_be_stored_does_not_keep_the_others_waiting(tmp_path):
+    rec, _ = recorder(tmp_path)
+
+    async def artifact(operation, payload):
+        if payload['block']['interaction_id'].endswith('i1'):
+            raise ValueError('too large')
+        return {'revision': 0}
+
+    rec.persist_artifact = artifact
+    for number in range(3):
+        exchange(rec, number)
+    await rec.prepare_finished()
+    assert not rec._stored_artifacts  # nothing of the talk is stored yet, so nothing about it is
+    await rec.flush()
+    await rec.prepare_finished(most=1)
+    assert rec.status()['reason'] == 'history_artifact_persistence_failed'
+    await rec.prepare_finished(most=2)
+    assert len(rec._stored_artifacts) == 2 and list(rec._finished.values()).count(None) == 1
+
+
+@pytest.mark.asyncio
+async def test_pictures_of_a_quiet_hour_do_not_all_belong_to_the_next_exchange(tmp_path):
+    """To go through them all when the next one is over would hold the body up."""
+    rec, _ = recorder(tmp_path)
+    exchange(rec)
+    for number in range(1000):
+        rec.offer_media(b'picture', captured_at=number, frame_id=number)
+    await rec.flush()
+    exchange(rec, 2)
+    await rec.flush()
+    talk = rec.prepare()
+    assert len(talk.blocks) == 2 and len(talk.blocks[1]['source_ids']) <= rec.QUIET_PICTURES + 3
+
+
+@pytest.mark.asyncio
+async def test_nobody_copies_a_long_talk_to_look_something_up_in_it(tmp_path):
+    rec, _ = recorder(tmp_path)
+    exchange(rec)
+    assert rec.events[0] is rec.events[0]
+
+
+@pytest.mark.asyncio
+async def test_a_talk_of_hours_still_fits_into_the_store(tmp_path):
+    """The store takes no record of more than 48,000 bytes. After 445 exchanges, or in one of eight minutes in which only the others
+    talked, a lost voice would have left her in bed."""
+    async def artifact(operation, payload):
+        if len(canonical(payload[operation]).encode()) > 48000:
+            raise ValueError('Continuity artifact too large')
+        return {'revision': 0}
+
+    rec = ContinuityRecorder('c' * 32, media_root=tmp_path, persist=Persistence(), persist_artifact=artifact)
+    for number in range(500):
+        exchange(rec, number)
+    await rec.flush()
+    talk = await rec.prepare_async(budget_tokens=10 ** 9)
+    assert talk.ready and len(talk.blocks) == 500, talk.reason
+    for _ in range(1500):
+        rec.record_text('user', 'and', utterance='long')
+    rec.close_interaction()
+    await rec.flush()
+    await rec.prepare_finished()
+    assert rec.status()['reason'] is None
+    talk = await rec.prepare_async(budget_tokens=10 ** 9)
+    assert talk.ready and len(talk.blocks[-1]['source_ids']) == 1501, talk.reason

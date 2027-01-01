@@ -109,11 +109,14 @@ def parser() -> argparse.ArgumentParser:
                    help="GPT-Live reply timing (default high)")
     p.add_argument("--character", choices=("classic", "new"), default="classic",
                    help="Who Loopy is with GPT-Live, for comparison")
+    p.add_argument("--mouth", choices=("clean", "cheeky"), default="clean",
+                   help="cheeky: with --character new Loopy swears now and then, in fun, and is told not to before children, guests or anybody who is low")
     p.add_argument("--decide", choices=("off", "shadow", "on"), default="off",
                    help="A quick decision of Gemini Decision 2 about every line near Loopy: whom it is for, and which look or small movement it asks "
-                        "for. shadow only writes it down beside the rules. The words of the last lines go to Google for it, with how many people are "
-                        "in view, where the voice comes from and whether whoever speaks looks at her. Only the names of people she has seen and can name "
-                        "are taken out, so it is off unless you choose it. Needs --er-paid-tier and GEMINI_API_KEY")
+                        "for. shadow only writes it down beside the rules, on gives it a word in whom a line is for and begins plain looks. The words of "
+                        "the last lines go to Google for it, with how many people are in view, where the voice comes from and whether whoever speaks looks "
+                        "at her. Only the names of people she has seen and can name are taken out, so it is off unless you choose it. Needs "
+                        "--er-paid-tier and GEMINI_API_KEY")
     p.add_argument("--live-model", choices=(*LIVE_MODELS, GPT_LIVE_MODEL), default=MODEL,
                    help="Live voice model used for the conversation")
     p.add_argument("--thinking-level", choices=("LOW", "MEDIUM", "HIGH"), default="LOW",
@@ -179,6 +182,12 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--talk-notes", choices=("on", "off"), default="on",
                    help="Keep short notes of the talk in memory and give them to GPT-Live when its own memory was made smaller. "
                         "GPT-6 Luna writes them from the transcript")
+    p.add_argument("--her-memory", choices=("off", "read", "on"), default="off",
+                   help="What Loopy knows from before today. read lets it come to her mind when she sees somebody or is asked, and asks her own store at mem.store if "
+                        "LOOPY_MEMSTORE_TOKEN is set. on also keeps the talk on this computer until she sleeps. Then a large OpenAI model makes a few notes of it, which costs "
+                        "money, and they go to that store (python -m loopy.book night). python -m loopy.book seed begins a book. Ask everybody at home first. It takes the place "
+                        "of the notebook in the conversation")
+    p.add_argument("--memory-folder", type=Path, help="Where that is. By default in ~/loopy-data/her-book")
     p.add_argument("--web", choices=("auto", "on", "search", "off"), default="auto",
                    help="Let GPT-Live look things up, tell the weather and the news, and know its town, all within seconds. "
                         "auto does that with --body-motion stream, and search is without the weather and the news. It takes the place of Background research in the conversation")
@@ -283,6 +292,8 @@ def validate_args(args: argparse.Namespace) -> None:
             raise ValueError(f"--decide needs {' and '.join(missing)}." + (
                 "" if args.er_paid_tier else " It sends the last lines of the talk and a few words about the people there to Google, which may use them on a free tier. If your Google "
                 "project has paid billing, say so with LOOPY_ER_PAID_TIER=1 in .env or the environment before the first start, or with --set er_paid_tier=true in a saved profile"))
+    if args.her_memory != "off" and (args.live_model != GPT_LIVE_MODEL or args.body_motion != "stream" or args.talk_notes != "on" or args.keepsake == "off"):
+        raise ValueError("--her-memory needs GPT-Live, --body-motion stream, --talk-notes on and a keepsake: they know who is there")
     if args.quick_words is not None and args.body_motion != "stream":
         raise ValueError("--quick-words needs --body-motion stream")
     if args.quick_pictures and args.body_motion != "stream":

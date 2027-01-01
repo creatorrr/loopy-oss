@@ -19,7 +19,7 @@ import pytest
 
 from loopy.contracts.performance import KEEP, Seen
 from loopy.judgment.mind import LiveMind
-from loopy.judgment.orders import Orders, found
+from loopy.judgment.orders import Orders, begun, explained, found, mentions
 from loopy.motion.bank import Bank
 from loopy.motion.body import BodyState
 from loopy.motion.expression import FIELDS
@@ -516,6 +516,33 @@ def test_an_order_is_told_once_and_taken_back_when_the_line_goes_on_to_mean_some
     assert orders("c", "Stop.") == ("stop", True) and orders("c", "Stop. Now nod.") == ("other", False)
 
 
+@pytest.mark.parametrize("lines,why", [
+    # The words say themselves that it is no order. So do these when they come without a pause or a full stop.
+    ("Don't stop|I can't wait|keep dancing till I say stop|she said okay Loopy stop|why did you stop|make it stop|did Loopy stop|we should really stop|I want him to freeze|the third stop|that's the bus stop|"
+     "stop by the|wait for it|when I clap we stop|is it still|he is stopping|it means still you know|okay I'll wait|I wish he'd stop", True),
+    # And here they do not. The recogniser had a name wrong, or did not know that somebody paused.
+    ("a cake Lukey stop|there is a kite above me stop|the gulls love you halt|too fast please stop|the tuba start it wait|one more step and you drop hold still|stay still Lucky|halt still|"
+     "one two and freeze|or it still|does it bite me Loopy stop|and then you stop", False)])
+def test_words_that_are_no_order_say_so_or_may_have_been_written_down_wrongly(lines, why):
+    for line in lines.split("|"):
+        assert mentions(line) and not {"stop", "hold"} & set(found(line)[0]) and explained(line) == why, line
+
+
+def test_a_laugh_and_what_is_said_after_a_stop_do_not_hide_it():
+    """GPT-Live writes a laugh in brackets, and the quick recogniser no pauses."""
+    for line in ("[laugh] Stop!", "That goose is so silly [laugh ] Stop", "Oh Loopy, [laugh ] stop, not again", "hey stop who gave you that trumpet", "oh Loopy stop not again"):
+        assert found(line)[0] == ["stop"], line
+    assert found("I said [laugh] don't stop") == ([], False) == found("She said [chuckle ] stop")
+
+
+def test_a_name_begins_an_order_in_the_middle_of_a_line_and_a_piece_of_a_word_is_none():
+    assert found("the goose is on the wrong boat okay Loopy stop") == (["stop"], True)
+    assert found("there goes the goose okay Lupe stop") == (["stop"], True) == found("okay Lukey stop")
+    for line in ("he said okay Loopy stop", "why did Loopy stop", "you tell her okay Loopy stop", "and he goes hey Loopy stop"):
+        assert found(line)[0] == [], line
+    assert begun("stop st") and begun("okay wai") and not begun("stop") and not begun("you're free")
+
+
 def rests(p, since, still=3.):
     """How many ticks after an order the last movement was. Head, torso and ears."""
     rows, times = np.array(p.robot.rows), np.array(p.robot.times)
@@ -738,6 +765,10 @@ def test_a_word_that_was_the_beginning_of_something_else_does_not_leave_it_stand
             for words in ("Stop", "Stop by", "Freeze", "Freeze the leftovers"):
                 p.policy.offer_words(words[0], words, p.host.clock())
                 assert p.policy.spoken_hold  # which had been said before that
+            tell(p, "You can move again.")
+            for words, holds in (("Freeze", True), ("Freeze the leftovers", False)):  # and what held her then does not now
+                p.policy.offer_words("w", words, p.host.clock())
+                assert p.policy.spoken_hold == holds
 
     virtual(session())
 
@@ -1482,7 +1513,7 @@ def test_a_stop_that_only_the_ear_had_can_be_taken_back_by_late_words_and_shorte
             for late in (True, False):
                 await set_off(p, "groove")
                 p.body.ears.say(p.host.clock())
-                await asyncio.sleep(1.7)
+                await asyncio.sleep(1.9)
                 assert p.policy.spoken_hold and p.body.stops["obeyed"]
                 if late:
                     for words in ("Stop", "Stop by", "Stop by the shop"):  # the conversation has them only now
@@ -1490,10 +1521,211 @@ def test_a_stop_that_only_the_ear_had_can_be_taken_back_by_late_words_and_shorte
                         await asyncio.sleep(.1)
                     assert not p.policy.spoken_hold
             await asyncio.sleep(3.1)
-            assert p.perform(dict(skill="freeze", for_s=5))["status"] == "accepted"  # the stop was 4.8 s ago
+            assert p.perform(dict(skill="freeze", for_s=5))["status"] == "accepted"  # the stop was 5 s ago
             at = p.host.clock()
             await asyncio.sleep(3.)
             assert rests(p, at, 2.) <= 12 and p.body.run is not None
+            hearing.cancel()
+
+    virtual(session())
+
+
+LOOPY_STOP = ("does it bite", "does it bite you", "does it bite you Lukey st", "does it bite you Lukey", "does it bite you Lukey stop")  # "Does it bite you? Loopy, stop!" as a quick recogniser may write it
+
+
+async def written(p, texts, every=.1):
+    """The quick recogniser writes one line, piece by piece, whose last word ended just before."""
+    for text in texts:
+        p.body.words.said = [Line(1, p.host.clock() - 1.2, text, False, p.host.clock() - .25)]
+        await asyncio.sleep(every)
+
+
+@pytest.mark.parametrize("told,obeyed", [("Does it bite you? Loopy, stop!", True), ("", True), ("We never stop.", False)])
+@pytest.mark.parametrize("sure", [True, False])
+def test_a_line_that_was_written_down_wrongly_does_not_undo_a_stop_and_the_conversation_has_the_last_word(bank, virtual, told, obeyed, sure):  # noqa: F811
+    """The ear has the stop, and the quick recogniser has it too but not her name. She must not dance on until the conversation has it as well."""
+    async def session():
+        async with play(bank, eyes=Eyes(np.random.default_rng(2)), mind=LiveMind(), ears=Song()) as p:
+            p.body.senses = (*p.body.senses[:2], Words(), p.body.senses[3])
+            p.body.words = p.body.senses[2]
+            hearing = asyncio.create_task(microphone(p))
+            await set_off(p, "groove")
+            at, run = p.host.clock(), p.body.run
+            p.body.ears.say(at, sure)
+            await written(p, LOOPY_STOP)
+            await asyncio.sleep(.7)
+            assert rests(p, at, 1.) <= 12 and p.body.doubt is not None
+            for i in range(len(told.split())):
+                p.policy.offer_words("u", " ".join(told.split()[:i + 1]), p.host.clock())
+                await asyncio.sleep(.1)
+            await asyncio.sleep(4.)
+            assert p.body.stops == dict(heard=1, obeyed=int(obeyed), taken_back=int(not obeyed))
+            assert p.policy.spoken_hold == obeyed and (rests(p, at) <= 12) == obeyed and (p.body.run is run) != obeyed
+            hearing.cancel()
+
+    virtual(session())
+
+
+@pytest.mark.parametrize("told,obeyed", [("", True), ("Okay", False), ("Okay . hmm", False), ("the walrus has my trumpet and nobody will give it back", True)])
+def test_a_sure_ear_alone_is_believed_unless_the_conversation_has_one_other_word_there(bank, virtual, told, obeyed):  # noqa: F811
+    """The ear may take an "okay" for a sure stop, and in a dance she would stand until somebody lets her go. But when two people
+    speak at once the conversation writes down one of them, and the stop may be the other's."""
+    async def session():
+        async with play(bank, eyes=Eyes(np.random.default_rng(2)), mind=LiveMind(), ears=Song()) as p:
+            hearing = asyncio.create_task(microphone(p))
+            await set_off(p, "groove")
+            at, run = p.host.clock(), p.body.run
+            p.body.ears.say(at)
+            await asyncio.sleep(1. if len(told) < 14 else .2)
+            for i, word in enumerate(told.split()):
+                await asyncio.sleep(.35 if word == "hmm" else 0.)  # said .6 s after the okay
+                p.policy.offer_words("u", " ".join(told.split()[:i + 1]), p.host.clock())
+                await asyncio.sleep(.2)
+            await asyncio.sleep(at + 2.2 - p.host.clock() if at + 2.2 > p.host.clock() else 0.)
+            assert p.body.doubt is None and p.policy.spoken_hold == obeyed and (p.body.run is run) != obeyed
+            hearing.cancel()
+
+    virtual(session())
+
+
+def test_an_okay_that_sounded_like_a_stop_does_not_hide_the_stop_after_it(bank, virtual):  # noqa: F811
+    async def session():
+        async with play(bank, eyes=Eyes(np.random.default_rng(2)), mind=LiveMind(), ears=Song()) as p:
+            hearing = asyncio.create_task(microphone(p))
+            await set_off(p, "groove")
+            at = p.host.clock()
+            p.body.ears.say(at)
+            await asyncio.sleep(1.)
+            p.policy.offer_words("u", "Okay", p.host.clock())
+            await asyncio.sleep(.2)
+            p.body.ears.say(p.host.clock())  # and this one nobody writes down
+            await asyncio.sleep(2.5)
+            assert p.policy.spoken_hold and rests(p, at, 2.) <= 12
+            hearing.cancel()
+
+    virtual(session())
+
+
+@pytest.mark.parametrize("quick,told", [("and then you stop", "And then you stop."), ("that's a heavy wait", "That's a heavy weight."), ("did the tuba stop", "Did the tuba stop?")])
+def test_words_that_the_conversation_does_not_have_as_an_order_are_none(bank, virtual, quick, told):  # noqa: F811
+    """It writes pauses and full stops down. In 192 lines with such a word, none of them for her, it had 92 that say nothing of why, and in 96 real stops not one."""
+    async def session():
+        async with play(bank, eyes=Eyes(np.random.default_rng(2)), mind=LiveMind(), ears=Song()) as p:
+            p.body.senses = (*p.body.senses[:2], Words(), p.body.senses[3])
+            p.body.words = p.body.senses[2]
+            hearing = asyncio.create_task(microphone(p))
+            await set_off(p, "groove")
+            at, run = p.host.clock(), p.body.run
+            p.body.ears.say(at, False)
+            await written(p, (quick.rpartition(" ")[0], quick))
+            assert p.body.doubt is not None  # it may have been "And then you... stop!"
+            await asyncio.sleep(at + .7 - p.host.clock())
+            for i in range(len(told.split())):
+                p.policy.offer_words("u", " ".join(told.split()[:i + 1]), p.host.clock())
+                await asyncio.sleep(.15)
+            assert (p.body.doubt is None) == ("weight" not in told)  # at the word, or once there is no more to come
+            await asyncio.sleep(1.)
+            assert p.body.doubt is None and not p.policy.spoken_hold and p.body.run is run
+            hearing.cancel()
+
+    virtual(session())
+
+
+@pytest.mark.parametrize("slowly", [.2, .8])  # she is still in doubt, or stands already
+def test_the_quick_recogniser_does_not_take_back_what_the_conversation_has_as_a_stop(bank, virtual, slowly):  # noqa: F811
+    """ "Loopy, wait. Is somebody in the boathouse?" It writes no full stop, and "wait is somebody" is no order."""
+    async def session():
+        async with play(bank, eyes=Eyes(np.random.default_rng(2)), mind=LiveMind(), ears=Song()) as p:
+            p.body.senses = (*p.body.senses[:2], Words(), p.body.senses[3])
+            p.body.words = p.body.senses[2]
+            hearing = asyncio.create_task(microphone(p))
+            await set_off(p, "groove")
+            at = p.host.clock()
+            p.body.ears.say(at)
+            await written(p, ("Loopy wait",), slowly)
+            p.policy.offer_words("u", "Loopy, wait", p.host.clock())
+            await written(p, ("Loopy wait is", "Loopy wait is somebody"))
+            p.policy.offer_words("u", "Loopy, wait. Is somebody", p.host.clock())
+            await asyncio.sleep(2.5)
+            assert p.policy.spoken_hold and rests(p, at, 2.) <= 12
+            p.policy.offer_words("u", "Loopy, wait until", p.host.clock())  # unless that takes it back, too
+            assert not p.policy.spoken_hold
+            hearing.cancel()
+
+    virtual(session())
+
+
+def test_a_stop_that_only_the_ear_had_ends_when_the_conversation_says_that_it_was_none(bank, virtual):  # noqa: F811
+    async def session():
+        async with play(bank, eyes=Eyes(np.random.default_rng(2)), mind=LiveMind(), ears=Song()) as p:
+            hearing = asyncio.create_task(microphone(p))
+            await set_off(p, "groove")
+            p.body.ears.say(p.host.clock())
+            await asyncio.sleep(2.3)
+            assert p.policy.spoken_hold
+            p.policy.offer_words("u", "We should never stop", p.host.clock())  # two in a hundred transcripts come so late
+            await asyncio.sleep(2.)
+            assert not p.policy.spoken_hold and p.doing in ("groove", "headbang")
+            hearing.cancel()
+
+    virtual(session())
+
+
+@pytest.mark.parametrize("word", ["stop", "freeze"])
+def test_at_rest_she_waits_for_the_conversation_only_after_a_word_that_counts_there(bank, virtual, word):  # noqa: F811
+    async def session():
+        async with play(bank, eyes=Eyes(np.random.default_rng(2)), mind=LiveMind(), ears=Ears(np.random.default_rng(3))) as p:
+            await asyncio.sleep(4.)
+            p.body.ears.beat = lambda now: None
+            await p.until(lambda: p.host.clock() - p.body.shown_at > 5.1, limit=60)
+            p.body.react(p.host.clock(), Reaction("start", "listen", "", 0., "curious", .8, .5))
+            await asyncio.sleep(.6)
+            at = p.host.clock()
+            p.body.ears.halts.append(Halt(at - .25, word, True))
+            await asyncio.sleep(1.2)
+            assert (p.body.doubt is not None) == (word == "freeze")
+            tell(p, word.capitalize() + "!", quick=False)
+            await asyncio.sleep(3.)
+            assert p.policy.spoken_hold == (word == "freeze") and (rests(p, at) <= 12) == (word == "freeze")
+
+    virtual(session())
+
+
+def test_a_line_that_comes_again_when_it_is_over_takes_no_later_stop_back(bank, virtual):  # noqa: F811
+    async def session():
+        async with play(bank, eyes=Eyes(np.random.default_rng(2)), mind=LiveMind(), ears=Song()) as p:
+            hearing = asyncio.create_task(microphone(p))
+            await set_off(p, "groove")
+            p.policy.offer_words("u", "Please don't stop", p.host.clock())
+            await asyncio.sleep(.8)
+            at = p.host.clock()
+            p.body.ears.say(at)
+            await asyncio.sleep(.4)
+            p.policy.offer_words("u", "Please don't stop", p.host.clock())  # the whole line once more, 1.2 s after its last word
+            await asyncio.sleep(3.)
+            assert p.policy.spoken_hold and rests(p, at) <= 12
+            hearing.cancel()
+
+    virtual(session())
+
+
+@pytest.mark.parametrize("line", [("stop", "stop st", "stop", "stop stop"), ("halt", "halt still"), ("stay still", "stay still Look", "stay still Lookie")])
+def test_a_line_that_is_still_being_written_does_not_let_her_go_in_between(bank, virtual, line):  # noqa: F811
+    async def session():
+        async with play(bank, eyes=Eyes(np.random.default_rng(2)), mind=LiveMind(), ears=Song()) as p:
+            p.body.senses = (*p.body.senses[:2], Words(), p.body.senses[3])
+            p.body.words = p.body.senses[2]
+            hearing = asyncio.create_task(microphone(p))
+            for ear in (False, True):
+                await set_off(p, "groove")
+                at = p.host.clock()
+                if ear:
+                    p.body.ears.say(at)
+                await written(p, line)
+                await asyncio.sleep(3.)
+                assert p.policy.spoken_hold and rests(p, at) <= 12
+                tell(p, "You can move again.")
+                p.body.words.said = []
             hearing.cancel()
 
     virtual(session())
@@ -1510,9 +1742,9 @@ def test_at_rest_a_sure_stop_holds_loopy_for_a_moment_and_an_unsure_one_not_at_a
                 await asyncio.sleep(.6)
                 at = p.host.clock()
                 p.body.ears.halts.append(Halt(at - .25, "stop", sure))
-                await asyncio.sleep(1.)
-                assert (p.body.doubt is not None) == sure and (rests(p, at, .9) <= 12) == sure
-                await asyncio.sleep(1.)
+                await asyncio.sleep(.5)
+                assert (p.body.doubt is not None) == sure and (rests(p, at, .4) <= 12) == sure
+                await asyncio.sleep(.2)  # there is nothing to stop, so nobody has to wait for the conversation
                 assert p.body.doubt is None and not p.policy.spoken_hold and not p.policy.hold_until
 
     virtual(session())
@@ -1537,7 +1769,7 @@ def test_a_stop_just_after_the_last_beat_holds_ears_and_all_and_nothing_from_bef
                 tell(p, "Stop!")
             else:
                 p.body.ears.halts.append(Halt(at - .25, "stop", True))
-            await asyncio.sleep(1.8)
+            await asyncio.sleep(2.)
             assert p.policy.spoken_hold
             assert p.perform(dict(skill="wiggle"))["status"] == "rejected" == p.ask(performance="torso_twist")["status"]
             await asyncio.sleep(2.)

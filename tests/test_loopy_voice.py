@@ -1,6 +1,7 @@
 """Offline voice matching, uncertainty, bounded buffering and lifecycle checks."""
 import asyncio
-from dataclasses import replace
+import json
+from dataclasses import asdict, replace
 
 import numpy as np
 import pytest
@@ -73,6 +74,17 @@ def test_somebody_is_known_after_a_second_and_a_short_word_by_the_voice_it_came_
     talk(r, (1, .2, 3.), (1, 6., 6.3), (2, 9., 9.3), until=11., clock=now)  # too short to be looked at
     assert [(who, name) for who, _, _, name in r.says(11.)] == [('D1-S1', 'Ada'), ('D1-S2', '')]
     assert r.status()['matched_speakers'] == 1 and r.status()['turns'] == 1 and r.status()['lately'][-1]['scores'] == {'Ada': 1.}
+
+
+def test_a_voice_that_comes_back_can_be_told_before_it_is_looked_at_again():
+    """Until its own sound has been looked at it has its name from before, and nobody can say since when. JSON has no word for minus infinity."""
+    now = [0.]
+    r = VoiceRecognition(gallery(), clock=lambda: now[0])
+    r.reset(1)
+    talk(r, (1, .2, 3.), (1, 6., 6.3), until=6.6, clock=now)
+    told = r.identities(6.6)
+    assert [(i.name, i.matched_at) for i in told] == [('Ada', None)]
+    json.dumps([asdict(i) for i in told], allow_nan=False)
 
 
 def test_a_turn_that_sounds_like_nobody_is_not_given_to_whose_voice_the_diarizer_took_it_for():

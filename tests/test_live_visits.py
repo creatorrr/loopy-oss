@@ -569,6 +569,20 @@ def test_a_face_it_has_met_settles_who_is_who(bank, virtual):  # noqa: F811
     virtual(run())
 
 
+def test_who_somebody_is_is_told_again_after_a_lost_link(bank, virtual):  # noqa: F811
+    """A name that somebody has said is told once, and her judgment begins anew with every wake."""
+    async def run():
+        async with visit(bank, Crowd(p1=8.), reader=Knows()) as (p, v):
+            p.host.keepsake = Told(("Ada", v.eyes.picture[3][0].head, 3.))
+            await asyncio.sleep(1.5)
+            assert company(p)["from_left"] == ["Ada"]
+            p.body.wake(p.host.clock(), again=True)
+            await asyncio.sleep(2.5)
+            assert company(p)["from_left"] == ["Ada"]
+
+    virtual(run())
+
+
 def test_the_last_name_that_is_said_counts_and_nobody_is_named_who_wants_to_be_forgotten(bank, virtual):  # noqa: F811
     """Names are misheard, and corrected a few seconds later."""
     async def run():
@@ -1185,5 +1199,135 @@ def test_the_status_counts_people_and_not_the_tracks_they_have_had(bank, virtual
                 await asyncio.sleep(1.5)
             said = v.mind.status()
             assert (said["people"], said["tracks"]) == (1, 4), said
+
+    virtual(run())
+
+
+class Rude(Knows):
+    KNOWN = Knows.KNOWN | {"Buzz off, Loopy": "goodbye", "Bye, Loopy, see you at the regatta": "goodbye", "Loopy!": "call", "Sorry, Loopy": "sorry"}  # as the reader took it
+
+
+def beside(p, since, bearing, *, within=14.):
+    """Seconds since then in which the head did not point at somebody there."""
+    t, yaw = np.array(p.robot.times), np.array(p.robot.rows)[:, YAW]
+    return (t[(t >= since) & (abs(yaw - bearing) > within)] - since).round(1)
+
+
+@pytest.mark.parametrize("people, other", [(dict(p1=-50., p2=-3.), -3.), (dict(p1=-20.), 5.), (dict(p1=18., p2=26.), -7.)])
+def test_told_to_get_lost_she_turns_away_from_them_for_a_while(bank, virtual, people, other):  # noqa: F811
+    """After a sharp word of theirs and a curt word of her own she must not stand there and look at them."""
+    async def run():
+        async with visit(bank, Crowd(**people), reader=Rude()) as (p, v):
+            them = people["p1"]
+            await says(p, v, "How was your day?", them, "D1-S1")
+            await asyncio.sleep(.6)
+            p.say("Long.")
+            await asyncio.sleep(4.)
+            since, there = time.monotonic(), max(-43., them)  # as far as her neck goes
+            await says(p, v, "Buzz off, Loopy", them, "D1-S1", seconds=1.2, late=.7)
+            await asyncio.sleep(1.4)
+            p.say("Suit", "yourself.")
+            await asyncio.sleep(12.)
+            away, t, yaw = beside(p, since, there), np.array(p.robot.times) - since, np.array(p.robot.rows)[:, YAW]
+            away = away[away > 1.2]  # their words come with a delay, and until then she may finish what she was at
+            assert 1.5 < away[0] < 4. and 7. < away[-1] < 11. and len(away) > 4.5 * 50, away[::25]
+            assert abs(yaw[(t > 5) & (t < 7.5)] - other).max() < 8, yaw[(t > 5) & (t < 7.5)][::25]  # to whoever else is there, or past them
+            did = [skill for _, skill in v.did(since)]
+            assert "sulk" in did and did[-1] in ("forgive", "peek") and "farewell" not in did  # and she looks back at them in the end
+            assert abs(yaw[-50:] - there).max() < 8
+
+    virtual(run())
+
+
+@pytest.mark.parametrize("words, after, back", [("Loopy!", 4.5, 3.5), ("Sorry, Loopy", 4.5, 3.5), ("so I went to the harbour and got some rope for us", 3., 5.)])
+def test_her_name_or_a_kind_word_ends_a_huff(bank, virtual, words, after, back):  # noqa: F811
+    async def run():
+        async with visit(bank, Crowd(p1=-20.), reader=Rude()) as (p, v):
+            since = time.monotonic()
+            await says(p, v, "Go away, Loopy", -20., "D1-S1", seconds=1.2, late=.7)
+            await asyncio.sleep(after)
+            assert p.motion.pose.yaw > 0  # she shows a shoulder
+            await says(p, v, words, -20., "D1-S1", seconds=.8, late=.7)
+            await asyncio.sleep(back)
+            assert p.motion.pose.yaw == pytest.approx(-20, abs=6) and time.monotonic() - since < 11 and p.robot is not None
+
+    virtual(run())
+
+
+@pytest.mark.parametrize("first, hers, huffs", [("Bye, Loopy, see you at the regatta", "Goodbye, then.", False), ("We need the harp today", "Goodbye, then.", True), ("We need the harp today", "Then have it.", False)])
+def test_her_own_curt_goodbye_is_meant_unless_somebody_has_taken_their_leave(bank, virtual, first, hers, huffs):  # noqa: F811
+    async def run():
+        async with visit(bank, Crowd(p1=-20.), reader=Rude()) as (p, v):
+            await says(p, v, "How was your day?", -20., "D1-S1")
+            await asyncio.sleep(3.)
+            since = time.monotonic()
+            await says(p, v, first, -20., "D1-S1", seconds=1.2, late=.7)
+            await asyncio.sleep(1.2)
+            p.say(*hers.split())
+            await asyncio.sleep(14.)
+            assert ("sulk" in [skill for _, skill in v.did(since)]) == huffs == bool(len(beside(p, since, -20.)))
+
+    virtual(run())
+
+
+@pytest.mark.parametrize("after", [.8, 1.2])
+def test_a_kind_goodbye_whose_words_come_late_ends_in_no_huff(bank, virtual, after):  # noqa: F811
+    """A transcript has a word 1.4 s after it was said, and by then she has begun to answer."""
+    async def run():
+        async with visit(bank, Crowd(p1=-20.), reader=Rude()) as (p, v):
+            await says(p, v, "How was your day?", -20., "D1-S1")
+            await asyncio.sleep(3.)
+            since = time.monotonic()
+            await says(p, v, "Bye, Loopy, see you at the regatta", -20., "D1-S1", seconds=1.4, late=1.5)
+            await asyncio.sleep(after)
+            p.say("Goodbye,", "then.")
+            await asyncio.sleep(10.)
+            assert {"farewell", "follow"} & (did := {skill for _, skill in v.did(since)}) and "sulk" not in did and not len(beside(p, since, -20.))
+
+    virtual(run())
+
+
+@pytest.mark.parametrize("hers", ["Goodbye, then.", "Suit yourself."])
+def test_no_word_of_her_own_takes_her_out_of_a_dance(bank, virtual, hers):  # noqa: F811
+    async def run():
+        async with visit(bank, Crowd(p1=8.), reader=Knows()) as (p, v):
+            v.ears.beat = lambda now: Beat(.5 * np.ceil(now / .5), .5, sure=.9)
+            v.ears.found = [Seen("music_start", time.monotonic())]
+            await asyncio.sleep(9.)
+            before = len(v.mind.log.issued)
+            p.say(*hers.split())
+            await asyncio.sleep(8.)
+            assert {(r["phase"], r["skill"]) for r in v.mind.log.issued[before:]} <= {("continue", "groove"), ("revise", "groove")}
+
+    virtual(run())
+
+
+@pytest.mark.parametrize("stopped", [False, True])
+def test_when_she_says_that_she_looks_at_somebody_she_does_or_is_told_that_she_does_not(bank, virtual, stopped):  # noqa: F811
+    """What she says of her own eyes has to come true, or her voice hears that it has not."""
+    async def run():
+        async with visit(bank, Crowd(p1=-28., p2=10.), reader=Knows()) as (p, v):
+            await says(p, v, "How was your day?", 10., "D1-S2")
+            await asyncio.sleep(3.)
+            await says(p, v, "You never salute me, do you", -28., "D1-S1")
+            v.mind.judge.whom.go("p2", 0.)  # as if the other one had said it
+            await asyncio.sleep(1.)
+            v.mind.judge.whom.go("p2", 0.)
+            if stopped:
+                p.policy.keep_still(p.host.clock())
+            before = p.motion.pose.yaw
+            assert not v.mind.promised(p.host.clock())
+            p.say("I’m", "facing", "you", "right", "now.")
+            told = []
+            for _ in range(60):
+                await asyncio.sleep(.1)
+                told += [text for text in [v.mind.promised(p.host.clock())] if text and text not in told]
+            if stopped:
+                assert p.motion.pose.yaw == pytest.approx(before, abs=2) and told == [
+                    "You said that you're looking at the one on the right, and you aren't. You're looking at the one on the left, and the one on the right is to your right. Turn there, or own up."]
+            else:
+                assert p.motion.pose.yaw == pytest.approx(-28, abs=5) and told == ["You're looking at the one on the right now, as you said."]
+                await asyncio.sleep(4.)
+                assert p.motion.pose.yaw == pytest.approx(-28, abs=5)  # and it is still true a while later
 
     virtual(run())

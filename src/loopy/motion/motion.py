@@ -241,6 +241,7 @@ class Motion:
         self.parking = False
         self.paused = False
         self.ticks = 0
+        self.stalls = None  # counts the orders that go out late, see motion/stalls.py
         self.settle_until = 0.0
         self.now = time.monotonic()
         self.libraries = libraries or {}
@@ -1791,6 +1792,8 @@ class Motion:
             if getattr(mini, 'pause_motion', False):
                 previous = clock = now
                 self.sent = None
+                if self.stalls is not None:
+                    self.stalls.rest()
                 await asyncio.sleep(.02)
                 continue
             before = self.pose
@@ -1823,6 +1826,8 @@ class Motion:
                     self._started_effects.pop(ident, None)
             else:
                 self.sent = None
+                if self.stalls is not None:
+                    self.stalls.rest()
             self.ticks += 1
             # Never issue two writes back-to-back after a slow SDK call.
             if self.halfway:
@@ -1871,6 +1876,8 @@ class Motion:
         except Exception as exc:
             self.movements.fail("motor writer failed (" + type(exc).__name__ + ")", time.monotonic())
             raise
+        if self.stalls is not None:
+            self.stalls.order(up=self.body.state is not BodyState.ASLEEP)
 
 
 async def _until(at: float) -> None:

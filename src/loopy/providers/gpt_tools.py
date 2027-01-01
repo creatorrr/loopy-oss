@@ -65,28 +65,6 @@ def delegation(tools):
         instructions=BACKEND + (WITH_SOUND + IN_TURN + CLOSES) * waits, tools=tools, parallel_tool_calls=False, tool_choice="auto"))
 
 
-QUICK = """
-Plain looks and turns to a side, looking round, a nod and a shake are not yours. The body does them by itself the moment they are said. A message
-that begins with [LOG] is no request. It tells what has been done already, with the time of day. Never do again what stands there, and never give
-Loopy the times. What needs more than that is yours as before: several movements, a manner, a person by name, a thing to find. If nothing is
-left to do, say only: Nothing is open. Stay quiet."""
-QUICK_MOVES = ("look_left", "look_right", "nod", "shake")
-
-
-def without_quick(tools):
-    """The same without what the quick decision does at once, see ``judgment.decide``."""
-    out = []
-    for tool in tools:
-        if tool["name"] == "look_around":
-            continue
-        if tool["name"] == "move":
-            fields = tool["parameters"]["properties"]
-            rest = [m for m in fields["movement"]["enum"] if m not in QUICK_MOVES]
-            tool = dict(tool, parameters=dict(tool["parameters"], properties={k: v for k, v in fields.items() if k != "degrees"} | dict(movement=dict(fields["movement"], enum=rest))))
-        out.append(tool)
-    return out
-
-
 def choice(*options):
     return dict(type="string", enum=list(options))
 
@@ -214,8 +192,13 @@ for 'where are we?' and 'how do you know where we are?'."""
 NEAR = "Only if it depends on the town they are in, as in ‘near here’."
 
 
+THINK_BACK = """What Loopy has lived, heard, said and played before today, for 'do you remember', 'what did we do last time?', 'who won?', 'what do you know about \
+me?', for people she has met, and for how her body works and what to do when something is wrong with it. question is one whole question in plain English, with the \
+names of whom and what it is about, as she would ask herself. What comes back goes to her, seconds later. Not for what was said in this talk, nor for what people ask each other, and never answer it for her."""
+
+
 def catalog(config, names, *, reader=False, memstore=False, workspace=False, objects=False, composes=False,
-            cues=ALL_CUES, people=False, looks=False, keepsake=False, outside=()):
+            cues=ALL_CUES, people=False, looks=False, keepsake=False, outside=(), memory=False):
     """Only expose capabilities the running host can actually serve. ``outside`` are the names of those that ask the world outside."""
     tools = []
 
@@ -278,6 +261,8 @@ def catalog(config, names, *, reader=False, memstore=False, workspace=False, obj
             " Leave them out for a thing that cannot be seen there. Then it is kept as something Loopy has only been told of." * composes, ("action", "called"),
             action=choice("person", "thing", "forget"), called=text(60), x=number(0, 1000), y=number(0, 1000),
             **({"mobile": described(dict(type="boolean"), "True when held or moving. Give x and y to mark a stationary thing.")} if composes else {}))
+    if memory:
+        add("think_back", THINK_BACK, ("question",), question=text(300))
     if "feedback" in names:
         add("feedback", "Leave a private note for the developers without identifying details.", ("note",), note=text())
     if outside:
@@ -403,9 +388,10 @@ def _normalize(name, args):
 
 
 OUTSIDE = frozenset({"look_up", "weather", "news", "whereabouts"})  # what comes from outside the house, see ``outside.py``
+LOOKS_UP = OUTSIDE | {"think_back"}  # answers that take seconds and go to the voice by themselves
 OUTLASTS = frozenset({"follow_person", "keep_in_mind"})  # still wanted when people have talked on meanwhile, and more than once in a turn
 MOVES = frozenset({"direct_body", "find_object", "face_tilt", "set_body_state"})  # and these, if nobody takes them back and nothing newer is asked for
-READS = OUTSIDE | {"recall_memory", "read_text", "memstore_recall", "memstore_personal_briefing", "memstore_workspace_briefing"}  # nor does it do any harm to look something up
+READS = LOOKS_UP | {"recall_memory", "read_text", "memstore_recall", "memstore_personal_briefing", "memstore_workspace_briefing"}  # nor does it do any harm to look something up
 GLANCES = frozenset({"look", "glance", "inspect", "follow", "scan", "check_in", "peek", "side_eye", "double_take"})  # steps of a performance that only turn her eyes somewhere
 BODY = frozenset({"move", "look_around", "body_action", "set_body_state", "dance", "perform", "find_object", "follow_person"})  # their names for the backend
 WORDS_LATE_S = 1.  # the words of a request can arrive after the delegation that they led to

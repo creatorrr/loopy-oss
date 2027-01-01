@@ -27,6 +27,7 @@ cognition, memory and bounded research workers. Its Pi extension is the operator
 | coordination | Python/Node process and protocol boundary |
 | operator | Commands and private control socket |
 | recording | Session capture and timestamp instrumentation |
+| book | What she knows from before today: its files, the night that writes them, and her store |
 | prompts, sound | Character text and audio expression |
 
 Start with `runtime/app.py` for composition, `runtime/host.py` for ownership,

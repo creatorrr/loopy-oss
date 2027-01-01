@@ -18,6 +18,7 @@ from loopy.judgment.rules import EASE, SONG, SURE, Show, Then, leads_to
 
 BACK_S = (20.0, 10.0, 15.0)  # valence, arousal and exploration need about this long to settle again
 HURT_S, LEAST_HURT_S = 26.0, 5.0  # a sulk ends by itself, or sooner for a kind word or when they simply talk on, but not at once
+HUFF_S = 8.0  # told to get lost, or after a curt goodbye of her own, she turns away for so long at the most
 LEAST_LOST_S = 19.0  # and after a lost game it is played out to beyond the stolen glance, whatever they say
 GRIEF_S = 18.0  # somebody's bad news is still in the room this long after they last spoke of it
 RESERVE = 0.5  # share of the usual ease that somebody new starts with
@@ -55,13 +56,14 @@ class Feelings:
         self.hurt_at, self.hurt_by, self.grief_of = 0.0, None, ""
         self.least, self.lost = LEAST_HURT_S, False  # how long it hurts at least, and whether it is only for a lost game
         self.show, self.led, self.then = None, None, None
-        self.child, self.copied = False, None
+        self.child, self.copied, self.huff = False, None, False
 
-    def update(self, t, modes, cues, here, *, names=None, acts=(), said="", company_mood=None, copied=None):
+    def update(self, t, modes, cues, here, *, names=None, acts=(), said="", company_mood=None, copied=None, huff=False):
         """``here`` holds the names of the people around, ``names`` the name behind each track id a cue may carry,
         ``acts`` what the body did, newest last, ``said`` any words that may tell who is here, and ``company_mood``
-        how the nearest person seems (valence or None, energy). ``copied`` is when somebody last did as Loopy had just done."""
-        gap, self.t, names = t - self.t, t, names or {}
+        how the nearest person seems (valence or None, energy). ``copied`` is when somebody last did as Loopy had just done, and ``huff``
+        whether a sharp word told it to get lost."""
+        gap, self.t, self.huff, names = t - self.t, t, huff, names or {}
         if tuple(modes) != self.home:  # System 2 has said how it feels now
             self.home = tuple(modes)
             self._pull((*self.home, 0.7))
@@ -126,8 +128,9 @@ class Feelings:
         if c.repeats > 1:  # the same again bores it
             self._pull(MOVES["bored"])
         lost = c.detail == "lost" and c.age < 1 and not (self.lost and self.hurt_until > self.t)  # once for a game, however often anybody says so
-        if what == "scold" or lost:
-            self.hurt_at, self.hurt_until, self.hurt_by, self.lost = self.t, self.t + HURT_S, (c.about, c.bearing), lost
+        huff = c.detail == "huff" and c.age < 1 and not self.hurt_until > self.t or what == "scold" and self.huff
+        if what == "scold" or lost or huff:
+            self.hurt_at, self.hurt_until, self.hurt_by, self.lost = self.t, self.t + (HUFF_S if huff else HURT_S), (c.about, c.bearing), lost
             self.least = LEAST_LOST_S if self.lost else LEAST_HURT_S
             self._warm(who, 0.0 if self.lost else -0.12)
         elif what == "bad_news":

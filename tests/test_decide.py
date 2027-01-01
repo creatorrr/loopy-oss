@@ -23,10 +23,20 @@ from loopy.judgment.decide import (
     where,
 )
 from loopy.judgment.happened import Happened
-from loopy.judgment.meant import LOOPY, NOT_OURS, OTHERS, Listener
-from loopy.providers import gpt_tools
+from loopy.judgment.live import TOLD_LATE_S
+from loopy.judgment.meant import ABOUT as ABOUT_HER
+from loopy.judgment.meant import (
+    LOOPY,
+    OTHERS,
+    UNCLEAR,
+    Around,
+    Line,
+    Listener,
+    Meant,
+    answered,
+)
 from loopy.providers.decide import DecideClient, Decider, normalize
-from loopy.providers.gpt_live import gpt_calls, quick_deed
+from loopy.providers.gpt_live import gpt_calls, quick_look
 from loopy.runtime.arguments import GPT_LIVE_MODEL, parser, validate_args
 from tests.test_gemini_runtime import until
 from tests.test_gpt_live import patient_rig
@@ -71,7 +81,8 @@ class Answers:
         return dict(asked=len(self.asked))
 
 
-LEFT = dict(verb="look", way="left", far=1)
+LEFT = dict(verb="look", way="left", far=1, plain=.9)
+RIGHT = LEFT | dict(way="right")
 
 
 def room(words, *, second=None, ears=None, began=1., ended=2., **more):
@@ -97,6 +108,7 @@ def test_a_line_is_told_with_what_is_known_then_and_nothing_else():
     assert len(state["talk"]) == 8 and state["last_line"] == dict(who="A", words="turn a bit", finished=False)
     assert state["now"] == dict(people_in_view=2, voice_comes_from="40 degrees to her right", speaker_looks="elsewhere", loopy_is="dancing", loopy_last_spoke="3 seconds ago",
                                 loopy_looks="30 degrees to her right", loopy_has_just="turned right", just_happened=["body begins to look right"])
+    assert moment([], "Hi", facing=30., turned=0., asked=True)["now"]["loopy_has_just"] == "turned left, because she was asked to"
     assert moment([], "Hi")["now"] == {}
 
 
@@ -136,24 +148,119 @@ def test_in_its_shadow_it_judges_nothing_and_moves_nothing(caplog):
     ears = room(line, second=quick.meant)
     with caplog.at_level(logging.INFO, "loopy.decide"):
         assert goes(quick, ears, 2.1, 2.6, 2.7) == [] and quick.meant(ears.lines[1.], ears.lines[1.].meant) == plain.lines[1.].meant
-    assert quick.status()["lines"] == 1 and not quick.up
+    assert quick.status()["lines"] == 1 and not quick.pending(ears.lines[1.])
     [row] = caplog.records
     assert "look 0.94 left" in row.getMessage() and "Turn" not in row.getMessage()  # what it was, and never the words
 
 
-def test_it_has_the_word_where_it_is_sure_and_the_rules_everywhere_else():
+def judged(kind, points, p, words="The harbour smells of paint again.", **more):
+    """What a line counts as that the rules give so many points and the decision finds so likely for her."""
+    quick, line = Quick(Answers(), "on"), Line(1., 2., words)
+    quick.known[("room", 1.)] = read(normalize(dict(answers=whole(for_whom=("loopy", p), **more)), QUESTIONS)), words, 150., 2., True
+    return quick.meant(line, Meant(kind, points, ("sign",)))
+
+
+def test_the_rules_alone_hold_no_line_back_that_is_rather_for_her():
+    """Otherwise her voice would be muted for a question that is hers, and the look that was asked for in it dropped as said to others."""
+    assert judged(OTHERS, -4.6, .92).kind == LOOPY and judged(OTHERS, -8.8, .92).kind == LOOPY
+    for points in (-1.6, -4.6, -30.):
+        maybe = judged(OTHERS, points, .51)
+        assert maybe.kind == UNCLEAR and answered(Line(1., 2., "x", meant=maybe)) and maybe.why == ("sign", "decided")
+    assert judged(OTHERS, -4.6, .2) == Meant(OTHERS, -4.6, ("sign",)) and judged(ABOUT_HER, -4., .3).kind == ABOUT_HER  # but where neither has it for her, it is not
+
+
+def test_its_own_doubt_holds_no_line_back_that_the_rules_know_for_hers():
+    assert judged(LOOPY, 8., .03) == Meant(LOOPY, 8., ("sign",)) and judged(LOOPY, 8., .55).points == 8.  # "Loopy, ...". A call by name outweighs nearly everything
+    assert judged(LOOPY, 2., .3) == Meant(LOOPY, 2., ("sign",)) and judged(UNCLEAR, 0., .25) == Meant(UNCLEAR, 0., ("sign",)) and judged(OTHERS, -1.6, .45) == Meant(OTHERS, -1.6, ("sign",))  # between the two they go on
+
+
+def test_the_log_has_the_answer_the_rules_and_what_came_of_both(caplog):
+    words, rows = "The harbour smells of paint again.", []
+    for mode in ("on", "shadow"):
+        quick = Quick(Answers({words: dict(for_whom=("loopy", .05))}), mode)
+        ears = room(words, second=quick.meant if mode == "on" else None)
+        ears_too = lambda: room(words, second=ears.second, ears=ears)  # noqa: B023, E731
+        with caplog.at_level(logging.INFO, "loopy.decide"):
+            for t in (2.6, 2.7):
+                quick.step(t, ears, ())
+                ears_too()
+            quick.told.clear()
+            quick.step(2.8, ears, ())
+        rows.append(caplog.records[-1].getMessage())
+    rules = room(words).lines[1.].meant
+    assert f"for her 0.05 (rules {rules.kind} {rules.points:.1f}, both unclear -1.5), none" in rows[0] and f"(rules {rules.kind} {rules.points:.1f}), none" in rows[1]
+
+
+def test_a_doubt_keeps_her_voice_back_and_drops_nothing_that_was_asked():
+    """A wish for a look may get next to nothing of the decision while the rules have it open. Then the look must not be dropped as said to others."""
+    for kind, points in ((UNCLEAR, 0.), (UNCLEAR, 1.2), (LOOPY, 2.9)):
+        doubted, ears = judged(kind, points, .04), Listener()
+        ears.second = lambda line, meant, doubted=doubted: doubted
+        ears.hear(1., 1., 2., "Under the sail, look at me", who="p1", others=True)
+        assert not ears.floor(2.5, waited=True) and not ears.floor(2.5, waited=True, kept=5) and ears.ours(0., 3.)
+
+
+def test_a_line_that_neither_knows_for_hers_does_not_end_a_hush():
+    ears = Listener()
+    ears.hear(1., 1., 2., "Be quiet, Loopy", who="p1", others=True)
+    ears.second = lambda line, meant: judged(UNCLEAR, 0., .55)
+    ears.hear(4., 4., 5., "It could be the anchor", who="p1", others=True)
+    assert ears.lines[4.].meant.kind == UNCLEAR and not ears.floor(5.5, waited=True)
+    ears.second = lambda line, meant: judged(UNCLEAR, 0., .9)
+    ears.hear(7., 7., 8., "What do you think it is", who="p1", others=True)
+    assert ears.floor(8.5, waited=True)
+
+
+def test_without_an_answer_everything_is_as_the_rules_have_it():
     words = "The harbour smells of paint again."
-    for sure, kind in ((.97, LOOPY), (.5, None), (.05, OTHERS)):
-        quick = Quick(Answers({words: dict(for_whom=("loopy", sure))}), "on")
-        ears = room(words, second=quick.meant)
-        rules = ears.lines[1.].meant
-        goes(quick, ears, 2.6, 2.7)
-        after = room(words, second=quick.meant, ears=ears).lines[1.].meant
-        assert after == rules if kind is None else after.kind == kind or kind == OTHERS and after.kind in NOT_OURS
-        assert room("Loopy, here is a better riddle about the walrus", second=quick.meant).lines[1.].meant.kind == LOOPY  # which is another line by now
     ears = room(words, second=(silent := Quick(Answers(), "on")).meant)
     goes(silent, ears, 2.6, 3.4)
-    assert room(words, second=silent.meant, ears=ears).lines[1.].meant == room(words).lines[1.].meant  # no answer
+    assert room(words, second=silent.meant, ears=ears).lines[1.].meant == room(words).lines[1.].meant
+    quick = Quick(Answers({words: dict(for_whom=("loopy", .97))}), "on")
+    ears = room(words, second=quick.meant, looks=0.)
+    goes(quick, ears, 2.6, 2.7)
+    assert room(words, second=quick.meant, ears=ears, looks=0.).lines[1.].meant.kind == LOOPY
+    assert room("Loopy, here is a better riddle about the walrus", second=quick.meant).lines[1.].meant.why == room("Loopy, here is a better riddle about the walrus").lines[1.].meant.why  # another line by now
+
+
+def test_her_voice_waits_for_an_answer_that_is_on_its_way_and_not_for_long():
+    quick, ears = Quick(Answers(), "on"), Listener()
+    ears.second, ears.pending = quick.meant, quick.pending
+    ears.hear(1., 1., 2., "It smells of paint again", who="p1", others=True, looks=.5)
+    quick.step(3.8, ears, ())  # the words are there and have just been asked about
+    assert ears.floor(3.8) is None and ears.floor(3.8, waited=True) is not None
+    quick.step(4.3, ears, ())
+    assert ears.floor(4.3) is not None
+    quick.decider.up = False  # and for nobody who does not answer
+    ears.hear(5., 5., 6., "And the boat before it", who="p1", others=True, looks=.5)
+    quick.step(7.8, ears, ())
+    assert ears.floor(7.8) is not None
+    ears = room("It smells of paint again", second=(shadow := Quick(Answers(), "shadow")).meant)
+    ears.pending = shadow.pending
+    shadow.step(3.8, ears, ())
+    assert ears.floor(3.8) is not None
+
+
+def test_a_voice_stays_the_same_person_when_she_looks_elsewhere():
+    """Whoever sends her eyes elsewhere says the next thing from out of view, and must not become somebody new by that."""
+    quick, ears = Quick(Answers(), "shadow"), room("Look over there", voice="D1-S1", who="p1")
+    goes(quick, ears, 2.6)
+    ears.hear(4., 4., 5., "No, further", voice="D1-S1", who="", hidden=True, others=True)
+    ears.hear(6., 6., 7., "What is it", voice="D1-S2", who="", hidden=True, others=True)
+    goes(quick, ears, 7.6)
+    asked = {state["last_line"]["words"]: state for *_, state in quick.decider.asked}
+    assert asked["No, further"]["last_line"]["who"] == "person 1" == asked["No, further"]["talk"][0].partition(":")[0] and asked["What is it"]["last_line"]["who"] == "person 2"
+
+
+def test_it_is_told_that_she_looks_away_because_somebody_wanted_it():
+    def told(asked):
+        quick, ears = Quick(Answers(), "shadow"), Listener()
+        for n in range(40):
+            quick.step(n / 10, ears, (), facing=min(40., 4. * n), asked=asked and n < 20)
+        room("And now?", ears=ears, began=3.2, ended=3.9)
+        quick.step(4., ears, (), facing=40.)
+        return quick.decider.asked[-1][2]["now"]["loopy_has_just"]
+    assert told(True) == "turned left, because she was asked to" and told(False) == "turned left"
 
 
 def test_a_line_is_done_once_however_often_it_grows():
@@ -166,39 +273,49 @@ def test_a_line_is_done_once_however_often_it_grows():
 
 def test_no_turn_begins_before_the_word_that_says_which_way():
     """In made-up talks with the app "look to your" went to the wrong side, a third of a second before the last word was written down."""
-    right = dict(verb="look", way="right")
-    quick = Quick(Answers({"Look to your": dict(verb="look", way=("left", .8)), "Look to your right": right}), "on")
+    right = RIGHT
+    quick = Quick(Answers({"Look to your": LEFT | dict(way=("left", .8)), "Look to your right": right}), "on")
     ears = room("Look to your")
     assert goes(quick, ears, 2.6, 2.7, 2.9) == []
     room("Look to your right", ears=ears)
     assert [d.what for d in goes(quick, ears, 3., 3.1)] == ["right"]
-    for words in ("Past the lighthouse and the", "Over there"):  # nothing more comes, so that was it
+    voice = LEFT | dict(way="voice")
+    quick, ears = Quick(Answers({"Could you face": voice, "Could you face my tailor Hugo": voice | dict(way="other")}), "on"), room("Could you face")
+    first = goes(quick, ears, 2.6, 2.7, 2.9)
+    room("Could you face my tailor Hugo", ears=ears)
+    assert first + goes(quick, ears, 3.2, 3.3, 4.2) == []  # and it is not the speaker who is meant
+    for words, done in (("Past the lighthouse and the", False), ("Over there", True)):  # nothing more comes, so that was it, and where it breaks off nobody guesses
         quick, ears = Quick(Answers({words: right}), "on"), room(words)
-        assert [bool(goes(quick, ears, t, t + .1)) for t in (2.6, 2.9, 3.4)] == [False, False, True]
+        assert [bool(goes(quick, ears, t, t + .1)) for t in (2.6, 2.9, 3.4)] == [False, False, done]
     assert goes(Quick(Answers({"Look left": LEFT}), "on"), room("Look left", ended=2.), 6., 6.1) == []  # nobody waits for it any more
-    assert not goes(Quick(Answers({"Look left": dict(verb="look", way=("left", .4))}), "on"), room("Look left"), 2.6, 2.7)
+    assert not goes(Quick(Answers({"Look left": LEFT | dict(way=("left", .4))}), "on"), room("Look left"), 2.6, 2.7)
 
 
 def test_who_goes_on_in_the_same_breath_may_turn_it_round():
-    quick = Quick(Answers({"Turn left": LEFT | dict(far=2), "Turn left I mean the right side": dict(verb="look", way="right", far=2, mended="wrong_side")}), "on")
+    quick = Quick(Answers({"Turn left": LEFT | dict(far=2), "Turn left I mean the right side": RIGHT | dict(far=2, mended="wrong_side")}), "on")
     ears = room("Turn left")
     assert [d.to for d in goes(quick, ears, 2.6, 2.7)] == [pytest.approx(30, abs=4)]
     room("Turn left I mean the right side", ears=ears, ended=3.)
     assert [d.to for d in goes(quick, ears, 3.6, 3.7, facing=25.)] == [pytest.approx(-30, abs=4)]  # from where she was, and not from where she has got to
 
 
-def test_her_own_words_do_what_nobody_has_done_yet():
-    look = {"Let me look over there.": dict(verb="look", way="right"), "Loopy, look right": dict(verb="look", way="right")}
-    said = lambda t, ago=.5: [dict(words="Let me", whole="Let me look over there.", ago=ago, ended=0., speaking=True)]  # noqa: E731
-    quick, ears = Quick(Answers(look), "on"), Listener()
-    out = goes(quick, ears, 5., own=said(5.)) + goes(quick, ears, 5.1, own=said(5.1, .6))
-    assert [(d.line[0], d.what) for d in out] == [("hers", "right")]
-    quick, ears = Quick(Answers(look), "on"), room("Loopy, look right")
-    out = goes(quick, ears, 2.6, 2.7) + goes(quick, ears, 4., own=said(4.)) + goes(quick, ears, 4.1, own=said(4.1, .6))
-    assert [d.line[0] for d in out] == ["room"]
-    for half in (dict(verb=("look", .7), way="right"), dict(verb="look", way="ahead"), dict(verb="move", movement="nod")):  # a manner of speaking, or nothing to turn to
-        assert not goes(Quick(Answers({"Let me look over there.": half}), "on"), Listener(), 5., 5.1, own=said(5.))
+def test_her_own_words_are_written_down_and_move_nothing(caplog):
+    said = lambda t: [dict(words="I'm", whole="I'm looking right now.", ago=round(t - 4.5, 2), ended=0., speaking=True)]  # noqa: E731
+    quick = Quick(Answers({"I'm looking right now.": RIGHT}), "on")
+    with caplog.at_level(logging.INFO, "loopy.decide"):
+        assert [goes(quick, Listener(), t, own=said(t)) for t in (5., 5.1, 5.2)] == [[], [], []]
+    assert "Would look right" in caplog.text
 
+
+@pytest.mark.parametrize("asked,ends", [(False, -4.), (True, -39.)])
+def test_only_a_turn_that_was_asked_for_is_put_right(asked, ends):
+    """She has just looked from one of two people to the other by herself, and "the harp stands on the right" is no correction of that."""
+    quick, ears = Quick(Answers({"The harp stands on the right": RIGHT | dict(mended="wrong_side")}), "on"), Listener()
+    for t, facing in ((0., -25.), (.5, -25.), (1., 0.), (1.1, 10.), (1.5, 10.)):
+        quick.step(t, ears, (), facing=facing, asked=asked)
+    room("The harp stands on the right", ears=ears, began=2., ended=3.)
+    [deed] = goes(quick, ears, 3.6, 3.7, facing=10.)
+    assert deed.to == pytest.approx(ends, abs=1.5)
 
 
 def test_words_that_come_after_the_side_still_say_how_far():
@@ -224,17 +341,6 @@ def test_a_line_that_goes_on_is_not_taken_for_one_that_is_over():
     assert [d.what for d in goes(quick, ears, 2.4, 2.5)] == ["left"] and [state["last_line"]["finished"] for *_, state in quick.decider.asked] == [False, True]
 
 
-def test_nothing_that_she_says_turns_her_while_she_is_held():
-    """"I'm looking left now" is a report, and as a wish it would turn her another thirty degrees with every sentence. And a "freeze" stays one."""
-    said = lambda t: [dict(words="I'm", whole="I'm looking left now.", ago=round(t - 4.5, 2), ended=0., speaking=True)]  # noqa: E731
-    for held in (True, False):
-        quick, out = Quick(Answers({"I'm looking left now.": LEFT}), "on"), []
-        for t in (5., 5.1, 5.2):
-            quick.step(t, Listener(), said(t), held=held)
-            out += quick.deeds(t)
-        assert [d.what for d in out] == ([] if held else ["left"])
-
-
 def test_a_sentence_of_hers_is_asked_about_once_however_its_beginning_is_rounded():
     quick = Quick(Answers(), "on")
     for t in (5., 5.083, 5.166, 5.249, 5.332):
@@ -258,8 +364,16 @@ def test_an_answer_to_the_first_word_does_not_judge_the_whole_line():
     assert room(line, second=quick.meant, ears=ears, looks=0.).lines[1.].meant == room(line, looks=0.).lines[1.].meant
 
 
+def test_an_answer_stays_when_the_first_word_of_the_line_goes():
+    """The ears and the transcript may not agree where a line begins, and it is still the same line."""
+    quick = Quick(Answers({"Would you call that": dict(for_whom=("loopy", .96))}), "on")
+    ears = room("Would you call that", second=quick.meant, looks=0.)
+    goes(quick, ears, 2.6, 2.7)
+    assert "decided" in room("call that a kazoo", second=quick.meant, ears=ears, looks=0.).lines[1.].meant.why
+    assert "decided" not in room("a kazoo or a", second=quick.meant, ears=ears, looks=0.).lines[1.].meant.why
+
+
 def test_an_answer_that_is_lost_is_asked_for_once_more():
-    """While it is on nobody else has the tools for a look, so a single answer that comes too late would be a look that nobody does."""
     table = Answers()
     quick, ears = Quick(table, "on"), room("Look left")
     assert goes(quick, ears, 2.6, 2.7, 3.) == [] and len(table.asked) == 1
@@ -268,11 +382,69 @@ def test_an_answer_that_is_lost_is_asked_for_once_more():
     assert goes(quick, ears, 4.6, 5.6, 6.6) == [] and len(table.asked) == 2
 
 
-def test_only_what_is_plain_is_done_at_once():
-    lines = {"nod": dict(verb="move", movement="nod", plain=.95), "nod when I clap": dict(verb="move", movement="nod", plain=.1), "look at Tom": dict(verb="look", way="other"), "go to bed": dict(verb="myself"),
-             "is it raining": dict(verb="think"), "they said turn left": LEFT | dict(for_whom="others")}
+def test_only_a_plain_look_is_done_at_once():
+    look = lambda **more: LEFT | dict(way="voice") | more  # noqa: E731
+    lines = {"look at me": look(), "look at me and then at the lamp": look(plain=.1), "look at Tom": look(way="other"), "what is behind you": look(way="around"), "nod": dict(verb="move", movement="nod", plain=.95),
+             "go to bed": dict(verb="myself"), "is it raining": dict(verb="think"), "they said turn left": LEFT | dict(for_whom="others")}
     done = {w: [d.what for d in goes(Quick(Answers({w: a}), "on"), room(w), 2.6, 2.7)] for w, a in lines.items()}
-    assert done == {"nod": ["nod"], "nod when I clap": [], "look at Tom": [], "go to bed": [], "is it raining": [], "they said turn left": []}
+    assert done == {w: ["voice"] * (w == "look at me") for w in lines}
+
+
+def test_whoever_is_first_looks_and_the_other_one_leaves_it():
+    def on(t=2.6, words="Look left"):
+        quick, ears = Quick(Answers({words: LEFT, "And up": dict(verb="move", movement="look_up")}), "on"), room(words)
+        quick.step(t, ears, ())
+        quick.step(t + .1, ears, ())
+        return quick, ears
+    quick, ears = on()
+    assert quick.deeds(2.7) and not quick.helper_looks("left", 2.2) and not quick.helper_looks("right", 2.2) and not quick.helper_looks("voice", 1.8)  # passed on while it was still being said
+    assert quick.helper_looks(None, 2.2)  # a person by name is a better aim
+    room("And up", ears=ears, began=4., ended=4.5)
+    goes(quick, ears, 5.2)
+    assert not quick.helper_looks("left", 4.6) and quick.helper_looks("right", 4.6)  # the same once more is still the first line. Another look is for what was said since
+    for what in ("left", None):
+        quick, ears = on()
+        assert quick.helper_looks(what, 1.9) and quick.deeds(2.7) == []
+    quick, ears = on()
+    assert quick.helper_looks(None, .9) and quick.deeds(2.7)  # which was for something said before this line
+    quick, ears = on()
+    [deed] = quick.deeds(2.7)
+    quick.came_to_nothing(deed)
+    assert quick.helper_looks("left", 2.2)
+
+
+def test_what_comes_after_a_look_in_the_same_breath_is_open_to_the_helper():
+    """Two wishes with a breath between them are one line. The decision begins with the first, and if it finds the rest not plain that is still to be done."""
+    both = "Look left Or rather, right"
+    quick, ears = Quick(Answers({"Look left": LEFT, both: RIGHT | dict(plain=.5)}), "on"), room("Look left")
+    assert [d.what for d in goes(quick, ears, 2.6, 2.7)] == ["left"] and not quick.helper_looks("right", 2.2)
+    room(both, ears=ears, ended=4.)
+    assert goes(quick, ears, 4.6, 4.7, 5.6) == [] and not quick.helper_looks("left", 4.2)
+    assert quick.helper_looks("right", 4.2) and quick.helper_looks("left", 4.2)  # and once more to the left after that
+
+
+def test_a_way_is_free_again_once_she_has_looked_another():
+    log = Happened()
+    assert log.claim(("look", "left"), "room", 1.) and not log.claim(("look", "left"), "helper", 2.)
+    assert log.claim(("look", "right"), "room", 3.) and log.claim(("look", "left"), "helper", 5.)
+
+
+def test_two_who_call_her_eyes_to_themselves_one_after_the_other_are_two_wishes():
+    quick, ears = Quick(Answers({"Look at me": dict(verb="look", way="voice", plain=.9)}), "on"), room("Look at me")
+    assert goes(quick, ears, 2.6, 2.7) and not quick.helper_looks("voice", 2.2)
+    room("No, me", ears=ears, began=3.2, ended=3.8, who="p2", voice="D1-S2")
+    assert goes(quick, ears, 4.5) == [] and quick.helper_looks("voice", 4.)
+
+
+def test_a_song_does_not_turn_her():
+    """A turn ends the dance, and "turn to the right" may be sung. The helper hears the difference. Her eyes may go to whoever calls them, since the dance goes on then."""
+    for words, way, moves in (("Turn to the right", "right", False), ("Look straight ahead", "ahead", False), ("Look at me", "voice", True)):
+        for song in (True, False):
+            quick, ears = Quick(Answers({words: dict(verb="look", way=way, plain=.9)}), "on"), room(words)
+            for t in (2.6, 2.7):
+                quick.step(t, ears, (), doing="dancing", song=song)
+            assert bool(quick.deeds(2.7)) == (moves or not song)
+            assert song and not moves or not quick.helper_looks(way, 2.2)  # and then it is still the helper's
 
 
 def test_the_names_of_people_she_can_call_become_letters():
@@ -426,33 +598,29 @@ def test_a_decision_that_breaks_leaves_the_judgment_as_it_was():
         def answers(self):
             raise RuntimeError
     mind = LiveMind(quick=Quick(Broken(), "on"))
-    listener = mind.judge.read.watcher.listener
-    assert listener.second is not None
-    mind._ask_quickly(1., SimpleNamespace(music=[], own=[], facing=(0., 0.)))
-    assert mind.quick is None and listener.second is None and "quick" not in mind.status()
+    listener, scene = mind.judge.read.watcher.listener, SimpleNamespace(music=[], own=[], facing=(0., 0.))
+    assert listener.second == mind.quick.meant and listener.pending == mind.quick.pending
+    mind._ask_quickly(1., scene)
+    assert mind.quick is None and listener.second is None and listener.pending(None) is False and "quick" not in mind.status()
+    mind = LiveMind(quick=Quick(Answers(), "on"))
+    mind._ask_quickly(1., scene, asked=True)
+    assert mind.quick.asked_for
+    mind._ask_quickly(2., SimpleNamespace(**vars(scene) | dict(music=[SimpleNamespace(kind="music", going=True)])))
+    assert mind.quick.song
     assert LiveMind().judge.read.watcher.listener.second is None and LiveMind(quick=Quick(Answers(), "shadow")).judge.read.watcher.listener.second is None
 
 
-def test_the_backend_loses_only_what_is_done_at_once():
-    move = dict(name="move", parameters=dict(properties=dict(movement=dict(enum=["nod", "shake", "wiggle", "look_left", "look_right", "look_up"]), degrees={}, size={})))
-    tools = [dict(name="look_around", parameters={}), move, dict(name="perform", parameters={})]
-    less = gpt_tools.without_quick(tools)
-    assert [t["name"] for t in less] == ["move", "perform"] and less[0]["parameters"]["properties"] == dict(movement=dict(enum=["wiggle", "look_up"]), size={})
-    assert "degrees" in move["parameters"]["properties"]
-
-
-def test_the_same_thing_is_known_under_every_name():
+def test_the_same_look_is_known_under_every_name():
     step = lambda **s: ("direct_body", dict(perform=dict(steps=[s, dict(skill="hold", until="stop")])))  # noqa: E731
-    assert quick_deed(("direct_body", dict(movement="look_left"))) == quick_deed(step(skill="look", target="direction", name="left")) == ("look", "left")
-    assert quick_deed(step(skill="nod")) == ("move", "nod") and quick_deed(("direct_body", dict(look_around={}))) == ("look", "around")
-    assert quick_deed(step(skill="look", target="person", name="Tom")) is None and quick_deed(("find_object", {})) is None and quick_deed(("direct_body", dict(perform=dict(steps=[dict(skill="nod"), dict(skill="bow")])))) is None
+    assert quick_look(("direct_body", dict(movement="look_left"))) == quick_look(step(skill="look", target="direction", name="left")) == "left" and quick_look(("follow_person", dict(who="speaker"))) == "voice"
+    for other in (step(skill="nod"), step(skill="look", target="person", name="Tom"), ("find_object", {}), ("follow_person", dict(who="named", name="Tom")), ("direct_body", dict(look_around={})), ("direct_body", dict(movement="look_up"))):
+        assert quick_look(other) is None
 
 
 def test_a_deed_is_a_call_like_any_other():
     deed = lambda **d: SimpleNamespace(**dict(verb="look", what="left", to=30., again=False) | d)  # noqa: E731
     assert gpt_calls(deed(), 10.) == ("move", dict(movement="look_left", degrees=20., endpoint="hold")) and gpt_calls(deed(to=-66.), 10.)[1]["movement"] == "look_right"
     assert gpt_calls(deed(), 29.) == ("", None) and gpt_calls(deed(again=True), 29.)[1]["degrees"] == 1 and gpt_calls(deed(what="voice", to=None), 0.) == ("follow_person", dict(who="speaker"))
-    assert gpt_calls(deed(what="around", to=None), 0.) == ("look_around", dict(part="all")) and gpt_calls(deed(verb="move", what="nod", to=None), 0.) == ("move", dict(movement="nod"))
 
 
 class Judging:
@@ -466,52 +634,67 @@ class Judging:
         return dict(floor=lambda *_, **__: True, ours=lambda *_: True)[name] if name in ("floor", "ours") else lambda *_, **__: None
 
 
-async def test_what_was_done_goes_to_the_backend_alone_and_nobody_does_it_twice():
-    moved = []
+async def test_a_look_is_begun_once_whether_the_decision_or_the_backend_is_first():
+    moved, results = [], lambda peer: [json.loads(e["item"]["output"]) for e in peer.sent if e["type"] == "response.item.create" and "output" in e["item"]]
 
     def move(effect, args, **_):
         moved.append((args.get("movement"), args.get("degrees")))
         return dict(status="queued", result="Queued.")
-    quick, mind = Quick(Answers({"Look left": LEFT}), "on"), None
-    async with patient_rig(judging=lambda: mind) as (provider, peer, outputs):
-        mind, outputs.body_tool = Judging(quick), move
-        peer.user("Look left", 100, 700)
-        await until(lambda: "user" in provider.captions)
-        deeds = goes_(quick, provider.clock())
-        quick.waiting.extend(deeds)
-        await until(lambda: moved)
-        assert moved == [("look_left", 14.)]
-        await until(lambda: any("[LOG]" in json.dumps(e) and e["type"] != "session.update" for e in peer.sent))
-        [log] = [e for e in peer.sent if "[LOG]" in json.dumps(e) and e["type"] != "session.update"]
-        assert log["type"] == "response.item.create" and "begins to look left, 14 degrees to her left, as they asked" in log["item"]["content"][0]["text"]
-        assert not any("LOG" in json.dumps(e) for e in peer.sent if e["type"].startswith("session.") and e["type"].endswith("append"))  # she would read out the time
-        [update] = [e for e in peer.sent if e["type"] == "session.update"]
-        assert "look_left" not in json.dumps(update) and "are not yours" in update["session"]["delegation"]["responses"]["instructions"]
-        assert not any("are not yours" in json.dumps(e) for e in peer.sent[:peer.sent.index(update)])
-        peer.function("move", 650, movement="look_left", endpoint="hold")
-        await until(lambda: any("already" in str(e.get("item", {}).get("output")) for e in peer.sent))
-        assert len(moved) == 1
-        quick.decider.up = False
-        await until(lambda: len([e for e in peer.sent if e["type"] == "session.update"]) == 2)
-        again = [e for e in peer.sent if e["type"] == "session.update"][1]
-        assert "look_left" in json.dumps(again) and "are not yours" not in json.dumps(again) and again["session"]["delegation"]["responses"]["instructions"]  # without the decision the backend has everything again, and knows it
-        quick.decider.up = True
-        await until(lambda: len([e for e in peer.sent if e["type"] == "session.update"]) == 3)
-        provider._judged_at, mind = -1e9, None  # or without any judgment
-        await until(lambda: len([e for e in peer.sent if e["type"] == "session.update"]) == 4)
-        assert "look_left" in json.dumps(peer.sent[-1])
+    for first in ("decision", "backend"):
+        quick, mind = Quick(Answers({"Look left": LEFT}), "on"), None
+        async with patient_rig(judging=lambda: mind) as (provider, peer, outputs):  # noqa: B023
+            mind, outputs.body_tool = Judging(quick), move
+            peer.user("Look left", 100, 700)
+            await until(lambda: "user" in provider.captions)  # noqa: B023
+            deeds = goes_(quick, provider.clock())
+            passed_on = round(1000 * (provider.clock() - .6 + TOLD_LATE_S - provider._started_at))  # just after the last word, on the clock of the connection
+            if first == "decision":
+                quick.waiting.extend(deeds)
+                await until(lambda: moved)
+                assert moved == [("look_left", 14.)]
+            peer.function("move", max(650, passed_on), movement="look_left", endpoint="hold")
+            await until(lambda: results(peer))  # noqa: B023
+            quick.waiting.extend(deeds if first == "backend" else ())
+            await asyncio.sleep(.1)
+            [result] = results(peer)
+            assert len(moved) == 1 and (result["status"] == "already_handled" and "looked there" in result["reason"] if first == "decision" else moved == [("look_left", None)])
+            assert first == "decision" or quick.helped == pytest.approx(provider._started_at + max(650, passed_on) / 1000 - TOLD_LATE_S, abs=.01)
+            told = [e for e in peer.sent if "[BODY]" in json.dumps(e)]  # the backend alone, or the voice might say it
+            assert [e["type"] for e in told] == ["response.item.create"] * (first == "decision") and not any(e["type"] == "session.update" for e in peer.sent)  # and it keeps its tools
+            assert first == "backend" or "look left, 14 degrees to her left" in told[0]["item"]["content"][0]["text"]
+        moved.clear()
 
 
 async def test_what_the_body_could_not_do_is_free_for_the_backend():
-    quick, mind = Quick(Answers({"Look left": LEFT}), "on"), None
+    quick, mind, answer = Quick(Answers({"Look left": LEFT}), "on"), None, dict(status="rejected", result="The motors are off.")
     async with patient_rig(judging=lambda: mind) as (provider, peer, outputs):
-        mind, outputs.body_tool = Judging(quick), lambda effect, args, **_: dict(status="rejected", result="The motors are off.")
+        mind, outputs.body_tool = Judging(quick), lambda effect, args, **_: answer
         peer.user("Look left", 100, 700)
         await until(lambda: "user" in provider.captions)
         deeds = goes_(quick, provider.clock())
         quick.waiting.extend(deeds)
-        await until(lambda: any("could not look left" in json.dumps(e) for e in peer.sent))
-        assert quick.happened.claim(("look", "left"), "helper", provider.clock())
+        await until(lambda: any(n.what.startswith("could not look left") for n in quick.happened.notes))
+        assert not quick.done and quick.helper_looks("left", provider.clock()) and not any("[BODY]" in json.dumps(e) for e in peer.sent)
+
+
+async def test_a_look_that_was_asked_for_is_not_dropped_as_said_to_others():
+    """A search for somebody that the rules take for a line to others, without the decision and with it beside them."""
+    from loopy.judgment.mind import LiveMind
+    for likely, done in ((None, False), (.92, True)):
+        mind, moved = LiveMind(quick=Quick(Answers(), "on")), []
+        async with patient_rig(judging=lambda: mind) as (provider, peer, outputs):  # noqa: B023
+            mind.began, outputs.body_tool = provider._started_at - 5., lambda effect, args, **_: moved.append(args) or dict(status="queued", result="Queued.")  # noqa: B023
+            peer.user("Can you spot the walrus? Is it behind the harp", 1000, 1700)
+            await until(lambda: "user" in provider.captions)  # noqa: B023
+            ears, words = mind.judge.read.watcher.listener, "Can you spot the walrus? Is it behind the harp"
+            ears._around = lambda *a, **k: Around(looks=0., before=OTHERS, gap=.5, same=True)
+            if likely:
+                mind.quick.known[("room", 5.2)] = read(normalize(dict(answers=whole(for_whom=("loopy", likely))), QUESTIONS)), words, 150., 6., True
+            ears.hear(5.2, 5.2, 5.9, words, who="p1", others=True)
+            assert (ears.lines[5.2].meant.kind == OTHERS) != done
+            peer.function("move", 1800, movement="look_right", endpoint="hold")
+            await until(lambda: peer.results)  # noqa: B023
+            assert bool(moved) == done and ("said that to each other" in peer.results[0].get("reason", "")) != done
 
 
 async def test_in_its_shadow_it_reads_what_has_happened_and_the_voice_gets_what_it_always_got():

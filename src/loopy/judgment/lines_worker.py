@@ -11,20 +11,43 @@ import os
 import sys
 from pathlib import Path
 
-os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", TOKENIZERS_PARALLELISM="false")
+
+def network(folder, kind):
+    """The encoder as it was saved, or as ``lines pack`` made it small: rows of whole numbers of 4 or 8 bits, NAME.q, with one scale for every 32 of them, NAME.s."""
+    import torch
+    from safetensors.torch import load_file
+    from transformers import (
+        AutoConfig,
+        AutoModelForSequenceClassification,
+        ModernBertForSequenceClassification,
+    )
+
+    small, weights = Path(folder) / "packed.safetensors", {}
+    if not small.exists():
+        return AutoModelForSequenceClassification.from_pretrained(folder, dtype=kind, local_files_only=True)
+    small = load_file(small)
+    for name, x in small.items():
+        if name.endswith(".q"):
+            if x.dtype == torch.uint8:  # two of them in each byte
+                x = torch.stack([x >> 4, x & 15], -1).flatten(1).to(torch.int8) - 8
+            name = name[:-2]
+            x = (x.unflatten(1, (-1, 32)) * small[name + ".s"].float()[..., None]).flatten(1)
+        if not name.endswith(".s"):
+            weights[name] = x.to(kind)
+    return ModernBertForSequenceClassification.from_pretrained(None, config=AutoConfig.from_pretrained(folder, local_files_only=True), state_dict=weights, dtype=kind)
 
 
 class Lines:
     def __init__(self, folder):
         import torch
-        from transformers import AutoModelForSequenceClassification, AutoTokenizer
+        from transformers import AutoTokenizer
 
         about = json.loads((Path(folder) / "reader.json").read_text())
         self.torch, self.heat, self.names = torch, about["heat"], about["names"]
         self.device = "mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu"
         kind = torch.float32 if self.device == "cpu" else torch.float16
         self.tok = AutoTokenizer.from_pretrained(folder, local_files_only=True)
-        self.net = AutoModelForSequenceClassification.from_pretrained(folder, dtype=kind, local_files_only=True).to(self.device).eval()
+        self.net = network(folder, kind).to(self.device).eval()
         self.allowed = {who: torch.tensor([w == who for w, _ in self.names], device=self.device) for who in ("loopy", "room")}
 
     def __call__(self, texts):
@@ -37,6 +60,7 @@ class Lines:
 
 
 def main():
+    os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", TOKENIZERS_PARALLELISM="false")
     read = Lines(sys.argv[1])
     for text in ("room: Hello", "room: Hello there, Loopy, how was your day? " * 3):  # the first passes are slow
         read([text])

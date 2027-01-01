@@ -41,10 +41,12 @@ def arguments():
     for each in (one, live):
         each.add_argument("--out", type=Path)
         each.add_argument("--echo-db", type=float, help="how loud Loopy's own voice comes back into its microphone, such as -35. Nothing by default")
+        each.add_argument("--memory", choices=("off", "read", "on"), default="on", help="what she knows from before, if the conversation has a book")
         each.add_argument("--near", action="store_true", help="without the delays of the wireless robot")
         each.add_argument("--no-witness", action="store_true")
         each.add_argument("--tier", choices=("ultrafast", "priority", "default"), default="ultrafast", help="how fast the backend thinks. default costs a third of what Play uses")
         each.add_argument("--character", choices=("classic", "new"), default="classic", help="who Loopy is")
+        each.add_argument("--mouth", choices=("clean", "cheeky"), default="clean", help="whether the new character swears now and then")
         each.add_argument("--decide", choices=("off", "shadow", "on"), default="off", help="the quick decision about every line. Its calls are not in the cost")
     say = sub.add_parser("say")
     say.add_argument("folder", type=Path)
@@ -64,7 +66,7 @@ def arguments():
 
 
 def hold(talk, folder, args, live=False):
-    asyncio.run(session.converse(talk, folder, live=live, echo_db=args.echo_db, far=not args.near, tier=args.tier, character=args.character, decide=args.decide))
+    asyncio.run(session.converse(talk, folder, live=live, echo_db=args.echo_db, far=not args.near, tier=args.tier, character=args.character, decide=args.decide, mouth=args.mouth))
     report.make(folder, witness=not args.no_witness)
 
 
@@ -75,13 +77,15 @@ def main():
         args.out = args.out or voices.HOME / "runs" / time.strftime("%Y%m%d-%H%M%S")
     if args.what == "script":
         talks = [t for t in script.talks_of(args.file.read_text()) if not args.only or any(part in t.name for part in args.only)]
+        for talk in talks:
+            talk.remembers = args.memory
         if len(talks) == 1:
             hold(talks[0], args.out / talks[0].name.replace(" ", "-"), args)
         else:
             voices.keys()
             asyncio.run(voices.prepare([line for t in talks for line in t.lines]))
             waiting, running = list(talks), []
-            extra = ["--tier", args.tier, "--character", args.character, "--decide", args.decide] + [w for flag, w in ((args.near, ["--near"]), (args.no_witness, ["--no-witness"]), (args.echo_db is not None, ["--echo-db", str(args.echo_db)])) if flag for w in w]
+            extra = ["--tier", args.tier, "--character", args.character, "--mouth", args.mouth, "--decide", args.decide] + [w for flag, w in ((args.near, ["--near"]), (args.no_witness, ["--no-witness"]), (args.echo_db is not None, ["--echo-db", str(args.echo_db)])) if flag for w in w]
             while waiting or running:
                 running = [r for r in running if r.poll() is None]
                 if waiting and len(running) < args.jobs:
@@ -90,7 +94,7 @@ def main():
                     single = args.out / (talk.name.replace(" ", "-") + ".talk")
                     single.write_text(script.written(talk))
                     print("begins", talk.name, flush=True)
-                    running.append(subprocess.Popen([sys.executable, "-m", "tools.dev.talk", "script", str(single), "--out", str(args.out), *extra],
+                    running.append(subprocess.Popen([sys.executable, "-m", "tools.dev.talk", "script", str(single), "--out", str(args.out), "--memory", args.memory, *extra],
                                                     stdout=(args.out / (single.stem + ".log")).open("w"), stderr=subprocess.STDOUT))
                     time.sleep(3)
                 time.sleep(.5)

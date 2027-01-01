@@ -18,6 +18,8 @@ from collections import deque
 from pathlib import Path
 
 from loopy.providers.history import (
+    BUDGET_TOKENS,
+    block_of,
     build_history,
     canonical,
     digest,
@@ -29,7 +31,19 @@ from loopy.providers.history import (
 )
 
 
+def without_words(events, excluded=(), **options):
+    """What is stored about the exchanges of these events. Their words are in the events."""
+    return [{k: v for k, v in block_of(group, **options)[0].items() if k != 'turns'} for group in interactions(events, excluded)]
+
+
 class ContinuityRecorder:
+    # While nobody talks, so many pictures at most wait for the next exchange.
+    QUIET_PICTURES = 200
+    # What is stored about an exchange or about the whole talk names so many of its parts, the newest. The store takes no record of more than 48,000
+    # bytes, which is about 1,140 pieces of one exchange or 445 exchanges, and without it a new voice is told nothing. It holds no words, nobody
+    # reads it back, and an exchange is always withdrawn as a whole.
+    NAMED = 250
+
     def __init__(self, conversation_id=None, *, media_root=None, persist=None, persist_artifact=None,
                  max_pending_bytes=4 * 1024 * 1024, max_source_bytes=64 * 1024 * 1024,
                  clock=time.monotonic):
@@ -53,6 +67,9 @@ class ContinuityRecorder:
         self._revision_cache = {}
         self._source_generation = 0
         self._groups_cache = None
+        self._cursors = {}  # of each exchange
+        self._finished = {}  # exchanges that are over: about how many tokens each takes, or None while it is new or has changed
+        self.prepared_through = 0
         self._ids = {}
         self._queue = deque()
         self._pending_bytes = self._source_bytes = 0
@@ -66,9 +83,9 @@ class ContinuityRecorder:
         self._flush_lock = asyncio.Lock()
         self._ended = False
         self._admission_stopped = False
-        self._discarded_events = 0
+        self._discarded_events = self._left_out_pictures = 0
         self._failure = None
-        self._permanent_failure = None
+        self._permanent_failure = self._artifact_failure = None
 
     @property
     def active_interaction(self):
@@ -84,7 +101,7 @@ class ContinuityRecorder:
 
     @property
     def events(self):
-        return tuple(copy.deepcopy(e) for e in self._events.values())
+        return tuple(self._events.values())  # nobody changes one. To copy a long talk would hold the body up
 
     def _kick(self):
         try:
@@ -109,9 +126,9 @@ class ContinuityRecorder:
         payload.update(values)
         event_id = event_id or f'{self.conversation_id}:{self.cursor + 1}'
         # A duplicate is only idempotent if its immutable semantic body agrees.
-        signature = canonical({'kind': kind, 'epoch': str(epoch), 'interaction_id': interaction_id,
-                               'utterance': utterance, 'payload': payload, 'source_at': source_at,
-                               'revision': revision, 'lineage': list(lineage)})
+        signature = digest({'kind': kind, 'epoch': str(epoch), 'interaction_id': interaction_id,
+                            'utterance': utterance, 'payload': payload, 'source_at': source_at,
+                            'revision': revision, 'lineage': list(lineage)})
         if event_id in self._ids:
             old_cursor, old_signature = self._ids[event_id]
             if signature != old_signature:
@@ -138,8 +155,8 @@ class ContinuityRecorder:
             return None
         self._ids[event_id] = (self.cursor, signature)
         self._events[self.cursor] = event
-        self._source_generation += 1
-        self._group_versions[interaction_id] = self._group_versions.get(interaction_id, 0) + 1
+        self._cursors.setdefault(interaction_id, []).append(self.cursor)
+        self._changed(interaction_id, over=kind == 'interaction_end')
         if kind in ('transcript_delta', 'transcript_final', 'text', 'tool_result', 'body_tool_result', 'activity_result'):
             self._content_interactions.add(interaction_id)
         self._source_bytes += source_size
@@ -150,6 +167,12 @@ class ContinuityRecorder:
             self._utterances[utterance] = interaction_id
         self._kick()
         return copy.deepcopy(event)
+
+    def _changed(self, interaction_id, *, over=False):
+        self._group_versions[interaction_id] = self._group_versions.get(interaction_id, 0) + 1
+        if over or interaction_id in self._finished:
+            self._finished[interaction_id] = None
+            self._source_generation += 1
 
     def record_text(self, role, text=None, *, utterance, epoch='', interaction_id=None,
                     delta=True, final=False, status='complete', **kwargs):
@@ -190,11 +213,19 @@ class ContinuityRecorder:
                     model_delivered=True, frame_id=None, epoch=''):
         if self._ended or mime_type not in ('image/jpeg', 'image/png') or not isinstance(data, bytes):
             return False
+        if interaction_id is None and not self.has_open_interaction and self._media_count.get(self.active_interaction, 0) >= self.QUIET_PICTURES:
+            self.record('interaction_end', epoch=epoch, payload={'status': 'complete'})
+            self._interaction_number += 1
         ident = interaction_id or self.active_interaction
         frame_id = str(frame_id if frame_id is not None else f'frame-{self.cursor + 1}')
         key = (ident, frame_id)
         if key in self._media_ids:
             return True
+        if self._pending_bytes + len(data) > self.max_pending_bytes / 2:
+            # The other half is for words. While the store is away, pictures would fill all of it in ten seconds, and what overflows
+            # once keeps the rest of the talk out for good.
+            self._left_out_pictures += 1
+            return False
         event = self.record('media', interaction_id=ident, epoch=epoch,
                             payload={'id': frame_id, 'captured_at': captured_at, 'mime_type': mime_type,
                                      'model_delivered': bool(model_delivered)}, _media_bytes=data)
@@ -249,9 +280,7 @@ class ContinuityRecorder:
                         media = await asyncio.to_thread(self._write_media, event, media_bytes)
                         event = {**event, 'media': media}
                         self._events[cursor] = event
-                        self._source_generation += 1
-                        group = event['interaction_id']
-                        self._group_versions[group] = self._group_versions.get(group, 0) + 1
+                        self._changed(event['interaction_id'])
                         self.revision += 1
                     if self.persist is None:
                         self._failure = 'coordinator_unavailable'
@@ -294,6 +323,8 @@ class ContinuityRecorder:
         self.invalidation_revision += 1
         self.revision += 1
         self._selections.clear()
+        self._finished = {i: None for i in self._finished if i not in affected}
+        self._source_generation += 1
         self.record('invalidation', payload={'ids': sorted(ids), 'invalidation_revision': self.invalidation_revision})
         # A withdrawn exchange is excluded as a whole, including activity-only
         # groups. Keep late fragments on their old utterances, but give fresh
@@ -320,7 +351,7 @@ class ContinuityRecorder:
             return type(result)(canonical(value))
         return result
 
-    def prepare(self, *, orientation='', system_tokens=0, budget_tokens=40000):
+    def prepare(self, *, orientation='', system_tokens=0, budget_tokens=BUDGET_TOKENS):
         events, options, failure = self._snapshot({'orientation': orientation, 'system_tokens': system_tokens,
                                                  'budget_tokens': budget_tokens})
         result = self._bind_failure(build_history(events, **options), failure)
@@ -335,7 +366,7 @@ class ContinuityRecorder:
         storage_revision = self.storage_revision
         result = await asyncio.to_thread(build_history, events, **frozen_options)
         result = self._bind_failure(result, failure)
-        self._cache_revisions(result.blocks, versions, invalidation_revision)
+        self._cache_revisions(result.sources, versions, invalidation_revision)
         if result.ready and self.persist_artifact is not None:
             try:
                 await self._persist_preparation(result, storage_revision)
@@ -343,21 +374,58 @@ class ContinuityRecorder:
                 result = self._bind_failure(result, 'history_artifact_persistence_failed')
         return result
 
+    async def prepare_finished(self, *, most=4, include_images=True):
+        """Make ready ahead what can be: each exchange that is over, once and by itself, a few at a time.
+
+        The whole talk is put together in ``prepare_async``, only when a voice asks for it. While that was done again for every new
+        word and picture it took longer from minute to minute, and the body waited for the interpreter twice a second.
+        """
+        if self._queue:
+            return  # the store takes nothing about sources that it does not have yet
+        waiting = [ident for ident, tokens in self._finished.items() if tokens is None][:most]
+        for ident in waiting:
+            token, storage_revision = (self._group_versions[ident], self.invalidation_revision), self.storage_revision
+            events, excluded = tuple(self._events[c] for c in self._cursors[ident]), tuple(self._excluded)
+            options = dict(media_root=self.media_root, selection=copy.deepcopy(self._selections.get(ident)), include_images=include_images)
+            blocks = await asyncio.to_thread(without_words, events, excluded, **options)
+            self._cache_revisions(blocks, {ident: token[0]}, token[1])
+            if ident not in self._finished:
+                continue  # withdrawn meanwhile
+            if self.persist_artifact is not None:
+                try:
+                    for block in blocks:
+                        await self._persist_block(block, storage_revision)
+                    self._artifact_failure = None
+                except Exception:
+                    self._artifact_failure = 'history_artifact_persistence_failed'
+                    if ident in self._finished:
+                        self._finished[ident] = self._finished.pop(ident)  # once more, after the others
+                    continue
+            if ident in self._finished and token == (self._group_versions[ident], self.invalidation_revision):
+                self._finished[ident] = sum(block['estimated_tokens'] for block in blocks)
+                self.prepared_through = max(self.prepared_through, events[-1]['cursor'])
+
+    @property
+    def estimated_tokens(self):
+        """Of the exchanges that are over. The rules and the present come on top."""
+        return sum(tokens or 0 for tokens in self._finished.values())
+
+    async def _persist_block(self, block, storage_revision):
+        metadata = {**block, 'source_ids': block['source_ids'][-self.NAMED:], 'conversation_id': self.conversation_id,
+                    'invalidation_revision': storage_revision}
+        metadata['id'] = f'{self.conversation_id}:block:{digest(metadata)}'
+        if metadata['id'] not in self._stored_artifacts:
+            state = await self.persist_artifact('block', {'block': metadata})
+            self.storage_revision = self._artifact_ack(state)
+            self._stored_artifacts.add(metadata['id'])
+        return metadata['id']
+
     async def _persist_preparation(self, manifest, storage_revision):
-        blocks = []
-        for block in manifest.blocks:
-            metadata = {k: v for k, v in block.items() if k != 'turns'}
-            metadata.update(conversation_id=self.conversation_id, invalidation_revision=storage_revision)
-            metadata['id'] = f'{self.conversation_id}:block:{digest(metadata)}'
-            blocks.append(metadata['id'])
-            if metadata['id'] not in self._stored_artifacts:
-                state = await self.persist_artifact('block', {'block': metadata})
-                self.storage_revision = self._artifact_ack(state)
-                self._stored_artifacts.add(metadata['id'])
-        value = manifest.to_dict()
+        blocks = [await self._persist_block(block, storage_revision) for block in manifest.sources]
+        value = manifest.outline
         metadata = {k: value[k] for k in ('version', 'conversation_id', 'cursor', 'revision',
                                         'estimated_tokens', 'budget_tokens', 'protected_tail', 'excluded')}
-        metadata.update(source_ids=blocks, invalidation_revision=storage_revision)
+        metadata.update(source_ids=blocks[-self.NAMED:], exchanges=len(blocks), invalidation_revision=storage_revision)
         metadata['id'] = f'{self.conversation_id}:manifest:{digest(metadata)}'
         if metadata['id'] not in self._stored_artifacts:
             state = await self.persist_artifact('manifest', {'manifest': metadata})
@@ -445,6 +513,8 @@ class ContinuityRecorder:
         self._selections[result.interaction_id] = {'source_revision': result.source_revision,
                                                   'selected_ids': list(result.selected_ids),
                                                   'complete': result.complete, 'reason': result.reason}
+        if result.interaction_id in self._finished:
+            self._finished[result.interaction_id] = None
         self.revision += 1
         return True
 
@@ -466,5 +536,5 @@ class ContinuityRecorder:
                 'pending_events': len(self._queue), 'pending_bytes': self._pending_bytes,
                 'pending_highwater_bytes': self._pending_highwater_bytes,
                 'source_bytes': self._source_bytes, 'gaps': tuple(self._gaps),
-                'discarded_events': self._discarded_events,
-                'ended': self._ended, 'reason': self._failure}
+                'discarded_events': self._discarded_events, 'left_out_pictures': self._left_out_pictures,
+                'ended': self._ended, 'reason': self._failure or self._artifact_failure}
