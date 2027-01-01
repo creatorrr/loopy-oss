@@ -78,6 +78,6 @@ For exact versions, sizes and verification commands, see the [v0.1.0 download gu
   </picture></a>
 </p>
 
-[Loopy in 29 drawings](docs/illustrations/README.md) by [@ijindal1](https://github.com/ijindal1).
+[Loopy in 40 drawings](docs/illustrations/README.md) by [@ijindal1](https://github.com/ijindal1).
 
 Original Loopy code, documentation and model work are [Apache-2.0](LICENSE). See [third-party terms and credits](NOTICE.md). This is an independent project built on [Pollen Robotics’ Reachy Mini](https://github.com/pollen-robotics/reachy_mini).
