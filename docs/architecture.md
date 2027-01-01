@@ -27,6 +27,7 @@ cognition, memory and bounded research workers. Its Pi extension is the operator
 | coordination | Python/Node process and protocol boundary |
 | operator | Commands and private control socket |
 | recording | Session capture and timestamp instrumentation |
+| book | What she knows from before today: its files, her album and dreams, the night that writes them, and her store |
 | prompts, sound | Character text and audio expression |
 
 Start with `runtime/app.py` for composition, `runtime/host.py` for ownership,
@@ -209,7 +210,8 @@ or for a voice that is not in it, lines are given out by direction and lips as b
 
 With the streaming body, `runtime/lookout.py` ties looking around together.
 `motion/look_around.py` plans the stops. `StreamBody` plays them as it plays
-a performance, so every stop, hold and lease ends them. `perception/views.py`
+a performance, so every stop, hold and lease ends them. A direction that
+somebody only asks her to look in is such a plan as well (`Stay`). `perception/views.py`
 takes the pictures. `Stills` waits until two pictures in a row show a still
 head, dates the picture by its exposure and publishes it on the hub for
 everybody. `Views` keeps one picture for each direction in memory, with the
@@ -262,13 +264,20 @@ places turn with it. If nothing fits for a while, they are let go.
 </p>
 
 `perception/room.py` keeps the pictures of the room and when a look last
-recognised it, the only part of this that is written to the disk. A look works
+recognised it. Without `--places` that is the only part of this that is written to the disk. A look works
 on a copy of the points in another thread. Its result counts only if nobody has
 raised a doubt or asked to forget the room meanwhile. A picture waits until the
 live eyes have looked at one that was taken after it, so that it is known who
 was there. `providers/gpt_keepsake.py` opens each connection with the card of
 the room for half a second, in the second before the app asks for a greeting.
 The portrait on it is `assets/portrait.jpg`, drawn once by `tools/dev/portrait.py`.
+
+With `--places` `perception/home.py` does that over days: a few pictures of each
+visit, with everybody painted over who is found in them, and the points of each
+place at which she has stood. `providers/where.py` sends those of two or three
+visits to a large model when somebody asks where something is or was, and never
+for a wish of her own. [The guide](operation.md#what-she-knows-of-her-home) says what stays
+where and how to delete it.
 
 `providers/outside.py` asks the world outside for the voice: a search, the
 weather, the news and the town. The backend calls a function and hears at once

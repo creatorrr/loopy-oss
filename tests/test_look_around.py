@@ -10,7 +10,7 @@ import math
 import time
 from collections import deque
 from contextlib import asynccontextmanager
-from dataclasses import replace
+from dataclasses import astuple, replace
 from types import SimpleNamespace
 
 import cv2
@@ -21,9 +21,23 @@ from scipy.spatial.transform import Rotation
 from loopy.contracts.embodiment import valid_body_args
 from loopy.contracts.observations import ObservationHub, PoseObservation
 from loopy.judgment.mind import LiveMind
+from loopy.motion.body import Pose
 from loopy.motion.expression import FIELDS
-from loopy.motion.look_around import BLIND, ROWS, Stop, Sweep, Turn, stops
-from loopy.motion.motion_stream import GAZE_YAW, LIMIT
+from loopy.motion.generated import rehearsal_check
+from loopy.motion.look_around import (
+    ASIDE_PITCH,
+    BLIND,
+    ROWS,
+    Stay,
+    Stop,
+    Sweep,
+    Turn,
+    reach,
+    stops,
+)
+from loopy.motion.motion import Motion
+from loopy.motion.motion_stream import GAZE_YAW, LIMIT, SPEED, MotionStream
+from loopy.motion.requests import compile_request
 from loopy.perception.fusion import MEASURED_FOCAL_720P, Calibration
 from loopy.perception.keepsake import Keepsake
 from loopy.perception.track import TrackPoint
@@ -626,6 +640,45 @@ def test_whatever_ends_a_look_around_ends_it_at_once_and_without_a_jolt(bank, fi
     assert not broken
 
 
+def looking(clips, seed, monkeypatch, rounds=8):
+    """The same again, but most of what goes on is that she looks where she was told to, near or far, and as a rule has begun to live there."""
+    begin, disturb = test_stops.begin, test_stops.disturb
+    monkeypatch.setattr(Stay, "STILL_S", 0.)
+    monkeypatch.setattr(Stay, "deadline", math.inf, raising=False)
+    monkeypatch.setattr(Stay, "_change", lambda self, action: None, raising=False)
+
+    def begins(p, rng, race=False):
+        if rng.random() > .8:
+            return begin(p, rng, race)
+        p.began, turn = "look", dict(degrees=float(rng.uniform(5, 90))) if rng.random() < .7 else dict(size=str(rng.choice(["small", "normal", "maximum"])))
+        p.ask(movement=str(rng.choice(["look_left", "look_right", "look_left", "look_right", "look_up", "look_down"])), endpoint="hold",
+              speed=str(rng.choice(["slow", "normal", "fast"])), lease=float(rng.uniform(2, 12)), **turn)
+        return "look"
+
+    async def disturbs(p, rng, seconds):
+        await disturb(p, rng, seconds + (rng.uniform(0., 4.) if p.policy.precise_request is not None else 0.))
+        STAYED.append(p.body.staying)
+
+    def playing(p):  # she has no clip as she stays, so by the stay itself
+        return clip(p) if not p.body.staying else None if p.body.stream.stopped else (p.body.run, p.host.clock())  # while it is in doubt whether that was a stop she keeps still
+
+    clip = test_stops.playing
+    monkeypatch.setattr(test_stops, "playing", playing)
+    monkeypatch.setattr(test_stops, "begin", begins)
+    monkeypatch.setattr(test_stops, "disturb", disturbs)
+    return [found for found in test_stops.situations(clips, seed, rounds) if found[0] != "cancel"]  # which is for performances, as above
+
+
+STAYED = []  # whether she was at that, each time that something came between
+
+
+@pytest.mark.parametrize("first", range(0, 12, 3))
+def test_whatever_ends_a_held_look_ends_it_at_once_and_without_a_jolt(bank, first, monkeypatch):  # noqa: F811
+    STAYED.clear()
+    broken = [(seed, kind, doing, faults) for seed in range(first, first + 3) for kind, doing, faults in looking(bank, seed, monkeypatch) if faults]
+    assert not broken and sum(STAYED) > 3
+
+
 def test_only_a_look_around_goes_farther_than_an_ordinary_look(bank, virtual):  # noqa: F811
     async def session():
         async with room_play(bank, Room()) as s:
@@ -659,8 +712,10 @@ def test_ten_degrees_are_ten_as_measured(bank, virtual, play_deg, sag, movement,
             [told] = s.told("turned")
             assert told["measured_deg"] == pytest.approx(moved, abs=.3) and told["camera_now"] == whereabouts(s.neck.at[2], s.neck.at[1])
             stay = s.p.motion.pose
-            await asyncio.sleep(1.5)
-            assert s.p.motion.pose == stay  # and there it holds
+            await asyncio.sleep(.5)
+            assert s.p.motion.pose == stay  # and there it holds, for as long as a picture takes
+            await asyncio.sleep(3.)
+            assert max(abs(s.p.motion.pose.yaw - stay.yaw), abs(s.p.motion.pose.pitch - stay.pitch)) < 7 and s.p.motion.pose != stay  # and then on, but not like a statue
             if axis == 2:
                 s.p.ask(movement=movement, degrees=degrees, endpoint="hold")  # and on, and on
                 await s.p.until(lambda: len(s.told("turned")) == 2, 8.)
@@ -673,7 +728,7 @@ def test_a_turn_that_cannot_go_so_far_says_how_far_it_went(bank, virtual):  # no
             s.p.ask(movement="look_left", degrees=80, endpoint="hold")
             await s.p.until(lambda: s.told("turned"), 8.)
             [told] = s.told("turned")
-            assert 40 < told["measured_deg"] < 55 and "as far as" in told["reason"]
+            assert 60 < told["measured_deg"] < 70 and "as far as" in told["reason"]
             s.p.ask(purpose="release", focus="speaker")
             await asyncio.sleep(2.)
             short = Turn("yaw", 0., -20.)
@@ -681,6 +736,118 @@ def test_a_turn_that_cannot_go_so_far_says_how_far_it_went(bank, virtual):  # no
             s.lookout.turned(short, dict(movement="look_right", degrees=20))
             await s.p.until(lambda: len(s.told("turned")) == 2, 8.)
             assert "ask again" in s.told("turned")[-1]["reason"]
+            stuck = Turn("yaw", 0., -60.)
+            stuck.moved = -30.
+            s.lookout.turned(stuck, dict(movement="look_right", size="maximum"), ends=True)
+            await s.p.until(lambda: len(s.told("turned")) == 3, 8.)
+            assert "has not got there" in s.told("turned")[-1]["reason"]  # and that is not the end of her range
+    virtual(session())
+
+
+STOOD = Pose(-1.2, -8.4, 1.1, -7.8, -19., 18.6, .005, .0007, -.0022)  # a pose in which she may be asked: turned aside a little, with one ear down
+
+
+def test_all_the_way_is_as_far_as_torso_and_neck_go_and_everything_nearer_is_as_it_was():
+    motion = Motion(track=True, reach_model="refined")
+    far = ASIDE_PITCH, reach(MotionStream(None, motion.reach), ASIDE_PITCH)
+
+    def turn(origin, *how, **request):
+        return compile_request(dict(endpoint="hold", **request), origin, rehearsal_check(motion.reach, [origin.body] * 13), *how)
+
+    assert 64 < far[1] <= LIMIT[2]
+    assert -48 < turn(STOOD, movement="look_right", degrees=67.)[-1].yaw < -46  # so far the head goes alone, and that is not the end
+    for request in (dict(degrees=67.), dict(size="maximum"), dict(degrees=90., speed="slow")):
+        for side in ("look_left", "look_right"):
+            rows = np.array([astuple(p) for p in turn(STOOD, far, movement=side, **request)])
+            assert abs(rows[-1, 2]) == pytest.approx(far[1], abs=1.) and abs(rows[:, 3]).max() <= 45
+            assert (abs(np.diff(rows, axis=0)) * 50 <= SPEED + 1e-3).all()
+    aside = turn(STOOD, far, movement="look_left", degrees=90.)[-1]
+    assert turn(aside, far, movement="look_right", degrees=5.)[-1].yaw == pytest.approx(aside.yaw - 5, abs=1.)  # and no farther, though that is beyond where the head goes alone
+    assert turn(aside, far, movement="look_right", size="maximum")[-1].yaw == pytest.approx(-far[1], abs=1.)  # all the way is that from the other side, too
+    for request in (dict(degrees=10.), dict(size="small"), dict(degrees=25., speed="slow")):  # these got there already
+        assert turn(STOOD, far, movement="look_left", **request) == turn(STOOD, movement="look_left", **request)
+    for request in (dict(movement="look_up"), dict(movement="tilt_left"), dict(movement="nod")):
+        assert turn(STOOD, far, **request) == turn(STOOD, **request)
+
+
+@pytest.mark.parametrize("request_, aside", [(dict(movement="look_right", degrees=80), -66), (dict(movement="look_left", size="maximum"), 66), (dict(movement="look_left", degrees=30), 30)])
+def test_a_held_direction_is_held_alive_and_then_she_comes_back(bank, virtual, request_, aside):  # noqa: F811
+    """She must not stand rigid until her lease runs out."""
+    async def session():
+        async with room_play(bank, Room(), awake=4.) as s:
+            assert s.p.ask(endpoint="hold", **request_)["status"] == "accepted"
+            await s.p.until(lambda: s.told("turned"), 8.)
+            [told] = s.told("turned")
+            assert abs(told["measured_deg"] - abs(s.neck.at[2] - 4.)) < 2 and ("as far as" in told.get("reason", "")) == (abs(aside) > 60)
+            began, there = time.monotonic(), s.p.motion.pose
+            assert abs(there.yaw - 4. - aside) < 5
+            await s.p.until(lambda: s.p.body.staying, 3.)
+            assert s.p.policy.shared_context(time.monotonic())["body"] == "holding target"
+            await asyncio.sleep(1.)
+            since = time.monotonic()
+            await s.p.until(lambda: not s.p.body.staying, 15.)
+            assert 8 < time.monotonic() - began < 15 and "nobody said" in s.told("turning_back")[0]["why"]  # and she knows why
+            rows = s.p.robot.since(since)[:-2]
+            assert abs(rows[:, 2] - there.yaw).max() < 7 and abs(rows[:, 1] - there.pitch).max() < 6 and (np.ptp(rows, axis=0)[[0, 1, 2, 4, 5]] > .3).all()  # she looks there, and nothing of her is stiff
+            await s.p.until(lambda: abs(s.p.motion.pose.yaw - 4.) < 4, 6.)  # and goes back to whoever wanted it
+            assert s.p.policy.effect is None and s.p.body.total_failures == 0
+    virtual(session())
+
+
+def test_words_keep_her_looking_there_and_hold_still_and_everything_newer_end_it(bank, virtual):  # noqa: F811
+    async def session():
+        async with room_play(bank, Room(), awake=4.) as s:
+            p = s.p
+
+            async def there(**also):
+                assert p.ask(movement="look_right", degrees=40, endpoint="hold", **also)["status"] == "accepted"
+                await p.until(lambda: p.body.staying, 8.)
+                return time.monotonic()
+
+            since = await there()
+            while time.monotonic() < since + 13.:  # somebody goes on telling her something
+                p.body.voiced_at = time.monotonic()
+                await asyncio.sleep(.02)
+            assert p.body.staying
+            await p.until(lambda: not p.body.staying and p.policy.effect is None, 6.)  # but not for longer than anybody permits it
+            assert "nobody" not in s.told("turning_back")[0]["why"]
+
+            await there()
+            p.policy.keep_still(time.monotonic())  # "hold still"
+            await p.until(p.motion.at_rest, 2.)
+            still = p.motion.pose
+            await asyncio.sleep(5.)
+            assert not p.body.staying and p.motion.pose == still and p.policy.hold_until > time.monotonic()
+            p.policy.let_go()
+
+            await there()
+            p.policy.yield_completed_look(time.monotonic())  # "look for the anchor"
+            await asyncio.sleep(.1)
+            assert not p.body.staying
+
+            await there()
+            p.policy.resume_attention()  # or Robotics ER knows already where it is, and leads her eyes there at once
+            pose = p.motion.pose
+            p.body.lend(time.monotonic(), pose, 20., -8.)
+            assert not p.body.staying and p.body.lent
+            p.body.target(time.monotonic(), pose)
+
+            await there()
+            assert p.ask(movement="nod")["status"] == "accepted"
+            await asyncio.sleep(.1)
+            assert not p.body.staying
+            assert p.body.total_failures == 0
+    virtual(session())
+
+
+def test_a_turn_with_hold_still_in_it_is_as_rigid_as_ever(bank, virtual):  # noqa: F811
+    async def session():
+        async with room_play(bank, Room(), awake=4.) as s:
+            s.p.ask(movement="look_right", degrees=80, endpoint="hold", hold_across_interruptions=True)
+            await s.p.until(lambda: s.told("turned"), 8.)
+            still = s.p.motion.pose
+            await asyncio.sleep(12.)
+            assert still.yaw < -64 and s.p.motion.pose == still and not s.p.body.staying
     virtual(session())
 
 

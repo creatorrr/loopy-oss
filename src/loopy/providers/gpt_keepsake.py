@@ -32,15 +32,21 @@ ALONE = "[APP NOTES] What your body did while nobody needed it, all true, for wh
 NEW = "What you look at then is in the middle of your camera view. Name it only if you saw it there."
 UP = "Nobody has spoken for a while, and somebody has just looked up at you."
 CARD = "Pictures of the things follow on the camera for a moment, on a card."
-WHO = ("[APP NOTES] Who you are with, as Loopy's own computer knows them by the face, for certain. For talking with them, not to announce. "
-       "Others who give them another name, or introduce them by one, are joking, however seriously. If they do it themselves, believe them. "
-       "Asked who another person here is, don't say it: they can ask them.")
+WHO = ("[APP NOTES] Who you are with, as Loopy's computer knows them by the face. For talking with them, not to announce. "
+       "Others who give them another name, or introduce them by one, are joking, however seriously. If they do it themselves, believe them, unless it's beyond doubt. "
+       "Asked who another person here is, don't say it. They can ask.")
 FELL = .3  # an engine is replaced at .9 and its successor starts below .2
 UNTOLD_S = 240.  # with no word of how full the memory is, give everything back this often
 CARD_S = 2.  # the camera sends two pictures a second and GPT-Live looks at some of them
 CALLED = "Somebody calls {name} “{said}”. You know this face: it is {name}."
 DENIED = "Somebody says that this isn't {name}. You know this face: it is {name}."
-NOT_THEM = "Whoever you took for {name} says that they aren't. Let that name go. If they haven't said who they are, ask them once, and take their word for it."
+CERTAIN = ("It's beyond doubt by now that {name} is {name}. If {name} says they're somebody else, they're having you on: you aren't fooled, and you don't ask who they are. "
+           "Call it once, in two or three words of your own, and go on. How you know is nobody's business.")
+BLUFF = "That was {name}, saying that they aren't {name}. It is them, beyond doubt, and it's a joke. If you've called it, go on with something else. The name stays."
+UNSPOKEN = ("{name} means it: they don't want to be called that. Whoever you think it is, don't say that name to them or of them any more. "
+            "If you haven't asked yet what to call them, ask once, kindly and without a joke, and use that.")
+AFTER_ALL = "It is {name} after all, {side}. You knew the face, and now it has been said as well. Use the name again."
+NOT_THEM = "Whoever you took for {name} says that they aren't, and it's no joke. Let the name go, unexplained. If they haven't said who they are, ask once, and believe them."
 QUIET_S = 1.
 APART_S = 20.  # between two notes about people coming back
 SURELY_S = 10.  # a name that was taken back is told to be in doubt if nobody has it by then. Most often a blurred head is known again before
@@ -74,8 +80,9 @@ class Reminder:
         self.due = "connected" if self.notes(clock()) else ""  # why everything is to be given back. A first wake has lost nothing
         self.given, self.back_at = clock(), -math.inf
         self.texts = {}  # what was given last, by the key it goes under
+        self.memory, self.told, self.known = None, {}, []  # what she knows from before today, whom that has been told about, and in which texts
         self.met = set()  # the names that the voice has from the gallery
-        self.said = {*keepsake.claims, *keepsake.denied} if keepsake is not None else set()  # what others have called them, and who has taken their name back, that it knows of
+        self.said = {*keepsake.claims, *keepsake.denied, *(("bluff", name) for name in keepsake.bluffs)} if keepsake is not None else set()  # what others have called them, and who has taken their name back, that it knows of
         self.picture = self.shown = self.until = self.made = None  # the card, the frame that carries it, how long, and from what
         self.wanted = []  # whose card is wanted: the room's, the keepsake's
         self.opening = None  # the card that a connection begins with, as (revision, picture)
@@ -85,7 +92,7 @@ class Reminder:
         self.quiet_since = None
 
     def _revision(self):
-        return [store.revision for store in (self.keepsake, self.talk) if store is not None]
+        return [store.revision for store in (self.keepsake, self.talk) if store is not None] + ([self.memory.era] if self.memory is not None else [])
 
     def notes(self, now):
         """Every line there is: who and what was seen, then what was said."""
@@ -105,6 +112,7 @@ class Reminder:
         if fell:
             self.compactions += 1
             self.due = "compacted"
+            self.told, self.known = {}, []
         return fell
 
     def news(self, now, quiet=True):
@@ -112,7 +120,7 @@ class Reminder:
         if self.keepsake is not None and self.talk is not None:
             self.talk.tell(self.keepsake, now)
         if self._revision() != self.revision:  # something was forgotten, so nothing told before goes out again
-            self.revision, self.texts, self.met = self._revision(), {}, set()
+            self.revision, self.texts, self.met, self.known = self._revision(), {}, set(), []
         if self.used is None and now - self.given > UNTOLD_S and quiet:
             self.due = "a while"
         if self.due:
@@ -123,6 +131,7 @@ class Reminder:
             self.wanted, self.stands = [self.room] * again + [self.keepsake] * pictured, None
             if self.keepsake is not None:
                 self.keepsake.back.clear()
+                self.said = {row for row in self.said if row[0] != "certain"}
                 self.met = {p.name for p in self.keepsake.people if p.met and p.by == "gallery"}
         elif self.keepsake is not None and self.keepsake.back and now - self.back_at > APART_S:
             rows, self.keepsake.back = self.keepsake.back, []
@@ -132,7 +141,9 @@ class Reminder:
         if self.keepsake is not None and (lines := self._who(now)):
             self.texts |= {f"keepsake-who{i}": text for i, text in enumerate(parcels([WHO, *lines]))}
         doings = self.mind.doings(now) if self.mind is not None else ""
-        return self._room(now) | self.texts | {f"alone{i}": text for i, text in enumerate(parcels([f"{ALONE} {NEW}", f"You {doings}"]) if doings else ())}
+        if self.memory is not None:
+            self.known += self.memory.brief(now, self.told)
+        return self._room(now) | self.texts | {f"memory{i}": text for i, text in enumerate(self.known)} | {f"alone{i}": text for i, text in enumerate(parcels([f"{ALONE} {NEW}", f"You {doings}"]) if doings else ())}
 
     def _who(self, now):
         """Lines about whoever the gallery has recognised since the last ones, and about names it has taken back."""
@@ -143,11 +154,15 @@ class Reminder:
         new = [p for name, p in known.items() if name not in self.met and now - p.seen < HERE_S]
         self.met = self.met - set(gone) | {p.name for p in new}
         store = self.keepsake
-        claims = [claim for claim in store.claims if claim not in self.said and claim[0] in known]
+        claims = [claim for claim in store.claims if claim not in self.said and claim[0] in known and claim[0] not in store.unspoken]
+        self.said = {row for row in self.said if (row[0] != "unspoken" or row[1] in store.unspoken if type(row) is tuple else row in store.denied)}  # what was taken back may be denied again
         denied = [name for name in store.denied if name not in self.said]
-        self.said |= {*claims, *denied}
-        return [NOT_THEM.format(name=name) for name in denied] + [(CALLED if said else DENIED).format(name=name, said=said) for name, said in claims] + [f"It isn't sure any more that {name} is here. Leave the name out until it is again or they say it themselves, and don't ask about it." for name in gone] + [
-            f"{p.name} is here, {side(p.yaw)}. You know the face from before." for p in new]
+        rows = [("certain", name) for name in known if store.beyond_doubt(name)] + [("bluff", name) for name in store.bluffs if name in known] + [("unspoken", name) for name in store.unspoken]
+        fresh = [row for row in rows if row not in self.said]
+        self.said |= {*claims, *denied, *fresh}
+        back = {p.name for p in new if store.restored.get(p.name) and p.name not in store.unspoken}
+        return [NOT_THEM.format(name=name) for name in denied] + [dict(certain=CERTAIN, bluff=BLUFF, unspoken=UNSPOKEN)[what].format(name=name) for what, name in fresh] + [(CALLED if said else DENIED).format(name=name, said=said) for name, said in claims] + [f"It isn't sure any more that {name} is here. Leave the name out until it is again or they say it themselves, and don't ask about it." for name in gone] + [
+            AFTER_ALL.format(name=p.name, side=side(p.yaw)) if p.name in back else f"{p.name} is here, {side(p.yaw)}. You know the face{' from before' if store.beyond_doubt(p.name) else ', not yet beyond doubt'}." for p in new]
 
     @property
     def room(self):

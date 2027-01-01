@@ -772,6 +772,29 @@ def test_a_sharp_word_is_a_scolding_however_it_begins(words):
     assert plainly(words, "scold") == "scold"
 
 
+@pytest.mark.parametrize("words, off", [("Fuck off, you kettle", True), (".Fuck off, you kettle", True), ("Oh, go away!", True), ("Loopy, just get lost.", True), ("No, piss off", True), ("Leave me alone, Loopy", True),
+                                        ("He told me to get lost", False), ("Don't go away, Loopy!", False), ("When did you go away?", False), ("My hiccups won't go away", False),
+                                        ("She said fuck off to the admiral", False), ("I got lost on the way", False),
+                                        ("Why don't you buzz off, Loopy", True), ("Don't just go away", False), ("I want the gulls to just go away", False), ("Loopy, just get lost in the music", False)])
+def test_told_to_get_lost_she_is_told_off_whatever_the_reader_makes_of_the_tone(words, off):
+    assert bool(judged.TOLD_OFF.search(words)) == off
+    if off:
+        trace = in_company(scene(20.0, **spoken((1.0, "goodbye", words, 1.8, "p1"))))
+        seconds, note, _ = sulked(trace)
+        assert 4 < seconds < 9 and note == "a sharp word"  # and not for half a minute
+
+
+@pytest.mark.parametrize("words, looks", [("The kettle sang. I’m looking at you again.", True), ("I'm right here, looking.", False), ("Eyes on you.", True), ("My eyes are on you.", True),
+                                          ("I'm not looking at you.", False), ("Who's looking at you?", False), ("I am turned right to you", True), ("I'm looking at the lamp.", False), ("I'm watching you.", True)])
+def test_what_counts_as_a_promise_to_look_at_somebody(words, looks):
+    assert bool(judged.LOOKS_AT_YOU.search(words)) == looks
+
+
+@pytest.mark.parametrize("words, huffs", [("Goodbye, then.", True), ("Well, bye then.", True), ("Suit yourself.", True), ("Bye, Ada. Mind the geese.", False), ("Fine, that is a lamp.", False), ("The parrot said bye, then left.", False)])
+def test_what_counts_as_a_huff_of_her_own(words, huffs):
+    assert bool(judged.HUFFS.search(words)) == huffs
+
+
 def test_a_sulk_ends_soon_when_they_simply_talk_on():
     more = (6.0, "chat", "so I went down to the harbour and got us some rope for tomorrow", 30.0, "p1")  # nobody can say what that is for
     long, _, _ = sulked(in_company(scene(34.0, **spoken(SCOLD))))
@@ -867,7 +890,7 @@ def test_it_looks_whether_its_joke_landed(laughs):
     s = scene(9.0, **spoken((1.0, "punchline", "and that is why the robot had to leave", 3.2, "loopy")), sounds=[Sound(4.2, "fsd/1", "Laughter", 20.0, 0, 5.2)] if laughs else [])
     after = {True: {"relief", "giggle", "take_bow"}, False: {"droop", "grumble"}}[laughs]
     seen = [[x for t, x in did(in_company(s, seed), 3.2) if t < 8] for seed in range(5)]
-    assert all(row[0] in ("check_in", "proud") for row in seen), seen
+    assert all(row[0] == "ear_perk" for row in seen), seen
     assert sum(len(row) > 1 and row[1] in after for row in seen) >= 3 and not any(set(row) & {True: {"droop"}, False: {"relief"}}[laughs] for row in seen), seen
 
 

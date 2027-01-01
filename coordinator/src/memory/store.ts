@@ -42,6 +42,10 @@ export class Store {
     this.worker.on('error', (error) => this.fail(error));
     this.worker.on('exit', (code) => this.fail(new Error(`Database worker exited (${code})`)));
   }
+  /** Nothing can be stored any more until a new process opens the database again. */
+  get failed(): boolean {
+    return this.failure !== undefined;
+  }
   private stopWorker(): Promise<void> {
     this.stopping ??= this.worker.terminate().then(
       () => {},

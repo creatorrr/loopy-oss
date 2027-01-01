@@ -40,6 +40,7 @@ async def live_host(tmp_path, *, mode='reconstruct', transport=Socket, adapter=G
             situation=host.situation, capabilities=lambda: host.capabilities,
             on_observation=host.observe_provider, on_tool=host.on_tool,
         )
+        provider.history_required = host.history_required
         providers.append(provider)
         return provider
     audio = Audio()
@@ -462,3 +463,28 @@ async def test_cancelling_handoff_after_provider_ready_never_leaves_an_unactivat
             if not handoff.done():
                 handoff.cancel()
             await asyncio.gather(handoff, return_exceptions=True)
+
+
+async def test_the_whole_talk_is_put_together_only_for_a_new_voice(tmp_path, monkeypatch):
+    """While she talks, only what is over is made ready, and what stands in the way of a new voice still shows."""
+    import loopy.recording.continuity as continuity
+
+    looked, look = [], continuity.without_words
+    monkeypatch.setattr(continuity, 'without_words', lambda events, *args, **options: looked.append(len(events)) or look(events, *args, **options))
+    monkeypatch.setattr(continuity, 'build_history', None)
+    async with live_host(tmp_path) as rig:
+        host = rig.host
+        for number in range(6):
+            rig.sockets[-1].push({'serverContent': {'inputTranscription': {'text': f'Question {number}.', 'finished': True}, 'interactionStatus': 'IN_PROGRESS'}})
+            rig.sockets[-1].push({'serverContent': {'outputTranscription': {'text': f'Answer {number}.'}, 'turnComplete': True, 'interactionStatus': 'IDLE'}})
+            await until(lambda n=number: len([t for t in host.continuity._finished.values() if t is not None]) == n + 1, timeout=3)
+        await asyncio.sleep(.6)
+        assert host.continuity.cursor > 15 and max(looked) < 8 and len(looked) <= 18, looked
+        state = host.status()['live_history']
+        assert state['ready'] and state['estimated_tokens'] > 0 and host.history_manifest is None
+        monkeypatch.setattr('loopy.runtime.host.BUDGET_TOKENS', state['estimated_tokens'] - 1)
+        assert not host.status()['live_history']['ready'] and host._history_wants() == 'compact_history_budget_exhausted'
+        monkeypatch.undo()
+        await until(lambda: host.provider.replacement_ready)
+        assert (await host.request_history_handoff(force=True))['accepted']
+        assert all(f'Answer {number}.' in history_text(rig.sockets[-1]) for number in range(6))

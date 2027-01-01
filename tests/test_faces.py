@@ -14,7 +14,14 @@ import pytest
 from loopy.motion.motion import FrameSnapshot
 from loopy.perception import faces
 from loopy.perception.attention import Candidate, Observation
-from loopy.perception.faces import AGREE, DOUBTS, Enrolled, Faces, Gallery
+from loopy.perception.faces import (
+    AGREE,
+    DOUBTS,
+    PICTURES,
+    Enrolled,
+    Faces,
+    Gallery,
+)
 from loopy.perception.keepsake import Keepsake
 from tests.test_keepsake import GREEN, SAND, scene
 from tests.test_senses import run  # noqa: F401
@@ -73,6 +80,33 @@ def test_a_name_outlasts_a_doubt_and_goes_at_once_when_it_is_somebody_else():
     assert see("p1", *[NOBODY] * 5) == ""
     see("p1", *[ADA] * AGREE)
     assert see("p1", *[UNLIKE] * 5) == "Ada" and see("p1", UNLIKE) == ""  # somebody a little like her has sat down there
+
+
+def test_many_views_put_a_face_beyond_doubt_and_a_stranger_never_gets_there():
+    f, see = knows()
+    see("p1", *[ADA] * (PICTURES - 1))
+    assert not f.certain("Ada")
+    see("p1", ADA)
+    assert f.certain("Ada") and not f.certain("Bea") and not f.certain("")
+    see("p1", *[dict(Ada=.8, Bea=.1)] * 9, UNLIKE)
+    assert f.certain("Ada")  # she shook her head
+    see("p1", NOBODY)
+    assert f.called("p1") == "Ada" and not f.certain("Ada")  # a view that speaks against her
+    see("p1", *[ADA] * 40)
+    assert f.certain("Ada")
+    see("p1", *[dict(Ada=.5, Bea=.1)] * 60)
+    assert f.certain("Ada")  # she has turned her head aside, and it is still hers
+    see("p1", *[NOBODY] * 4, *[dict(Ada=.58, Bea=.1)] * AGREE)
+    assert f.called("p1") == "Ada" and not f.certain("Ada")  # another face has taken her place, and what was sure of hers is not of this one
+    f, see = knows()  # three lucky views gave a stranger her name, and none of them is much like her afterwards
+    see("p1", *[dict(Ada=.58, Bea=.1)] * AGREE, *[dict(Ada=.5, Bea=.1)] * 60)
+    assert f.called("p1") == "Ada" and not f.certain("Ada")
+    f, see = knows()
+    see("p1", *[ADA] * PICTURES)
+    see("p2", *[ADA] * AGREE)  # under a new track it takes as many again
+    f.tracks["p1"].seen -= 9.
+    see("p2", ADA)
+    assert f.called("p2") == "Ada" and not f.certain("Ada")
 
 
 def test_two_never_have_one_name():
@@ -251,6 +285,12 @@ def test_the_marks_ask_whose_face_it_is():
     host.keepsake = SimpleNamespace(revision=0, frame=None, people=[], things=[], hides=lambda now, there, name="": there == box)  # they don't want that
     view.offer(np.full((720, 1280, 3), 90, np.uint8), 2, 10.1, (9.7, POSE), True)
     assert view.pending.get_nowait()[-1] == {}
+    host.keepsake.hides, host.keepsake.unspoken = lambda *_: False, {"Ada": 10.}  # nor to be called that, and a tag is read out sooner or later
+    view.offer(np.full((720, 1280, 3), 90, np.uint8), 3, 10.2, (9.8, POSE), True)
+    assert view.pending.get_nowait()[-1] == {}
+    host.keepsake.unspoken.clear()
+    view.offer(np.full((720, 1280, 3), 90, np.uint8), 4, 10.3, (9.9, POSE), True)
+    assert view.pending.get_nowait()[-1] == dict(p1="Ada")
 
 
 @pytest.mark.parametrize("by, matched, tag", [("gallery", True, []), ("said", True, ["Ada"]), ("gallery", False, ["Ada"])])
@@ -304,7 +344,7 @@ def test_the_gallery_on_this_computer_comes_first_with_the_new_body(run, monkeyp
         assert host.keepsake.shows_a_face(None) == "asked"  # and "that's not me" holds for the body as well
         assert motion == "plans" or host.keepsake.nameless == host.body_policy.stream.forget_names
         if f is not None:
-            assert not f.hides("Ada")
+            assert not f.hides("Ada") and host.keepsake.certain == f.certain
             host.keepsake.unsaid.add("ada")
             assert f.hides("Ada") and not f.hides("Bea")
             host.keepsake = None  # and nobody could say that this is not them

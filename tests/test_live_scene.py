@@ -280,6 +280,25 @@ def test_a_likely_name_counts_an_unlikely_one_says_nothing_and_a_voice_is_no_noi
     assert (dog.what, dog.sure, dog.maybe) == ("an animal", .7, "an odd noise")
 
 
+@pytest.mark.parametrize("name, over, key, heard", [("bang", -7., True, []), ("bang", -7., False, []), ("bang", 6., False, ["a sudden loud noise"]),
+                                                   ("clap", -7., True, []), ("clap", -7., False, ["applause"])])
+def test_whoever_names_sounds_takes_keys_for_bangs_and_is_not_believed(scene, name, over, key, heard):
+    """Most false bangs come from there. Even a turn of her own head can be one, 20 dB softer than the softest knock."""
+    for at in np.arange(101., 104.5, .02):
+        near = 103. <= at < 103.15
+        scene.room([Hark(at, -20. if near else -52., 0., 0., -math.inf, 0., over if near else 20. if at < 102. else -30., key and near)], False)
+    scene.name(103., name, .8)
+    assert told(scene, 104.5)[0] == heard
+
+
+def test_a_key_after_a_knock_does_not_hush_it_up(scene):
+    for at in np.arange(101., 104.5, .02):
+        knock, key = 103. <= at < 103.15, 103.2 <= at < 103.35
+        scene.room([Hark(at, -20. if knock else -14. if key else -52., 0., 0., -math.inf, 0., 6. if knock else -5. if key else -30., key)], False)
+    scene.name(103., "bang", .8)
+    assert told(scene, 104.5)[0] == ["a sudden loud noise"]
+
+
 def test_one_applause_is_one_sound_whoever_tells_of_it(scene):
     """The ears tell of a bang, then of two claps, then of applause, and the namer of every start it was asked about."""
     scene.hear(Seen("bang", 103.))

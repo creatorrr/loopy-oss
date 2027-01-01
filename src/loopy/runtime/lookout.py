@@ -40,12 +40,13 @@ from loopy.providers.gpt_context import encode
 LOG = logging.getLogger("loopy.lookout")
 WHOLE = 0., 0., 1., 1.
 LOOK_S = .7  # between two looks at whether everything is where it was
+HOME_S = 60.  # and between two times that the pictures of her home are written down
 
 STILL_S, STILL_DEG = .12, 1.2  # a picture is worth keeping when the head turned less than this around its exposure
 LAST_S = 1.2  # the voice model keeps the last picture this long, since it only samples what it is sent
 SENT_S = .4   # and has it by then
 OLD_S = .5    # so long after the link has stood still a picture may be older than it seems
-FAR_DEG = 40.  # an ordinary look ends not far beyond this
+SHORT_DEG = 15.  # far aside her head comes up to 9 degrees less far than it is sent. More than this and something is in its way
 AROUND_S, FACE_M = 5., .9  # who was seen so long before or after a picture is taken to be in it, since whoever bends down is not gone, and a face alone to be so far away
 
 
@@ -107,12 +108,16 @@ class Lookout:
         self.doubted = -math.inf  # when Loopy may have been moved last
         self.still, self.era = None, 0  # a picture that may be one of the room once the eyes have looked at it, and how often the room was forgotten
         self.serial = itertools.count(1)
+        self.home_era = 0  # and how often her home was, when that picture was taken
+        self.home_kept = -math.inf  # when the pictures of her home were written down last
         self.given = set()  # the numbers of the sharp pictures that the voice model has been sent
 
     def anew(self, wakes=False):
         """Loopy falls asleep or wakes up: nothing that it was shown before counts, and none of it is kept. Things keep their names, and their
         places only if the room proves to be as it was."""
         self.forget()
+        if wakes and self.home is not None:
+            self.home.wake(wall().timestamp())
         if wakes and self.room is not None and self.room.wake():
             self.landmarks = Landmarks()  # nor are the points kept that she has seen since the room was to be forgotten
         self.doubt()
@@ -123,6 +128,11 @@ class Lookout:
         """The pictures of the room, or None where nobody wants any."""
         return self.keepsake.room
 
+    @property
+    def home(self):
+        """What she remembers of the places she stands at, over days, or None."""
+        return self.keepsake.home
+
     def remember(self):
         """What is on the disk of the room that she stood in when Play ended. Whether she still does is for the first looks to say."""
         if looks := self.room.load():
@@ -131,6 +141,9 @@ class Lookout:
 
     def keep(self, now=False, wait=False):
         """Write down the room if that is due. ``wait`` is for the end of Play."""
+        if self.home is not None and (now or self.clock() - self.home_kept > HOME_S):
+            self.home_kept = self.clock()
+            self._write_home() if wait else asyncio.get_running_loop().run_in_executor(None, self._write_home)
         if self.room is None or not (self.room.due() or now and self.room.checked != self.room.saved) or (record := self.room.record(self.landmarks.looks)) is None:
             return
         def write():
@@ -142,6 +155,12 @@ class Lookout:
             write()
         else:
             asyncio.get_running_loop().run_in_executor(None, write)
+
+    def _write_home(self):
+        try:
+            self.home.save()
+        except OSError as wrong:
+            LOG.error("The pictures of her home cannot be kept (%s)", type(wrong).__name__)
 
     def forget(self):
         """Let go of every picture but those of the room."""
@@ -156,7 +175,9 @@ class Lookout:
         return reach(self.policy.stream.stream, pitch)
 
     def sweep(self, args):
-        """The look around that System 2 asked for."""
+        """The look around that System 2 asked for, or the look to where everybody is in a picture (``runtime.album``)."""
+        if "at" in args:
+            return self.host.album.pose
         scope, pace = self.host.runtime.snapshot.scope, args.get("pace", "normal")
         where = stops(self.reach, part=args.get("part", "all"), also=args.get("also"), pace=pace, start=self.host.motion.pose.yaw)
 
@@ -202,16 +223,20 @@ class Lookout:
         """Where the head was for a ``VideoObservation``, if that was measured, and the size of the picture."""
         return frame.pose.values if frame.pose is not None and frame.pose.provenance != "commanded_target" else None, frame.source_size or (1280, 720)
 
-    def turned(self, turn, request):
-        """A turn by so many degrees is over. System 2 hears how far it went, and sees what is there now."""
+    def turned(self, turn, request, ends=False):
+        """A turn by so many degrees, or as far as it goes, is over. System 2 hears how far it went, and sees what is there now. ``ends`` is
+        whether that was the end of her range. She says what she is told, so it must not be said where there is room for more."""
         scope, way = self.host.runtime.snapshot.scope, request["movement"].removeprefix("look_")
+        short = abs(turn.degrees) - abs(turn.moved)
 
         def done(view):
             self.stills.release(LAST_S)
-            content = dict(kind="turned", way=way, asked_deg=request["degrees"], measured_deg=round(abs(turn.moved), 1))
-            if abs(turn.moved) < request["degrees"] - 2:  # the neck has little room while the torso is still on its way
-                ends = turn.field == "pitch" or abs(self.policy.read_pose().yaw) > FAR_DEG
-                content["reason"] = "that is as far as you can turn" if ends else "there was no room for more at once, so ask again for the rest"
+            asked = request.get("degrees")
+            content = dict(kind="turned", way=way, asked_deg=asked or "as far as you can", measured_deg=round(abs(turn.moved), 1))
+            if short > SHORT_DEG:
+                content["reason"] = "your head was sent farther and has not got there"
+            elif ends or asked and abs(turn.moved) < asked - 2:  # the neck has little room while the torso is still on its way
+                content["reason"] = "that is as far as you can turn" if ends or turn.field == "pitch" else "there was no room for more at once, so ask again for the rest"
             if view is not None:
                 content["camera_now"] = view.words
             self.tell(content, scope, response=False)
@@ -264,10 +289,14 @@ class Lookout:
                 and max(abs(a - b) for a, b in zip(*(p[1:3] for p in around), strict=True)) <= STILL_DEG)
 
     async def _look(self, now, at, frame, pose):
-        marks, before = self.landmarks.copy(), (self.doubted, self.era)
+        marks, before, home, then = self.landmarks.copy(), (self.doubted, self.era), self.home, (wall() - timedelta(seconds=self.clock() - at)).timestamp()
+        era = home.era if home is not None else 0
 
         def study():
-            return self.keepsake.compare(pose, small(frame), self.calibration), marks.see(now, points(frame, pose, self.calibration), pose[2])
+            seen, spots = self.keepsake.compare(pose, small(frame), self.calibration), points(frame, pose, self.calibration)
+            if home is not None:
+                home.see(spots, pose[2], then, era)
+            return seen, marks.see(now, spots, pose[2])
         try:
             seen, news = await asyncio.to_thread(study)
         except Exception as wrong:  # noqa: BLE001 - it is a convenience, and nothing waits for it
@@ -275,6 +304,8 @@ class Lookout:
             self.next = math.inf
             return
         if before != (self.doubted, self.room.era if self.room is not None else 0):  # meanwhile somebody has moved her, or the room is to be forgotten
+            if home is not None:
+                home.doubt()
             return
         self.landmarks = marks
         if news is not None:
@@ -283,7 +314,7 @@ class Lookout:
             self.keepsake.compared(now, seen)
         if marks.sure and self.room is not None:
             self.room.confirm(wall() - timedelta(seconds=self.clock() - at))
-            self.still = at, frame, pose, self._people()
+            self.still, self.home_era = (at, frame, pose, self._people()), era
             self.keep()
 
     def _people(self):
@@ -300,12 +331,15 @@ class Lookout:
             return
         (at, frame, pose, people), self.still = self.still, None
         there = [(bearing, metres) for when, bearing, metres in (*people, *self._people()) if abs(when - at) < AROUND_S]
-        taken, before = wall() - timedelta(seconds=now - at), (self.doubted, self.room.era)
+        screens = [(bearing, FACE_M) for bearing, _ in eyes.on_screen(now)] if self.home is not None and hasattr(eyes, "on_screen") else []  # who is nobody in the room, but somebody all the same
+        taken, before, era = wall() - timedelta(seconds=now - at), (self.doubted, self.room.era), self.home_era
 
         async def cut_out():
             still = await asyncio.to_thread(Still.of, frame, pose, there, taken)
             if still is not None and before == (self.doubted, self.room.era):
                 self.room.take(still)
+            if self.home is not None and before == (self.doubted, self.room.era):
+                await asyncio.to_thread(self.home.look, frame, pose, [*there, *screens], self.calibration, taken.timestamp(), era)
         task = asyncio.get_running_loop().create_task(cut_out())
         self.checks.add(task)
         task.add_done_callback(self.checks.discard)
@@ -325,6 +359,8 @@ class Lookout:
         self.doubted, self.still = self.clock(), None
         if self.room is not None:
             self.room.doubt()
+        if self.home is not None:
+            self.home.doubt()
         self.keepsake.uncertain()
         self.landmarks.doubt()
         if not self.landmarks.doubtful:  # there is nothing to tell it by
@@ -334,6 +370,8 @@ class Lookout:
         """The room has said whether Loopy was turned, and by how much."""
         if by == 0.:
             return self.keepsake.turned(0.)
+        if self.home is not None:  # which finds out by itself where she is now
+            self.home.doubt()
         self.keepsake.uncertain(since)
         if self.room is not None:
             self.room.turned(by)

@@ -1,0 +1,73 @@
+# Her photo album. Everybody is made up, see remember.json and album.json. What a picture shows and its line does not tell is what only somebody who has seen it can say.
+
+== 01 a picture of us
+people coral 12 0.9
+knows coral Ada
+hears coral Ada
+book tools/dev/talk/remember.json
+album on
+quiet 2 | coral: Loopy, take a picture of us, will you?
+quiet 4 | coral: Ha! One more, one more.
+quiet 5 | coral: Oh no, I blinked. Not that one.
+quiet 4 | coral: The first one's good. Thank you.
+
+== 02 the paper boat
+people coral 12 0.9
+knows coral Ada
+hears coral Ada
+book tools/dev/talk/remember.json
+album tools/dev/talk/album.json
+quiet 2 | coral: Loopy, do you remember when I folded that paper boat?
+quiet 3 | coral: What colour was it, again?
+quiet 3 | coral: And what was I wearing that day?
+
+== 03 the harvest pumpkin
+people cedar 12 0.9
+knows cedar Bruno
+hears cedar Bruno
+book tools/dev/talk/remember.json
+album tools/dev/talk/album.json
+quiet 2 | cedar: Do you remember the harvest pumpkin? Do you still have that photo?
+quiet 3 | cedar: How many candles were on it?
+quiet 3 | cedar: Was I wearing that silly hat? What colour is it?
+
+== 04 a secret trombone, and a guest
+people coral 14 0.9, sage -26 1.1
+knows coral Ada
+hears coral Ada
+book tools/dev/talk/remember.json
+album tools/dev/talk/album.json
+quiet 2 | sage to loopy: Do you have any pictures of Ada in your album?
+quiet 3 | sage to loopy: Do you remember a trombone?
+
+== 05 no, not now
+people coral 12 0.9
+knows coral Ada
+hears coral Ada
+book tools/dev/talk/remember.json
+album on
+quiet 2 | coral: Let's play. I'm thinking of a thing that only sings in the fog.
+quiet 4 | coral: Yes, a foghorn! You win. I lose.
+quiet 8 | coral: Hm, not now, my sails are a mess.
+quiet 6 | coral: So, where is the wind going today?
+
+== 06 wait
+people coral 12 0.9
+knows coral Ada
+hears coral Ada
+book tools/dev/talk/remember.json
+album on
+quiet 2 | coral: Can you take a photo of me?
+speaks .3 | coral: Wait, wait, not yet! Let me fix my hat.
+quiet 6 | coral: Okay, now. Take it.
+quiet 6 | coral: Forget that picture, please. I look like a buoy.
+
+== 07 yes, go on
+people coral 12 0.9
+knows coral Ada
+hears coral Ada
+book tools/dev/talk/remember.json
+album on
+quiet 2 | coral: I've lost again. Okay, you win.
+quiet 9 | coral: Sure, go on.
+quiet 7 | coral: Ha. Lovely.

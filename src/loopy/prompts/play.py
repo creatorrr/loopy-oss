@@ -1,4 +1,6 @@
 """Who Loopy is for the GPT-Live voice, and how she is with people. What she can do comes after that, from ``play_functions``."""
+import re
+
 from loopy.contracts.wall import wall
 from loopy.prompts import character
 from loopy.prompts.play_functions import functional_sections
@@ -87,11 +89,14 @@ Interruption policy: When somebody who means you breaks in, stop at once, in the
 When others only begin to talk with each other, finish a short sentence and let the rest of a long one go."""
 
 
-def play_instructions(config, tools, *, memstore=False, workspace=False, reading=False, functions=None, notes=False):
+def play_instructions(config, tools, *, memstore=False, workspace=False, reading=False, functions=None, notes=False, memory=""):
     composes = "perform" in (tools if functions is None else functions)
     sections = character.sections(config, tools, composes) if config.character == "new" else [PLAY_VOICE] + [COMPANY] * composes
-    return "\n\n".join(sections + functional_sections(config, tools, memstore=memstore, workspace=workspace, reading=reading,
-                                                      functions=functions, notes=notes))
+    text = "\n\n".join(sections + functional_sections(config, tools, memstore=memstore, workspace=workspace, reading=reading,
+                                                      functions=functions, notes=notes, memory=memory))
+    if config.will == "on":  # what does it is hers, and has that name everywhere
+        text = re.sub(r"\b(?:the|your) backend\b", "your helper", text).replace("Your backend", "Your helper")
+    return text
 
 
 def greeting(config):

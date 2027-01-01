@@ -71,11 +71,11 @@ class Happened:
         return [(n.who, n.what) for n in tuple(self.notes) if now - n.at < back and n.who in ("body", "eyes", "ears")][-FEW:]
 
     def claim(self, what, by, now):
-        """True for the first that wants just this done, and for the same one again."""
+        """True for the first that wants just this done, and for the same one again. After "left" and then "right" nobody has "left" any more."""
         self.claims = {k: v for k, v in self.claims.items() if now - v[1] < CLAIM_S}
         if what in self.claims and self.claims[what][0] != by:
             return False
-        self.claims[what] = by, now
+        self.claims = {k: v for k, v in self.claims.items() if k[0] != what[0]} | {what: (by, now)}
         return True
 
     def undone(self, what):

@@ -58,6 +58,8 @@ NOTE_BYTES = 240  # the same for a line the small model wrote
 TRIES = 3  # so often the same turns are read when the answer is of no use. Then the notes go on without them
 SAME_S = 20.  # the voice's tool comes this long after the words that asked to forget
 CALLED = 8  # turns, in one of which their name has been said if "stop calling me that" is about it
+JEST_S = 90.  # and so long after a name was denied "she's only teasing you" is about that
+SHE_IS_S = 20.  # and "but he is!"
 BARE = 6  # words at the most that say "that's not me" of a name. With more it may be a noise or a picture
 
 INSTRUCTIONS = """You keep the notes of a talk between people and Loopy, a small robot on a desk. She forgets, and will only have your notes.
@@ -104,10 +106,17 @@ NOT_ME = re.compile(  # what somebody says who was taken for somebody else
     r"\b(?:that|this|it)(?:(?:['’]s| is) not|(?: is|)n['’]t) (?:(?P<me>me)|my name)\b|\bnot my name\b|\bwrong (?:name|person|guy|girl|man|woman)\b"
     r"|\bi(?:['’]m| am) (?:(?:somebody|someone) else|(?:his|her|their|\w+['’]s) (?:twin|sister|brother|cousin))\b|\b(?:confus|mistak|mistook|mix)\w* me (?:with|for|up)\b|\b(?:don['’]t|do not|stop) call(?:ing)? me that\b"
     r"|\b(?:(?:i['’]m|i am|my name['’]s|my name is|(?P<other>he['’]s|he is|she['’]s|she is|(?:that|this|he|she|it) was|that['’]s|that is|this is)) not|(?P<others>that|this|he|she) (?:is|was)n['’]t"
-    r"|(?:don['’]t|do not|stop) call(?:ing)? me)(?: (?:really|actually|called|named))? (?!that\b)(?P<who>\w+)|^(?:no[,.]? )?not (?P<called>\w+)"
+    r"|(?:don['’]t|do not|stop) call(?:ing)? me)(?: (?:really|actually|called|named))? (?!that\b)(?P<who>\w+)\b(?!['’]s\b)|^(?:no[,.]? )?not (?P<called>\w+)\b(?!['’]s\b)"
     r"|(?:ये|यह|वो|वह) मैं (?P<nahin>नहीं)|\b(?:ye|yeh|vo|woh) (?:main|mai) (?P<nahi>nah(?:i|in))\b"
-    r"|(?:मैं|मेरा नाम|\bmai?n?|\bmera naam) (?P<naam>[\w\u0900-\u0963]+) (?:नहीं|nah(?:i|in)\b)", re.I)
-MY_NAME = r"(?:\b(?:i['’]m|i am|my name(?:['’]s| is)|call me|main|mera naam)|मैं|मेरा नाम)\s+(?:(?:really|actually|just|called)\s+)?{name}(?![\w\u0900-\u0963])"  # "This is Ada" may be said of anybody
+    r"|(?:मैं|मेरा नाम|\bmai?n?|\bmera naam) (?P<naam>[\w\u0900-\u0963]+) (?:नहीं|nah(?:i|in)\b)|(?:मुझे|\bmujhe) (?P<mat>[\w\u0900-\u0963]+) (?:मत|mat\b)", re.I)
+IT_IS = r"(?:\b(?:(?:she|he|that|this|it)(?:['’]s| is| was)|(?:her|his) name(?:['’]s| is))\s+(?:(?:really|actually|definitely|totally|just|still|of course)\s+)*{name}(?![\w\u0900-\u0963])|(?<!\w)(?:ये|यह|वो|वह|ye|yeh|vo|woh?)\s+(?:तो |to )?{name}\s+(?:(?:ही|hi)\s+)?(?:है|हैं|hai)(?!\w))"
+JEST = re.compile(r"\b(?:(?P<me>i)|she|he|we|they)(?:['’](?:m|s|re)| am| is| are| was| were)(?: (?:just|only|totally|obviously|clearly))* (?:messing|kidding|joking|teasing|fooling|pranking|playing with you|pulling your)\b"
+                  r"|\bjust (?P<bare>messing|kidding|joking|teasing)\b|(?:मज़ाक|मजाक|\bmazaa?k) (?:कर|kar) \S+ (?:(?P<mein>हूँ|हूं|hoon|hun)|है|हैं|hai|hain)(?!\w)", re.I)  # whoever says it of themselves is a group of it
+SHE_IS = re.compile(r"\W*(?:(?:no|yes|yeah|yep|oh|but|well|of course|come on|loopy|haha|hey|sure|ha)\W+)*(?:she|he|you) (?:(?:really|totally|definitely|so|obviously) )?(?:is|are)(?: too| so)?[^\w?]*", re.I)
+IN_EARNEST = re.compile(  # it is no joke any more, or a wish about how somebody is called
+    r"\b(?:seriously|honestly|for real|i mean it|no jokes?|not (?:a joke|joking|kidding)|i(?:['’]m| am) (?:being )?serious|(?:don['’]t|do not|stop) call(?:ing)? me)\b|सच में|मज़ाक नहीं|\bsach (?:mein|me)\b|\bmazaa?k nah|मत (?:बुला|कह|बोल)|\bmat (?:bula|kah|keh|bol)", re.I)
+WHAT_IF = re.compile(r"\b(?:if (?:i|you|we|she|he|they)|(?:do|did) you (?:really )?think|who (?:says|said|told you))\b[^.!?]*$", re.I)  # "What would you do if I said I'm not Ada" denies nothing
+MY_NAME = r"(?:\b(?:i['’]m|i am|my name(?:['’]s| is)|(?<!n['’]t )(?<!not )(?<!never )call me|main|mera naam)|मैं|मेरा नाम)\s+(?:(?:really|actually|just|called)\s+)?{name}(?![\w\u0900-\u0963])(?!\s+(?:नहीं|nah(?:i|in)\b))"  # "This is Ada" may be said of anybody
 EMPTY = frozenset("that this it its what which who the a an i we you he she they said just about thing things last told asked say ever was were is are am be my your our me us his her him their them "
                   "please one ones part and or of to for in on with from did do does have has had all loopy okay now never mind can could would will actually "
                   "no not yes yeah oh ah uh um hm hmm hey wait sorry so well but haha let "
@@ -195,10 +204,20 @@ def denials(text):
     is about a name at all, and not a noise or a picture: "that's not me". Of themselves is None where it may be either: "not Ada"."""
     out, text = [], spoken(text)
     for no in NOT_ME.finditer(text):
-        word = no["who"] or no["called"] or no["naam"] or (None if no["me"] or no["nahin"] or no["nahi"] else "")
+        if WHAT_IF.search(text[:no.start()]):
+            continue
+        word = no["who"] or no["called"] or no["naam"] or no["mat"] or (None if no["me"] or no["nahin"] or no["nahi"] else "")
         if word is not None or len(text.split()) <= BARE:
             out.append((word, False if no["other"] or no["others"] else None if no["called"] else True))
     return out
+
+
+def vouches(text, name):
+    """Whether these words say that somebody is called that: True of themselves, False of somebody else, or None."""
+    lines = [line for line in re.findall(r"[^.!?।]+[.!?।]*", spoken(text)) if not line.rstrip().endswith("?")]
+    word = f"(?:{'|'.join(map(re.escape, {name, *(w for w in re.findall(f'[{WORD}]+', text) if same(w, name))}))})"
+    said = [own for pattern, own in ((MY_NAME, True), (IT_IS, False)) if any(re.search(pattern.format(name=word), line, re.I) for line in lines)]
+    return said[0] if said else None
 
 
 def ago(seconds):
@@ -268,7 +287,7 @@ class TalkNotes:
         self.asked = "", -math.inf  # what somebody asked to forget last, and when
         self.hush, self.hushed = -math.inf, False  # until then Loopy's next words only confirm it, and it has said some
         self.leaving = []  # who the faces have to forget as well
-        self.denied = []  # (name that somebody has just said is wrong, or "" or None as in ``denials``, whether of themselves, who that was, what was said before)
+        self.heard = []  # (who, what they said, its ``denials`` with the words in which each name was) of every new turn, for whoever keeps the names
         self.room = False  # whether the app keeps pictures of the room
         self.steps = self.refused = 0
         self.useless = 0  # answers in a row that were none
@@ -299,7 +318,7 @@ class TalkNotes:
         if self.hushed:
             self.hush, self.hushed = -math.inf, False
         self.latest, what = turn, to_forget(text, self.room)
-        self.denied += [(*denial, who, self._called(denial[0])) for denial in denials(text)]
+        self.heard = [*self.heard[-7:], (who, text, [(*denial, self._called(denial[0])) for denial in denials(text)])]
         if what == "the room":  # the app does it, whatever the voice makes of it, and nothing that was said is taken back
             self.leaving.append(what)
         if what in (None, "the room"):
@@ -372,12 +391,15 @@ class TalkNotes:
 
     def tell(self, keepsake, now):
         """A face that was given a misheard name gets the right one, and who asked to be forgotten has no face here either. A name that the
-        gallery has given is not misheard. Only whoever has it can say that they don't, and what others say of them is a claim."""
+        gallery has given is not misheard. Only whoever has it can say that they don't, and that is a joke while face and voice say that they do.
+        What others say of them is a claim."""
         for old, (new, _) in [*self.wrong.items()]:
             own = next((n for n in self.names if same(n.name, new) and n.own), None)
             for person in keepsake.people:
                 if person.by and same(person.name, old) and not any(same(n.name, old) for n in self.names):
-                    if person.by == "gallery" and not (own and self._is(own.turn.who, person.name, keepsake.voices)):
+                    if own and person.name in keepsake.unspoken and self._is(own.turn.who, person.name):
+                        keepsake.instead[person.name] = new
+                    elif person.by == "gallery" and (not (own and self._is(own.turn.who, person.name, keepsake.voices)) or keepsake.stands(person.name, own.turn.who)):
                         keepsake.claims[person.name, new] = now
                         self.wrong.pop(old, None)
                     elif person.by == "gallery":
@@ -387,19 +409,38 @@ class TalkNotes:
         for name, called in keepsake.claims:
             for n in self.names:
                 n.face = name if same(n.name, called) and not n.own else n.face
-        denied, self.denied = self.denied, []
-        for word, own, who, said in denied:
-            for name in [name for name in keepsake.gave if (may_be(word, name) if word else says(said, name))]:
-                if own is not False and self._is(who, name, () if own else keepsake.voices):
-                    keepsake.mistaken(name)
-                elif not own and name.casefold() not in keepsake.unsaid:
-                    keepsake.claims.setdefault((name, ""), now)
+        heard, self.heard = self.heard, []
+        for who, text, denied in heard:
+            jest = JEST.search(spoken(text))
+            keepsake.agreed |= {name for name in keepsake.gave if who.casefold() == name.casefold() and keepsake.stands(name, who)}
+            self._after_all(keepsake, now, who, text, jest)
+            for word, own, said in denied:
+                names = [name for name in keepsake.gave if (may_be(word, name) if word else says(said, name))]
+                theirs = [name for name in names if own is not False and self._is(who, name, () if own else keepsake.voices)]
+                if not word and keepsake.voices:  # of all the names there were lately it is about the last one
+                    theirs = sorted(theirs, key=lambda name: said.casefold().rfind(name.casefold()))[-1:]
+                for name in theirs:
+                    if vouches(text, name) is not True and not (jest and jest.lastgroup):
+                        keepsake.denies(now, name, who, wish=IN_EARNEST.search(spoken(text)) is not None)
+                for name in names:
+                    if not own and name not in theirs and name.casefold() not in keepsake.unsaid:
+                        keepsake.claims.setdefault((name, ""), now)
         if self.leaving:
             leaving, self.leaving = self.leaving, []
             done = [keepsake.forget(now, name) == "forgotten" for name in leaving if name != "me"]
             person = keepsake.meant(now)[0]  # if only one can be meant, it is nobody else we know. Of several the keepsake names none by the face any more
             if "me" in leaving and not any(done) and (person is None or not any(same(n.name, person.name) for n in self.names)):
                 keepsake.forget(now, "me")
+
+    @staticmethod
+    def _after_all(keepsake, now, who, text, jest):
+        """A name that somebody has denied is said to be theirs after all, by themselves or by others, or it is said to have been a joke."""
+        times = {**keepsake.unspoken, **keepsake.denied}
+        names = [name for name in times if vouches(text, name) is not None]
+        late = {name: at for name, at in times.items() if now - at < (JEST_S if jest else SHE_IS_S if SHE_IS.fullmatch(spoken(text)) else 0.)}
+        for name in names or ([max(late, key=late.get)] if late else ()):
+            mine = jest is not None and jest.lastgroup is not None if (own := vouches(text, name)) is None else own
+            keepsake.believes(now, name, themselves=mine and TalkNotes._is(who, name))
 
     @staticmethod
     def _is(who, name, voices=()):

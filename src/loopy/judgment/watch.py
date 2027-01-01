@@ -13,6 +13,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
+from loopy.contracts import jokes
 from loopy.contracts.sound_direction import HEARD_S
 from loopy.judgment.facts import (
     HALF_VIEW,
@@ -59,6 +60,7 @@ from loopy.judgment.whom import (
     REST,
     SURE_DEG,
     TALKS,
+    TOLD_OFF,
     VOICE,
     Whom,
     Whose,
@@ -83,6 +85,12 @@ NEW_S = 5.0  # somebody who has been here for longer has not just arrived, and b
 OVER = (r"(?:^|[.!?;…—–])(?:(?!\b(?:if|when\w*|once|until|till|unless|before|whether|did|do you|have you|say you|hope|wish|would|could|might|never|nobody)\b)[^.!?;…—–])*?"
         r"\b(?:(?:%s)(?: again| this (?:one|round)| the game)?(?=[^\w?]*$|\s*[.!,;…—–-])%s)")
 LOST = re.compile(OVER % (r"i(?:['’]ve| have)? (?:lose|lost)|you(?:['’]ve| have)? (?:win|won)", r"|you beat me|(?:another|one|two|three|four|five) loss(?:es)?\b"), re.I)
+HUFFS = re.compile(r"^\W*(?:(?:well|fine|okay|ok|right|oh)\W+)*(?:(?:good)?bye\W+then|suit yourself|be (?:like that|that way)|i(?:['’]m| am) (?:not talking to you|sulking|offended))\b", re.I)
+LOOKS_AT_YOU = re.compile(  # what she says of herself, and what has to be true then
+    r"\bi(?:['’]m| am) (?:(?:now|right|straight|already|definitely|really|still|only|all) )*(?:looking|staring|watching|facing|turned|turning) (?:(?:right|straight|back|only|directly) )*(?:at |to |towards? )?you\b"
+    r"|\b(?:my|both|all) eyes (?:are )?(?:(?:right|back|only) )*on you\b|(?:^|[.!?] ?)eyes on you\b|\bi(?:['’]ve| have) (?:got )?(?:my |both )?eyes on you\b", re.I)
+PROMISED_S = 8.0  # for so long she stays with them then
+BEAT_S = 2.0  # she turns away so long after her curt goodbye: what was said before may have been a kind goodbye, and its words come up to two seconds late
 BEATEN = re.compile(OVER % (r"i win|you(?:['’]ve| have)? (?:lose|lost)", ""), re.I)
 SPOKEN = dict(quoted_command="quoted", correction="correction", joke="punchline")
 DANCES = frozenset({"groove", "headbang", "sway", "antenna_dance"})
@@ -348,6 +356,8 @@ class Watcher:
         self.talking, self.voiced_at = None, 0.0  # who is saying something to it now, and when a voice last sounded
         self.whose, self.whom = Whose(), Whom()  # whose a voice is, and whom Loopy is with
         self.sings = False  # whether a song is playing
+        self.promised = -math.inf, "", -math.inf  # the line in which she last said that she is looking at somebody, who that is, and since when that is known
+        self.told_off = False  # whether somebody has just told her to get lost
         self.enrolled = ()  # whom the gallery of voices knows
         self.ballots = {}  # {line: how the clues have voted on who said it, and where to look for whoever is out of view}
         self.unseen = {}  # {name: (when, where)} of whoever has spoken from there, by their voice
@@ -379,7 +389,7 @@ class Watcher:
         near = self._company(people)
         company_mood = self._seems(near, p.t - before)
         cues += self._sounds(p)
-        cues = [*self._looked(p, people, cues, music), *self._voices(p, [*people, *self._turned_from()]), *self._tunes(p, near), *self._own(p, near)]
+        cues = [*self._looked(p, people, cues, music), *self._voices(p, [*people, *self._turned_from()]), *self._tunes(p, near), *self._own(p, near, people)]
         cues = self._minded(p, people, self._rolls(people, [c for c in cues if self._heeds(c)]))
         busy = near is not None and self.names[near.id] in self.whom.busy and not self.whom.asked
         if not busy:
@@ -397,7 +407,7 @@ class Watcher:
         held = p.held or self.body.asked or bool(asked) or resting
         tender = self._tender(p, cues, people)
         said = " ".join([v.words for v in p.voices] + ([p.orders.text] if p.orders else []))
-        self.feel.update(p.t, p.modes, cues, [who for who, s in newest.items() if s.ago < HERE_S], names=self.names, acts=self.body.acts, said=said,
+        self.feel.update(p.t, p.modes, cues, [who for who, s in newest.items() if s.ago < HERE_S], names=self.names, acts=self.body.acts, said=said, huff=self.told_off,
                          company_mood=company_mood, copied=self.body.copied)
         if doing.skill == "sulk":  # it lasts as long as it hurts
             doing = replace(doing, left=max(doing.left, self.feel.hurt_until - p.t))
@@ -422,7 +432,7 @@ class Watcher:
         spoke_at = p.t - min((o["ended"] for o in p.own), default=math.inf)  # whoever says something waits for the answer
         context = Context(tuple(cues), doing, recent, tired=tired, speaking=speaking, hush=hush, quiet_for=p.t - self.busy_at, held=held, company=near and (near.id, near.bearing),
                           eyes=eyes and (eyes.id, eyes.bearing), tender=tender, astray=astray, answers=answers, aside=self._aside(near), rested=p.t - min(last.end, p.t) if last else math.inf,
-                          facing=p.facing[0], hurt_by=self._where(self.feel.hurt_by, people),
+                          facing=p.facing[0], hurt_by=self._where(self.feel.hurt_by, people), other=self._other(self.feel.hurt_by),
                           dance=self.dance, company_mood=company_mood, together=together, busy=busy, spoken_to=self.talking,
                           moving=near is not None and p.t - self.moved_at < STILL_S, taken=math.inf if self.body.copied is None else p.t - self.body.copied,
                           elsewhere=self._elsewhere(near), left_alone=p.t - (self.with_at if doing.skill in AWAY else max(self.with_at, self.nod_at, spoke_at)), stays=self.whom.asked is not None,
@@ -569,6 +579,12 @@ class Watcher:
             return None
         who = self.names.get(somebody[0], somebody[0])
         return next(((s.id, s.bearing) for s in people if self.names[s.id] == who), somebody)
+
+    def _other(self, somebody):
+        """Where the nearest one is who is not ``somebody``, in view or not, or None."""
+        name = somebody and self.names.get(somebody[0], somebody[0])
+        others = [s for who, (_, s, vain) in self.names.last.items() if who != name and s.kind == "person" and vain < 1 and self.names.somebody(s) and abs(s.bearing) < REACH_DEG]
+        return min(others, key=lambda s: s.distance).bearing if name and others else None
 
     def _aside(self, near):
         """Past the middle of the room from whoever is there, where the mind can wander, and every other time to their other side."""
@@ -971,7 +987,7 @@ class Watcher:
         return likely, None
 
     def _voices(self, p, people):
-        out, self.talking = [], None
+        out, self.talking, self.told_off = [], None, False
         song = self.sings = any(m.kind == "music" and m.going for m in p.music)
         if p.vocal is None or p.vocal["energy"] > HUSH:
             self.voiced_at = p.t
@@ -996,6 +1012,9 @@ class Watcher:
                 self.unseen[there] = p.t - v.quiet, bearing
                 self.whom.heard(p.t, self._line(self.said_by, v), there, quiet=v.quiet, words=v.words)
             meant = self._meant(v, who, bearing, act, people)
+            off, known = self.calls.get("told off", {}), TOLD_OFF.search(v.words)
+            if act != "stop" and meant.kind == LOOPY and (known or self._line(off, v) in off):  # the transcript of it may lose a word again
+                act, since, sure, self.told_off = "scold", self._first("told off", v, p.t), 0.9, True
             soon = self.whose.era and not v.voice and v.ago < VOICE_S and len(people) > 1 and who and self.names[who.id] != self.whom.who
             if who is None and bearing is None or soon:  # too soon to tell who it is
                 continue
@@ -1126,18 +1145,41 @@ class Watcher:
         self.bpm = self.bpm or m.bpm
         return cues
 
-    def _own(self, p, near):
+    def _own(self, p, near, people=()):
         """Its own words are known the moment they sound. It speaks to whoever is nearest."""
         out, near = [], near if near and near.ago < 3 else None
-        for o in p.own:
+        for n, o in enumerate(p.own):
             act, since, sure = self.meaning(p.t - o["ago"], p.t, True)
             whole = o.get("whole") or ("" if o["speaking"] else o["words"])  # she may go on: "You win some"
             if LOST.search(o["words"]) and LOST.search(whole):
                 act, since, sure = "lost", self._first("lost", SimpleNamespace(ago=o["ago"]), p.t), 0.95
+            before = "".join(x["words"] + " " for x in p.own[:n])
+            if joke := jokes.told(before + (whole or o["words"])):  # she knows her own. The reader finds few of them, and takes others for a sulk
+                act, sure = "punchline" if joke == "over" and not o["speaking"] else "plain", 0.95
+                since = self._first(act, SimpleNamespace(ago=o["ago"]), p.t)
+            line = SimpleNamespace(ago=o["ago"])
+            if HUFFS.search(whole or o["words"]) and o["ago"] > BEAT_S and not self.sings and not any(what == "goodbye" and -SHORT < p.t - o["ago"] - began < WORD_S for (what, _), lines in self.feel.lines.items() for began in lines):
+                act, since, sure = "huff", self._first("huff", line, p.t), 0.95
+            about, bearing, off = near.id if near else "self", near.bearing if near else None, 0.0
+            if LOOKS_AT_YOU.search(whole or o["words"]) and (found := self._promise(p.t - o["ago"], people)):
+                act, since, sure, (about, bearing) = "looks", self._first("looks", line, p.t), 0.95, found
+                off = abs(bearing - self.facing[0])
             if act or o["speaking"]:
-                out.append(Cue("own_speech", since if act else o["ago"], near.id if near else "self", near.bearing if near else None,
-                               0.7, sure if act else 0.3, detail=act))
+                out.append(Cue("own_speech", since if act else o["ago"], about, bearing, 0.7, sure if act else 0.3, detail=act, off=off))
         return out
+
+    def _promise(self, began, people):
+        """Whom she tells that she is looking at them: whoever has asked for that or spoken last. From now on it is them, unless somebody has chosen
+        for her. Returns their track, or "" if she does not see them, and where they are."""
+        if began < self.promised[0] - 0.1:
+            return None
+        if began > self.promised[0] + 0.1:
+            self.promised = began, self.whom.asker(self.t) or self.whom.who, self.t
+            if self.promised[1] and not self.whom.asked:
+                self.whom.choose("one", self.promised[1], self.t, PROMISED_S)
+        who = self.promised[1]
+        there = next(((s.id, s.bearing) for s in people if self.names[s.id] == who and s.ago < HERE_S), None)
+        return there or ((last := self.lost(who)) and ("", last[1])) or None
 
 
 # The answer at one moment -------------------------------------------------------------------------

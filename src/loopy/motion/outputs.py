@@ -30,7 +30,8 @@ class RuntimeOutputs:
         supervisor.bind_output_revoker(self._revoke)
         supervisor.bind_effect_revoker(self._revoke_effect)
         audio.sound_permitted = lambda e: self._permits(e, Channel.SOUND)
-        audio.sound_idle = lambda: not self.speech_pending and not self.speech_audible and not self.somebody_speaks()
+        self.over_talk = float("-inf")  # until when a sound of her own may come though somebody else speaks
+        audio.sound_idle = lambda: not self.speech_pending and not self.speech_audible and (time.monotonic() < self.over_talk or not self.somebody_speaks())
         audio.effect_permitted = lambda e: self._permits(e, Channel.SPEECH)
         motion.effect_permitted = lambda e: self._permits(e, Channel.MOTION)
         self.policy_admission = None
@@ -110,13 +111,14 @@ class RuntimeOutputs:
             return "Already handled. Nothing queued."
         return player.handle(args, effect=effect)
 
-    def noise(self, player, name, at=None, samples=None) -> bool:
+    def noise(self, player, name, at=None, samples=None, over_talk=0.) -> bool:
         """A little noise that Loopy makes of her own accord, as the body's own movements are: a cheer by its name, or these ``samples``. Whether it
-        is on its way."""
+        is on its way. For ``over_talk`` seconds it may come though somebody else speaks, but never while she does."""
         now = self.supervisor._clock()
         effect = Effect(f"noise:{uuid4().hex}", self.supervisor.snapshot.scope, Source.LOCAL_BEHAVIOR, Channel.SOUND, name, now + 30., start_before=now + 3.)
         if not (self._permits(effect, Channel.SOUND) and player.free and self.supervisor.claim_effect(effect).accepted):
             return False
+        self.over_talk = now + over_talk if over_talk else self.over_talk
         return player.cheer(name, effect, at=at) if samples is None else player.mixer.offer(samples, name=name, delay_s=0., effect=effect, at=at)
 
     async def speech(self, effect, pcm) -> bool:

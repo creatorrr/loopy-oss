@@ -152,6 +152,14 @@ def _spaced(text):
     return f" {' '.join(_PIECES.findall(text.lower().translate(marks)))} "
 
 
+_ONLY_CALLED = re.compile(f"^ (?:{_FIRST} ,? ?)*(?:{_NAME} [,.!?।…]* ?)+(?:over here [,.!?।…]* ?)?$")
+
+
+def only_calls(words):
+    """Whether these are her name and nothing else, such as "Hey Loopy?"."""
+    return _ONLY_CALLED.search(_spaced(words)) is not None
+
+
 @lru_cache(512)
 def signs(sentence, names=()):
     """What the words of one sentence say about whom it is for, as names of ``POINTS``. ``names`` are what people here are called."""
@@ -502,7 +510,8 @@ class Listener:
         self.lines: dict = {}
         self.own = []  # [began, ended, words] of what Loopy has said, one entry for all that it said in one go
         self.names = ()  # what the people here are called
-        self.second = None  # what else has a word in this, as ``decide.Quick.meant``: from a line and what was made of it to what counts
+        # What else has a word in this, as ``decide.Quick.meant``: from a line and what was made of it to what counts. And whether its word may still come
+        self.second, self.pending = None, lambda line: False
 
     def says(self, began, ended, words):
         """Loopy's own words, again as it goes on."""
@@ -542,7 +551,7 @@ class Listener:
         keeps her quiet."""
         why, last = set(line.meant.why), next((x for x in reversed(self.lately(t, FORGET_S)) if x.meant.kind == LOOPY or hushes(x)), None)
         if last is not None and hushes(last) and t - last.ended < SILENT_S:
-            return MAYBE  # she was told to be quiet, and nobody has spoken to her since. But not for good
+            return ENOUGH if "decided" in why else MAYBE  # she was told to be quiet, and nobody has spoken to her since. But not for good
         if kept > 1 or not {"among", "still_among", "turns", "away", "people"} & why:
             return -ENOUGH
         return NEARLY if kept or {"lately", "looks"} & why or self.shown(line.began) else MAYBE
@@ -570,6 +579,8 @@ class Listener:
             return None if company(newest) else True
         if not lines:
             return True
+        if not waited and lines[-1] is newest and company(newest) and self.pending(newest):
+            return None
         return answered(lines[-1], self.bar(lines[-1], t, kept))
 
     def breaks_in(self, t):
@@ -611,6 +622,10 @@ class Listener:
         """Whether any of what was said between two moments may have been meant for Loopy. Of what nobody has heard anything may be true."""
         lines = [x for x in self.lines.values() if x.words and x.ended > begin and x.began < end]
         return not lines or any(x.meant.kind not in NOT_OURS for x in lines)
+
+    def most(self, begin, end):
+        """The most points that any of it has, or None if nothing was said."""
+        return max((x.meant.points for x in self.lines.values() if x.words and x.ended > begin and x.began < end), default=None)
 
     def _around(self, key, line, looks, others, seen, nobody, whom):
         before = sorted((x for k, x in self.lines.items() if k != key and x.began < line.began), key=lambda x: x.ended)

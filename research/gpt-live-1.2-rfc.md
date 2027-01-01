@@ -238,6 +238,31 @@ the connection. Play uses Responses delegation since 20 December.
 - The session's instructions are about 2,100 tokens and are read anew twice for each request. As
   the first message of `session.input` they come from the cache, but do not outlive a compaction.
 
+### What she hands over by herself, and a helper of our own
+
+Tried on 28 December 2026 with the voice alone, on her real instructions and made-up lines. Play's
+instructions had said that only a request from somebody starts anything.
+
+- In a silence nothing is ever handed over. In four pauses of 14 to 45 s with a will of her own in the
+  instructions there was no delegation.
+- Told that the moment is hers, she handed something over in 33 of 35 cases, about a second later.
+  `session.thinking.append`, `session.commentary.append` and `session.instructions.append` all did it. "If not,
+  let it be" at the end of that message made it 0 of 3.
+- She says what she wants in a few words, just before or after: "Mm, that far edge, what's there?". The event
+  itself has no field for it, in either mode. So her own words tell the helper what to do.
+- With client delegation several are open at the same time. An empty `session.thinking.append` with the id, sent at
+  once, kept her silent about a movement in 13 of 13 cases. With the hosted backend she said something about it in 24 of 29,
+  such as "All right, then", although her instructions forbid it. Told only "done", without saying what, she went on
+  delegating every 1.3 s.
+- A request to the hosted backend reads about 19,500 tokens twice, of which 4,400 come from the cache. The same
+  model with the functions, the last lines of the talk and one small picture read 5,500 once, 3,500 of them from
+  the cache. At the fast tier in December 2026 that is about 75 cents against 5 for one request. With low
+  effort the call came .8 to 1.7 s after the delegation, and 1.0 to 1.6 s with the hosted one at the default tier.
+
+`--will on` ([`her_will.py`](../src/loopy/providers/her_will.py)) gives her such a moment now and then and
+makes the helper hers. `--helper own` ([`own_helper.py`](../src/loopy/providers/own_helper.py)) is client delegation
+behind the same events as before. Both are off by default.
+
 ## Alternatives and verdict
 
 Hosted Responses delegation would supply structured calls but add a second

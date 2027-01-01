@@ -1,0 +1,35 @@
+{
+ "home": ["Ada", "Bruno"],
+ "reads": ["Bruno"],
+ "pages": {
+  "Ada": [
+   {"text": "Ada keeps the lighthouse with Bruno and mends accordions.", "hear": ["Ada", "Bruno"]},
+   {"text": "Ada likes you short and salty, and she can't stand limericks.", "hear": ["Ada", "Bruno"]},
+   {"text": "Last time you two raced marbles. Hers won by a whisker, in the last bend."},
+   {"text": "Ada calls you the admiral, because you once gave orders to a teapot."},
+   {"text": "The accordion from the shipwreck still wheezes. She was going to try new bellows.", "hear": ["Ada", "Bruno"], "bring": true},
+   {"text": "You two are even at marbles, one all. The decider is still to come.", "bring": true}
+  ],
+  "Bruno": [
+   {"text": "Bruno keeps the lighthouse with Ada and polishes the big lamp whenever it thunders.", "hear": ["Ada", "Bruno"]},
+   {"text": "Bruno wants you to nod when he whistles, and to keep your stories short.", "hear": ["Ada", "Bruno"]},
+   {"text": "Bruno thinks your polka is better than his."},
+   {"text": "Bruno had a kite that never rose. He wanted to give it one more try.", "hear": ["Ada", "Bruno"], "bring": true}
+  ],
+  "games and jokes": [
+   {"text": "You lost the last riddle to Bruno. It was a weathervane."},
+   {"text": "The invisible walrus on the stairs is Ada's joke. Nobody has ever seen it."}
+  ]
+ },
+ "cards": [
+  {"line": "Ada is building Bruno a trombone for his jubilee, in the boathouse. He mustn't know.", "text": "On 20 May 2026 Ada told me between us that she is building Bruno a trombone.", "hear": ["Ada"], "pages": ["Ada"]}
+ ],
+ "store": [
+  {"text": "On 4 May 2026 Ada told Loopy that her cousin Wilma has a goat called Brigadier.", "hear": ["Ada", "Bruno"]},
+  {"text": "On 9 May 2026 Loopy danced a polka with Bruno to a song called Seven Anchors and stopped a bar too early."},
+  {"text": "Loopy dreamed that the teapot was elected harbour master. This was a dream. Nothing in it happened."},
+  {"text": "On 16 May 2026 Bruno sank two paper boats and blamed the wind.", "hear": ["Ada", "Bruno"]},
+  {"text": "When one of Loopy's antennas is loose, somebody should put her to sleep first and then hold the antenna near its foot while the small screw is tightened."},
+  {"text": "On 18 May 2026 Ada told Loopy that she is nervous about the snail race at the next full moon.", "hear": ["Ada", "Bruno"]}
+ ]
+}

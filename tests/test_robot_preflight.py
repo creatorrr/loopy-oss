@@ -59,6 +59,75 @@ def test_what_may_start(words):
     assert day.refused(args(*words)) is None
 
 
+def test_the_key_of_her_store_goes_along_only_if_she_is_to_remember_and_the_mac_is_nobody_to_remember(monkeypatch, tmp_path):
+    chosen = day.choose()  # what was before today comes to her mind only when asked for, and never with the old body
+    assert (chosen["her_memory"], args().memory, day.remembering(chosen, "on")["her_memory"], day.remembering(day.choose("plans"), "on")["her_memory"]) == ("off", "off", "on", "off")
+    names = ("OPENAI_API_KEY", "GEMINI_API_KEY", "LOOPY_MEMSTORE_TOKEN", "LOOPY_MEMSTORE_SERVICE_TOKEN", "LOOPY_WIKI_TOKEN")
+    (tmp_path / ".env").write_text("".join(f"{name}=x\n" for name in names))
+    monkeypatch.setattr("loopy.devices.devices.owner_lock_path", lambda *_: tmp_path / "lock")
+    for name in (*names, "GOOGLE_API_KEY", "CELERIS_API_KEY"):
+        monkeypatch.setenv(name, "from the shell")
+    assert day.lend_keys() == ["GEMINI_API_KEY", "OPENAI_API_KEY"] and not any(k.startswith("LOOPY") and k.endswith("TOKEN") for k in os.environ)
+    assert "LOOPY_MEMSTORE_TOKEN" in day.lend_keys(memory="read") and "LOOPY_WIKI_TOKEN" not in os.environ and "LOOPY_MEMSTORE_SERVICE_TOKEN" not in os.environ
+    assert day.lend_keys(fake=True, memory="on") == ["OPENAI_API_KEY"] and "LOOPY_MEMSTORE_TOKEN" not in os.environ
+    robot = "--robot", day.ROBOT, "--yes-the-robot-is-clear", NOW, "--partner", "scripted", "--memory"
+    assert "remember" in day.refused(args(*robot, "on")) and day.refused(args(*robot, "read")) is None
+
+
+def test_a_start_without_a_book_or_a_store_says_what_is_missing_and_goes_on(monkeypatch, tmp_path):
+    from loopy.book import shelf
+    monkeypatch.setattr(shelf, "place", lambda: tmp_path / "book")
+    monkeypatch.delenv("LOOPY_MEMSTORE_TOKEN", raising=False)
+    settings = day.remembering(day.choose(), "on")
+
+    def told():
+        rows = {}
+        for row in day.local_rows(settings):  # what comes after it asks the Mac
+            if row["name"] == "Play's own check":
+                return rows
+            rows |= {row["name"]: row} if row["name"] in ("her memory", "her store") else {}
+    rows = told()
+    assert all(r["ok"] for r in rows.values()) and "seed begins a book" in rows["her memory"]["detail"] and "LOOPY_MEMSTORE_TOKEN" in rows["her store"]["detail"]
+    shelf.Shelf(tmp_path / "book").write("book", dict(home=["Ada"]))
+    monkeypatch.setenv("LOOPY_MEMSTORE_TOKEN", "key")
+    assert "seed" not in told()["her memory"]["detail"] and "her store" not in told()
+    (tmp_path / "book/pages.json").write_text("{broken")
+    assert told()["her memory"] == dict(name="her memory", ok=True, detail="her book cannot be read (JSONDecodeError)")
+    settings = day.remembering(settings, "off")
+    assert not told()
+
+
+def test_she_keeps_an_album_only_if_she_remembers_and_nobody_is_made_up():
+    chosen = day.choose()
+    assert (chosen["album"], args().album, day.remembering(chosen, "read", "on")["album"], day.remembering(chosen, "off", "on")["album"], day.remembering(chosen, "on")["album"]) == ("off", "off", "on", "off", "off")
+    robot = "--robot", day.ROBOT, "--yes-the-robot-is-clear", NOW, "--album", "on"
+    assert "album" in day.refused(args(*robot)) and "album" in day.refused(args(*robot, "--memory", "read", "--partner", "scripted")) and day.refused(args(*robot, "--memory", "on")) is None
+
+
+def test_her_night_begins_beside_whatever_comes_next(monkeypatch, tmp_path):
+    from loopy.book import shelf
+    monkeypatch.setattr(shelf, "place", lambda: tmp_path / "book")
+    begun = []
+    monkeypatch.setattr(day.subprocess, "Popen", lambda words, **more: begun.append((words, more)))
+    day.her_night(tmp_path, lambda text: begun.append(text))
+    (words, more), said = begun
+    assert words[-3:] == ["-m", "loopy.book", "night"] and more["start_new_session"] and str(tmp_path / "night.log") in said
+    shelf.Shelf(tmp_path / "book").write("halt", dict(at=1., why="Asked “Who am I?” she said “bowline”."))
+    day.her_night(tmp_path, lambda text: begun.append(text))
+    assert "STOPPED WRITING" in begun[-1] and "bowline" not in begun[-1]  # whoever starts her need not read it all
+
+
+def test_forget_that_reaches_her_store_also_after_a_visit_of_which_nothing_is_kept(monkeypatch, tmp_path):
+    from loopy.book import shelf
+    monkeypatch.setattr(shelf, "place", lambda: tmp_path / "book")
+    assert not day.to_be_forgotten()
+    her = shelf.Shelf(tmp_path / "book")
+    her.forget(["M-LAMP0001"], "Ada wants it gone")[0]()
+    assert day.to_be_forgotten()
+    (tmp_path / "book/gone.json").write_text("{broken")
+    assert not day.to_be_forgotten()
+
+
 @pytest.mark.parametrize("word", ["--yes", "--yes-the-robot", "--rob", "--en"])
 def test_no_word_may_be_shortened(word):
     """launch.sh looks for the whole word before it takes the lock of the Linux machine."""
@@ -81,16 +150,28 @@ def test_the_run_has_everything_new_and_nothing_that_the_owner_saved(monkeypatch
     bare = day.choose("none")
     assert bare["body_controller"] == "classic" and bare["motion"] and bare["host"] == TEST_HOST and not bare["camera"]
     assert chosen["character"] == "classic" and day.choose(character="new")["character"] == "new"
+    assert (chosen["mouth"], day.choose(mouth="cheeky")["mouth"], args().mouth, args("--mouth", "cheeky").mouth) == ("clean", "cheeky", "clean", "cheeky")  # nobody gets swearing, a decision or a memory without asking
+    assert (args().decide, args("--decide", "on").decide, args().memory, chosen["her_memory"]) == ("off", "on", "off", "off")
     assert (chosen["web"], chosen["place"], day.choose(place="Lisbon")["place"], day.choose(fake=True)["web"], day.choose("plans")["web"]) == ("auto", "auto", "Lisbon", "off", "auto")  # a rehearsal asks nobody
     assert chosen["playback_reserve_ms"] == 800 and day.choose(reserve_ms=400)["playback_reserve_ms"] == 400
     assert (chosen["hats"], day.choose(hats="mac")["hats"], day.choose("plans", hats="mac")["hats"], day.choose("none", hats="mac")["hats"]) == ("off", "mac", "off", "off")
     # What is said near her goes to Google only when asked for and with paid billing, and never from a rehearsal or with the old body
     monkeypatch.setenv("LOOPY_ER_PAID_TIER", "0")
-    with pytest.raises(ValueError, match="LOOPY_ER_PAID_TIER=1"):
-        day.choose(decide="shadow")
+    for how in ("shadow", "on"):
+        with pytest.raises(ValueError, match="LOOPY_ER_PAID_TIER=1"):
+            day.choose(decide=how)
     monkeypatch.setenv("LOOPY_ER_PAID_TIER", "1")
-    assert (chosen["decide"], day.choose(decide="shadow")["decide"], day.choose(decide="shadow", fake=True)["decide"]) == ("off", "shadow", "off")
-    assert (day.choose("plans", decide="shadow")["decide"], day.choose("none", decide="shadow")["decide"]) == ("off", "off")
+    for how in ("shadow", "on"):
+        assert (chosen["decide"], day.choose(decide=how)["decide"], day.choose(decide=how, fake=True)["decide"]) == ("off", how, "off")
+        assert (day.choose("plans", decide=how)["decide"], day.choose("none", decide=how)["decide"]) == ("off", "off")
+    felt = [(c["feel"], c["inner"]) for c in (chosen, day.choose(decide="on", feel="on", inner="look"), day.choose(decide="on", feel="on", inner="look", fake=True), day.choose("plans", feel="on", inner="look"))]
+    assert felt == [("off", "off"), ("on", "look"), ("off", "off"), ("off", "off")] and (args().feel, args().inner) == ("off", "off")
+    assert [day.rehearsed(m) for m in ("off", "read", "on")] == ["off", "read", "read"]  # and nothing that a rehearsal says is kept
+    own = day.choose(decide="shadow", decider="own")
+    assert (chosen["decider"], chosen["decider_model"], own["decider"], own["decider_model"]) == ("gemini", None, "own", str(day.LIVE / "decide/own"))
+    assert set(day.pinned(own)) - set(day.PINNED) == {"quick decision's model"} and day.pinned(day.choose(decide="shadow")) == day.pinned(day.choose(decider="own")) == day.PINNED
+    assert day.choose(decide="on", decider="own", fake=True)["decider_model"] is None  # or the practice would want a model that is not supplied
+    assert (args().will, args().helper, args().decider, args().places, args().glide) == ("off", "hosted", "gemini", "off", "off") == tuple(chosen[k] for k in ("will", "helper", "decider", "places", "glide"))
     fake = day.choose(fake=True)
     assert fake["host"] == "127.0.0.1" and fake["er"] == "off" and fake["identity_gallery"] is None and fake["body_motion"] == "stream"
 
@@ -304,10 +385,10 @@ async def test_a_loopy_in_bed_waits_for_her_name_and_not_into_the_night(monkeypa
     def clock(hour, minute):
         monkeypatch.setattr(day.time, "localtime", lambda *_: time.struct_time((2026, 12, 28, hour, minute, 0, 0, 362, 0)))
 
-    async def lies(states, real=True, stop=None):
+    async def lies(states, real=True, stop=None, late=""):
         run = fake_run(states=states)
         run.real = real
-        return await day.from_bed(run, 600, stop or asyncio.Event(), tell=lines.append, each=.001)
+        return await day.from_bed(run, 600, stop or asyncio.Event(), tell=lines.append, each=.001, late=late)
 
     monkeypatch.setattr(day, "watch", watch)
     clock(14, 0)
@@ -316,11 +397,36 @@ async def test_a_loopy_in_bed_waits_for_her_name_and_not_into_the_night(monkeypa
     assert await lies([bed, up]) == "time is up" and watched[-1] == 120  # she is to be in bed again by then
     clock(day.HOURS[1], 0)
     assert await lies([bed]) == "nobody woke her, and it is late" and len(watched) == 2
+    clock(day.HOURS[1], 0)
+    assert await lies([bed, up], late="21:05") == "time is up" and watched.pop() == 300
     assert await lies([bed, up], real=False) == "time is up" and watched[-1] == 600  # a rehearsal has no hours
     assert await lies([bed, dead], real=False) == "motor_control_changed" and await lies([bed, None], real=False) == "the app is gone"
     stop = asyncio.Event()
     stop.set()
     assert await lies([bed], stop=stop) == "stopped" and len(watched) == 3
+
+
+def test_late_makes_one_run_longer_and_only_to_the_limit():
+    assert day.closes() == 21 * 60 and day.closes("22:30") == 22 * 60 + 30 and day.closes("23:00") == 23 * 60
+    for wrong in ("21:00", "20:30", "23:01", "09:30", "24:00", "22.30", "9:45", "late", "22:75"):
+        with pytest.raises(ValueError):
+            day.closes(wrong)
+
+
+def test_whoever_types_a_wrong_late_is_told_what_a_right_one_is(capsys):
+    assert day.arguments().parse_args(["--late", "22:30"]).late == "22:30" and day.arguments().parse_args([]).late == ""
+    for wrong in ("21:00", "23:30", "late"):
+        with pytest.raises(SystemExit):
+            day.arguments().parse_args(["--check", "--late", wrong])
+        assert "--late is a time between 21:01 and 23:00, typed as HH:MM" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("now,late,may", [((20, 30), "", True), ((20, 40), "", False), ((21, 45), "", False), ((21, 45), "22:30", True), ((22, 10), "22:30", False), ((9, 59), "22:30", False), ((22, 50), "23:00", False)])
+def test_the_hour_is_the_window_or_what_late_says(now, late, may):
+    begin = time.mktime((2026, 5, 4, *now, 0, 0, 0, -1))
+    ok, words = day.allowed(time.localtime(begin), time.localtime(begin + 25 * 60), late)
+    assert ok is may and ("tonight only" in words) is bool(late)
+    assert not day.allowed(time.localtime(begin), time.localtime(begin + 86400), late)[0]  # never through a night
 
 
 async def test_it_starts_asleep_without_asking_for_a_motor(monkeypatch):
@@ -817,12 +923,13 @@ def test_the_numbers_of_a_session(tmp_path):
     begun = stream | dict(refresh_ms=dict(p50=4., worst=64.))
     rows = [dict(t=0, error="FileNotFoundError"), dict(t=1, value=dict(state="asleep", motion_fault="before it woke")),
             dict(t=1, value=ENGAGED | dict(body_controller=dict(stream=begun))),
-            dict(t=2, value=ENGAGED | dict(head_tracking_error=dict(error_deg=3.), body_controller=dict(stream=stream))),
+            dict(t=2, value=ENGAGED | dict(head_tracking_error=dict(error_deg=3.), body_controller=dict(stream=stream), body_orders=dict(late=2))),
             dict(t=3, value=dict(state="asleep", motion_fault="sdk_connection_lost"))]
     (tmp_path / "app_status.jsonl").write_text("\n".join(map(json.dumps, rows)))
     got = day.summary(tmp_path, dict(before=(0., 5.)))
     assert got["writer"]["all"] == dict(ticks=1001, p50_ms=20., p99_ms=20., worst_ms=150., over_30_ms=1, over_100_ms=1)
     assert got["writer"]["before"]["worst_ms"] == 20. and got["writer"]["awake"]["ticks"] == 50
+    assert got["late_orders"] == dict(late=2)
     assert got["faults"] == ["sdk_connection_lost"]  # in a nap, and not what was before the first wake
     assert got["head_error_deg"] == dict(p95=3., worst=3., readings=1)  # where nothing was read there was no error of zero
     assert got["planner"]["refresh_ms"] == dict(p50=3., worst=64.) and got["line_reader"]["device"] == "mps"
@@ -1024,3 +1131,10 @@ def test_the_arguments_say_what_they_do(capsys):
     with pytest.raises(SystemExit):
         day.arguments().parse_args(["--help"])
     assert "--put-away" in capsys.readouterr().out and isinstance(args("--check"), argparse.Namespace)
+
+
+def test_a_will_of_her_own_gets_to_the_app_only_when_it_is_asked_for():
+    from tools.robot.preflight import choose
+    plain, willing = choose(character="new"), choose(character="new", will="on", helper="own")
+    assert (plain["will"], plain["helper"]) == ("off", "hosted") and (willing["will"], willing["helper"]) == ("on", "own")
+    assert {k: v for k, v in plain.items() if k not in ("will", "helper")} == {k: v for k, v in willing.items() if k not in ("will", "helper")}

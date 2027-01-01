@@ -222,6 +222,32 @@ def test_the_other_one_of_two_who_are_here_is_nobody_from_outside(bank, virtual)
     virtual(the_two(bank, run, ada=-14.))
 
 
+def test_from_where_she_was_told_to_look_she_comes_back_when_she_is_called_and_not_for_every_word(bank, virtual):  # noqa: F811
+    """Her name alone brings her back, and the line after the request does not."""
+    async def run(p, v, told):
+        async def there():
+            assert p.ask(movement="look_right", degrees=75, endpoint="hold")["status"] == "accepted"
+            await p.until(lambda: p.body.staying, 8.)
+            await asyncio.sleep(.5)
+
+        p.policy.lookout.turned = lambda *_, **__: None
+        await says(p, v, "Now the trumpet is asleep", BEA, 13., seconds=2.)
+        await there()
+        await says(p, v, "And which colour would you give a goose then", BEA, 13., seconds=2.)
+        await asyncio.sleep(3.)
+        assert p.body.staying and p.motion.pose.yaw < -40
+        await says(p, v, "Hey Loopy", BEA, 13., seconds=.8)
+        await asyncio.sleep(3.)
+        assert not p.body.staying and abs(p.motion.pose.yaw - 13.) < 12, p.motion.pose
+
+        await there()
+        assert p.policy.follow("speaker")["status"] == "set"  # "look at me", from somebody whom she does not see now
+        await asyncio.sleep(3.)
+        assert not p.body.staying and abs(p.motion.pose.yaw - 13.) < 12, p.motion.pose
+
+    virtual(the_two(bank, run, ada=170.))
+
+
 def test_whoever_takes_a_name_back_is_not_looked_for_under_it(bank, virtual):  # noqa: F811
     """The face has another name from then on, and the voice still sounds like the old one. Nobody by that name is to be looked for elsewhere."""
     async def run(p, v, told):
@@ -238,6 +264,132 @@ def test_whoever_takes_a_name_back_is_not_looked_for_under_it(bank, virtual):  #
         assert not told and abs(p.robot.since(since)[:, YAW] - 13).max() < 16 and company(p)["following"] == "Tom"
 
     virtual(the_two(bank, run))
+
+
+def test_whoever_spoke_before_is_not_told_of_as_speaking_now(bank, virtual):  # noqa: F811
+    """The note on who speaks may come late. By then somebody else has begun, and it must not give them that name."""
+    async def run(p, v, told):
+        p.host.hub.diarization.voice.names["D1S3"] = ""  # a guest beside her
+        await says(p, v, "Look how the harbour master waves his hat", BEA, 13., seconds=1.8)
+        await asyncio.sleep(1.5)
+        v.mind.judge.read.watcher.unseen["Ada"] = v.mind.judge.read.watcher.t, -62.
+        assert v.mind.speaker(p.host.clock()) == "That is Bea speaking now, by the voice."
+        guest = asyncio.create_task(says(p, v, "Is the goose on the roof mine Loopy", "D1-S3", 13., seconds=1.8))
+        await asyncio.sleep(1.2)
+        assert not v.mind.speaker(p.host.clock())
+        await guest
+        await asyncio.sleep(1.5)
+        assert not v.mind.speaker(p.host.clock())
+
+    virtual(the_two(bank, run))
+
+
+@pytest.mark.parametrize("ada", [-62., -14.])
+def test_whoever_has_their_name_back_is_found_by_it_before_the_judgment_knows(bank, virtual, ada):  # noqa: F811
+    """The keepsake may have a name back while her judgment doesn't know it yet, and a look for them by that name must work at once."""
+    async def run(p, v, told):
+        p.host.keepsake = SimpleNamespace(people=[SimpleNamespace(name="Cid", seen=p.host.clock(), yaw=13.), SimpleNamespace(name="Ada", seen=p.host.clock() - 9., yaw=ada)],
+                                          named=lambda now: (), numbered=lambda now: (), hides=lambda now, box, name="": name != "Bea")  # nobody has told her judgment yet
+        v.mind.know = lambda *_: None
+        p.body.forget_names()
+        since = time.monotonic()
+        assert not v.mind.judge.read.watcher.names.goes_by("Ada")
+        said = p.policy.follow("named", "ada")
+        assert said["status"] == "set" and ("to her right" in said["result"] if ada < -40 else "She is with" in said["result"]), said
+        assert p.policy.follow("named", "Hugo")["status"] == "rejected"
+        await asyncio.sleep(5.)
+        assert p.robot.since(since)[:, YAW].min() < max(ada + 8, -40.), said
+        p.host.keepsake = None
+
+    virtual(the_two(bank, run, ada=ada))
+
+
+@pytest.mark.parametrize("skill", ["look", "copy_head", "copy_rhythm"])
+def test_whoever_her_judgment_knows_by_name_can_be_asked_for_in_a_movement(bank, virtual, skill):  # noqa: F811
+    """Not only ``follow_person`` has to find somebody by name, but every movement that is about a person."""
+    async def run(p, v, told):
+        step = dict(skill=skill, target="person", for_s=2)
+        await asyncio.sleep(1.)
+        assert p.perform(dict(step, name="ada"))["status"] != "rejected" == p.perform(dict(step, name="Hugo"))["status"] and p.body.whom == {"ada": "p2"}
+        await asyncio.sleep(1.5)
+        assert skill != "look" or p.motion.pose.yaw == pytest.approx(-14, abs=5)
+        p.body.forget_names()
+        v.mind.know = lambda *_: None
+        assert p.perform(dict(step, name="Ada"))["status"] == "rejected"  # she has said that she isn't
+        p.host.keepsake = SimpleNamespace(people=[SimpleNamespace(name="Ada", seen=p.host.clock(), yaw=-14.)], named=lambda now: (), numbered=lambda now: (), hides=lambda *_: True)
+        mind, p.body.mind = p.body.mind, None  # and with her judgment broken there is still the keepsake
+        assert p.body._person("Ada") == "p2"
+        p.body.mind, p.host.keepsake = mind, None
+
+    virtual(the_two(bank, run, ada=-14.))
+
+
+def test_a_movement_about_somebody_out_of_view_is_refused_with_the_way_to_them(bank, virtual):  # noqa: F811
+    async def run(p, v, told):
+        who = "Ada"
+        step = dict(skill="copy_head", target="person", name=who, for_s=2)
+        assert p.perform(step)["result"] == f"Loopy cannot find {who}. Nothing queued."  # she has not met her yet
+        await says(p, v, "Well I think the anchor has a rash", ADA, -45., seconds=1.6)
+        await asyncio.sleep(6.)
+        p.policy.follow("named", "Bea")
+        await asyncio.sleep(6.)
+        assert p.perform(step)["result"] == f"Loopy cannot find {who}, who is out of view. Call follow_person for that name first, and this once she looks at them. Nothing queued."
+        assert p.policy.follow("named", who)["status"] == "set"
+        await asyncio.sleep(6.)
+        assert p.perform(step)["status"] != "rejected"
+
+    virtual(the_two(bank, run, ada=-45.))
+
+
+def test_a_promise_to_look_at_somebody_holds_also_if_she_does_not_see_them_any_more(bank, virtual):  # noqa: F811
+    async def run(p, v, told):
+        p.policy.follow("named", "Ada")
+        await says(p, v, "Well I think the anchor has a rash", ADA, -45., seconds=1.6)
+        await asyncio.sleep(5.)
+        p.policy.lookout = None  # nobody turns there only because somebody has spoken
+        await says(p, v, "How was your day today", BEA, 13., seconds=1.6)
+        p.policy.follow("named", "Bea")
+        await asyncio.sleep(9.)
+        await says(p, v, "I wave and wave and you never turn to me", ADA, -45., seconds=1.6)
+        p.policy.follow("by_itself")
+        await asyncio.sleep(1.5)
+        assert p.motion.pose.yaw > 0 and "Ada" not in [called for _, called, *_ in v.mind.here()]
+        p.say("I’m", "facing", "you", "right", "now.")
+        await asyncio.sleep(3.5)
+        assert p.motion.pose.yaw < -30 and v.mind.promised(p.host.clock()) == "You're looking at Ada now, as you said."
+
+    virtual(the_two(bank, run, ada=-45.))
+
+
+@pytest.mark.parametrize("heard", [("Buzz off, Loopy",), ("Buzz off", "off, Loopy", "off, Loopy", "Buzz off, Loopy")])
+def test_told_to_get_lost_she_turns_to_the_other_one_though_she_does_not_see_them_just_now(bank, virtual, heard):  # noqa: F811
+    """She sees only whoever is before her. And the transcript may lose the word for a moment, which makes no long sulk of it."""
+    async def run(p, v, told):
+        await says(p, v, "How was your day today", BEA, 13., seconds=1.6)
+        await asyncio.sleep(3.)
+        p.policy.follow("named", "Ada")
+        await asyncio.sleep(6.)
+        p.policy.follow("by_itself")
+        await says(p, v, "Well I think the anchor has a rash", ADA, -45., seconds=1.6)
+        await asyncio.sleep(4.)
+        assert p.motion.pose.yaw < -30
+        since, line = time.monotonic(), "rude"
+        v.mind.reader.KNOWN = v.mind.reader.KNOWN | {"off, Loopy": "scold"}
+        p.host.hub.diarization.spans.append((ADA, since, since + 1.))
+        v.ears.talking = True
+        for words in heard:
+            for _ in range(3):
+                await asyncio.sleep(.1)
+                p.policy.offer_direction(-45. - p.motion.pose.yaw, True)
+            p.policy.offer_words(line, words, p.host.clock())
+        v.ears.talking = False
+        await asyncio.sleep(13.)
+        t, yaw = np.array(p.robot.times) - since, np.array(p.robot.rows)[:, YAW]
+        away = t[(t > 1.) & (yaw > -20)]
+        assert 6. < np.ptp(away) < 9. and np.median(yaw[(t > away[0] + 1.5) & (t < away[-1] - 1)]) == pytest.approx(13, abs=4), (away[[0, -1]], yaw[t > 0][::25].round())
+        assert np.median(yaw[-50:]) < -30  # and back to her
+
+    virtual(the_two(bank, run, ada=-45.))
 
 
 # The vote itself

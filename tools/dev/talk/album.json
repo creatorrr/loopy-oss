@@ -1,0 +1,14 @@
+[
+ {"days": 1, "who": ["Ada"], "line": "She folds, I supervise. Neither of us is waterproof.", "words": ["boat", "paper", "fold", "puddle"],
+  "drawing": {"wall": "#b1c4c1", "people": [{"x": 420, "shirt": "yellow", "hair": "brown"}], "things": [{"what": "boat", "x": 880, "y": 500, "colour": "red"}]}},
+ {"days": 6, "who": ["Ada", "Bruno"], "line": "Nobody waited for my speech.", "words": ["pumpkin", "candles", "harvest", "blow", "wish"],
+  "drawing": {"wall": "#e7cfac", "people": [{"x": 300, "shirt": "blue", "hair": "brown"}, {"x": 980, "shirt": "grey", "hair": "black", "hat": "green"}], "things": [{"what": "pumpkin", "x": 640, "y": 560, "colour": "pink", "n": 4}]}},
+ {"days": 12, "who": ["Bruno"], "line": "Indoors. Fully prepared.", "words": ["umbrella", "rain", "stairs", "leak"],
+  "drawing": {"wall": "#a9b3c9", "people": [{"x": 640, "shirt": "orange", "hair": "black", "glasses": true}], "things": [{"what": "umbrella", "x": 640, "y": 170, "colour": "purple"}]}},
+ {"days": 15, "who": [], "strangers": true, "line": "He sat before anybody asked. Show-off.", "words": ["goose", "visit", "sit", "biscuit"],
+  "drawing": {"wall": "#edb8a3", "people": [{"x": 320, "shirt": "green", "hair": "orange"}], "things": [{"what": "goose", "x": 860, "y": 520, "colour": "black"}]}},
+ {"days": 20, "who": ["Ada"], "line": "It played for a whole second.", "words": ["trombone", "slide", "tape", "echo", "boathouse"], "hear": ["Ada"],
+  "drawing": {"wall": "#a3c4b3", "people": [{"x": 380, "shirt": "white", "hair": "brown"}], "things": [{"what": "trombone", "x": 880, "y": 420, "colour": "orange", "n": 3}]}},
+ {"days": 25, "who": ["Bruno"], "line": "One of us was watered twice.", "words": ["fern", "water", "leaves", "lantern"],
+  "drawing": {"wall": "#dfb57a", "people": [{"x": 380, "shirt": "red", "hair": "black"}], "things": [{"what": "fern", "x": 880, "y": 560, "colour": "blue", "n": 5}]}}
+]

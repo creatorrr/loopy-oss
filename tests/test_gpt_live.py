@@ -83,7 +83,7 @@ class FakePeer:
 
 
 @asynccontextmanager
-async def rig(*, recorded_moves=False, character="classic", **options):
+async def rig(*, recorded_moves=False, character="classic", own_mind="", **options):
     peer = FakePeer()
 
     async def connect():
@@ -93,7 +93,7 @@ async def rig(*, recorded_moves=False, character="classic", **options):
     outputs = Outputs(runtime)
     provider = GPTLiveProvider(runtime, outputs, ObservationHub(), connect,
                                config=GPTConfig(gemma_body=True, conversational_body=True,
-                                                recorded_moves=recorded_moves, character=character), **options)
+                                                recorded_moves=recorded_moves, character=character, own_mind=own_mind), **options)
     try:
         runtime.wake()
         await runtime.wait_for(lambda s: s.state == State.ENGAGED)
@@ -455,6 +455,23 @@ async def test_a_look_is_not_put_off_because_people_talk_on(name, args, later, d
         assert bool(looked or outputs.effects) is done or name == "perform"  # which the body of this test can't do
 
 
+@pytest.mark.parametrize("later, taken", [(" Hold still, Ada! Closer, no, the other way.", True), (" Stop laughing, Bruno.", True), (" Wait, not yet!", False), (" No, I don't want to be in your album.", False)])
+async def test_a_picture_is_not_put_off_because_people_pose_for_it(later, taken):
+    """Whoever poses says "hold still". Asked again whether it is still wanted, the picture would come seconds late."""
+    wished = []
+    album = SimpleNamespace(wish=lambda what, of, **how: wished.append(how["called_off"]) or dict(accepted=True, status="pending", result="Soon."), forget=lambda called: None, left=lambda called: "")
+    async with patient_rig(album=album) as (provider, peer, _):
+        peer.user("Take a picture of us.", 100, 900)
+        peer.delegate("one", 900)
+        await until(lambda: provider._decided_user)
+        peer.user(later, 2000, 9900)
+        await until(lambda: provider._user_number == 2)
+        provider.functions.requests["one"].created -= 12
+        late_call(peer, "one", "take_picture", what="take", of="people")
+        await until(lambda: peer.results, timeout=2.5)
+        assert (peer.results[0]["status"] == "pending") is taken is bool(wished) and not any(off() for off in wished), peer.results
+
+
 @pytest.mark.parametrize("later", [" No wait, don't.", " Not now.", " No."])
 async def test_a_dance_is_taken_back_by_less_than_a_look(later):
     async with patient_rig() as (provider, peer, outputs):
@@ -573,11 +590,12 @@ def test_the_character_gets_from_the_command_line_to_the_voice(run, monkeypatch,
             await host.runtime.aclose()
             await host.wake.close()
 
-    run(serve, "--live-model", "gpt-live-1.2", "--body-checkpoint", str(tmp_path), *([] if character == "classic" else ["--character", character]))
+    run(serve, "--live-model", "gpt-live-1.2", "--body-checkpoint", str(tmp_path), *([] if character == "classic" else ["--character", character, "--mouth", "cheeky"]))
     peer, = peers
     (said,) = [e["content"] for e in peer.sent if e["type"] == "session.commentary.append"]
     assert peer.session["instructions"].startswith(begins) and said.startswith(hello)
-    assert f"Marin, the {character} character" in caplog.text
+    assert f"Marin, the {character} character, {'cheeky' if character == 'new' else 'clean'} mouth" in caplog.text
+    assert ("you live with, you swear." in peer.session["instructions"]) == (character == "new")
 
 
 async def test_a_call_that_comes_after_a_long_thought_still_gets_its_answer():
@@ -1074,6 +1092,51 @@ async def test_clean_history_replacements(tmp_path):
             assert receipt["accepted"], receipt
             assert peer.closed
             assert f"blue {number}" in json.dumps(rig.sockets[-1].session["input"])
+
+
+async def test_after_a_talk_of_an_hour_she_still_wakes_up(tmp_path):
+    """The voice takes the newest few exchanges. That there are too many for a voice that takes all of them is no reason to stay in bed."""
+    async with live_host(tmp_path, transport=FakePeer, adapter=GPTLiveProvider, config=GPTConfig()) as rig:
+        host = rig.host
+        for number in range(60):
+            host.continuity.record_text("user", f"Story {number}. " + "And then it rained. " * 100, utterance=f"u{number}", final=True)
+            host.continuity.close_interaction()
+        await until(lambda: None not in host.continuity._finished.values(), timeout=5)
+        assert host.status()["live_history"]["estimated_tokens"] > 45000 and host.status()["live_history"]["ready"]
+        assert (await host.request_history_handoff(force=True))["accepted"]
+        told = json.dumps(rig.sockets[-1].session["input"])
+        assert "Story 59." in told and "Story 0." not in told and "Earlier exchanges were omitted" in rig.sockets[-1].session["instructions"]
+
+
+async def test_she_wakes_up_without_the_talk_when_the_notebook_has_died(tmp_path):
+    """Part of the talk was never stored then, so no voice can be told all of it. That is no reason to stay in bed for good."""
+    async with live_host(tmp_path, transport=FakePeer, adapter=GPTLiveProvider, config=GPTConfig()) as rig:
+        host, talk = rig.host, rig.host.continuity
+
+        async def wakes(sockets):
+            rig.sockets[-1].emit("closed")
+            await host.runtime.wait_for(lambda s: s.state == State.ASLEEP)
+            await host._wake_hit(None)
+            await until(lambda: len(rig.sockets) == sockets and host.provider.ready, timeout=3)
+            await host.runtime.wait_for(lambda s: s.state == State.ENGAGED)
+
+        async def gone(event):
+            return {"accepted": False}
+
+        rig.sockets[0].user("The marker is blue.")
+        await until(lambda: talk.cursor and not talk._queue)
+        talk.persist, talk.max_pending_bytes = gone, 5000
+        for number in range(20):
+            talk.record_text("user", "And then it rained. " * 20, utterance=f"u{number}", final=True)
+        assert talk.status()["gaps"]
+        await wakes(2)
+        assert talk.status()["ended"] and "marker" not in json.dumps(rig.sockets[-1].session.get("input", ""))
+        await wakes(3)  # and the next talk is a whole one again
+        assert host.continuity is not talk
+        rig.sockets[-1].user("The marker is red.")
+        await until(lambda: host.continuity.cursor and not host.continuity._queue)
+        await wakes(4)
+        assert "The marker is red." in json.dumps(rig.sockets[-1].session["input"])
 
 
 async def test_camera_history_reconnects_with_verified_text_and_local_frame_provenance(tmp_path):

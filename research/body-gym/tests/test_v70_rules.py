@@ -488,6 +488,26 @@ def test_the_song_that_is_back_goes_before_a_bow_a_look_and_the_jolt_it_begins_w
     assert "groove" not in skills(scolded)
 
 
+def test_a_look_that_she_has_promised_turns_the_dance_and_does_not_end_it():
+    says = Cue("own_speech", 0.2, "p2", -31.0, 0.7, 0.95, detail="looks", off=39.0)
+    dances = Context((SONG, says), Doing("groove", 9.0, 30.0, "p1"), company=("p1", 8.0), ease=0.9, dance="groove")
+    (turned,) = react(dances).reactions
+    assert (turned.phase, turned.skill, turned.bearing) == ("revise", "groove", -31.0)
+    there = replace(dances, cues=(SONG, replace(says, off=6.0)))
+    assert [r.phase for r in react(there).reactions] == ["continue"]
+    still = Context((says,), company=("p1", 8.0), ease=0.9)
+    assert [(r.skill, r.about, r.bearing) for r in react(still).reactions] == [("look", "p2", -31.0)]
+    assert best(replace(still, cues=(replace(says, off=6.0),))).phase == "wait"
+
+
+def test_in_a_huff_she_turns_to_somebody_else_who_is_there_or_shows_a_shoulder():
+    hurt = Context((Cue("own_speech", 0.1, "p1", -50.0, 0.7, 0.95, detail="huff"),), company=("p1", -50.0), ease=0.8, hurt=8.0, hurt_by=("p1", -50.0), speaking=True)
+    assert best(hurt).skill == "sulk" and best(hurt).bearing == -25.0
+    assert best(replace(hurt, other=-3.0)).bearing == -3.0 and best(replace(hurt, other=-40.0)).bearing == -25.0
+    scolded = Context((), Doing("flinch", 1.2, 0.0, "p1"), company=("p1", 10.0), ease=0.8, hurt=20.0, hurt_by=("p1", 10.0), other=-30.0, then=Then("sulk", 1.2))
+    assert (best(scolded).skill, best(scolded).bearing) == ("sulk", -30.0)
+
+
 def test_vague_music_is_noticed_and_then_it_keeps_still():
     begins = Context((replace(SONG, kind="music_start", age=0.5, sure=0.3),), ease=0.9)
     assert skills(begins) == {"ear_perk", "look", "freeze"}
@@ -539,7 +559,16 @@ def test_its_own_words_get_one_clear_gesture_and_none_on_top_of_another():
     assert "wiggle" in says("delight", recent=(("greet", "p1", 0.5),))  # joy may follow on anything
     assert "sulk" in says("sulky", hurt=9.0) and says("sulky", sure=0.65) == {"still"} != says("agree", sure=0.65)
     after = Context((Cue("own_speech", 0.1, "p1", detail="agree"),), hush=True)
-    assert skills(after) == {"still"} and "check_in" in skills(replace(after, cues=(Cue("own_speech", 0.1, "p1", detail="punchline"),)))
+    assert skills(after) == {"still"}
+
+
+def test_she_tells_a_joke_with_a_straight_face_and_one_ear():
+    """Both ears up and her chin out would ask for a laugh. She only looks at them, and waits."""
+    told = react(Context((Cue("own_speech", 0.1, "p1", 20.0, detail="punchline", sure=0.95),), hush=True, company=("p1", 20.0), ease=0.8))
+    (ear,), never = told.reactions, told.forbidden
+    assert (ear.skill, ear.about, ear.bearing, ear.mood) == ("ear_perk", "p1", 20.0, "playful") and ear.hold_s >= 1 and {"laugh", "giggle"} <= set(never)
+    assert leads_to("ear_perk", Context((), company=("p1", 0.0), show=Show("joke", 0.5))) == "landed"
+    assert leads_to("ear_perk", Context((), company=("p1", 0.0))) == ""  # that ear goes up for other reasons, too
 
 
 def test_a_dry_line_of_hers_is_no_sulk_unless_something_has_hurt_her():
@@ -653,7 +682,7 @@ def test_a_dance_goes_on_while_somebody_talks_and_never_through_bad_news():
 def test_words_that_want_an_answer_get_it_before_a_dance_begins(act):
     said = Cue("speech", 0.1, "p2", 20.0, 0.7, 0.85, detail=act)
     assert not skills(Context((said, SONG), ease=0.9)) & {"groove", "sway", "headbang"}
-    assert {r.skill for r in dancing(replace(said, detail="phone"))} == {"groove"}
+    assert all({r.skill for r in dancing(replace(said, detail=other))} == {"groove"} for other in ("phone", "assent"))  # nobody waits for one to "okay, yeah"
 
 
 def test_a_hello_from_a_stranger_is_answered_as_one():

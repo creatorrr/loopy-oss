@@ -19,6 +19,7 @@ from pathlib import Path
 from loopy.contracts.wall import pretend
 from loopy.devices.health import verify_mockup
 from loopy.paths import CHECKOUT_ROOT
+from loopy.providers import live_voice
 from loopy.providers.gemini_contracts import DUPLEX_MODEL
 from loopy.runtime.arguments import GPT_LIVE_MODEL, er_input_settings
 from loopy.runtime.arguments import parser as parser
@@ -412,6 +413,9 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
 
     async def open_transport():
         if gpt:
+            if args.helper == "own":
+                from loopy.providers.own_helper import OwnHelperPeer
+                return OwnHelperPeer(key)
             return LivePeer(key)
         if duplex:
             return LiveSocket(key)
@@ -438,7 +442,7 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
                       gemma_body=getattr(args, "body_controller", "classic") == "gemma",
                       conversational_body=getattr(getattr(host, "body_policy", None), "conversation", False))
         if gpt:
-            config = config_class(**shared, eagerness=args.speech_eagerness, character=args.character, decide=args.decide,
+            config = config_class(**shared, eagerness=args.speech_eagerness, character=args.character, mouth=args.mouth, will=args.will, decide=args.decide, own_mind="all" if args.feel == "on" else "wishes" if args.inner != "off" else "", voice=live_voice.chosen(args.voice),
                                   talk=(run, host.wakes),
                                   er_looks=args.er == "on" and args.er_track == "on", cards=getattr(args, "keepsake", "on") == "on",
                                   recorded_moves=bool(getattr(getattr(host, 'motion', None), 'libraries', None)))
@@ -479,10 +483,11 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
                                  lookout=getattr(getattr(host, "body_policy", None), "lookout", None),
                                  judging=lambda: getattr(getattr(host, "body_policy", None), "judging", None),
                                  memstore=store_client(memstore_token, workspace_token) if memstore_token else None,
-                                 reader=text_reader, keepsake=getattr(host, "keepsake", None), talk=getattr(host, "talk", None), outside=getattr(host, "outside", None),
+                                 reader=text_reader, keepsake=getattr(host, "keepsake", None), talk=getattr(host, "talk", None), outside=getattr(host, "outside", None), memory=getattr(host, "memory", None), errands=getattr(host, "errands", None),
+                                 album=getattr(host, "album", None), places=getattr(host, "places", None),
                                  research_enabled="autonomy" in args.coordination_promote,
                                  coordination_ready=lambda: host.coordination is None or host.coordination.policy.healthy,
-                                 history_required=lambda: bool(host.continuity and host.continuity.cursor))
+                                 history_required=lambda: host.history_required())
         return provider_class(host.runtime, host.outputs, host.hub, open_transport, config=config,
                               **local_options,
                               capabilities=lambda: host.capabilities,
@@ -507,14 +512,157 @@ def world_outside(args, host, key):
     kinds = OUTSIDE - {"weather", "news"} if args.web == "search" else OUTSIDE
 
     def private():
-        faces = getattr(getattr(host, "identity_reader", None), "gallery", None)
-        enrolled = [p.name for p in host.faces.gallery.people] if getattr(host, "faces", None) is not None else []
-        voices = getattr(getattr(getattr(host, "diarization", None), "voice", None), "gallery", None)
         notebook = host.coordination._cognition.get("memories", ()) if host.coordination else ()
-        return household(getattr(host, "keepsake", None), host.talk, (*enrolled, *getattr(faces, "people", ()), *getattr(voices, "profiles", ())), [str(m.get("text", "")) for m in notebook])
+        return household(getattr(host, "keepsake", None), host.talk, known_by_name(host), [str(m.get("text", "")) for m in notebook])
     logging.getLogger("httpx").setLevel(logging.WARNING)  # or every address it asks stands in the log, and with it whose weather that was
     LOG.info("The world outside: %s, place %s, at most $%.2f a day", ", ".join(sorted(kinds)), "given" if args.place not in ("auto", "off") else args.place, args.web_budget_usd)
     return Outside(key, place=args.place, folder=None if args.mode == "simulator" else private_place(), keeps=args.keepsake != "off", limit=args.web_budget_usd, private=private, kinds=kinds)
+
+
+def her_home(args, host, policy, key, owned):
+    """What she remembers of the places she stands at, and whoever answers questions about them."""
+    from loopy.perception import faces
+    from loopy.perception.footing import apart
+    from loopy.perception.home import Home, Silhouettes, fetched, private_place
+    from loopy.perception.keepsake import ago
+    from loopy.perception.views import thing, whereabouts, words_of
+    from loopy.providers.where import Where
+
+    try:
+        network = fetched()
+    except Exception as wrong:
+        network = None
+        LOG.warning("What finds people in a picture cannot be read (%s)", type(wrong).__name__)
+    if network is None:
+        LOG.warning("She takes no pictures of her home: python -m loopy.perception.home fetch has to download first what finds the people in them")
+    else:
+        try:
+            looks = faces.fetched() is not None
+        except Exception:
+            looks = False
+        if not looks:  # a face on a telephone would be kept, and leave with a question
+            network = None
+            LOG.warning("She takes no pictures of her home: python -m loopy.perception.faces fetch has to download first what takes the last look for a face in them")
+    folder, simulated = args.places_folder, args.mode == "simulator"
+    folder = folder or (None if simulated else private_place())
+    home = host.keepsake.home = Home(folder, keeps=args.places == "on", people=Silhouettes(network) if network else None, shows_a_face=host.keepsake.shows_a_face)
+
+    def asks():
+        """Where whoever has just spoken sits, if the eyes and the judgment can tell."""
+        eyes, mind = getattr(getattr(policy, "stream", None), "eyes", None), getattr(policy, "judging", None)
+        people = [p for p in eyes.picture[3] if p.kind == "person"] if eyes is not None and eyes.fault is None else []
+        if mind is not None and mind.scene.lines and mind.scene.lines[-1].near == "":  # that came from where she sees nobody
+            return None
+        if len(people) > 1 and mind is not None:
+            watcher = mind.judge.read.watcher
+            people = [p for p in people if watcher.names.get(p.id) == (watcher.spoke[0] or watcher.near)]
+        return (float(people[0].bearing), float(people[0].distance)) if len(people) == 1 else None
+
+    def shown():
+        """What somebody has shown her in this visit, as far as she knows where it is, and not if they have told her of it in confidence: whoever asks may be the one it is hidden from."""
+        now, secret = host.clock(), {w for row in getattr(getattr(host, "memory", None), "turns", ()) if row["secret"] for w in words_of(row["text"])}
+        lines = [f"{t.name}, {whereabouts(apart(t.yaw + home.offset, 0.), t.pitch)}, {ago(now - t.seen)}" for t in host.keepsake.things
+                 if t.placed and home.sure and math.isfinite(t.seen) and thing(t.name)[0] not in secret]
+        return ["Things that came up in this visit and where she saw them last: " + "; ".join(lines) + "."] if lines else []
+
+    LOG.info("Her home: %s, %d places, %d visits with pictures", args.places, len(home.places), len(home.visits))
+    host.places = Where(key, home, folder=folder if home.keeps else None, asker=asks, things=shown, shows_a_face=host.keepsake.shows_a_face)
+    owned.push_async_callback(host.places.close)
+
+
+def known_by_name(host):
+    """Everybody who is enrolled, by face or voice, and whom she remembers. They may be spoken of without being here."""
+    faces = getattr(getattr(host, "identity_reader", None), "gallery", None)
+    enrolled = [p.name for p in host.faces.gallery.people] if getattr(host, "faces", None) is not None else []
+    voices = getattr(getattr(getattr(host, "diarization", None), "voice", None), "gallery", None)
+    before = host.memory.names() if getattr(host, "memory", None) is not None else ()
+    return (*before, *enrolled, *getattr(faces, "people", ()), *getattr(voices, "profiles", ()))
+
+
+def seen_by_memory(host, names):
+    """Whoever is in the newest picture is also who may hear what she remembers. ``names`` as they are."""
+    if host.memory is not None:
+        host.memory.saw(host.clock(), names, denied={name.casefold() for name in host.keepsake.denied} & host.keepsake.unsaid)
+    return names
+
+
+def her_memory(args, credential, voice=None, mind=lambda: None):
+    """What Loopy knows from before today, or None. Without a book, or with one that cannot be read, she wakes up without it, as she did before there was any."""
+    from loopy.book.memory import Memory
+    from loopy.book.shelf import Shelf, place
+    from loopy.book.store import Store
+
+    def strange():
+        """A voice that is surely nobody's in the gallery, just now. Whoever sings in a song is none, or music would close what is theirs for as long as it plays."""
+        tune = getattr(getattr(mind(), "scene", None), "tune", None)
+        return voice is not None and (tune is None or tune["quiet"] is not None) and any(turn.known is None and voice.clock() - turn.known_at < 5 for turn in voice.turns.values())
+    try:
+        shelf = Shelf(args.memory_folder or place())
+        empty = not [*shelf.lines()]  # and every line of it is whole, or she would stumble over it in the middle of a talk
+        state = shelf.status(), shelf.people, shelf.called("")
+    except Exception as wrong:  # whatever has happened to those files, she wakes up
+        LOG.warning("She wakes up without her memory, because her book cannot be read (%s)", type(wrong).__name__)
+        return None
+    if empty and (args.her_memory == "read" or not shelf.book["home"]):  # a new book fills by itself, once somebody has said who is at home
+        LOG.warning("She wakes up without her memory, because nothing is written yet and nothing of this talk is kept. %s", "--her-memory on lets a new book fill" if shelf.book["home"]
+                    else "Say who is at home with python -m loopy.book seed, and a book begins")
+        return None
+    token = (credential("LOOPY_MEMSTORE_TOKEN") or "").strip()
+    token = "" if token.startswith("msa_") else token  # which would be the key of everybody in her organization
+    LOG.info("Her memory: %s, %s, %s", args.her_memory, state[0], "her store can be asked" if token else "from this computer alone, because LOOPY_MEMSTORE_TOKEN is not set or not her own")
+    return Memory(shelf, (lambda thread: Store(token, thread)) if token else None, keeps=args.her_memory == "on", strange=strange)
+
+
+def keep_moments(memory, mind):
+    """How she feels goes into the moments of her life, when it clearly leaves its rest. What happened then is written while she sleeps."""
+    from loopy.book.memory import NEAR_S
+    from loopy.book.moment import Moment, Moments
+    from loopy.book.shelf import ANYONE
+    from loopy.judgment.mood import Kept
+
+    def around():
+        """Who is there now, whether anybody else is, and who may hear of it: what was said between two people stays with them."""
+        now = memory.clock()
+        names = tuple(sorted({n for n, (_, until) in memory.faces.items() if now - until < NEAR_S} | {n for n, at in memory.voices.items() if now - at < NEAR_S}))
+        return names, memory.listening.strangers, (names or tuple(memory.shelf.book["home"])) if memory.turns and memory.turns[-1]["secret"] else ANYONE
+    try:
+        moments = Moments(memory.shelf)
+    except Exception as wrong:
+        LOG.warning("Her moments cannot be read, so none are written (%s)", type(wrong).__name__)
+        return
+    if (quick := getattr(mind, "quick", None)) is not None:
+        def bare(since):
+            moments.load()
+            return [(m.id, m.began) for m in moments.all if m.kind == "happened" and m.began >= since and m.pleased is None]
+
+        def write(work):
+            try:
+                work()
+            except OSError:
+                raise  # the disk is full, and may not be for long. That is counted where the rest of her memory is written
+            except Exception as wrong:  # a file that nobody can read. Without this the memory's service would end, and Play with it
+                LOG.error("No more moments are written (%s)", type(wrong).__name__)
+                quick.kept = None
+        quick.kept = Kept(lambda **parts: moments.add(Moment(**parts)).id, moments.learn, lambda work: memory.todo.append(lambda: write(work)), around, lambda: mind.began + time.time() - memory.clock(), bare)
+
+
+def her_album(host, body_policy):
+    """Who takes the pictures for her album, or None. As with her memory: whatever has happened to those files, she wakes up."""
+    from loopy.book.album import Album
+    from loopy.runtime.album import Photographer
+
+    if getattr(host, "memory", None) is None or getattr(host, "keepsake", None) is None:
+        LOG.warning("She wakes up without her album, because she has no memory that it could be in")
+        return None
+    try:
+        album = Album(host.memory.shelf)
+        for moment in [*album.moments.all, *album]:  # every row is whole, or she would stumble over it in the middle of a talk
+            album.tells(moment)
+        LOG.info("Her album: %s", {state: sum(row["state"] == state for row in album.rows.values()) for state in ("waiting", "sending", "sent", "here", "unwanted")})
+    except Exception as wrong:
+        LOG.warning("She wakes up without her album (%s)", type(wrong).__name__)
+        return None
+    return Photographer(host, album, exposure=body_policy.exposure, known=lambda: known_by_name(host))
 
 
 def er_transport(key: str):
@@ -789,6 +937,8 @@ def own_faces(args, host, body_policy):
         body_policy.stream.forget_names()
         if (keepsake := getattr(host, "keepsake", None)) is not None:
             keepsake.take_back(host.clock(), name)
+        if host.memory is not None:
+            host.memory.doubt(host.clock(), name)
     return faces.Faces(gallery, matcher, eyes, awake=lambda: host.runtime.snapshot.state == "engaged", mistaken=mistaken,
                        hides=hides, clock=host.clock)
 
@@ -953,6 +1103,10 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                             track=not args.no_face_tracking, sway=False, libraries={},
                             body_assist=args.body_assist == "on" and args.body_controller != "gemma",
                             reach_model=args.reach_model, halfway=args.body_motion == "stream")
+            if not args.no_motion:
+                from loopy.motion.stalls import Stalls
+                motion.stalls = Stalls().start()
+                owned.callback(motion.stalls.close)
             if motion.body_assist:
                 LOG.info("Body assist on: the body turns up to 45 deg toward wide gaze targets")
             if getattr(args, 'recorded_moves', False):
@@ -1101,14 +1255,18 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                         lines=args.line_reader and (args.line_reader.expanduser(), args.line_reader_python.expanduser()),
                         words=args.quick_words and args.quick_words.expanduser(),
                         looks=args.look_reader and (args.look_reader.expanduser(), args.look_reader_python.expanduser()),
-                        sound=audio.body_sound, decide=(args.decide, er_key) if args.decide != "off" else None))
+                        sound=audio.body_sound, decide=None if args.decide == "off" else (args.decide, er_key if args.decider == "gemini" else (
+                            args.decider_model.expanduser(), args.line_reader_python.expanduser())),
+                        feel=args.feel, inner=(args.inner, key) if args.inner != "off" else None))
                     body_policy.stream = StreamBody(body_policy, motion, await asyncio.to_thread(Bank, bank.expanduser()), **senses,
-                                                      wants_a_please=args.character == "new")
+                                                      wants_a_please=args.character == "new", glide=args.glide)
                     if not args.no_camera:
                         from loopy.runtime.lookout import Lookout
                         body_policy.lookout = Lookout(host, body_policy)
                         if host.embodied is not None:
                             host.embodied.lookout = body_policy.lookout
+                    if (quick := getattr(senses.get("mind"), "quick", None)) is not None:
+                        quick.private = lambda: known_by_name(host)
                     # The ears take what is played out of the room, so they must also know what was cut.
                     audio.room_listener, audio.interrupt_listener = body_policy.offer_room, body_policy.interrupt_playback
                     LOG.info("Body motion: stream, with clips from %s, eyes %s, line reader %s, quick words %s, look reader %s, quick ears %s", bank,
@@ -1180,6 +1338,15 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                 from loopy.providers.talk_notes import SmallModel, TalkNotes, write_down
                 host.talk = TalkNotes()
                 services["talk-notes"] = lambda: write_down(host.talk, SmallModel(key))
+            if args.will == "on":
+                from loopy.providers.errands import Errands
+                from loopy.providers.errands import private_place as errands_place
+                host.errands = Errands(None if args.mode == "simulator" else errands_place())
+            if args.her_memory != "off" and (memory := her_memory(args, credential, voice, lambda: getattr(body_policy, "judging", None))) is not None:
+                host.memory, services["memory"] = memory, memory.attend
+                owned.enter_context(memory.shelf.awake())
+                if args.feel != "off" and memory.keeps:
+                    keep_moments(memory, getattr(getattr(body_policy, "stream", None), "mind", None))
             from loopy.providers.outside import Saved, private_place
             if args.web in ("on", "search"):
                 host.outside = world_outside(args, host, key)
@@ -1244,13 +1411,21 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                     host.keepsake = Keepsake(gaze_through(lookout.calibration if lookout else attention.calibration, host.hub), forgotten)
                     host.keepsake.outside = getattr(host, "outside", None) or Saved(None if simulator else private_place())
                     host.keepsake.shows_a_face = face_finder()
+                    if args.places == "off" and (args.places_folder or not simulator):  # what there is from before can be forgotten all the same
+                        from loopy.perception import home
+                        if (folder := args.places_folder or home.private_place()).is_dir():
+                            host.keepsake.shut = home.Shut(folder)
                     host.keepsake.voices = tuple(voice.gallery.profiles) if voice is not None else ()
+                    if faces is not None:
+                        host.keepsake.certain = faces.certain
                     if getattr(body_policy, "stream", None) is not None:
                         host.keepsake.nameless = body_policy.stream.forget_names
                     if lookout is not None:
                         lookout.keepsake = host.keepsake  # one list of things and places
                         from loopy.perception.room import Room, private_place
                         host.keepsake.room = Room(args.room_file or (None if simulator else private_place()), keeps=args.keepsake == "on")
+                        if args.places != "off":
+                            her_home(args, host, body_policy, key, owned)
                         if args.keepsake == "on":
                             lookout.remember()
                             owned.callback(lookout.keep, now=True, wait=True)
@@ -1258,8 +1433,11 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                         host.keepsake.mind, mind.thing_at = mind, host.keepsake.called
                     services["keepsake"] = lambda: attend(
                         host.keepsake, attention, motion, lambda: host.runtime.snapshot.state in ("opening", "engaged"),
-                        names=lambda seen: faces.of(seen) if faces is not None else gallery_names(perception, seen.candidates),
+                        names=lambda seen: seen_by_memory(host, faces.of(seen) if faces is not None else gallery_names(perception, seen.candidates)),
                         found=lambda: None if lookout else getattr(host.embodied, "_object", None))  # a search with a lookout tells the keepsake itself
+            album = None
+            if args.album == "on" and (album := her_album(host, body_policy)) is not None:
+                host.album, services["album"] = album, album.attend
             if (embodied is not None or perception is not None or (body_worker and body_worker.uses_direction)) and not args.no_er_direction:
                 sim_read = None
                 if args.sim_audio_dir:
@@ -1284,7 +1462,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                     high_detail=lambda: high_detail and host.runtime.snapshot.state == "engaged",
                     **({"body_policy": body_policy} if body_policy is not None else {}),
                     video_enabled=not args.no_camera or args.behavior_vision or perception is not None,
-                    consumers=tuple(c for c in (tracker, perception, lookout, faces) if c is not None),
+                    consumers=tuple(c for c in (tracker, perception, lookout, faces, album) if c is not None),
                     video_format=None if args.er_only else args.video_format,
                 )
             stop = asyncio.Event()
@@ -1301,7 +1479,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                     inputs = "microphone audio and typed prompts" if args.er_arm == "audio" else "typed prompts"
                     LOG.info("Gemini Live disabled. Robotics ER accepts %s while awake.", inputs)
                 elif args.live_model == GPT_LIVE_MODEL:
-                    LOG.info("GPT-Live %s, Marin, the %s character, eagerness %s, Responses delegation", args.mode, args.character, args.speech_eagerness)
+                    LOG.info("GPT-Live %s, %s, the %s character, %s mouth, eagerness %s, Responses delegation", args.mode, args.voice.capitalize(), args.character, args.mouth, args.speech_eagerness)
                 elif args.video_format == "png":
                     from loopy.perception.video import (
                         LIVE_HEIGHT,
@@ -1348,7 +1526,7 @@ def provider_credentials(args, credential):
             raise RuntimeError("OPENAI_API_KEY is required for GPT-Live")
     else:
         voice = google
-    if args.decide != "off" and not google:
+    if args.decide != "off" and args.decider == "gemini" and not google:
         # main prints only the type and the place of an error, so the sentence is said here
         LOG.error("--decide needs GEMINI_API_KEY or GOOGLE_API_KEY. Set it in .env, or leave --decide off")
         raise RuntimeError("GEMINI_API_KEY or GOOGLE_API_KEY is required for --decide")
@@ -1361,7 +1539,7 @@ def provider_credentials(args, credential):
 
 def live_settings(args):
     if args.live_model == GPT_LIVE_MODEL:
-        return dict(live_provider="openai", live_model=args.live_model, voice="marin", character=args.character,
+        return dict(live_provider="openai", live_model=args.live_model, voice=args.voice, character=args.character, mouth=args.mouth,
                     speech_eagerness=args.speech_eagerness, camera=not args.no_camera, delegation="responses")
     return dict(live_provider=None if args.er_only or args.body_stub else "gemini",
                 vad_silence_ms=None if args.live_model == DUPLEX_MODEL else args.vad_silence_ms or "server_default")

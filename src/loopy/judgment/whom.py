@@ -37,6 +37,10 @@ SHARP = re.compile(r"\b(?:bad|naughty|stupid|dumb|useless|terrible|awful|horribl
                    r"br[eo]ke?n?|fault|disaster|mess|listening|don['’]?t|shut up|stop|ridiculous|not (?:okay|ok|cool|nice|funny|fair|acceptable)|"
                    r"nasty|gross|cruel|careless|disgusting|pathetic|rubbish|unacceptable|unbelievable|uncalled|shame\w*|behave|wrong of|(?:is|was|so|very|really|['’]s) mean|"
                    r"said (?:no|quiet)|ask(?:ed|ing) you (?:to|not)|talking (?:here|to you))\b", re.I)
+# Told to get lost she is told off, whatever tone the reader hears in that. Not if they tell of somebody who did, nor with "don't" before it.
+TOLD_OFF = re.compile(r"(?:^|[.!?,;:…—–-]|\b(?:loopy|robot|and)\b)[\s.,!]*(?:(?:loopy|robot|just|oh|ah|okay|ok|well|now|so|no|hey|please|and|then|yeah|you can|why don['’]t you|(?:can|could|will|would) you)\b[\s.,!]*)*"
+                      r"(?:(?:fuck|piss|bugger|sod|buzz|naff|eff) off|get lost(?! in\b)|"
+                      r"go away|go to hell|(?:fuck|screw) you|leave me alone|get out of (?:here|my (?:face|sight|way)))\b", re.I)
 UNWANTED = re.compile(r"\b(?:don't|do not|stop|quit|not|never|no need to|why)\b", re.I)
 
 

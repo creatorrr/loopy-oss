@@ -325,9 +325,14 @@ memory-read only, stores an inference with provenance, and cannot rewrite person
 canon. Derived memories do not recursively seed more work. An empty agenda costs
 nothing. `autonomy pause` cancels autonomous work while keeping explicit work.
 
-After three coordinator launch failures in one minute, automatic restart stays
-latched off. The existing Python control channel accepts `coordinator_retry`
-with normal request ID and expected epoch; no hardware or cloud restart is implied.
+When the link closes or the process ends, for whatever reason, Python starts the
+coordinator again and sends its last events once more. A process that stays on
+without a link is told to go after 2 seconds and killed after 4. After three
+starts in one minute it waits until the first of them is a minute old. The
+existing Python control channel accepts `coordinator_retry` with normal request
+ID and expected epoch to try at once; no hardware or cloud restart is implied.
+The app's log says once why the link was lost and when it is back.
+`coordinator.log`, beside the database, says why the process closed.
 Memory forgetting is logical erasure from retrieval, descendants, consolidation
 inputs and queued results. It does not promise forensic SQLite-page erasure or
 remove the user's separately retained session recordings. Sent Live context is

@@ -13,7 +13,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
-_CALLED = "loopy|loopie|lupi|whoopi|whoopee|rupee|ruby|robot|buddy|pal|mate|dude|bro|man|bot|babe|honey|love|darling|dear|sweetie|sweetheart|friend|little (?:one|guy|buddy|fella|dude|man|bot|robot|friend)"
+_HER = "loopy|loopie|lupi|lupe|lukey|lookie"  # as either recogniser writes her name
+_CALLED = _HER + "|whoopi|whoopee|rupee|ruby|robot|buddy|pal|mate|dude|bro|man|bot|babe|honey|love|darling|dear|sweetie|sweetheart|friend|little (?:one|guy|buddy|fella|dude|man|bot|robot|friend)"
 # What may come before an order without changing it.
 _FIRST = (rf"(?:{_CALLED}|okay|ok|hey|hi|oi|oh|ooh|ah|no|nope|yeah|yes|alright|all right|right|well|whoa|woah|wow|easy|please|now|just|and|but|so|there|uh|um|er|hmm|shh|"
           r"my (?:god|gosh|goodness)|god|careful|watch out|one two three|three two one|ek do teen|teen do ek|arre|arey|oye|achha|accha|acha|theek hai|haan|chalo|zara|ab|abhi|yaar|bhai|beta|actually|quick|quickly|everybody|everyone|(?:can|could|would|will) you|you (?:can|should|must|have to|need to|better)|you'd better|i (?:said|say|told you to)|maine (?:kaha|bola)|i (?:want|need) you to|"
@@ -24,7 +25,7 @@ _PERHAPS = "moving|turning|rolling|shaking|following|copying|mimicking|mirroring
 _MORE = (rf"(?:{_CALLED}|it|that|this|now|right|there|here|please|already|again|up|okay|ok|just|all|completely|everything|thanks|thank you|yourself|for|me|of|today|"
          r"a|an|one|two|three|five|ten|twenty|thirty|few|couple|half|another|little|seconds?|secs?|minutes?|moments?|bit|ticks?|tic|while|inch|muscle|"
          rf"yahin|wahin|zara|ab|abhi|na|yaar|bhai|beta|ek|thoda|{_DOING}|{_PERHAPS}|stop|wait|freeze|halt)")
-_NEW = (r"(?:i|i'm|i'll|i've|i'd|you|you're|you'll|you've|we|we're|we'll|he|he's|she|she's|they|they're|it's|that's|there's|what|why|let|lemme|let's|don't|do not|before|or|and|then|"
+_NEW = (r"(?:i|i'm|i'll|i've|i'd|you|you're|you'll|you've|we|we're|we'll|he|he's|she|she's|they|they're|it's|that's|there's|what|why|who|how|not|let|lemme|let's|don't|do not|before|or|and|then|"
         r"because|cause|while|so|but|doing|where|exactly|as|like|with|main|mujhe|yeh?|woh?|kya|tum|aap|hum|pehle|kyunki)")
 _THEN = rf"(?: {_MORE})*(?: {_NEW}(?: .*)?)?"
 _STILL = (r"(?:hold|stay|keep|sit|stand|be|remain)(?: (?:very|really|perfectly|completely|absolutely|right|just|both|it|your head|your body|yourself|yourselves))* (?:still|steady)|"
@@ -62,6 +63,10 @@ _THEIRS = dict(word.split("=") for word in (  # Transliterate supported Hindi wo
     "चल=chal चालू=chalu शुरू=shuru शुरु=shuru रखो=rakho फिर=phir से=se दोबारा=dobara दुबारा=dobara जारी=jaari बार=baar और=aur नाचो=nacho नाच=nach नाचते=nachte करते=karte चलते=chalte").split())
 # GPT-Live writes "Nod twice Stop" when people pause between the two for less than a turn. Only the capital shows where the second began.
 _BEGINS = re.compile(r"(?<=[^\W_])\s+(?=(?:Stop|Halt|Freeze|Unfreeze|Wait|Hold|Enough|Quit|Don['’]t|Do not|No|Okay|Hey|Keep|Stay|Hang|Cut|That['’]s|You can|Go|Dance)\b)")
+# And whoever calls it by its name in the middle of a line begins anew: "the goose is winning okay Loopy stop". Unless somebody says that one should.
+_CALLS = re.compile(rf"(?<=[^\W_])\s+(?=(?:okay|ok|hey|oh|no|now|alright)[ ,]+(?:{_HER})[ ,]+(?:stop|halt|freeze|wait|hold|enough|ruko|bas)\b)", re.I)
+_CITES = re.compile(r"\b(?:sa(?:y|ys|id|ying)|tell|tells|told|i go|goes|went|like|yell\w*|shout\w*|call\w*)(?: (?:to )?\w+)?$", re.I)
+_SOUNDS = re.compile(r"\[[\w ]{0,20}(?:\]|$)")  # "[laugh] Stop!" is how GPT-Live writes it when somebody laughs
 _ONLY = re.compile(rf"{_FIRST}(?: {_FIRST})*")
 _WHEN = re.compile(r"(?:.* )?(?:when|whenever|if|once|after|unless|every time|as soon as|jab|agar|jaise hi|baad)(?: .*)?")  # for later
 _SPOKE = r"(?:said|says|yelled|yells|shouted|shouts|screamed|asked|bol[aei]|kaha|keht[aei]|bolt[aei]|chillay[ai])"
@@ -71,7 +76,7 @@ _WHO = re.compile(rf"(?:he|she|they|somebody|someone|everybody|usne|unhone|(?:[a
 
 def _latin(text):
     """In small letters from a to z. A word in others stays one, though nobody here knows it."""
-    text = unicodedata.normalize("NFD", text.lower().replace("’", "'").replace("।", ". ")).replace("\u093c", "")  # without dots below and accents
+    text = unicodedata.normalize("NFD", _SOUNDS.sub(" ", text).lower().replace("’", "'").replace("।", ". ")).replace("\u093c", "")  # without dots below and accents
     text = re.sub(r"[\u0900-\u0963\u0970-\u097f]+", lambda word: _THEIRS.get(word[0], "qq"), text)
     return re.sub(r"[^\W\d_a-z]+", "qq", re.sub(r"[\u0300-\u036f]", "", text))
 
@@ -91,6 +96,47 @@ def barked(text):
     return not _KINDLY.search(text) and bool(_INSISTS.search(text) or _BARKS.search(text) or not _ASKS.search(text))
 
 
+# Words right before "stop" that make it a part of what is said and no order, with nothing but a name or one of the second kind between.
+_PART = re.compile(r"(?:to|not|never|\w+(?:n't|'ll|'d)|the|an?|my|your|his|her|our|their|next|last|first|second|third|final|any|every|each|long|short|quick|i|we|they|he|she|who|which|what|or|"
+                   r"until|till|when|if|before|after|once|while|say|says|said|saying|tells?|told|yell(?:s|ed)?|shout(?:s|ed)?|call(?:s|ed)?|can|could|will|would|should|shall|must|may|might|"
+                   r"did|does|do|gonna|wanna|gotta|makes?|made|lets?|had|has|have|be|is|are|was|were|been|am|almost|always|finally|ever|even|only|of|by|for|from|with|without|main|tak|usne|ne|mat|nahi)")
+_NAMES = frozenset(re.findall(r"\w+", _CALLED))
+_BETWEEN = _NAMES | {"really", "probably", "maybe", "just", "all", "both", "definitely"}
+# After "it" or "you" it takes one of these a little before: "why did you stop" and "make it stop", but not "the gulls love you, stop".
+_WHOM = ("you", "it", "him", "them", "us", "me", "that", "this", "people", "everybody", "everyone")
+_LEADS = re.compile(r"\b(?:is|are|was|did|does|do|\w+n't|when|if|why|how|until|till|before|after|once|makes?|made|making|lets?|want|wants|should|can|could|will|would|must|may|might|have|had|help|see|saw|watch|hear|heard|need|get|got)\b")
+_QUOTED = re.compile(rf".*\b(?:{_SPOKE}|say|saying|tell|tells|told)(?: (?:okay|ok|hey|oh|now|please))*")
+_AFTER = re.compile(rf"(?: ?{_MORE})*(?: ?(?:l[aeiou]+[bcfkp]\w{{0,3}}|wh?oo\w+|r[ou]+[bp]\w*))?")  # and her name, however it was written down
+_HOLDS = ("hold", "stay", "keep", "stand", "sit", "be", "halt")
+_BEGUN = re.compile(r"(?:.*\s)?(?:sto?|stil?|fre?|freez|hal?|wai?|ruk)", re.S)
+
+
+def begun(text):
+    """Whether the last word may be the beginning of one that ``mentions`` finds. Whoever writes down what is said piece by piece ends it a moment later."""
+    return bool(_BEGUN.fullmatch(_latin(text).strip()))
+
+
+def explained(text):
+    """Whether these words of the quick recogniser, in which there is no order although ``mentions`` finds a word for one, say themselves why:
+    "don't stop", "till I say stop", "stop by the shop". If not, then they may have been written down wrongly, "a cake Lukey stop" for "Okay,
+    Loopy, stop". And it writes no pauses: "there is a kite above me stop" is a stop, and "and freeze" may be "And... freeze!"."""
+    words = re.findall(r"[a-z0-9']+", _latin(text))
+    at = max((i for i, word in enumerate(words) if word in ("stop", "freeze", "halt", "wait", "still") or word[:3] == "ruk"), default=None)  # "cold still" may be "Hold still!"
+    after = "" if at is None else " ".join(words[at + 1:])
+    if at is None or not _AFTER.fullmatch(after) or words[at] == "wait" and after == "for it":
+        return True
+    before = words[:at - (words[at] == "still" and at > 0 and words[at - 1] in _HOLDS)]
+    named = bool(before) and before[-1] in _NAMES
+    while before and before[-1] in _BETWEEN:
+        before.pop()
+    if not before:
+        return False
+    line = " ".join(before)
+    if before[-1] in _WHOM:  # "does it bite me, Loopy? Stop." But nobody makes her Loopy stop
+        return not named and bool(_LEADS.search(" ".join(before[-4:-1])))
+    return bool(_PART.fullmatch(before[-1]) or _WHEN.fullmatch(" ".join(before[-8:])) or words[at] == "stop" and words[at - 1] in ("bus", "train", "full", "pit") or _QUOTED.fullmatch(line))
+
+
 def mentions(text):
     """Whether one of the words that the ear for stops listens for (``sound.stops``) is among these, order or not."""
     return bool(_MENTIONS.search(_latin(text)))
@@ -106,7 +152,8 @@ def again(text):
 def found(text):
     """(every order in these words, in turn, whether the last is all that is said): "hold", "stop", "release", "go" or "dance"."""
     out, last, asked = [], False, False  # ``asked``: something else than an order was said before
-    text = _latin(_BEGINS.sub(". ", text))
+    text = _BEGINS.sub(". ", _SOUNDS.sub(" ", text))
+    text = _latin(_CALLS.sub(lambda m: m[0] if _CITES.search(text[:m.start()]) else ". ", text))
     for sentence in re.findall(r"[^.!?…]+[.!?…]*", text):
         only, plainly = True, True  # whether this sentence has been nothing but an order, and nothing that makes it somebody else's or one for later
         before = len(out)

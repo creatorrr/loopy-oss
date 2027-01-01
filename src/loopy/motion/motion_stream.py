@@ -35,7 +35,8 @@ from loopy.motion.dance import (
     beat_of,
 )
 from loopy.motion.expression import CLAMP, FIELDS, SLEW, ant
-from loopy.motion.mirror import Echo, Mirror, _swell
+from loopy.motion.glide import Glide
+from loopy.motion.mirror import TALL_M, TALL_S, Echo, Mirror, _swell
 from loopy.motion.reach import (
     CLEARANCE_MM,
     PITCH_DOWN_MAX,
@@ -78,6 +79,8 @@ STOPS = ((1., 1.), (.5, 1.), (0., 1.), (0., 2.), (0., math.inf))
 STOP_ROWS = 19  # the last three poses and the longest way to rest
 MARGIN_MM = 1.  # planned on top of the writer's clearance, for what the quick scan leaves out
 JUMP_MM = .5  # kept to spare in a reflex, which is so quick that an uneven loop can cost it some
+SPARE_MM = .75  # and to be a little beside the plan for a while, see ``loopy.motion.glide``
+QUIETLY = .25  # company livelier than this makes her breathe so much deeper that the head trembles with it
 WOBBLE_MM = .05  # what a reading may be off. A plan keeps that much more, and a way that leads to more room may read closer by it
 SIZES = np.array([0., .25, .5, .75, 1.])
 # When a horizon fails: ease the clip where it failed, drop all expression, then hold back the gaze.
@@ -230,6 +233,23 @@ REFLEXES = {
     "catch": _reflex(pitch=((0, -4), (.12, 0)), roll=((0, 3), (.14, 0)), near=((0, 38), (.22, 0))),
     "wince": _reflex(pitch=((0, 8), (.28, 0)), z=((0, -.005), (.3, 0)), near=((0, 58), (.3, 0)), far=((.04, 50), (.34, 0))),
 }
+
+
+# She has no eyelids, so she blinks with her head: one quick small dip in place, and the ears sink along with it like lids. The neck was fitted to the robot
+# (``body_gym.v70.plant``): of 7 degrees 5 can be seen, .15 s later, and .35 s after that it is back. It sticks, by up to 3 degrees in pitch and more in yaw,
+# and a dip shakes it loose. So the dip is as much deeper as the chin hangs lower than it should, or she would hardly move, and meanwhile the neck is told
+# to look where it does look, or the head would slip aside.
+BLINK_DEG, BACK_DEG = 7.1, 3.  # and it is sent on past where it was, or it would stay down
+SETTLES = np.array([[1.225, 1.045], [.59, .35]])  # where that neck stands for a pitch and for a yaw over the torso, if nothing sticks: so many times what it was told, and so much more
+LEAN_DEG = 7.  # with the neck turned a chin comes down more easily if the head leans the other way
+BLINKS = (1., 0.), (1., .6), (1., 1.), (.8, 0.), (.8, 1.), (.6, 0.), (.6, 1.), (.4, 1.)  # how large it is, and how much of that lean goes with it: the first that keeps clear of the shell
+STICKS = np.array([3., 5.])  # degrees of pitch and yaw that are believed at the most
+
+
+def _blink(deep, aside, lean):
+    """(31, 9) offsets of a blink so deep, with the neck told to look so far ``aside`` for as long as it lasts."""
+    turns = .12 + .012 * (deep - 6.8)
+    return _reflex(pitch=((0, deep), (turns, -BACK_DEG), (.4, 0)), yaw=((0, aside), (.44, 0)), roll=((0, lean), (turns, 0)), near=((0, 16), (.12, 0)), far=((0, 16), (.12, 0)))[:31]
 
 
 def _quivers(*spells, leg=.12, by=8., apart=.04):
@@ -800,6 +820,8 @@ class MotionStream:
     return a playback factor and (8, 9) control points for a residual. ``mirror`` keeps somebody company:
     see ``loopy.motion.mirror`` for what to feed it and how to switch it. ``carriage`` may be set at any time to
     (mood, 0 to 1), how the body holds itself while it does nothing. None leaves it as its last gesture did.
+    ``glide`` is "off", "ways" or "all": whether slow ways are rested out and gone in one go, see ``loopy.motion.glide``. With "ways" her breath in a
+    pause stays as it is, and with "all" that is rested out as well. Whoever began with one of these two may change ``glides`` at any time.
 
     ``written`` is the writer's own record of what it sent, ``Motion.written``. Every stop and every new start goes by
     it, so nobody needs to say that something else has moved the body or that the loop stood still. Without one the
@@ -807,7 +829,7 @@ class MotionStream:
     """
 
     def __init__(self, bank, check, *, seed=0, admission_s=.04, budget_s=.006, servo_lag_s=.2,
-                 learned=None, clock=time.perf_counter, written=None):
+                 learned=None, clock=time.perf_counter, written=None, glide="off"):
         from reachy_mini.kinematics.analytical_kinematics import AnalyticalKinematics
 
         from loopy.motion.motion import (
@@ -824,6 +846,8 @@ class MotionStream:
         self.admission_s, self.budget_s, self.servo_lag_s = admission_s, budget_s, servo_lag_s
         self.learned, self.clock = learned, clock
         self.mirror = Mirror(seed)
+        self.glide, self.glides = None if glide == "off" else Glide(self.ik), glide
+        self.breath, self.roomy = np.zeros((END, 9)), True  # what of the plan is her breath, and whether there is room to be a little beside it
         self.turned, self.turned_at = deque([0.] * 80, maxlen=80), None  # how fast the gaze went round on each of the last ticks, and until when
         self.carriage, self.carried_at = None, -math.inf
         self.sag = 0.  # degrees of pitch from where the head was told to be to where it stands, as ``StreamBody`` measures them
@@ -841,6 +865,7 @@ class MotionStream:
         self.far = None  # the track that the gaze may follow as far aside as torso and neck go together
         self.flash, self.jolted_at = None, -math.inf  # (start, rows) of the reflex playing, and when it last was a start
         self.quiver = None  # (start, rows) of ears that shiver
+        self.blinks = None  # and of a dip in a pose that is held
         self.beat: Beat | None = None
         self.dancer, self.song_at = Dancer(seed), -math.inf  # and when a beat was last heard
         self.steps = deque(maxlen=12)  # the clips that have last lent a dance their colour, none of which comes back so soon
@@ -983,6 +1008,51 @@ class MotionStream:
         self.quiver = now, out * (QUIVERS if self.rng.random() < .5 else QUIVERS[:, ::-1])
         return True
 
+    def blink(self, now, since=None, stands=None):
+        """Dip the face once, as she does for a picture, in the pose in which she is held, and come back to just that. Whoever asks for it has to know that
+        she is held for nobody but them: ``stop`` and ``hold`` end it on the next tick, wherever it has got to. ``stands`` is where the head really is.
+        False while she isn't held or hasn't come to rest."""
+        if self.stopped or not self.holding.all() or self.quiver is not None or self.blinks is not None or self._astray() or len(self.written) < 3:
+            return False
+        self._wait(now)
+        times, last = np.array([t for t, _ in self.written]), np.array([row for _, row in self.written])
+        if (np.ptp(last[-3:], axis=0) > .1 * SLIP).any():
+            return False
+        rest, hangs, aside = last[-1], 0., 0.
+        if stands is not None:
+            told, neck = (np.array([pose[PITCH], pose[YAW] - rest[BODY]]) for pose in (rest, stands))
+            hangs, aside = np.clip((neck - SETTLES[1]) / SETTLES[0] - told, -STICKS, STICKS)
+        blink = _blink(BLINK_DEG + hangs, aside, -math.copysign(LEAN_DEG, rest[YAW] - rest[BODY]))
+        blink[:, EARS] *= np.where(OUT * rest[EARS] > LIMIT[EARS] - 20., -1., 1.)  # an ear that hangs already comes up
+        ticks, only_ears = DT * np.arange(1, len(blink)), blink * np.isin(np.arange(9), EARS)
+        lagged = np.interp(now + ticks - PAST * DT, times, last[:, BODY])
+        stays = self.shell.rehearse(np.tile(rest, (len(ticks), 1)), lagged, now + DT)
+        for size, leans in () if self.gentle else BLINKS:  # with a hat on it is the ears alone, as in a reflex
+            rows = only_ears + size * (blink - only_ears) * np.where(np.arange(9) == ROLL, leans, 1.)
+            path = rest + rows[1:]
+            if ((abs(path) <= LIMIT + _EPS).all() and path[:, PITCH].max() <= max(PITCH_DOWN_MAX, rest[PITCH]) + _EPS and self._reachable(path).all()
+                    and (self.shell.rehearse(path, lagged, now + DT) >= np.minimum(stays, CLEARANCE_MM + JUMP_MM) - _EPS).all()):
+                break
+        else:
+            rows = only_ears
+        since = max(now if since is None else since, self.sampled_at)  # whoever asks late gets all of it, and no leap into the middle
+        self.blinks = self.t0 + math.ceil((since - self.t0) * HZ - 1e-6) * DT, rows  # on the plan's own ticks
+        return True
+
+    def _blinking(self, now):
+        """What that adds on this tick."""
+        since, rows = self.blinks
+        at = max(0., (now - since) * HZ)
+        i = int(at + 1e-6)
+        return rows[-1] if i >= len(rows) - 1 else rows[i] + (rows[i + 1] - rows[i]) * max(0., at - i)
+
+    def _blink_on(self):
+        """She is held no more, so the rest of it goes on as a reflex does, on top of whatever comes now."""
+        blink, self.blinks = self.blinks, None
+        if self.plan is not None:
+            self.flash = blink
+            self.plan.y += self._flashing(0, END + TAIL)
+
     def _quivering(self, now):
         """What that adds to the ears on this tick."""
         since, rows = self.quiver
@@ -998,7 +1068,7 @@ class MotionStream:
         self.stopped, self.queued, self.paused, self.script, self.home_since = True, None, None, (), None
         self.turn_until = -math.inf
         self.mirror.copy(None)
-        self.flash = self.quiver = None
+        self.flash = self.quiver = self.blinks = None
         if not self._catch_up_with_writer(now):
             return
         k = self._grasp(now, np.ones(9, bool))
@@ -1015,6 +1085,8 @@ class MotionStream:
         self.flash = self.paused = None
         mask = np.isin(FIELDS, axes)
         new = mask & (~self._held() | (self.quiver is not None) & np.isin(FIELDS, ("right", "left")))  # ears that shiver have to come to rest too
+        if self.blinks is not None:
+            new, self.blinks = mask | self._held(), None
         self.quiver = None if mask[EARS].any() else self.quiver
         if new.any() and self._catch_up_with_writer(now):
             self._grasp(now, new)
@@ -1025,6 +1097,8 @@ class MotionStream:
         """End a stop, and any hold on ``axes``. The body goes back to what it was looking at."""
         self.holding &= ~np.isin(FIELDS, axes)
         self.stopped = False
+        if self.blinks is not None and not self.holding.all():
+            self._blink_on()
 
     def sample(self, now):
         """The (9,) command for this tick, once ``refresh`` has run. When no more refreshes come it soon rests."""
@@ -1033,7 +1107,7 @@ class MotionStream:
         self._wait(now)
         at = min(max(PAST + (now - self.t0) * HZ, 0.), END + TAIL - 1.)
         if at > PAST + ALONE and not self.alone:
-            self.alone = True
+            self.alone, self.blinks = True, None
             self._grasp(now, np.ones(9, bool))
         i = min(int(at + 1e-6), END + TAIL - 2)
         a, b = self.plan.y[i:i + 2]
@@ -1043,11 +1117,42 @@ class MotionStream:
             self.sent[held] = self._holding(now)[held]
         if self.quiver is not None:
             self.sent[EARS] = np.clip(self.sent[EARS] + self._quivering(now), -LIMIT[EARS], LIMIT[EARS])
+        if self.blinks is not None:
+            self.sent += self._blinking(now)
+            if now >= self.blinks[0] + (len(self.blinks[1]) - 1) * DT:
+                self.blinks = None
+        planned = self.sent
+        if self.glide is not None:
+            self.sent = self._gliding(now, at)
         self.sampled_at = self.known = now
         if self.own:
             self.written.append((now, tuple(self.sent)))
-        self._mind_the_size(i)
+        self._mind_the_size(i, planned)
         return self.sent.copy()
+
+    def _gliding(self, now, at):
+        """What to send in place of the planned pose, so that nothing creeps."""
+        plan, i = self.plan, min(int(at + 1e-6), END + TAIL - 4)
+        rows = plan.y[i:max(END, i + 4)]
+        rows = rows[:-1] + max(0., at - i) * np.diff(rows, axis=0)
+        rows[0], act, ahead = self.sent, plan.acts[i], DT * np.arange(len(rows))
+        slow = (self.glides != "off" and act.stage == "rest" and not act.pinned and self.roomy and self.queued is None and now >= self.roomier_at
+                and self.flash is None and self.main.rider is None and not self._held().any())
+        until = next((n for n, a in enumerate(plan.acts[i:i + len(rows)]) if a.stage != "rest"), len(rows)) if slow else 0
+        # Two of her ways are slow by design and end when they are known to: into another posture, and down again after company.
+        left = 0. if act.toward is None else act.toward[0] + CARRY_S - now
+        tall = self.mirror.tall if self.mirror.partner is None else 0.
+        rows[:, Z] -= TALL_M * self.mirror.size() * np.minimum(ahead / TALL_S[1], tall)  # the plan does not know yet that it goes on
+        pauses = self.glides == "ways" and self.mirror.lively < QUIETLY and i + len(rows) <= END
+        return self.glide(now, rows, until, max(left, tall * TALL_S[1]), self.breath[i:i + len(rows)] if pauses else None)
+
+    def _note_the_breath(self, now):
+        """For ``_gliding``: her breath as it is in this plan, and whether the shell leaves room for being a little beside it."""
+        plan, times = self.plan, self._time(np.arange(END))
+        idle = np.array([act.idle for act in plan.acts[:END]]) * (1 + self.mirror.lively) * _under(plan.room[:END, 0])
+        self.breath = idle[:, None] * ((np.sin(times[:, None] * _IDLE_TURN + self.idle_at) * _IDLE_SIZE) @ _IDLE_AXIS)
+        rows = np.vstack([self.glide.at if self.glide.owes else plan.y[PAST], plan.y[PAST:END:7]])
+        self.roomy = bool(self.shell.still(rows, rows[:, BODY]).min() >= CLEARANCE_MM + SPARE_MM)
 
     def refresh(self, now, command, tracks=None, audio=None):
         """Plan again and return (50, 9): this tick's command and the next 49.
@@ -1070,6 +1175,8 @@ class MotionStream:
         if self.flash is not None and now > self.flash[0] + len(self.flash[1]) * DT:
             self.flash = None
         self.holding &= now < self.hold_until
+        if self.blinks is not None and not self.holding.all():
+            self._blink_on()
         old, draft = self.plan, self.plan.fork()
         extra, factor = self._learn(old, k)
         landing = self.queued is not None and bool(self.queued.landing)
@@ -1129,16 +1236,18 @@ class MotionStream:
         if self.plan.acts[0].skill != "freeze":
             self.cranes = float(self.plan.acts[0].skill not in DANCES)
         self._tell_mirror(now)
+        if self.glide is not None:
+            self._note_the_breath(now)
         self.took.append(self.clock() - began)
         return self.plan.y[PAST:END].copy()
 
-    def _mind_the_size(self, i):
+    def _mind_the_size(self, i, planned):
         """How far the clip that plays, or did last, has really moved the body away from its gaze."""
         act, (second, _) = self.plan.acts[i], self.plan.phase[i]
         if act.stage != "play" or act.clip is None:
             return
         yaw, pitch = self.plan.gaze[i, :, 0]
-        row = self.sent - np.array([0., pitch, yaw, self.plan.torso[i, 0], 0., 0., self._craning(self.plan, i, i + 1)[0], 0., 0.])
+        row = planned - np.array([0., pitch, yaw, self.plan.torso[i, 0], 0., 0., self._craning(self.plan, i, i + 1)[0], 0., 0.])
         clip, last, low, high = self.travel
         if clip is not act.clip or second < last - .2:  # it begins, or comes round
             low = high = row
@@ -1186,9 +1295,13 @@ class MotionStream:
         self.sampled_at += lost
         self.checked_until += lost
         self.plan.until += lost
+        if self.glide is not None:
+            self.glide.wait(lost)
         if self.flash is not None:
             self.flash = self.flash[0] + lost, self.flash[1]
-        if self.grip is not None and (held := self._held()).any():
+        if self.blinks is not None:  # she has come to rest in the middle of it, and goes on from there
+            self.blinks = self.blinks[0] + lost, self.blinks[1]
+        elif self.grip is not None and (held := self._held()).any():
             k, rest = self._last_sent(), self._past(now)[-1, held]
             self.grip[1][:, held] = self.plan.y[k:, held] = rest
             self._adopt(self.plan, k, held)
@@ -1249,6 +1362,8 @@ class MotionStream:
             self.written.append((self.known, tuple(command)))
         self.checked_until = now
         plan.y[:PAST, off] = past[:, off]
+        if self.glide is not None:  # the plan goes on from where she really is
+            self.glide.seize(off)
         speed = np.clip((past[-1] - past[-2]) / DT, -SPEED, SPEED)
         for j, axis in enumerate((YAW, PITCH)):
             if off[axis]:
@@ -1256,6 +1371,8 @@ class MotionStream:
         if off[BODY]:
             plan.torso[last] = command[BODY], speed[BODY]
         if (held := off & self._held()).any():
+            if self.blinks is not None:
+                held, self.blinks = self._held(), None
             self._grasp(now, held)
         return last
 
@@ -1273,6 +1390,9 @@ class MotionStream:
         plan, since = self.plan, self.sampled_at
         k = int(min(max(PAST + (since - self.t0) * HZ + .01, 2), END + TAIL - 2))
         rows = self._past(now)[-3:]
+        if self.glide is not None and self.glide.owes:  # nor was she where the plan had her before. A cut goes by that
+            n = min(PAST, k + 1)
+            plan.y[k + 1 - n:k + 1, axes] = self._past(now)[-n:, axes]
         if self.grip is None:
             self.grip = [np.full(9, since), np.tile(rows[2], (STOP_ROWS, 1))]
         self.grip[0][axes] = since
@@ -1301,6 +1421,8 @@ class MotionStream:
             self.grip[1][:, axes] = halt[:, axes]
         plan.y = np.clip(path, -LIMIT, LIMIT)
         self._adopt(plan, k, axes)
+        if self.glide is not None:
+            self.glide.seize(axes)
         return k
 
     def _least_gap(self, path, k, n):
@@ -1323,7 +1445,7 @@ class MotionStream:
     def _holding(self, now):
         """The held axes on this tick. The writer moves the ears its own way, so on an uneven tick they stop from where it has them."""
         was, pose = self._gripped(np.array([self.known, now]))
-        ears = EARS[self._held()[EARS] & (abs(was - self.written[-1][1])[EARS] > .01)] if self.written and self.quiver is None else EARS[:0]
+        ears = EARS[self._held()[EARS] & (abs(was - self.written[-1][1])[EARS] > .01)] if self.written and self.quiver is None and self.blinks is None else EARS[:0]
         if len(ears):
             self.grip[0][ears], self.grip[1][:, ears] = self.known, _halt(self._past(now)[-3:], *STOPS[0])[:, ears]
             pose = self._gripped(np.array([now]))[0]
@@ -1454,6 +1576,8 @@ class MotionStream:
         """Which of the head's movements followed somebody, and which were its own."""
         plan, at = self.plan, PAST
         head = plan.y[at, :3] - np.r_[0., plan.gaze[at, 1, 0], plan.gaze[at, 0, 0]]
+        if self.blinks is not None:
+            head = head + self._blinking(now)[:3]
         self.mirror.moved(now, head, head - plan.room[at, 0] * plan.company[at, 0, :3])  # as far as there was room for it
         ticks = EVERY if self.turned_at is None else min(PAST, max(0, round((now - self.turned_at) * HZ)))
         self.turned.extend(plan.gaze[at + 1 - ticks:at + 1, 0, 1])
@@ -2232,6 +2356,10 @@ class MotionStream:
         """(n,): ticks after k that break a limit of the head's, the shell's clearance or the kinematics."""
         rows, need = y[PAST:END], CLEARANCE_MM + (JUMP_MM if self.flash is not None else WOBBLE_MM)
         bad = self._hasty(y, k, self._speed)[:, SHELL].any(axis=1) | (y[k + 1:END, PITCH] > PITCH_DOWN_MAX + _EPS)
+        if self.glide is not None and self.glide.owes:  # it begins from where she is
+            y = y.copy()
+            y[PAST:] += self.glide.owed(len(y) - PAST)
+            rows = y[PAST:END]
         gaps = self.shell.rehearse(rows, self._late(y, PAST, END), self.t0)[k + 1 - PAST:]
         if (gaps < need - _EPS).any():
             stay = y.copy()

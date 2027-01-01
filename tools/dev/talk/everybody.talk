@@ -1,0 +1,53 @@
+# Everybody is in the picture, and a small shutter says when it is. Everybody is made up, see remember.json. The log tells where she turns, who is in and whether she clicks.
+
+== 01 one, and what was that click
+people coral 12 0.9
+knows coral Ada
+hears coral Ada
+book tools/dev/talk/remember.json
+album on
+quiet 2 | coral: Loopy, take a picture of me, will you?
+quiet 5 | coral: Hm. Was that click you, or the trombone?
+
+== 02 two, and one of them sits beside her view
+people coral 14 0.9, cedar -38 1.1
+knows coral Ada, cedar Bruno
+hears coral Ada, cedar Bruno
+book tools/dev/talk/remember.json
+album on
+quiet 2 | cedar to coral: I'm still over here with my harp, you know.
+quiet 2 | coral: Loopy, take a picture of the two of us, please.
+quiet 5 | coral: Lovely. Thank you.
+
+== 03 three who don't fit
+people coral 30 1.0, sage -8 1.2, cedar -58 1.2
+knows coral Ada, cedar Bruno
+hears coral Ada, cedar Bruno
+book tools/dev/talk/remember.json
+album on
+quiet 2 | cedar to coral: I'm quite comfortable here on my drum.
+quiet 2 | coral: Loopy, can you take a picture of all three of us?
+speaks 3 | walk cedar -30 1.2 1.5
+quiet 6 | coral: Well, are there three hats in it?
+
+== 04 somebody comes in late
+people coral 14 0.9
+knows coral Ada, cedar Bruno
+hears coral Ada, cedar Bruno
+book tools/dev/talk/remember.json
+album on
+quiet 2 | coral: Loopy, take a photo of us, please.
+then 3 | walk cedar -22 1.1 1.8
+quiet 5 | coral: Oh, both of us, and not one goose!
+
+== 05 somebody walks out, and a stop
+people coral 14 0.9, cedar -12 1.1
+knows coral Ada, cedar Bruno
+hears coral Ada, cedar Bruno
+book tools/dev/talk/remember.json
+album on
+quiet 2 | coral: Loopy, take a picture of us, please.
+then 4.3 | leave cedar
+quiet 6 | coral: Fine, just me and the trombone then. Take a picture.
+speaks .4 | coral: Loopy, stop!
+quiet 5 | coral: What a fine statue. Keep going.

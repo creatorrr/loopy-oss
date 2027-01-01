@@ -29,7 +29,7 @@ def share(sense, name, also):
 
 
 @asynccontextmanager
-async def open_senses(*, simulated=False, calibration=None, camera=True, lines=None, words=None, looks=None, sound=None, decide=None):
+async def open_senses(*, simulated=False, calibration=None, camera=True, lines=None, words=None, looks=None, sound=None, decide=None, feel="off", inner=None):
     """``dict(eyes=..., ears=..., words=..., mind=...)`` for ``StreamBody``, closed at the end whatever became of the body.
 
     ``calibration`` is the simulator's rendered camera, which moves with the head. Without one it uses the webcam of
@@ -39,7 +39,9 @@ async def open_senses(*, simulated=False, calibration=None, camera=True, lines=N
     ``looks`` is the folder of the look reader and its Python. Without it nobody can pet Loopy or point at anything and be noticed.
     ``sound`` is a ``quick_media.BodySound``. All that listens gets its sound from there, sooner, and without it from the
     conversation's microphone.
-    ``decide`` is ("shadow" or "on", the key for it), see ``judgment.decide``.
+    ``decide`` is ("shadow" or "on", who decides), see ``judgment.decide``: the key for Gemini Decision, or the folder of her own model and the
+    Python that runs it. ``feel`` is the mood that comes with it (``judgment.mood``, only with Gemini), and ``inner`` ("write" or "look", the key
+    for it) her inner voice (``judgment.inner``), which needs ``decide``.
     """
     from loopy.judgment.lines import LineReader
     from loopy.judgment.looks import LookReader
@@ -83,13 +85,21 @@ async def open_senses(*, simulated=False, calibration=None, camera=True, lines=N
                     share(ears, name, getattr(sight, name))
             owned.push_async_callback(sight.close)
             await sight.start()
-        quickly = None
+        quickly = wishes = None
         if decide and camera:
             from loopy.judgment.decide import ABOUT, Quick
             from loopy.providers.decide import DecideClient, Decider
-            quickly = Quick(Decider(DecideClient(decide[1]), context=ABOUT, apart=True), decide[0])
+            from loopy.providers.decide_own import OwnDecider
+            quickly = Quick(OwnDecider(*decide[1]) if isinstance(decide[1], tuple) else Decider(DecideClient(decide[1]), context=ABOUT, apart=True), decide[0], feel)
             owned.push_async_callback(quickly.decider.close)
-        mind = LiveMind(reader, sight, room=eyes, quick=quickly) if camera else None
+            if isinstance(quickly.decider, OwnDecider):
+                await quickly.decider.start()
+            if inner:
+                from loopy.judgment import inner as wish
+                from loopy.providers.thinker import ThinkClient
+                wishes = wish.Inner(Decider(ThinkClient(inner[1]), context=wish.ABOUT, usd=1., apart=True, price=1., what="Her inner voice"), inner[0])
+                owned.push_async_callback(wishes.thinker.close)
+        mind = LiveMind(reader, sight, room=eyes, quick=quickly, inner=wishes) if camera else None
         if sound is not None:
             listening = dict(ears=ears, words=quick, looks=sight)
             sound.hearers = {name: sense.hear for name, sense in listening.items() if sense is not None}

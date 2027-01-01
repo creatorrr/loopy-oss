@@ -356,6 +356,47 @@ def test_asleep_does_not_mean_disabled_and_stale_does_not_mean_active():
     assert next(r for r in stale if r['key'] == 'motion')['state'] == 'Unknown'
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize('broken', [None, '{', '{"id": "marin", "prompt": "x"}'])
+async def test_a_saved_voice_that_is_gone_stops_play_with_its_reason_and_no_other_command(paths, tmp_path, monkeypatch, broken):
+    """Or nobody could put her away or choose another voice."""
+    from loopy.providers import live_voice
+    monkeypatch.setattr(live_voice, 'folder', lambda: tmp_path)
+    monkeypatch.setattr(config, 'credentials', lambda: dict.fromkeys(('OPENAI_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'CELERIS_API_KEY', 'PERCEPTRON_API_KEY', 'OPENROUTER_API_KEY'), True))
+    file = tmp_path / 'foghorn.json'
+    file.write_text('{"id": "voice_abc123", "prompt": "A foghorn with good manners."}')
+    chosen = config.validate(config.defaults() | dict(mode='simulator', live_model='gpt-live-1.2', voice='foghorn', speech_eagerness=None, wake='off'))
+    (tmp_path / 'coordinator/dist').mkdir(parents=True)
+    (tmp_path / 'coordinator/dist/main.js').touch()
+    monkeypatch.setattr(config, 'ROOT', tmp_path)
+    assert 'session' not in config.readiness(chosen)
+    session.SessionManager(paths).db.close()
+    session.atomic_json(paths.config, session.load_config(paths) | dict(revision=1, settings=chosen))
+    file.unlink() if broken is None else file.write_text(broken)
+    manager = session.SessionManager(paths)
+    monkeypatch.setattr(session.subprocess, 'Popen', lambda *_, **__: pytest.fail('nothing may start'))
+
+    async def asks(**payload):
+        reply = await manager.handle(dict(payload, id=(ident := str(len(answers)))))
+        answers.append(reply)
+        if manager.operation:
+            await manager.operation
+        return reply if not reply['ok'] else manager.receipt(ident)[1]
+    answers = []
+    try:
+        played = await asks(command='play')
+        assert played['status'] == 'failed' and 'foghorn.json' in played['hint'] and '--set voice=marin' in played['hint']
+        assert (await asks(command='end'))['status'] == 'completed'
+        for voice in ('foghorn', 'nobody'):  # whoever chooses one still has to choose one that is there
+            refused = await asks(command='apply', expected_revision=1, settings=session.load_config(paths)['settings'] | dict(voice=voice))
+            assert refused['error'] == 'invalid_configuration' and voice in refused['hint']
+        monkeypatch.setattr(manager, 'start_backend', lambda: asyncio.sleep(0, dict(state='asleep')))
+        assert (await asks(command='apply', expected_revision=1, settings=session.load_config(paths)['settings'] | dict(voice='marin')))['status'] == 'completed'
+        assert session.load_config(paths)['settings']['voice'] == 'marin' and 'session' not in config.readiness(manager.config['settings'])
+    finally:
+        manager.db.close()
+
+
 def test_private_config_roundtrip(paths):
     mgr = session.SessionManager(paths)
     assert paths.config.stat().st_mode & 0o777 == 0o600

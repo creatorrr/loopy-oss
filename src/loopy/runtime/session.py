@@ -124,7 +124,7 @@ def load_config(paths: Paths) -> dict:
             raise ValueError('Unsupported Loopy configuration version')
         # Until somebody applies settings, and while no app runs, whoever corrects the robot in .env is heard.
         first = value.get('revision') == 0 and sys.platform == 'darwin' and not Path(value['control_socket']).exists()
-        value['settings'] = validate(value['settings'] | (named_robot() if first else {}))
+        value['settings'] = validate(value['settings'] | (named_robot() if first else {}), saved=True)
         return value
     if sys.platform == 'darwin':
         from loopy.runtime.config import play_defaults

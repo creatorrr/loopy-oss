@@ -52,6 +52,8 @@ def parser():
     sub.add_parser('status', help='Show progress and anything that needs attention')
     hats = sub.add_parser('hats', help='Show in big letters whether her hat is on, and learn its sensor. Moves nothing')
     hats.add_argument('--forget', action='store_true', help='Learn another sensor')
+    from loopy.operator import album
+    album.arguments(sub.add_parser('album', help='Open Loopy’s photo album, strike a picture out of it or put one away'))
     feedback = sub.add_parser('feedback', help='Read private notes for Loopy’s programmers')
     feedback.add_argument('--limit', type=int, default=20)
     for command in ('start', 'snapshot', 'config', 'wake', 'sleep', 'interrupt', 'tui', 'manager', 'ensure-manager', 'logs', 'autonomy-pause', 'autonomy-resume'):
@@ -336,6 +338,9 @@ def main():
     paths = Paths()
     if args.command == 'tui':
         launch_pi(paths)
+    if args.command == 'album':
+        from loopy.operator.album import main as open_album
+        return open_album(args)
     if args.command == 'hats':
         from loopy.operator.hats import main as show_hats
         show_hats(forget=args.forget)

@@ -38,10 +38,13 @@ class Mind:
     def question(self, now):
         return self.wondered
 
-    speaks = ""
+    speaks = looks = ""
 
     def speaker(self, now):
         return self.speaks
+
+    def promised(self, now):
+        return self.looks
 
 
 def told(peer, words):
@@ -311,6 +314,20 @@ async def test_the_voice_is_told_who_speaks_when_that_is_somebody_else():
             mind.speaks = f"That is {name} speaking now, by the voice, out of your view, to your left."
             await asyncio.sleep(.1)
         assert heard() == [f"That is {name} speaking now, by the voice." for name in ("Ada", "Bea", "Ada")]
+
+
+async def test_the_voice_is_told_whom_she_looks_at_after_it_has_said_so():
+    async with patient_rig(judging=lambda: mind) as (provider, peer, _):
+        mind = Mind()
+
+        def heard():
+            return [e["content"].removeprefix("[APP NOTES] ") for e in peer.sent if e["type"] == "session.thinking.append" and "looking at" in e["content"]]
+        await asyncio.sleep(.2)
+        assert not heard()
+        mind.looks = "You said that you're looking at Ada, and you aren't."
+        await until(heard)
+        await asyncio.sleep(.2)
+        assert heard() == [mind.looks]  # once
 
 
 async def test_a_line_says_when_it_was_said_and_not_only_when_its_text_came():

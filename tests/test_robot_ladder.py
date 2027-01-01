@@ -116,6 +116,23 @@ def test_two_ways_to_bed_are_tried_in_turn_and_measured_alike(tmp_path):
     assert puppet.sent[-1][0] - puppet.sent[0][0] < 110  # with the start and the End less than two minutes
 
 
+def test_six_slow_ways_are_gone_twice_each_and_only_the_report_tells_how(tmp_path, capsys):
+    report, puppet = climb(tmp_path, rungs=[ladder.SLOW])
+    (rung, end), ways = report["rungs"], report["rungs"][0]["ways"]
+    assert rung["passed"] and end["passed"] and ladder.ended_safely(report, puppet) is None
+    assert [w["pair"] for w in ways] == [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6] and {w["way"] for w in ways} == set(ladder.WAYS)
+    pairs = [ways[i:i + 2] for i in range(0, 12, 2)]
+    assert all(a["way"] == b["way"] and {a["glides"], b["glides"]} == {"off", "all"} for a, b in pairs)
+    assert sum(a["glides"] == "all" for a, _ in pairs) == 3  # no habit of saying "the first" can win
+    assert not any(word in capsys.readouterr().out for word in (*ladder.WAYS, "glide", "planned"))
+    assert puppet.sent[-1][0] - puppet.sent[0][0] < 120
+    t, rows = np.array([t for t, _ in puppet.sent]), np.array([row for _, row in puppet.sent])
+    for a, b in pairs:  # from the same pose to about the same pose, and what is slow as planned is over in a second with it
+        start, stop = ([rows[np.searchsorted(t, p[at])] for p in rung["pieces"] if p["wall"] in (a["wall"], b["wall"])] for at in ("start", "end"))
+        assert abs(start[0] - start[1])[:3].max() < .7 and abs(start[0] - start[1])[8] < .001
+        assert abs(stop[0] - stop[1])[:3].max() < 1.6 and abs(stop[0] - stop[1])[8] < .002
+
+
 def test_what_trembles_is_told_from_what_was_asked_for():
     t = np.arange(0., 6., .02)
     sent = np.zeros((len(t), 10))
@@ -126,6 +143,7 @@ def test_what_trembles_is_told_from_what_was_asked_for():
     found = ladder.trembling(sent, read, turns, 2., 4.)
     assert found["left_ear"] == pytest.approx(.5 / 2 ** .5, abs=.03) and found["right_ear"] < .01
     assert found["head"] == pytest.approx(8 / 2 ** .5 * (1 / 2.3) ** .5, abs=.6) and found["seconds"] == 2 and found["head_energy"] == pytest.approx(32, abs=10)
+    assert found["head_lasts"] == pytest.approx(1.1, abs=.2)
     assert "head" not in ladder.trembling(sent, read, [], 2., 4.)
 
 

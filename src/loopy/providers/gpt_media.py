@@ -123,6 +123,7 @@ LARGEST = 256_000
 class LivePeer:
     view = None
     glances = False  # see CameraTrack
+    level = None  # what a voice of her own goes through instead, a ``sound.level.Level``
 
     def __init__(self, key, *, configuration=None):
         self.key = key
@@ -247,7 +248,7 @@ class LivePeer:
                 self.fail("gpt_remote_audio_ended")
                 raise ProviderFault("gpt_remote_audio_ended") from None
             for pcm in resampler.resample(frame):
-                yield playback_pcm(pcm.to_ndarray())
+                yield (self.level or playback_pcm)(pcm.to_ndarray())
 
     async def close(self):
         self.closed = True

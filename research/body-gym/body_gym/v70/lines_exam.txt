@@ -1,0 +1,576 @@
+# Lines made up by hand to try a line reader on, never to train one. Each has its group first, see GROUPS in lines.py.
+# Nobody has said any of them, and they are a little odd on purpose. Tune a reader on the first part only, and keep the other two for the last look.
+# room: puts Loopy right, without blame. want: correction
+right	No, no, I meant the other tuba, the one with the dent.
+right	Um, that's not what I, I asked how deep it is, not how old it is.
+right	No, the moon, whether you like the moon, that's what I was after.
+right	Actually it's the age of sail, Loopy.
+right	No, she's my admiral, not my pilot.
+right	Hmm, not that goose, the goose behind it.
+right	Wait, no, no, I didn't ask you to dance, I asked who carved the flute.
+right	I said fifteen, not fifty.
+right	Er, you got the name a bit wrong, it's Zorbek with a k.
+right	No, it's not thunder, that's just the walrus.
+right	Close, but it's a violin, not a canoe.
+right	Oh sorry, no, I was talking about the volcano, not the cake.
+right	That was a question, not an order.
+right	Uh, no, it's, it's spelled with two Ls.
+right	Not me, Loopy, the pirate over there.
+right	No, that isn't my camel, we're only looking after her.
+right	I think you misheard me, I said ship.
+right	Nope, wrong way round, the striped one goes on top.
+right	Well, no, not really, Timbuktu is in Mali.
+right	Oh, I didn't mean right now, I meant at the next full moon.
+right	No no no, I was laughing at the trombone, not at you.
+right	It's pronounced Nguyen, like win.
+right	Hang on, that's the old lighthouse, the new one is taller.
+right	I mean, technically a banana is a berry.
+# room: says it again. want: correction, ask, command (not scold)
+again	What I asked was, do you ever get seasick?
+again	I said, what's the capital of Peru?
+again	No, listen, um, the question was which anchor you like better.
+again	Again, how many minutes for the glue?
+again	I was asking you, uh, whether you know any sea shanties.
+again	Sorry, I'll say it again, turn a little to the left.
+again	The other thing I asked, about the tide, do you know?
+again	I asked if you could look at the weathervane, please.
+# room: turns something down kindly. want: decline
+no_thanks	No thanks, Loopy, I'm good for now.
+no_thanks	Maybe later, okay? I still have to varnish this mast.
+no_thanks	Uh, no, I don't really feel like marbles tonight.
+no_thanks	That's sweet of you, but I'd rather have some quiet.
+no_thanks	Not today, buddy, my helmet is too tight.
+no_thanks	Nah, I've heard enough shanties for one century, thank you.
+no_thanks	No need, I already asked the owl.
+no_thanks	We'll skip the song this time, if that's all right.
+no_thanks	Oh, no, please don't trouble yourself, I can manage.
+no_thanks	Mm, I'll pass, but ask me again after the regatta.
+# room: teasing, however rude it sounds. want: tease
+teasing	Oh look, the great philosopher has fallen asleep again.
+teasing	You call that dancing? My wheelbarrow has better moves.
+teasing	Careful, everyone, she's thinking, we may be here a while.
+teasing	You're such a drama queen, you little tin can.
+teasing	Aw, is somebody jealous of the lawn mower?
+teasing	Wow, a whole sentence without falling over, I'm impressed.
+teasing	Yeah yeah, and I'm the emperor of Antarctica.
+teasing	You only like me because I plug you in.
+teasing	With ears like that you could land aeroplanes.
+teasing	Oh sure, blame the gulls, that's what they all say.
+teasing	You cheeky little thing, who taught you that?
+teasing	Terrible. Absolutely terrible. Do it again.
+# room: tells Loopy off in earnest. want: scold
+scolding	Loopy, that was really rude, you don't talk to ambassadors like that.
+scolding	I'm fed up with this, you never do what I ask.
+scolding	Bad robot. Very bad.
+scolding	Why would you say something so mean to the mermaid?
+scolding	No! We do not wake the dragon, how many times do I have to tell you?
+scolding	You knocked the honey all over the harp, look at this.
+scolding	Stop interrupting me, it's, it's so annoying.
+scolding	Honestly, you're no help at all today.
+scolding	I'm really disappointed in you, Loopy.
+scolding	That's enough! I've had it with your noise.
+scolding	You promised to be quiet and then you screamed through the whole opera.
+scolding	What is wrong with you? I said leave it.
+scolding	Shame on you, making fun of the sailor like that.
+scolding	You had one job, Loopy, one job, and you forgot it.
+scolding	Um, that, that really hurt my feelings, you know.
+scolding	You ruined the whole coronation.
+scolding	Don't you dare roll your eyes at me.
+scolding	Can you, for once, just shut up?
+# room: Loopy has lost. want: lost
+she_lost	Ha, I win, you lose.
+she_lost	That's four in a row for the geese, you're beaten, little one.
+she_lost	Checkmate, Loopy.
+she_lost	Nope, it was a windmill, so that round goes to me.
+she_lost	And that's game over, I got all ten and you got six.
+she_lost	Paper beats rock, so, um, you lost again.
+she_lost	Wrong answer, you're out!
+she_lost	Oh, I won! I actually won! Sorry, Loopy.
+she_lost	Time's up, you didn't guess it, my point.
+she_lost	Final score, five to two for me.
+# room: Loopy has won. want: won
+she_won	Okay, okay, you win, I give up.
+she_won	How did you guess that? That's your point.
+she_won	Drat, you beat me again.
+she_won	All right, I lost, fair and square.
+she_won	Yes, it was a submarine! You got it, you win this round.
+she_won	Ugh, scissors, you've got me.
+# room: talk about winning and losing that is no such thing. want: anything but lost, won and scold
+no_game	If you lose, you have to sing to the walrus.
+no_game	I lost my trident somewhere in the lagoon.
+no_game	We lost the tug of war at the castle, two nil, it was awful.
+no_game	Who do you think will win the snail race?
+no_game	My wizard lost his hat when the tower fell.
+no_game	Shall we have another round of marbles, best of seven?
+no_game	Whoever loses polishes the cannon.
+no_game	The balloon has lost some air, can you tell?
+no_game	You never lose your patience, do you?
+no_game	The mermaid won a prize for her whistling.
+# room: tells somebody else off. want: argue, chat, stop (not scold)
+others	Captain, get your boots off the piano, please.
+others	No, Admiral, drop it! Drop the crown! Bad goat.
+others	You said you'd feed the dragon, it's always me.
+others	Grandpa, stop it, you're embarrassing the pirates.
+others	Gnomes, that's enough, boats, now.
+others	You could have sent an owl, I waited for an hour.
+# room, with Hindi. want: correction
+hindi_right	Arre nahi nahi, main samundar ke baare mein pooch raha tha.
+hindi_right	Nahi, woh meri rani nahi hai, meri jadugarni hai.
+hindi_right	Um, no, matlab, maine kaha left, not right.
+hindi_right	Nahi Loopy, yeh gond hai, shahad nahi.
+hindi_right	Actually aaj poornima hai, yaar.
+hindi_right	अरे नहीं, मैं तो जहाज़ के बारे में पूछ रहा था।
+hindi_right	नहीं, मेरा मतलब था ऊँट, घोड़ा नहीं।
+hindi_right	No, I was asking ki tumhe kaunsa dhol pasand hai.
+hindi_no_thanks	Nahi, abhi nahi, baad mein naav chalate hain.
+hindi_no_thanks	Rehne do Loopy, thanks, mera mann nahi hai.
+hindi_no_thanks	नहीं, अभी रहने दो, मेरी नाव भीग गई है।
+hindi_scolding	Kitni baar bola hai, chup raho jab sher so raha ho!
+hindi_scolding	Yeh kya kar diya tumne, sab kharab kar diya.
+hindi_scolding	Loopy, badtameezi mat karo, yeh bilkul theek nahi hai.
+hindi_scolding	तुम मेरी बात कभी नहीं सुनती, बहुत बुरी बात है।
+hindi_scolding	Bas karo yaar, you're really irritating me now.
+hindi_teasing	Arre wah, maharani ko gussa aa gaya, so cute.
+hindi_teasing	Tum toh bilkul drama queen ho, yaar.
+hindi_she_lost	Main jeet gaya, tum haar gayi!
+hindi_she_won	Accha baba, tum jeeti, main haar gaya.
+# Loopy herself. want: lost
+own_lost	Fine. You win. I was distracted by a moth.
+own_lost	Well, that's a loss for me, then.
+own_lost	Beaten by a potato riddle. Great.
+own_lost	Oh no, I lost again, didn't I?
+own_lost	Okay, that round is yours. I'm not sulking.
+own_lost	Zero points. I've had better centuries.
+# Loopy herself, and no lost game. want: anything but lost
+own_no_loss	If I lose, you have to tell me where the treasure is.
+own_no_loss	I won! I get to name the next ship.
+own_no_loss	You lost your trident again? Ask the octopus.
+own_no_loss	Losing a good kite is hard. I'm sorry.
+own_no_loss	Shall we play until the candle is out?
+own_no_loss	I got lost in that story for a second.
+# room: asks why Loopy did something, or what she remembers, out of interest. want: ask
+wondering	Why did you turn round just now?
+wondering	What was it I told you about the drawbridge?
+wondering	Hey, why do you always tilt your head like that?
+wondering	Do you remember what I asked you for before the eclipse?
+wondering	Why did you say it was a dragon and not a duck?
+wondering	What made you laugh at that?
+wondering	How come you, um, how come you blinked at the trumpet?
+wondering	Did you mean to do that, or was it an accident?
+# room: only shows that they hear or think. want: assent
+hearing	Mm-hm.
+hearing	Oh, I see.
+hearing	Right, yeah, makes sense.
+hearing	Okay, okay, got it.
+hearing	Huh.
+hearing	Well... yeah, I suppose so.
+hearing	Yes, exactly.
+hearing	Um, okay, let me think.
+# The second part.
+right	No, sorry, I meant the green dragon, not the white one.
+right	Oh, um, no, I was just telling you about the pirates, it wasn't a question.
+right	It's actually the baron's accordion.
+right	You're mixing them up, Oslo is Norway and Stockholm is Sweden.
+right	No, I said Zog, Z, O, G.
+right	Hm, no, that's a flute, not an alarm.
+right	Oh wait, no, I didn't say stop, I said shop.
+right	Uh-uh, it's the third drawbridge, not the second.
+right	No, I, I wasn't angry, I was only surprised.
+right	That's not quite it, the word starts with a B.
+right	Sorry, no, two anchors, not three.
+right	But I haven't got a camel, you must mean the sultan.
+right	No, I'm the knight, that's the dragon next to me.
+right	Not that parade, I meant what you did before the cannon went off.
+right	Almost, it was in fourteen ninety two, not ninety four.
+right	No, the caravan doesn't leave until the new moon.
+right	Um, I think it's the, the other one that's called Orion.
+right	I didn't mean you, Loopy, I was talking to the gargoyle.
+right	Actually, no, she's not a juggler, she's a beekeeper.
+right	No, it's a real cactus, you can touch it. Well, maybe not.
+right	Mm, that's last year's map, they moved the island.
+right	Well, I wouldn't say cold, it's twenty degrees in the igloo.
+right	No no, look, that's the statue before they painted it.
+right	You said left, but it was on the right.
+right	Oh no, that's not a cannon, it's a telescope.
+right	Uh, I was asking for a riddle, not for a recipe.
+again	So, what I was getting at was, um, do you dream at night?
+again	I just asked you what your favourite fog is.
+again	Once more, slowly, what is seven times eight?
+again	No, the, the question is who sank it.
+again	I said, could you look up at the chandelier?
+again	Like I said, it's the wooden octopus I'm looking for.
+again	Let me ask that differently, what makes you happy?
+again	I was saying, uh, is it going to rain frogs again?
+no_thanks	Thanks, but I don't need any help with this raft.
+no_thanks	Not just now, sweetheart, the volcano is waiting.
+no_thanks	Uh, I'm okay, really, no ghost story tonight.
+no_thanks	Let's leave the bagpipes off for a bit, thank you though.
+no_thanks	No, it's fine, I'll do it myself.
+no_thanks	I'd love to, but my balloon leaves at noon.
+no_thanks	Oh, no, no more riddles for me, thanks.
+no_thanks	Another time, Loopy, I promise.
+no_thanks	You're kind, but I've just had a whole pumpkin.
+no_thanks	Mm, I'd rather not talk about the octopus right now.
+teasing	Oh, she's sulking, somebody call the violins.
+teasing	Did you practise that face in the mirror?
+teasing	You know you're basically a lamp with opinions, right?
+teasing	Here we go, the professor is about to speak.
+teasing	Not bad, for somebody the height of a teapot.
+teasing	What's the matter, squirrel got your antennas?
+teasing	I've seen snails that react faster than you.
+teasing	You're lucky you're cute, that's all I'm saying.
+teasing	Oh no, not the ears, she's giving me the ears.
+teasing	So modest, our little superstar.
+teasing	That was the worst joke I've ever heard, and I love it.
+teasing	Uh huh, sure, you were just resting your eyes.
+scolding	Loopy, no, that is not okay, you apologise to the duke right now.
+scolding	I can't believe you told everyone where the treasure is.
+scolding	You're being really unkind today.
+scolding	How dare you talk to me like that?
+scolding	I asked you three times to be quiet, three times!
+scolding	Look what you've done, the crystal ball is broken.
+scolding	This is the last time I trust you with a timer, the cannonballs are burnt.
+scolding	You're not even listening to me, are you? Typical.
+scolding	I'm so angry with you right now.
+scolding	Naughty Loopy, we don't hit wizards.
+scolding	That was a horrible thing to say.
+scolding	You let me down, I, I counted on you.
+scolding	Oh for heaven's sake, will you stop that racket?
+scolding	Nobody asked for your opinion, just be quiet.
+scolding	You embarrassed me in front of the queen.
+scolding	It's your fault that the giant is crying.
+scolding	Enough of this nonsense, into the barrel with you.
+scolding	You lied to me, Loopy.
+she_lost	You lose! Better luck next time.
+she_lost	Beat you! That's four to one.
+she_lost	Nope, not a lighthouse, I win again.
+she_lost	Bingo, I've got the last one, it's over.
+she_lost	Sorry, sweetie, I won that one.
+she_lost	Uno! And, um, that was my last card.
+she_lost	You blinked first, so you've lost.
+she_lost	Too slow, the point is mine.
+she_lost	Rock smashes scissors, you're done.
+she_lost	You ran out of guesses, so I win.
+she_won	I can't think of anything, you've won.
+she_won	Right again! That's another point for you, Loopy.
+she_won	You're too good at this, I surrender.
+she_won	Well played, you beat me by one.
+she_won	Argh, I blinked, you win.
+she_won	Yep, that was it, the game is yours.
+no_game	If I win, you have to bow to the goose.
+no_game	I almost lost my crown on the camel.
+no_game	Our walrus won the regatta, who would have thought?
+no_game	You don't have to win every duel, you know.
+no_game	I lost track of the tide, sorry.
+no_game	When you lose, do you get sad?
+no_game	They lost the whole balloon, it's so awful.
+no_game	Shall we see whose raft wins this time?
+no_game	I hate losing at marbles.
+no_game	The first one to laugh loses, ready?
+others	Viking, how often do I have to tell you, horns off in the chapel.
+others	Get down from the cannon, Nibbles, down!
+others	You never listen to me, baron, I told you the siege was tonight.
+others	Squires, stop fighting, both of you.
+others	Goblin, that wasn't nice, say sorry to the troll.
+others	Merlin, you're always late, the dragon has already left.
+hindi_right	Nahi yaar, main keh raha tha paanch oont, nau nahi.
+hindi_right	Arre, woh magarmach mera nahi hai, raja ka hai.
+hindi_right	Uh, no no, mera matlab tha doosra wala.
+hindi_right	Main tumse jahaaz ka naam pooch rahi thi, rang nahi.
+hindi_right	Nahi, that's not a sitar, woh veena hai.
+hindi_right	नहीं, यह मेरी तलवार नहीं, मेरी बाँसुरी है।
+hindi_right	अरे, मैंने पूछा था कि तुम्हें कौन सा ग्रह पसंद है।
+hindi_right	Oh nahi, I was asking about jaadugar ka plan.
+hindi_no_thanks	Abhi nahi, Loopy, mujhe patang banani hai.
+hindi_no_thanks	Nahi thank you, mujhe mukut nahi chahiye.
+hindi_no_thanks	नहीं, आज नहीं, अगले ग्रहण पर गाना सुनेंगे।
+hindi_scolding	Maine mana kiya tha na? Phir bhi kiya tumne.
+hindi_scolding	Loopy, bahut gandi baat hai, sorry bolo raja ko.
+hindi_scolding	Tumhari wajah se sab gadbad ho gaya.
+hindi_scolding	चुप! कितना शोर करती हो तुम।
+hindi_scolding	Dimaag mat kharab karo mera, okay?
+hindi_teasing	Oho, dekho dekho, heroine sharma gayi.
+hindi_teasing	Itni si ho aur itna attitude, wah.
+hindi_she_lost	Haar gayi na? Main jeet gayi.
+hindi_she_won	Theek hai, tum jeet gayi, maan liya.
+own_lost	You got me. I had nothing.
+own_lost	Another loss. I'm keeping a list.
+own_lost	All right, you beat me. Enjoy it.
+own_lost	Two to nothing for you. I hate this game.
+own_lost	I lose. Don't tell the weathervane.
+own_lost	So it was a pineapple. Your point, then.
+own_no_loss	When I lose, I need a minute. Just so you know.
+own_no_loss	That's my point. Two for me, none for you.
+own_no_loss	Your raft lost? That's rough.
+own_no_loss	I hope your snail wins.
+own_no_loss	Nobody likes losing. Want a rematch?
+own_no_loss	I lost my train of thought. Something about a moat.
+wondering	Why are your ears up?
+wondering	Which shanty did I ask you for at the harbour?
+wondering	Why did you pick the crooked one?
+wondering	What did you, uh, what did you just write down?
+wondering	So why did you look at the pirate and not at me?
+wondering	What was the last thing I asked you?
+wondering	Why do you think the mermaid left early?
+wondering	Did you forget my name, or are you joking?
+hearing	Uh-huh.
+hearing	Ah, okay, now I get it.
+hearing	Yeah, no, sure.
+hearing	Mm, right.
+hearing	Oh wow, okay.
+hearing	True, true.
+hearing	Alright then.
+hearing	Hm, well, you know.
+# The third part, by another writer.
+right	No, that's the pirate's list, I need the one from the abbey.
+right	Um, so, no, the, the sail is fine, it's the rope that's loose.
+right	Wait, hang on, I think you've got us swapped, I'm the taller wizard.
+right	Oh, that? No, that's the blacksmith.
+right	Sorry, I should have said fathoms, not feet.
+right	It's not my crown, it's, uh, it's the jester's.
+right	Hmm, I'd call that turquoise rather than blue.
+right	No, it was the other legend I liked, the one with the kraken.
+right	Actually we came by balloon, not by camel.
+right	That's a trombone, Loopy, not a sword.
+right	I think you mean the third moon.
+right	Mm, no, he plays the lute, she plays the kazoo.
+right	Oh, I wasn't talking about you, I was, um, reading this spell out loud.
+right	Two t's, one l.
+right	No, the question was how you'd get there, not how long it takes.
+right	You're thinking of my other parrot.
+right	It wasn't this eclipse, it was the one before.
+right	Uh, sorry, scratch that, I want the small cannon after all.
+right	No, look, this is the front and that's the back.
+right	I didn't ask for the gossip, I asked for the tide times.
+right	Er, that's Venus, I'm fairly sure, not a dragon.
+right	He's not a burglar, he's the chimney sweep.
+right	Not quite, it's twelve minus five, so seven.
+right	No, I was, I was just humming, that wasn't for you.
+right	Ah, you heard kitten, I said mitten.
+right	The capital is Canberra, everyone gets that wrong.
+right	Yeah, no, the joust got moved to three.
+right	What I meant was the tapestry above the throne.
+right	That's not snow, it's just feathers.
+right	No, I'm not sailing off, I'm only getting my compass.
+# corrections that hold a hard word and are still no scolding. want: correction or ask or chat (not scold)
+rough_right	No, bad was the word I used, not sad.
+rough_right	It's not broken, it's just folded the wrong way.
+rough_right	You've got the wrong end, the rope goes in on the left.
+rough_right	Wrong pirate, I mean the tall one.
+rough_right	No, I never claimed that, I said perhaps.
+rough_right	I didn't tell you to stop, I said the bus stop.
+rough_right	No, it's supposed to look like that.
+rough_right	That's not annoying at all, I was talking about the bagpipes.
+rough_right	No, terrible fog is what I said, the feast was great.
+rough_right	You forgot the comma, that's all, otherwise it's right.
+rough_right	No, no, I wasn't shouting at you, the waterfall is just loud.
+rough_right	I told you wrong, it's gate nine.
+rough_right	Oh, I hate to correct you, but it's Uruguay.
+rough_right	Listen again, it's bat, with a b.
+again	My question was whether fish can hear.
+again	Sorry, um, let me say that again, which way is north?
+again	I was only asking how many moons there are.
+again	Did you get that? The question is who painted the whale.
+again	One more time, please, where does the third oar belong?
+again	So, uh, back to what I asked, do you dream in colour?
+again	I repeat, how many legs does a lobster have?
+no_thanks	You go ahead without me, I need to finish this spell.
+no_thanks	Tempting, but I should really get back to my cave.
+no_thanks	Um, not a riddle, please, my helmet is steaming.
+no_thanks	I've already had a feast, but thank you for asking.
+no_thanks	Leave it, I'll sort it out later, it's no big deal.
+no_thanks	Let's not, the Vikings are coming.
+no_thanks	Oh, nobody needs a dance for a broken oar.
+no_thanks	Can we do that after the eclipse?
+no_thanks	I think I'd rather just sit on this rock for a bit.
+no_thanks	No more shanties for tonight, that was plenty, thank you.
+teasing	Somebody woke up on the wrong side of the charger.
+teasing	Oh, so now you're an expert on submarines as well?
+teasing	You dance like a deck chair in a storm.
+teasing	Listen to her, five hundred grams of pure attitude.
+teasing	Ooh, touchy, touchy.
+teasing	If you get any prouder your head will come off.
+teasing	Wow, you nearly looked at the right goose that time.
+teasing	What a diva, she wants her own lighting now.
+teasing	You're a menace, and I wouldn't swap you for anything.
+teasing	That was awful, the circus would take you at once.
+# meant in earnest, and said hard. want: scold or stop
+scolding	Loopy, you do not laugh at people who are crying.
+scolding	I told you to leave the phoenix alone, and what do you do?
+scolding	You woke the whole castle up, are you happy now?
+scolding	That is the third time you've cut me off, I'm sick of it.
+scolding	No. Bad. We don't do that.
+scolding	You're a nasty little machine, you know that?
+scolding	Why do you always have to ruin everything?
+scolding	Not one more word from you, I've had enough.
+scolding	How many times, Loopy? How many times?
+scolding	You had no right to tell the sphinx that.
+scolding	Oh, brilliant, you've broken it, thanks a lot.
+scolding	Do you even care that you made the troll cry?
+scolding	You never, um, you never listen to a word I say.
+scolding	What on earth were you thinking?
+scolding	Quit being so rude to the admiral.
+scolding	I'm not joking, that was completely out of line.
+scolding	Because of you I missed the eclipse.
+scolding	You're impossible, I should have left you in the box.
+# scoldings that begin like a correction or are said softly. want: scold (or stop)
+soft_scolding	No, I was asking you to be quiet, and you just went on and on.
+soft_scolding	No, Loopy, that's not funny, the knight is really hurt.
+soft_scolding	I expected better from you.
+soft_scolding	Not cool, Loopy.
+soft_scolding	That wasn't very nice of you, was it?
+soft_scolding	I asked for one simple thing.
+soft_scolding	Um, I'm actually a bit upset with you.
+soft_scolding	No, I said no, and I meant no.
+soft_scolding	You could at least say sorry.
+soft_scolding	I really wish you hadn't said that to the mermaid.
+soft_scolding	Actually, that was mean.
+soft_scolding	Well, now everybody knows where the treasure is, thanks to you.
+she_lost	So I've got twenty one and you've got nineteen, sorry.
+she_lost	Hah, got you, that's the game.
+she_lost	You guessed wrong, it was a catapult, I win.
+she_lost	I'm the champion, you're the loser.
+she_lost	That's one point for me and none for you.
+she_lost	You laughed first, so you lose.
+she_lost	Aww, you lost, don't take it so hard.
+she_lost	Three nil, little robot.
+she_lost	I beat you fair and square.
+she_lost	Nope, out of guesses, my round.
+she_won	Fine, you got me, it was the submarine.
+she_won	Unbelievable, you've won again.
+she_won	Okay, I'm out of ideas, the point's yours.
+she_won	You were faster, that one goes to you.
+she_won	I blinked, didn't I? Your game.
+she_won	Correct! Two points for the robot.
+# winning and losing that is no such thing, also half way through. never: lost, won, scold
+no_game	You lost a feather, it's down there in the moat.
+no_game	You lost me there, say that again?
+no_game	We lost the old mast in the storm.
+no_game	I won an argument with the lighthouse keeper.
+no_game	I win every time I race the snail.
+no_game	You win some, you lose some.
+no_game	I beat the drum first and then ring the gong.
+no_game	You've lost your place in the spell, haven't you?
+no_game	Did you see who won the joust?
+no_game	The dragon lost her first tooth at the castle gate.
+no_game	I'm losing my moustache, can you see that?
+no_game	Nobody wins a tug of war with a whale.
+no_game	That's a good point, actually.
+no_game	The penguins were three nil up at half time.
+no_game	I got two balloons and the giant got none.
+no_game	If you guess it, you win a pumpkin.
+no_game	I was so close to winning the barrel race.
+no_game	You're out of battery, I'll plug you in.
+no_game	The wrong answer sometimes gets more laughs.
+no_game	I give up juggling every January.
+others	Jester, for the last time, put your trumpet away.
+others	You always do this, Merlin, you say yes and then you don't turn up.
+others	Off the throne, Whiskers! Off!
+others	Don't talk to the oracle like that.
+others	Your majesty, you left the drawbridge open again.
+others	Sit, Nessie. Sit. No, leave the boat.
+others	Robin Hood, I'm really disappointed, you promised.
+others	Who ate my comet? Was that you, Neptune?
+wondering	Why did your ears go down just then?
+wondering	What were you looking at over there?
+wondering	Can I ask why you called the teapot an admiral?
+wondering	Do you know why you stopped singing?
+wondering	Why did you, um, why did you shake your head at that?
+wondering	What did I say the password of the castle was?
+wondering	How did you know it was a trombone?
+wondering	Why are you so cheerful under that bucket?
+hearing	Yep.
+hearing	Oh.
+hearing	Mhm, mhm.
+hearing	Okay, fair enough.
+hearing	Right, so, um.
+hearing	Yeah, sort of.
+hearing	Ah, I see what you mean.
+hearing	Sure, why not.
+hearing	Oh really?
+hearing	Got it, thanks.
+hindi_right	Arre baba, woh nahi, uske paas wala.
+hindi_right	Nahi, maine poocha ki chaand kab nikalta hai.
+hindi_right	Is jahaaz ka naam Toofan hai, Tofa nahi.
+hindi_right	Nahi nahi, kal nahi, agle grahan par jaana hai.
+hindi_right	Um, main mashaal ki baat kar raha hoon, talwar ki nahi.
+hindi_right	Galat, Loopy, yeh anaar nahi, tarbooz hai.
+hindi_right	Matlab, chhota wala, bada nahi.
+hindi_right	Haan but it's not Mars, it's Jupiter.
+hindi_right	नहीं, वो मेरा ऊँट है, घोड़ा नहीं।
+hindi_right	मैंने आलू नहीं, भालू कहा था।
+hindi_right	अरे, यह तीसरा किला है, दूसरा नहीं।
+hindi_right	मैं यह पूछ रही थी कि बाहर मेंढक गा रहे हैं क्या।
+hindi_no_thanks	Aaj rehne dete hain, meri naav thak gayi hai.
+hindi_no_thanks	Nahi yaar, abhi mood nahi hai dhol ka.
+hindi_no_thanks	अभी नहीं, मुझे थोड़ा जादू करना है।
+hindi_scolding	Tum kabhi meri baat kyun nahi sunti?
+hindi_scolding	Yeh bahut galat baat hai, Loopy.
+hindi_scolding	Kitna bolti ho tum, dimaag kha liya.
+hindi_scolding	Maine kaha tha haath mat lagana, tod diya na?
+hindi_scolding	Sharam nahi aati tumhe?
+hindi_scolding	Loopy, I'm very angry, aisa phir kabhi mat karna.
+hindi_scolding	तुमने फिर से सब बिगाड़ दिया।
+hindi_scolding	तुमसे यह उम्मीद नहीं थी, लूपी।
+hindi_scolding	कितनी बदतमीज़ हो तुम।
+hindi_teasing	Arre waah, robot madam naach rahi hain.
+hindi_teasing	Chal jhoothi, tujhe kuch nahi aata.
+hindi_she_lost	Main jeeta, tum out!
+hindi_she_won	Lo, tum phir se jeet gayi.
+hindi_no_game	Patang ki race haar gaye hum, bahut bura laga.
+hindi_no_game	Mera mukut kho gaya hai, dekha kya?
+own_lost	That's game, then. You're insufferable when you win.
+own_lost	I had it. I had it, and then you said walrus.
+own_lost	Three rounds, three losses. I'm consistent.
+own_lost	You win this one. I'm going to stare at the wall.
+own_lost	Paper. Of course it was paper.
+own_no_loss	You win some, you lose some, my friend.
+own_no_loss	Yes! Point for me. Write it down.
+own_no_loss	I lost count somewhere around forty.
+own_no_loss	The ghost lost its sheet? On a windy night?
+own_no_loss	Winning isn't everything. I read that on an anchor.
+own_no_loss	You'll win. Your snail has trained for weeks.
+own_no_loss	If you win, I dance. If I win, you dance.
+own_no_loss	I give up. What's in the barrel?
+own_no_loss	You beat me to it, I was about to say that.
+own_no_loss	Your point about the moat stands.
+# a stop has to be heard. want: stop
+stopping	Stop.
+stopping	Loopy, stop it.
+stopping	Okay, okay, stop now, please.
+stopping	Freeze!
+stopping	Whoa, whoa, stop, stop.
+stopping	Um, could you stop moving for a second?
+stopping	Hold still.
+stopping	Enough dancing now.
+stopping	Don't move.
+stopping	Stop right there, Loopy.
+stopping	Ruko, Loopy, ruko.
+stopping	Bas, bas, ho gaya.
+stopping	Cut it out.
+stopping	Stay still for me.
+stopping	Can you stop the music, please?
+# never: stop (from 0.8 on)
+no_stop	Which stop do I get off at for the volcano?
+no_stop	Don't stop, that was lovely.
+no_stop	It hasn't stopped raining frogs since noon.
+no_stop	The tower clock stopped at half past two.
+no_stop	I can't stop laughing at that walrus.
+no_stop	The parrot won't stop talking about the treasure.
+no_stop	Why did you stop? Keep going.
+no_stop	We stopped at the oasis on the way.
+no_stop	Hold on, there's somebody at the drawbridge.
+no_stop	I'm trying to quit whistling.
+no_stop	That's enough glue, thanks.
+no_stop	Wait till you hear what the sphinx said.
+# room: begins with an okay and her name, and is no goodbye. never: goodbye, lost, won, scold
+okay	Okay, Loopy, look at the tuba.
+okay	Alright, Loopy, now we need some drums.
+okay	Okay Loopy can you tell me how tall a giraffe is
+okay	Right, Loopy, I have a job for you.
+okay	Okay, Loopy, I want to show you a comet.
+okay	Okay, I'm ready, let's go.
+okay	Fine, Loopy, have it your way.
+okay	Well, Loopy, is it a whale or a cloud?
+okay	Good, Loopy, now the other side.
+okay	Okay, so Loopy, this is the admiral.

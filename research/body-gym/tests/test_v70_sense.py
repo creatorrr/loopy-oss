@@ -283,6 +283,25 @@ def test_a_joke_is_not_given_away_before_its_end():
     assert said(1.0, 4.2, False)[:2] == ("joke", pytest.approx(0.2))
 
 
+def test_a_game_is_lost_once_somebody_has_said_it_all_and_not_after_you_lost():
+    said = sense.Meanings(0.6)
+    said.hear(1.0, False, False, 1.2)
+    said.land([reading("lost", 0.9)], 1.6)  # "You lost ..."
+    assert said(1.0, 1.7, False)[0] == ""
+    said.land([reading("argue", 0.4)], 2.0)  # "You lost a feather, it is in the moat"
+    said.hear(1.0, False, True, 3.0)
+    assert said(1.0, 3.1, False)[0] == ""
+    said.land([reading("lost", 0.9)], 3.2)
+    assert said(1.0, 3.3, False)[:2] == ("lost", pytest.approx(0.1))
+
+
+def test_her_own_lost_game_does_not_wait():
+    said = sense.Meanings(0.6)
+    said.hear(1.0, True, False, 1.2)
+    said.land([reading("lost", 0.9, own=True)], 1.3)  # she has the whole sentence before she says it
+    assert said(1.0, 1.4, True)[0] == "lost"
+
+
 def test_the_pause_after_a_setup_is_not_the_end_of_the_joke():
     assert not sense.told("What did the zero say to the eight?", 2.0, True)
     assert sense.told("What did the zero say to the eight? Nice belt.", 0.0, True)

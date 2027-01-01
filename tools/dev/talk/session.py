@@ -8,6 +8,7 @@ import functools
 import json
 import logging
 import math
+import os
 import re
 import shutil
 import tempfile
@@ -19,11 +20,12 @@ from body_gym.v70 import ledger
 
 from loopy.paths import CHECKOUT_ROOT
 
-from . import voices, world
+from . import pictures, voices, world
 from .script import Step, step_of
 
 LIVE_USD = .07 / 60  # a second with the camera on
-ASTRA_USD = dict(ultrafast=(24e-6, 1.2e-6, 120e-6), priority=(16e-6, .8e-6, 80e-6), default=(8e-6, .4e-6, 40e-6))  # read, read from the cache, written
+ASTRA_USD = dict(ultrafast=(24e-6, 1.2e-6, 120e-6), priority=(16e-6, .8e-6, 80e-6), default=(8e-6, .4e-6, 40e-6))
+LUNA_USD = dict(ultrafast=(.6e-6, .06e-6, 3e-6), priority=(.4e-6, .04e-6, 2e-6), default=(.2e-6, .02e-6, 1e-6))  # read, read from the cache, written
 MOVING = "move", "look_around", "body_action", "dance", "perform", "find_object"
 ANSWER_S, DONE_S = 7., 12.  # how long somebody waits for Loopy's answer before going on, and for something they asked it to do
 PATIENCE_S = 45.  # and for a moment that a script waits for
@@ -54,7 +56,7 @@ class Notes:
             file.close()
 
 
-def tapped(peer, notes, tier):
+def tapped(peer, notes, prices):
     """The real connection, with every event that passes written down for a later replay, and calls and answers told by name."""
     class Tapped(peer):
         names, spent = {}, [0., 0]
@@ -83,7 +85,7 @@ def tapped(peer, notes, tier):
             elif kind == "response.event" and inner.get("type") in ("response.completed", "response.failed", "response.incomplete"):
                 use = (inner.get("response") or {}).get("usage") or {}
                 kept = (use.get("input_tokens_details") or {}).get("cached_tokens", 0)
-                usd = np.dot(ASTRA_USD[tier], (use.get("input_tokens", 0) - kept, kept, use.get("output_tokens", 0)))
+                usd = np.dot(prices, (use.get("input_tokens", 0) - kept, kept, use.get("output_tokens", 0)))
                 self.spent[0] += float(usd)
                 self.spent[1] += 1
                 notes.tell("thought", how=inner["type"].removeprefix("response."), usd=round(float(usd), 4), read=use.get("input_tokens"), kept=kept,
@@ -306,12 +308,12 @@ class Conversation:
         await self.until(lambda: not calls() and self.host.motion.movements.active is None, 25)
 
 
-def options(folder, sockets, character="classic", clock="", place="off", web="auto", decide="off"):
+def options(folder, sockets, character="classic", clock="", place="off", web="auto", decide="off", mouth="clean", voice="marin", will="off", helper="hosted"):
     """Play's own choices for the streaming body, on the stand-ins. No notebook and no installed profile."""
     return ["--run", "--mode", "simulator", "--sim-room", str(folder), "--sim-audio-dir", str(folder), "--socket", str(sockets / "control.sock"),
             "--body-controller", "gemma", "--body-motion", "stream", "--body-face-follow", "--body-idle-motion", "--body-mirror-distance", "--body-mirror-tilt", "mirror",
             "--body-assist", "on", "--body-camera-fps", "4", "--tracking-speed", "42", "--reach-model", "refined", "--recorded-moves", "--sounds",
-            "--live-model", "gpt-live-1.2", "--character", character, "--pretend-time", clock, "--place", place, "--web", web, "--media-resolution", "high", "--video-format", "jpeg", "--playback-reserve-ms", "800",
+            "--live-model", "gpt-live-1.2", "--character", character, "--mouth", mouth, "--voice", voice, "--will", will, "--helper", helper, "--pretend-time", clock, "--place", place, "--web", web, "--media-resolution", "high", "--video-format", "jpeg", "--playback-reserve-ms", "800",
             "--er", "on", "--er-track", "on", "--er-track-seconds", "20", "--er-heartbeat", "0", "--er-paid-tier", "--er-budget-usd", "2",
             "--motion-bank", str(CHECKOUT_ROOT / "research/body-gym/body_gym/v70/starter_bank.npz"),
             "--diarization", "on", "--behavior", "off", "--no-motion-recovery", "--decide", decide]
@@ -329,14 +331,15 @@ class Told(logging.Handler):
             self.notes.tell("log", at=time.monotonic(), who=record.name, text=record.getMessage()[:400])
 
 
-async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ultrafast", usd=1.5, character="classic", decide="off"):
+async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ultrafast", usd=1.5, character="classic", decide="off", mouth="clean", whose="marin", will="off", helper="hosted", thinks="gpt-6.2-astra", full=False, more=()):
     """Hold one conversation and leave everything about it in ``folder``. Returns the notes and what it cost."""
     import reachy_mini
 
+    from loopy.book import store
     from loopy.devices import devices, health, sim_audio, sim_room
-    from loopy.motion import motion
+    from loopy.motion import motion, stream_body
     from loopy.perception import diarization, keepsake, puppy_tilt, voice, watching
-    from loopy.providers import gpt_media, gpt_tools, outside
+    from loopy.providers import gpt_media, gpt_tools, outside, own_helper
     from loopy.runtime import app
     from loopy.runtime.arguments import parser, validate_args
     from loopy.runtime.host import LoopyHost
@@ -345,14 +348,19 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
     folder = Path(folder)
     folder.mkdir(parents=True)
     voices.keys()
+    if talk.book:
+        os.environ["LOOPY_MEMSTORE_TOKEN"] = "made up"  # what it opens is ``world.store_class``
     await voices.prepare(talk.lines)
+    _, remembered = world.book_from(talk.book, folder / "book") if talk.book else (None, ())
+    if talk.album not in ("", "on"):
+        pictures.album_from(talk.album, folder / "book")
     entry = ledger.reserve("judge", usd, f"{voices.BOOK}: a made-up conversation with GPT-Live, {talk.name}"[:120])
     sockets = Path(tempfile.mkdtemp(prefix="loopy-talk-"))
     motors, notes = world.Motors(), Notes(folder)
     room = world.Room(motors, room=talk.room, people=talk.people, things=talk.things, sources=talk.sources)
-    room.foot = talk.turned
+    room.foot, room.apart = talk.turned, .2 * full
     air = world.Air(room, late=world.HEARD_LATE_S if far else 0., echo_db=echo_db, hiss=talk.hiss)
-    peer = tapped(gpt_media.LivePeer, notes, tier)
+    peer = tapped(own_helper.OwnHelperPeer if helper == "own" else gpt_media.LivePeer, notes, (LUNA_USD if "luna" in thinks else ASTRA_USD)[tier])
     peer.names, peer.spent = {}, [0., 0]
     people = Conversation(talk, notes, room, air, motors)
     real, observe, failed = app.serve, LoopyHost.observe_provider, []
@@ -383,14 +391,16 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
 
     delegation = gpt_tools.delegation
 
-    def cheaper(tools):
-        told = delegation(tools)
-        told["responses"]["service_tier"] = tier
+    def cheaper(tools, *how):
+        told = delegation(tools, *how)
+        told["responses"].update(service_tier=tier, model=thinks)
         return told
 
-    args = parser().parse_args(options(folder, sockets, character, talk.clock, talk.place, talk.web, decide)
+    args = parser().parse_args(options(folder, sockets, character, talk.clock, talk.place, talk.web, decide, mouth, whose, will, helper) + [*more]
                                + (["--room-file", str(folder.parent / f"{talk.memory}.npz")] if talk.memory else [])
-                               + (["--voice-gallery", str(world.gallery_of_voices(sockets, talk.hears))] if talk.hears else []))
+                               + (["--voice-gallery", str(world.gallery_of_voices(sockets, talk.hears))] if talk.hears else [])
+                               + (["--her-memory", talk.remembers, "--memory-folder", str(folder / "book")] if talk.book else [])
+                               + (["--album", "on"] if talk.album else []))
     validate_args(args)
     args.coordination, args.live_history_mode = "off", "native"  # no notebook, and nothing of an earlier talk
     telling, log = Told(notes), logging.getLogger("loopy")
@@ -404,8 +414,10 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
                 (devices, "owner_lock_path", lambda *_: sockets / "lock"), (sim_room, "SimRoomCamera", lambda *_, **__: room),
                 (sim_audio, "SimAudio", lambda _: air), (watching, "Watching", world.eyes_class(room)), (puppy_tilt, "SDKFaceDetector", faces),
                 (motion, "FaceDetector", faces), (diarization, "Worker", world.speakers_class(air)), (voice, "VoiceWorker", world.listener_class(air, talk.hears)), (names, "fetched", lambda: None),
-                (gpt_media, "LivePeer", peer), (keepsake, "gallery_names", world.gallery(room, talk.known) if talk.known else keepsake.gallery_names),
-                (outside, "Outside", functools.partial(outside.Outside, transport=world.Pages(talk.pages)) if talk.pages else outside.Outside), (gpt_tools, "delegation", cheaper), (app, "serve", serve), (LoopyHost, "observe_provider", observed)):
+                (gpt_media, "LivePeer", peer), (own_helper, "OwnHelperPeer", peer), (keepsake, "gallery_names", world.gallery(room, talk.known, sure=bool(talk.book)) if talk.known or talk.book else keepsake.gallery_names),
+                (store, "Store", world.store_class(remembered, notes) if talk.book else store.Store),
+                (outside, "Outside", functools.partial(outside.Outside, transport=world.Pages(talk.pages)) if talk.pages else outside.Outside), (gpt_tools, "delegation", cheaper), (app, "serve", serve), (LoopyHost, "observe_provider", observed),
+                *(((stream_body, "LATE_S", 9.), (stream_body, "STUCK_S", 9.)) if full else ())):
             await app._run_connected(args, body_worker=world.Policy())
     finally:
         log.removeHandler(telling)

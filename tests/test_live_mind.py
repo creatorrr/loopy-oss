@@ -1,6 +1,7 @@
 """Play's senses, the rules and the motion engine together, without a robot: does Loopy answer what happens around it?"""
 
 import math
+import re
 import time
 from dataclasses import replace
 from types import SimpleNamespace
@@ -216,8 +217,30 @@ def test_its_own_sentences_are_read_whole_and_only_the_last_can_be_the_point_of_
     end = room.now
     room.run(2.)
     assert {words for words, _ in asked} == {first, last} and all(over for _, over in asked)
-    did = [(t, skill) for t, phase, skill, _ in room.done if phase == "start" and t > since - START and skill in ("check_in", "proud", "sulk", "grumble")]
+    did = [(t, skill) for t, phase, skill, _ in room.done if phase == "start" and t > since - START and skill in ("ear_perk", "check_in", "proud", "sulk", "grumble")]
     assert len(did) == 1 and did[0][0] > end - START - .4, did
+
+
+@pytest.mark.parametrize("joke", ["I don't pick my hats. It goes dark, and then everybody says ‘aww’.", "I'd win freeze dance if I could keep my ears from celebrating."])
+@pytest.mark.parametrize("taken_for", ["sulky", "lost", "quote"])
+def test_her_own_joke_gets_a_straight_face_and_then_one_ear_whatever_the_reader_takes_it_for(joke, taken_for):
+    """A line reader knows few of them as jokes, and is sure that some are a sulk."""
+    for seed in range(3):
+        room = Room(seed=seed)
+        room.reader.KNOWN = {s.strip(): taken_for for s in re.findall(r"[^.]+\.", joke)}
+        room.run(3.)
+        since, words, poses, step = room.now, joke.split(), [], room.robot.motion.step
+        room.robot.motion.step = lambda now, dt, poses=poses, step=step: poses.append((now, step(now, dt))) or poses[-1][1]
+        for n in range(1, len(words) + 1):
+            room.mind.scene.say(room.now, "t", " ".join(words[:n]), " ".join(words[:n + 3]))
+            room.run(.35)
+        end = room.now
+        room.run(1.8)
+        did = [(round(t - end + START, 1), skill) for t, phase, skill, _ in room.done if phase == "start" and t > since - START]
+        assert [skill for _, skill in did if skill not in ("listen", "nod", "glance", "look", "tilt")] == ["ear_perk"] and did[-1][0] > -.4, did
+        ears = np.array([[pose.right, pose.left, pose.roll] for t, pose in poses if t > end])
+        one, other, head = np.ptp(ears, axis=0)
+        assert max(one, other) > 40 > 25 > min(one, other) and head < 10, (one, other, head)  # one ear, and a head that keeps out of it
 
 
 def seen(ident, bearing, known, ago=.1, **more):

@@ -24,6 +24,7 @@ from loopy.motion.body import wrong_wake_fold
 from loopy.motion.outputs import RuntimeOutputs
 from loopy.prompts import SessionCaps
 from loopy.prompts.body import gemini_tools
+from loopy.providers.history import BUDGET_TOKENS
 from loopy.runtime.runtime import Channel, Effect, Source, State, Supervisor
 from loopy.runtime.tools import runtime_tools as runtime_tools
 
@@ -74,6 +75,8 @@ class LoopyHost:
         self.history_media_root = history_media_root
         self.continuity = self.history_manifest = None
         self.talk = None  # the notes of the talk, for a voice model that forgets
+        self.errands = None  # what she has set out to find or see and hasn't yet, see providers/errands.py
+        self.memory = None  # a ``book.memory.Memory``, what she knows from before today
         self.wakes = 0  # a connection that is lost and made again belongs to the same one
         self._history_task = None
         self._history_hold = False
@@ -415,6 +418,7 @@ class LoopyHost:
                 "live_media": getattr(self.provider, "media_status", None),
                 "live_history": self.history_status(),
                 "talk_notes": self.talk.status() if self.talk else None,
+                **({"memory": self.memory.status()} if self.memory else {}),
                 "camera_fault": self.hub.camera_fault,
                 "voice_view": self.hub.voice_view.status() if self.hub.voice_view else {"mode": "off"},
                 "perception": self.perception.status() if getattr(self, 'perception', None) else None,
@@ -428,6 +432,7 @@ class LoopyHost:
                 "robot_link": self.robot_link(),
                 "body_evidence": "commanded lifecycle; not measured arrival or torque state",
                 "commanded_pose": asdict(self.outputs._motion.pose),
+                "body_orders": self.motion.stalls.status() if getattr(self.motion, "stalls", None) else None,
                 "embodiment": self.outputs._motion.view_status(),
                 "audio": self.audio.stats(),
                 "sounds": None if self.sound_player is None else {
@@ -518,11 +523,19 @@ class LoopyHost:
         from loopy.providers.talk_notes import LOOPY, speaker
         voices, said = None if own else self.hub.diarization, values.get("said")
         voices = voices and (voices.between(*said) if said else voices.recent())
-        self.withdraw_talk(self.talk.hear(at, utterance, LOOPY if own else speaker(voices), values.get("text", ""),
-                                          cut=own and values.get("status") != "complete"))
+        who, text, cut = LOOPY if own else speaker(voices), values.get("text", ""), own and values.get("status") != "complete"
+        gone = self.talk.hear(at, utterance, who, text, cut=cut)
+        self.withdraw_talk(gone)
+        if getattr(self, "memory", None) is not None and (private := self.memory.hears(at, utterance, who, text, cut=cut, gone=gone)):
+            self.talk.withdraw(private)
+            self.withdraw_talk(private, kept=True)
 
-    def withdraw_talk(self, utterances):
-        """What somebody asked to forget must not come back with the history of the next connection either."""
+    def withdraw_talk(self, utterances, kept=False):
+        """What somebody asked to forget must not come back with the history of the next connection either, nor what is ``kept`` for one person alone."""
+        if utterances and self.memory is not None and not kept:
+            self.memory.withdraw(utterances)
+        if utterances and self.errands is not None:
+            self.errands.forget()  # one of them may have come of it, and it is no loss
         if utterances and self.continuity is not None:
             self.continuity.invalidate([e["event_id"] for e in self.continuity.events if e["utterance"] in utterances])
             self.history_manifest = None
@@ -550,23 +563,32 @@ class LoopyHost:
 
     def history_status(self):
         recorder = self.continuity
-        manifest = self.history_manifest
+        reason = None if recorder is None else self._history_error or self._history_wants()
         return {'mode': self.live_history_mode,
                 'image_selector': ('off' if self.history_selector is None else
                                    'authentication_failed' if self.history_selector.auth_failed else 'enabled'),
                 'image_selection': (dict(self.history_selector.metrics)
                                     if self.history_selector is not None else None),
-                'ready': bool(manifest is not None and manifest.ready),
+                'ready': recorder is not None and reason is None,
                 'reason': ('gemini_live_disabled' if self._factory is None else
                            'native_compression' if self.live_history_mode == 'native' else
                            'coordinator_unavailable' if self.coordination is None else
-                           self._history_error or (manifest.reason if manifest is not None else 'prepares_when_awake')),
-                'prepared_through': manifest.cursor if manifest is not None else None,
-                'estimated_tokens': manifest.estimated_tokens if manifest is not None else None,
+                           'prepares_when_awake' if recorder is None else reason),
+                'prepared_through': recorder.prepared_through if recorder is not None else None,
+                'estimated_tokens': self._history_tokens() if recorder is not None else None,
                 'provider_prompt_tokens': getattr(self.provider, '_last_prompt_tokens', None),
                 'source': recorder.status() if recorder is not None else None,
                 'handoff_buffer_seconds': self._handoff_bytes / 32000,
                 'last_handoff': self._history_last_handoff}
+
+    def _history_tokens(self):
+        return getattr(self.provider, 'history_system_tokens', 12000) + self.continuity.estimated_tokens
+
+    def _history_wants(self):
+        """Why a new voice could not be told all of this talk, as far as that shows before it is put together, or None."""
+        source = self.continuity.status()
+        return ('conversation_ended' if source['ended'] else 'source_gap' if source['gaps'] else source['reason']
+                or ('compact_history_budget_exhausted' if self._history_tokens() > getattr(self.provider, 'history_budget_tokens', BUDGET_TOKENS) else None))
 
     def record_continuity(self, kind, *, provider_epoch, at=None, **values):
         recorder = self.continuity
@@ -672,6 +694,7 @@ class LoopyHost:
         manifest = await recorder.prepare_async(
             orientation=self._history_orientation(),
             system_tokens=getattr(self.provider, 'history_system_tokens', 12000),
+            budget_tokens=getattr(self.provider, 'history_budget_tokens', BUDGET_TOKENS),
             include_images=getattr(self.provider, 'history_images', True),
         )
         if self.continuity is recorder and recorder.revision == revision:
@@ -681,6 +704,11 @@ class LoopyHost:
                 self._history_error = None
             return manifest
         return None
+
+    def history_required(self):
+        """Whether a new voice has to know what was said. Not of a talk that is over, or lost."""
+        recorder = self.continuity
+        return recorder is not None and bool(recorder.cursor) and not recorder.status()['ended']
 
     async def _load_history(self):
         """Fresh GoAway/rejected-resume recovery and corrected-B rebuilding.
@@ -698,6 +726,9 @@ class LoopyHost:
             manifest = await self._prepare_history()
         if manifest is None or not manifest.ready:
             self._history_error = 'fresh_recovery_history_incomplete'
+            if self._history_pending is None and recorder.status()['gaps']:
+                # What is missing never comes back, so no voice could ever be told this talk. Better awake without it than in bed with it.
+                self._end_history('source_gap')
             return None
         revision = recorder.invalidation_revision
         if self._history_pending is not None:
@@ -727,12 +758,13 @@ class LoopyHost:
                                                                     recorder.source_revision(key))
                                 if task is not None:
                                     self._history_selections[key] = task
-                    # A final prepare at handoff reads current orientation and
-                    # verifies media again. Between exchanges reuse a ready manifest.
-                    if (self.history_manifest is None or not self.history_manifest.ready
-                            or self._history_prepared_revision != recorder.revision
-                            or self._history_delivery):
-                        await self._prepare_history()
+                    # The whole talk is put together when it is handed over, with the
+                    # current orientation and the media verified again.
+                    self._settle_history_delivery()
+                    await recorder.flush()
+                    await recorder.prepare_finished(include_images=getattr(self.provider, 'history_images', True))
+                    if self._history_wants() is None:
+                        self._history_error = None
                     if self.live_history_mode == 'reconstruct' and getattr(self.provider, 'reconstruction_requested', False):
                         await self.request_history_handoff()
             except asyncio.CancelledError:
