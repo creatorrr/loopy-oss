@@ -2,6 +2,7 @@
 import asyncio
 import gc
 import logging
+import sys
 import threading
 import time
 import weakref
@@ -24,7 +25,8 @@ def orders(stalls, clock, *gaps, up=True):
         stalls.order(up)
 
 
-def test_only_a_late_order_counts_and_only_while_she_is_up():
+def test_only_a_late_order_counts_and_only_while_she_is_up(monkeypatch):
+    monkeypatch.setattr(sys, "_current_frames", dict)  # whoever runs the tests may have threads of its own
     stalls = Stalls(clock := Clock())
     orders(stalls, clock, 0., .01, .02, .02, .048, .01, .09)
     assert stalls.status() == dict(late=2, minutes=0., worst_ms=90, waited_s=.14, at_work={"nobody seen": 2})
@@ -53,16 +55,17 @@ def test_what_an_hour_has_left_behind_is_cleared_away_in_bed():
         pass
 
     left, stalls = Thing(), Stalls().start()
-    left.itself, gone, before = left, weakref.ref(left), gc.get_freeze_count()
+    left.itself, gone = left, weakref.ref(left)
     try:
         stalls.order()
         gc.collect()
         gc.freeze()
+        frozen = gc.get_freeze_count()
         del left
         stalls.order()
         assert gone() is not None
         stalls.order(up=False)
-        assert gone() is None and gc.get_freeze_count() > before
+        assert gone() is None and gc.get_freeze_count() > frozen / 2  # a full collection freezes some hundred things by itself
     finally:
         stalls.close()
         gc.unfreeze()
