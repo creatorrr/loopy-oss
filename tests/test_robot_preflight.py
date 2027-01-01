@@ -3,6 +3,7 @@ takes its motors off, whoever dies meanwhile."""
 
 import argparse
 import asyncio
+import contextlib
 import json
 import os
 import re
@@ -80,9 +81,26 @@ def test_the_run_has_everything_new_and_nothing_that_the_owner_saved(monkeypatch
     bare = day.choose("none")
     assert bare["body_controller"] == "classic" and bare["motion"] and bare["host"] == TEST_HOST and not bare["camera"]
     assert chosen["character"] == "classic" and day.choose(character="new")["character"] == "new"
-    assert (chosen["web"], chosen["place"], day.choose(place="Lisbon")["place"], day.choose(fake=True)["web"], day.choose("plans")["web"]) == ("search", "auto", "Lisbon", "off", "auto")  # a rehearsal asks nobody
+    assert (chosen["web"], chosen["place"], day.choose(place="Lisbon")["place"], day.choose(fake=True)["web"], day.choose("plans")["web"]) == ("auto", "auto", "Lisbon", "off", "auto")  # a rehearsal asks nobody
+    assert chosen["playback_reserve_ms"] == 800 and day.choose(reserve_ms=400)["playback_reserve_ms"] == 400
+    assert (chosen["hats"], day.choose(hats="mac")["hats"], day.choose("plans", hats="mac")["hats"], day.choose("none", hats="mac")["hats"]) == ("off", "mac", "off", "off")
+    # What is said near her goes to Google only when asked for and with paid billing, and never from a rehearsal or with the old body
+    monkeypatch.setenv("LOOPY_ER_PAID_TIER", "0")
+    with pytest.raises(ValueError, match="LOOPY_ER_PAID_TIER=1"):
+        day.choose(decide="shadow")
+    monkeypatch.setenv("LOOPY_ER_PAID_TIER", "1")
+    assert (chosen["decide"], day.choose(decide="shadow")["decide"], day.choose(decide="shadow", fake=True)["decide"]) == ("off", "shadow", "off")
+    assert (day.choose("plans", decide="shadow")["decide"], day.choose("none", decide="shadow")["decide"]) == ("off", "off")
     fake = day.choose(fake=True)
     assert fake["host"] == "127.0.0.1" and fake["er"] == "off" and fake["identity_gallery"] is None and fake["body_motion"] == "stream"
+
+
+def test_a_quick_decision_without_paid_billing_is_refused_in_one_sentence(monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("LOOPY_ER_PAID_TIER", "0")
+    assert asyncio.run(day.launch(args("--check", "--decide", "shadow"))) == 2
+    told = capsys.readouterr().out
+    assert told.startswith("Nothing was started. --decide needs --er-paid-tier.") and "LOOPY_ER_PAID_TIER=1" in told and "Traceback" not in told
 
 
 def test_a_practice_goes_without_what_nobody_supplied_and_says_so_in_one_line(monkeypatch, tmp_path):
@@ -149,6 +167,20 @@ def test_the_drawn_room_is_a_scene_like_the_gyms():
     behind = scene.picture(0., (0., 0., 179.) + (0.,) * 6)
     assert np.abs(np.diff(behind.astype(int), axis=1)).mean() < 12  # no seam at her back
     scene.close()
+
+
+def test_faces_are_matched_here_once_somebody_is_enrolled_on_this_computer(monkeypatch, tmp_path):
+    from loopy.perception import faces
+    from loopy.runtime import config
+    monkeypatch.setattr(faces, "place", lambda: tmp_path)
+    gallery = dict(identity_provider="celeris", identity_gallery="/external/gallery.json")  # as somebody may have it in their own defaults
+    ours = config.play_defaults()
+    assert (ours["identity_provider"], ours["identity_gallery"]) == ("local", None)
+    monkeypatch.setattr(config, "play_defaults", lambda: ours | gallery)
+    assert {k: day.choose()[k] for k in gallery} == gallery
+    (tmp_path / "faces.json").write_text("{}")
+    chosen, plans = day.choose(), day.choose("plans")
+    assert (chosen["identity_provider"], chosen["identity_gallery"]) == ("local", None) and {k: plans[k] for k in gallery} == gallery
 
 
 def test_it_tells_when_plans_would_no_longer_be_the_default(monkeypatch, tmp_path):
@@ -256,6 +288,73 @@ async def test_a_run_ends_by_time_by_order_and_by_what_does_not_mend():
     assert await day.watch(fake_run(states=[ENGAGED, None]), 5, stop, **quiet) == "the app is gone"
     stop.set()
     assert await day.watch(fake_run(), 5, stop, **quiet) == "stopped"
+    lines, hat = [], dict(state="unknown", why="Bluetooth is not allowed")
+    await day.watch(fake_run(states=[ENGAGED | dict(hat=hat)]), .02, asyncio.Event(), tell=lines.append, each=.01)
+    assert "hat unknown (Bluetooth is not allowed)" in lines[0]
+
+
+async def test_a_loopy_in_bed_waits_for_her_name_and_not_into_the_night(monkeypatch):
+    bed, dead = dict(ENGAGED, state="asleep", desired_awake=False), ENGAGED | dict(motion_fault="motor_control_changed")
+    up, lines, watched = ENGAGED | dict(desired_awake=True), [], []
+
+    async def watch(run, seconds, stop, **_):
+        watched.append(seconds)
+        return "time is up"
+
+    def clock(hour, minute):
+        monkeypatch.setattr(day.time, "localtime", lambda *_: time.struct_time((2026, 12, 28, hour, minute, 0, 0, 362, 0)))
+
+    async def lies(states, real=True, stop=None):
+        run = fake_run(states=states)
+        run.real = real
+        return await day.from_bed(run, 600, stop or asyncio.Event(), tell=lines.append, each=.001)
+
+    monkeypatch.setattr(day, "watch", watch)
+    clock(14, 0)
+    assert await lies([bed, bed, up]) == "time is up" and watched == [600] and "motors off" in lines[0] and "woke her" in lines[1]
+    clock(day.HOURS[1] - 1, 58)
+    assert await lies([bed, up]) == "time is up" and watched[-1] == 120  # she is to be in bed again by then
+    clock(day.HOURS[1], 0)
+    assert await lies([bed]) == "nobody woke her, and it is late" and len(watched) == 2
+    assert await lies([bed, up], real=False) == "time is up" and watched[-1] == 600  # a rehearsal has no hours
+    assert await lies([bed, dead], real=False) == "motor_control_changed" and await lies([bed, None], real=False) == "the app is gone"
+    stop = asyncio.Event()
+    stop.set()
+    assert await lies([bed], stop=stop) == "stopped" and len(watched) == 3
+
+
+async def test_it_starts_asleep_without_asking_for_a_motor(monkeypatch):
+    class Loads(Manager):
+        async def load(self):
+            self.calls.append("load")
+            return dict(state="asleep", connection_mode="wireless", hardware={})
+
+        async def play(self):
+            self.calls.append("play")
+            return dict(awake=True)
+
+    async def act():
+        return "time is up"
+
+    for asleep, first in ((True, "load"), (False, "play")):
+        run = fake_run(Loads(["ok"]))
+        report = await day.session(run, asyncio.Event(), act, tell=lambda *_: None, asleep=asleep)
+        assert run.manager.calls == [first, "end"] and report["why"] == "time is up"
+    assert day.choose(asleep=True)["motors_on_wake"] and not day.choose()["motors_on_wake"]
+
+
+@pytest.mark.parametrize("state, code, calls", [(dict(desired_awake=False), 0, ["play"]), (dict(desired_awake=True), 1, []), (None, 1, [])])
+async def test_she_is_got_up_from_another_terminal(monkeypatch, tmp_path, state, code, calls):
+    class Plays(Manager):
+        async def play(self):
+            self.calls.append("play")
+            return dict(awake=True)
+
+    run = fake_run(Plays(), [state])
+    monkeypatch.setattr(day, "current", lambda: tmp_path)
+    monkeypatch.setattr(day, "Run", lambda root: run)
+    assert await day.get_up() == code and run.manager.calls == calls
+    assert day.refused(args("--wake")) and not day.refused(args("--wake", "--robot", day.ROBOT, "--yes-the-robot-is-clear", NOW))  # for it moves her
 
 
 async def test_the_end_is_asked_again_while_the_link_mends_and_never_forced():
@@ -313,6 +412,46 @@ async def test_when_the_app_is_gone_another_one_puts_loopy_away(monkeypatch, tmp
     monkeypatch.setattr(day, "by_another", lambda *a, **k: patient(*a, **k, patience=.1, pause=.01))
     assert (await day.finish(run, tell=told.append))["torque"] == torque and time.monotonic() - began < 5
     assert len(made) == apps and all(r.manager.calls == ["play", "playing"] + ["end"] * (i >= dud) for i, r in enumerate(made))
+
+
+async def test_an_end_that_waits_for_her_hat_is_asked_again_and_no_other_app_lays_her_down_in_it(monkeypatch, tmp_path):
+    from loopy.runtime import hats
+    from loopy.runtime.hardware import HAT_ON
+    told, manager = [], Manager([HAT_ON, HAT_ON, "ok"])
+    assert (await day.finish(fake_run(manager, [ENGAGED | dict(state="asleep")]), tell=told.append, pause=0))["torque"] == "disabled"
+    assert manager.calls == ["end"] * 3 and len(told) == 1 and "run launch.sh --end --bare" in told[0] and "goes on by itself" in told[0]
+    monkeypatch.setattr(hats, "folder", lambda: tmp_path / "hats")
+    hats.write("last.json", dict(on=True))
+    monkeypatch.setattr(day, "Run", lambda *_: pytest.fail("another app"))
+    run = fake_run()
+    run.facts, run.root = dict(host="127.0.0.1", hats="mac"), tmp_path
+    assert (await day.by_another(run, dict(stopped=True, torque="unknown"), tell=told.append))["torque"] == "unknown" and "Take the hat off first" in told[-1]
+    run.facts["hats"], asked = "off", []  # nobody listened in this run, and what an earlier one heard counts for nothing
+    monkeypatch.setattr(day, "robot_state", lambda host: asked.append(host) or {})
+
+    async def holding(host):
+        return []
+    monkeypatch.setattr(day, "holding", holding)
+    assert (await day.by_another(run, dict(stopped=True, torque="unknown"), tell=told.append))["torque"] == "disabled" and asked
+
+
+async def test_somebody_who_has_looked_is_believed_when_the_app_is_gone_too(monkeypatch, tmp_path):
+    from loopy.runtime import hats
+    monkeypatch.setattr(hats, "folder", lambda: tmp_path / "hats")
+    hats.write("last.json", dict(on=True))
+    manager, open_ = Manager(), [tmp_path, None]
+
+    async def gone(payload):
+        raise RuntimeError("Start Loopy before using Hardware controls")
+    manager.hardware = gone
+    monkeypatch.setattr(day, "Run", lambda root: SimpleNamespace(manager=manager))
+    monkeypatch.setattr(day, "current", lambda: open_.pop(0) if open_ else None)
+    monkeypatch.setattr(day, "one_at_a_time", lambda: contextlib.nullcontext(True))
+    (tmp_path / "run.json").write_text(json.dumps(dict(runner=dict(pid=-1, started="never"))))
+    monkeypatch.setattr("loopy.runtime.session.matches_process", lambda process: False)
+    (tmp_path / "report.json").write_text(json.dumps(dict(why="done", end=dict(stopped=True), motors_off=True)))
+    assert await day.look_or_end(day.arguments().parse_args(["--end", "--bare"])) == 0
+    assert hats.read("last.json") == dict(on=False)
 
 
 async def test_a_long_outage_is_waited_out_and_a_link_that_has_given_up_is_not(monkeypatch):
@@ -787,7 +926,8 @@ async def test_a_check_that_could_not_look_is_not_ready(monkeypatch, free, robot
     assert ("eyes" in [r["name"] for r in found["rows"]]) is (free == 30)
 
 
-async def test_a_stop_during_the_check_waits_until_every_worker_is_gone(monkeypatch):
+@pytest.mark.parametrize("motion, last, many", [("plans", "Gemma", 6), ("stream", "a quick one", 5)])
+async def test_a_stop_during_the_check_waits_until_every_worker_is_gone(monkeypatch, motion, last, many):
     """Gemma takes two seconds to be ended and 12 GB while it loads. The others are gone at once."""
     from loopy.judgment import lines
     from loopy.motion import body_policy
@@ -831,8 +971,8 @@ async def test_a_stop_during_the_check_waits_until_every_worker_is_gone(monkeypa
     stop = asyncio.Event()
     asyncio.get_running_loop().call_later(.2, stop.set)
     with pytest.raises(day.Stopped):
-        await day.unless(stop, day.answers(dict(quick_words="", line_reader="", line_reader_python="", body_checkpoint="")))
-    assert gone[-2:] == ["Gemma", "the scene"] and len(gone) == 6
+        await day.unless(stop, day.answers(dict(quick_words="", line_reader="", line_reader_python="", body_checkpoint="", body_motion=motion)))
+    assert gone[-2:] == [last, "the scene"] and len(gone) == many  # nobody loads Gemma for a stream that never asks it
 
 
 def test_it_starts_with_the_environment_of_scripts_loopy():

@@ -11,6 +11,7 @@ import hashlib
 import importlib.metadata
 import inspect
 import json
+import logging
 import math
 import time
 from collections import deque
@@ -27,6 +28,8 @@ WINDOW = 32_000
 READY_SAMPLES = WINDOW
 MAX_QUEUED_SAMPLES = 10_240  # 640ms, independent of the producer's packet size.
 PHRASE = "Hey Loopy"
+REVIVE_S = 1.  # before a detector that stopped is started again. Twice as long after each time that fails, up to half a minute
+LOG = logging.getLogger("loopy.wake")
 
 
 @dataclass(frozen=True)
@@ -238,6 +241,7 @@ class WakeService:
         self._future: Future | None = None
         self._closed = True
         self._listening = False
+        self._wanted = False  # the host wants to hear the phrase, whether or not the detector works just now
         self._generation = 0
         self._worker_generation = -1
         self._echo_until = self._debounce_until = -math.inf
@@ -248,6 +252,8 @@ class WakeService:
         self.retention_overflow = False
         self.overruns = self.discontinuities = self.hits = 0
         self.error: str | None = None
+        self.revivals = 0
+        self._reviving = False
 
     async def start(self) -> None:
         if not self._closed:
@@ -266,7 +272,8 @@ class WakeService:
         self._queued_samples = 0
 
     def set_listening(self, enabled: bool) -> None:
-        self._listening = bool(enabled and not self._closed and self.detector is not None and self.error is None)
+        self._wanted = bool(enabled and not self._closed and self.detector is not None)
+        self._listening = self._wanted and self.error is None
         self._invalidate()
         self._last = None
         if enabled:
@@ -277,7 +284,7 @@ class WakeService:
 
     def retain(self) -> None:
         self._retaining = True
-        self._listening = False
+        self._wanted = self._listening = False
         self._invalidate()
 
     def take_audio(self) -> tuple[WakeAudio, ...]:
@@ -355,7 +362,12 @@ class WakeService:
                 generation, data, captured_at, sequence = await self.queue.get()
                 self._queued_samples -= data.size
                 self._future = self._executor.submit(self._score, generation, data)
-                score = await asyncio.shield(asyncio.wrap_future(self._future))
+                try:
+                    score = await asyncio.shield(asyncio.wrap_future(self._future))
+                except Exception as exc:
+                    if not await self._revive(exc):
+                        raise
+                    continue
                 if self._closed or not self._listening or generation != self._generation:
                     continue
                 if score is not None and math.isfinite(score) and 0 <= score <= 1 and self.clock() >= self._debounce_until:
@@ -366,9 +378,34 @@ class WakeService:
         except asyncio.CancelledError:
             raise
         except Exception as exc:
+            LOG.error("Hey Loopy is no longer heard until the app is started again (%s: %s)", type(exc).__name__, exc)
             self.error = type(exc).__name__
             self._listening = False
             self._invalidate()
+
+    async def _revive(self, exc: Exception) -> bool:
+        """Start a detector again that runs in a process of its own. She may be asleep, and nothing else would tell anybody."""
+        revive = getattr(getattr(self.detector, "model", None), "revive", None)
+        if revive is None:
+            return False
+        wait, self.error, self._listening = REVIVE_S, type(exc).__name__, False
+        self._invalidate()
+        while True:
+            LOG.warning("The ears for Hey Loopy stopped (%s). Starting them again in %.1f s", self.error, wait)
+            await asyncio.sleep(wait)
+            self._future, self._reviving = self._executor.submit(revive), True
+            try:
+                await asyncio.shield(asyncio.wrap_future(self._future))
+                break
+            except Exception as again:
+                self.error, wait = type(again).__name__, min(30., 2 * wait)
+        self._reviving = False
+        self.error, self._last = None, None
+        self.revivals += 1
+        self._invalidate()
+        self._listening = self._wanted and not self._closed
+        LOG.warning("Hey Loopy is heard again")
+        return True
 
     def status(self) -> dict:
         trial = bool(getattr(self.detector, "evaluation", False))
@@ -388,7 +425,7 @@ class WakeService:
                 "retention_overflow": self.retention_overflow, "overruns": self.overruns,
                 "queued_ms": self._queued_samples / SAMPLE_RATE * 1000,
                 "max_queued_ms": MAX_QUEUED_SAMPLES / SAMPLE_RATE * 1000,
-                "discontinuities": self.discontinuities, "hits": self.hits,
+                "discontinuities": self.discontinuities, "hits": self.hits, "revivals": self.revivals,
                 "worker_pending": self._future is not None and not self._future.done()}
 
     async def close(self) -> None:
@@ -401,6 +438,8 @@ class WakeService:
             await asyncio.gather(self._task, return_exceptions=True)
             self._task = None
         if self._future is not None and not self._future.done():
+            if self._reviving:  # the end of the app, and with it her way to bed, does not wait for this
+                self.detector.model.give_up()
             try:
                 await asyncio.wait_for(asyncio.shield(asyncio.wrap_future(self._future)), self.close_timeout)
             except Exception:

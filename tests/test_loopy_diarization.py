@@ -1,6 +1,7 @@
 """Offline ordering, loss, echo and lifecycle tests; no model or robot required."""
 import asyncio
 from dataclasses import replace
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -8,6 +9,7 @@ import pytest
 from loopy.contracts.observations import AudioObservation, ObservationHub
 from loopy.perception.diarization import Diarization
 from loopy.perception.hud import HudSnapshot
+from loopy.perception.voice import VoiceIdentity
 
 
 def audio(seq, at=10., duration=.02):
@@ -36,6 +38,23 @@ def test_continuity_overlap_expiration_and_id_namespaces():
     assert d.generation > gen and d.recent() is None
     d.accept(reply(), gen, 10, 5120)  # delayed completion cannot repopulate old IDs
     assert not d.history
+
+
+def test_whose_words_those_were_is_asked_about_the_time_in_which_they_were_said():
+    """The text of a line comes two to three and a half seconds after its voice, when nobody may have spoken for a while. Whoever is not known then is
+    taken at their word about a name."""
+    from loopy.providers.talk_notes import TalkNotes
+    from loopy.runtime.host import LoopyHost
+    now, names = [10.5], (VoiceIdentity('D1-S1', 'Ada', .6, 10.24, 11., 'x'),)
+    d = Diarization(ObservationHub(), clock=lambda: now[0], voice=SimpleNamespace(reset=lambda generation: None, observe=lambda value: None, identities=lambda at: names))
+    d.offer(audio(1))
+    d.accept(reply([[0, 0, .24, .9]]), d.generation, 10, 5120)
+    now[0] = 13.
+    host = SimpleNamespace(hub=SimpleNamespace(diarization=d), talk=TalkNotes(), withdraw_talk=lambda utterances: None)
+    for k, said in enumerate((None, (9.5, 10.4), (11., 12.))):
+        LoopyHost._write_talk(host, False, str(k), now[0], dict(text="I'm Eve.", said=said))
+    assert [t.who for t in host.talk.turns] == ["", "Ada", ""]
+    assert d.between(10.1, 10.2).spans[0].end == 10.2
 
 
 def test_weak_secondary_voice_is_not_published_but_raw_history_remains():

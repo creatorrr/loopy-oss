@@ -15,6 +15,7 @@ from dataclasses import astuple, dataclass, field, replace
 
 import numpy as np
 
+from loopy.motion import gentle
 from loopy.motion.assist import (
     BODY_EDGE_DEG,
     BODY_MAX,
@@ -56,6 +57,7 @@ HEAD = ("roll", "pitch", "yaw", "body", "x", "y", "z")
 LIMIT = np.array([CLAMP[f] for f in FIELDS])
 LIMIT[YAW] = GAZE_YAW_MAX  # with the torso turned as well. Only a look around goes there, see ``MotionStream.far``
 SPEED = np.array([SLEW[f] for f in FIELDS])
+GENTLY = np.array([gentle.PACE[f] for f in FIELDS])  # with a hat on
 # The writer limits speed only. These stop a change of mind from snapping the head: degrees or
 # metres per second squared, about what a person's hand gives a recorded nod. The ears match the
 # writer's own antenna acceleration.
@@ -843,6 +845,7 @@ class MotionStream:
         self.dancer, self.song_at = Dancer(seed), -math.inf  # and when a beat was last heard
         self.steps = deque(maxlen=12)  # the clips that have last lent a dance their colour, none of which comes back so soon
         self.paused, self.paused_at = None, -math.inf  # a dance that lost its beat
+        self.gentle = False  # whether she has a hat on: see ``loopy.motion.gentle``
         self.voiced, self.hush = False, 0.  # whether Loopy speaks, when it dances with its ears alone, and how far that has gone
         self.script, self.script_at, self.pace = (), None, 9.
         self.stance, self.home_since, self.relief = 0., None, 0.
@@ -853,6 +856,7 @@ class MotionStream:
         self.travel = None, 0., np.zeros(9), np.zeros(9)  # the clip that played last, its second, and the poses it went between
         self.put_off = None  # (since when, its clip, whether there was too little time to try it smaller) of what found no room
         self.fit, self.roomier_at = 1., -math.inf  # when a way out of a pose in which nothing fits will have been gone
+        self.rung = None  # of LADDER, where the time was over. The next refresh goes on from there, or it would try the same few for ever and never move
         self.stats = dict(refreshes=0, shrunk=0, gaze_held=0, settled=0, kept=0, slipped=0)
         self.took = deque(maxlen=1024)
         # Pitch where the head has some room to turn, looking down and up.
@@ -962,6 +966,8 @@ class MotionStream:
             self.jolted_at = now
         side = self.rng.choice((-1., 1.)) if bearing is None else math.copysign(1., bearing - plan.y[k, YAW])
         rows = min(1.2, max(.3, size)) * REFLEXES[kind]
+        if self.gentle:  # only the ears jump
+            rows = rows * np.isin(np.arange(9), EARS)
         self._jump(plan, k, rows if side > 0 else rows[:, _SWAP] * _FLIP)
         return True
 
@@ -1073,9 +1079,14 @@ class MotionStream:
         sizes = self._compose(draft, k, parts)
         held_back = False
         bad = np.zeros(1, bool) if self._held().all() else self._faults(draft.y, k)  # the way of a stop was checked when it was taken
-        for step, reach in () if landing else LADDER:  # a body that is stopping gains nothing by moving elsewhere
-            if not bad.any() or self.clock() - began > self.budget_s:
+        begins, self.rung = self.rung, None
+        for n in range(begins or 0, 0 if landing else len(LADDER)):  # a body that is stopping gains nothing by moving elsewhere
+            if not bad.any():
                 break
+            if n != begins and self.clock() - began > self.budget_s:
+                self.rung = n
+                break
+            step, reach = LADDER[n]
             held_back = reach < 1
             if self.flash is not None:
                 self.flash[1][:, SHELL] *= .6
@@ -1649,7 +1660,8 @@ class MotionStream:
             tried = rows * np.array([rest, nod, rest, rest, 1., 1., nod, rest, rest])
             path[k + 1:k + n] = under[2:] + tried[1:n]
             free = self.shell.rehearse(path[k + 1:last], lagged, self._time(k + 1)) >= np.minimum(gap, CLEARANCE_MM + JUMP_MM) - _EPS
-            if (free & self._reachable(path[k + 1:last])).all():
+            low = path[k + 1:last, PITCH] <= np.maximum(under[2:last - k + 1, PITCH], PITCH_DOWN_MAX) + _EPS
+            if (free & low & self._reachable(path[k + 1:last])).all():
                 break
         self._tame_ears(path, k)
         plan.y, self.flash = path, (self._time(k), tried)
@@ -1737,6 +1749,8 @@ class MotionStream:
         up, down = DANCE_PITCH if dances and act.stage == "play" else self.pitches[0 if dances else 1]
         far = self.main.about and ("~" in self.main.about or self.main.about == self.far)  # a place that ``judgment.pastime`` has chosen, or a look around
         side = DANCE_YAW if dances and act.stage == "play" else LIMIT[YAW] if far else GAZE_YAW
+        if self.gentle:
+            up, down = max(up, -gentle.LOOKS), min(down, gentle.LOOKS)
         return np.clip(path, (-side, up), (side, down)), min(side, max(-side, lasting))
 
     # One refresh, in order.
@@ -2095,12 +2109,14 @@ class MotionStream:
         speed, ahead = np.gradient(base, DT, axis=0), base * np.sign(offsets)
         ahead[:, X] = np.minimum(ahead[:, X], 0.)
         share = np.minimum.reduce([(top - a) / np.maximum(abs(b), _EPS) for top, a, b in (
-            (.97 * self._ends(plan, k), ahead, offsets), (.9 * SPEED, abs(speed), self._offsets(parts, 1)),
+            (.97 * self._ends(plan, k), ahead, offsets), (.9 * self._speed, abs(speed), self._offsets(parts, 1)),
             (CLIP * ACCEL, abs(np.gradient(speed, DT, axis=0)), self._offsets(parts, 2)))])
         share = np.clip(share, 0., 1.)
         if self.queued is not None and not (self.put_off and self.put_off[2] and self.put_off[1] is self.queued.clip):
             plan.cap[:] = 1.
         plan.room[k + 1:END, 0] = np.minimum.reduce([room, share[:, SHELL].min(axis=1), plan.cap[k + 1:END]])
+        if self.gentle:
+            plan.room[k + 1:END, 0] = np.minimum(plan.room[k + 1:END, 0], gentle.SIZE)
         plan.room[k + 1:END, 1] = share[:, EARS].min(axis=1)
         landed = self.queued is not None and bool(self.queued.landing)
         if landed:  # the body is in that pose already
@@ -2136,7 +2152,7 @@ class MotionStream:
                 left[EARS] = np.maximum(EAR_S, abs(d[EARS]) / EAR_PACE)
             gap, brake, pace = (.9, .9, .9) if plan.acts[c + 1].landing == "cut" else (BLEND, BRAKE, .5)
             seconds = np.maximum.reduce([np.maximum(left, DT), np.sqrt(5.8 * abs(d) / (gap * ACCEL)),
-                                         1.875 * abs(d) / (pace * SPEED), 4 * abs(v) / (brake * ACCEL)])
+                                         1.875 * abs(d) / (pace * self._speed), 4 * abs(v) / (brake * ACCEL)])
             if d[PITCH] * d[X] < 0 and abs(d[PITCH]) > 3:  # a chin that is down needs the head drawn back, so they leave together
                 seconds[[PITCH, X]] = seconds[[PITCH, X]].max()
             t = DT * np.arange(1, end - c + 1)
@@ -2167,20 +2183,29 @@ class MotionStream:
         self._tame_ears(y, k)
         return scale[k + 1:, ROLL]
 
-    @staticmethod
-    def _ends(plan, k):
+    def _ends(self, plan, k):
         """(n, 9): how far each axis may go on the ticks after k. A gesture stays near the gaze, wherever that has got to."""
         ends = np.tile(LIMIT, (END - k - 1, 1))
         ends[:, YAW] = np.minimum(np.maximum(abs(plan.gaze[k + 1:END, 0, 0]), GAZE_YAW) + ASIDE_ROOM, LIMIT[YAW])
+        if self.gentle:  # and a head that is farther out already comes back by itself
+            for axis, most in gentle.AXES.items():
+                axis = FIELDS.index(axis)
+                ends[:, axis] = max(most, abs(plan.y[k, axis]))
+        ends[:, self._held()] = np.inf  # a stop goes its own way, whose end she stands at when it is over
         return ends
 
-    @staticmethod
-    def _catch_up(y, c, end, axis):
+    @property
+    def _speed(self):
+        """What the writer lets her do. With a hat on it is less, and a plan that went faster would end with a jolt once the head has caught up."""
+        return GENTLY if self.gentle else SPEED
+
+    def _catch_up(self, y, c, end, axis):
         """Where what is left of an old turn and a new one add up to too much speed: as fast as allowed, and the rest once
         the new one has slowed down."""
-        top, push = .98 * SPEED[axis], .9 * ACCEL[axis] * DT
+        most = self._speed[axis]
+        top, push = .98 * most, .9 * ACCEL[axis] * DT
         goals = y[c:end + 1, axis].copy()
-        if (abs(np.diff(goals)) <= SPEED[axis] * DT).all():
+        if (abs(np.diff(goals)) <= most * DT).all():
             return
         at, speed = goals[0], (goals[0] - y[c - 1, axis]) / DT
         for i, (last, goal) in enumerate(itertools.pairwise(goals.tolist()), c + 1):
@@ -2198,15 +2223,15 @@ class MotionStream:
                 y[i, axis] = at
 
     @staticmethod
-    def _hasty(y, k):
+    def _hasty(y, k, speed=SPEED):
         """(n, 9): where a tick after k breaks the speed or acceleration limit."""
-        return ((abs(np.diff(y[k:END], axis=0)) > SPEED * DT * (1 + _EPS))  # a share, since some are metres
+        return ((abs(np.diff(y[k:END], axis=0)) > speed * DT * (1 + _EPS))  # a share, since some are metres
                 | (abs(np.diff(y[k - 1:END], 2, axis=0)) > ACCEL * DT**2 + _EPS))
 
     def _faults(self, y, k):
         """(n,): ticks after k that break a limit of the head's, the shell's clearance or the kinematics."""
         rows, need = y[PAST:END], CLEARANCE_MM + (JUMP_MM if self.flash is not None else WOBBLE_MM)
-        bad = self._hasty(y, k)[:, SHELL].any(axis=1) | (y[k + 1:END, PITCH] > PITCH_DOWN_MAX + _EPS)
+        bad = self._hasty(y, k, self._speed)[:, SHELL].any(axis=1) | (y[k + 1:END, PITCH] > PITCH_DOWN_MAX + _EPS)
         gaps = self.shell.rehearse(rows, self._late(y, PAST, END), self.t0)[k + 1 - PAST:]
         if (gaps < need - _EPS).any():
             stay = y.copy()

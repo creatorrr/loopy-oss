@@ -17,20 +17,37 @@ PICKS = ("speaker", "other", "left", "middle", "right", "nearest", "named", "tal
 SURE_DEG = 50.0  # a voice that is known to be somebody's counts for more than a direction, which often says ahead of what comes from the side
 HINT_DEG = 8.0  # and lips, or having just come in, for so much
 REST, MOVES = 0.6, 1.0  # how much lips move that say nothing, and that talk. See ``watching.Person.mouth``
+TALKS = 0.8  # over a whole line, with the breath between its words. Whoever is seen to talk so is not somebody out of view
 LIPS_S, NEW_S = 0.6, 6.0  # so long they have to be seen, and so long somebody has only just come in
 LATELY_S = 60.0  # whoever was here so lately may have said something without being in view
-WANTED = re.compile(r"\b(?:(?:look|turn|face|talk|come|listen|pay attention)(?:ing|ed)?(?: \w+)? (?:at|to|towards?|with) me|(?:face|watch|follow) me|stay with me|(?:look|turn) (?:over )?here)\b", re.I)
+ABOUT_S = 600.0  # and whoever is known by their voice, or is looked for, for so long
+# Where the gallery of voices knows a voice, three clues vote on who speaks: that, lips that move, and where the microphones put it. Each says from
+# -1 to 1 how much it speaks for somebody. The voice is the best of them, since lips are often not to be seen, and counts for more than either of the
+# others, but not than both. "Straight ahead" is what the array says of much that is to one side, and counts for half.
+VOICE = 1.6
+WANTED = re.compile(r"\b(?:(?:look|turn|face|talk|come|listen|pay attention)(?:ing|ed)?(?: \w+)? (?:at|to|towards?|with) me|(?:face|watch|follow|look for|find) me|stay with me|(?:look|turn) (?:over )?here|over here|i['’]?(?:m| am) (?:over |right )?here)\b", re.I)
 ASKS = re.compile(r"\b(?:me|us|her|him|them|one|both|follow|stay|look)\b", re.I)
 GREETING = re.compile(r"\W*(?:hi|hiya|hello|howdy|namaste|good (?:morning|afternoon|evening))\b", re.I)
+# "No, it's a harp" and "Wait, no, I was asking about the anchor" put something right. With a sharp word in it that is a scolding after all.
+CORRECTS = re.compile(
+    r"\W*(?:(?:oh|ah|um|uh|well|okay|ok|wait|sorry|hey|actually|loopy)\W+)*(?:"
+    r"no\W+(?:(?:no|oh|wait|sorry|actually|loopy)\W+)*(?:(?:the )?(?!you)\w+(?: is| was| are| were|['’](?:s|re))\b|i (?:said|asked)\b)"
+    r"|(?:no\W+)*(?:not (?:that|this)\b.*\b(?:other|want\w*|meant?)\b|i(?: was|['’]m| am)?(?: just| only)? (?:asking|talking|kidding|joking|wondering|meant?|want(?:ed)?)\b))", re.I)
+SHARP = re.compile(r"\b(?:bad|naughty|stupid|dumb|useless|terrible|awful|horrible|rude|annoying|disappoint\w*|hate|enough|told you|never|again|always|supposed|ruin\w*|"
+                   r"br[eo]ke?n?|fault|disaster|mess|listening|don['’]?t|shut up|stop|ridiculous|not (?:okay|ok|cool|nice|funny|fair|acceptable)|"
+                   r"nasty|gross|cruel|careless|disgusting|pathetic|rubbish|unacceptable|unbelievable|uncalled|shame\w*|behave|wrong of|(?:is|was|so|very|really|['’]s) mean|"
+                   r"said (?:no|quiet)|ask(?:ed|ing) you (?:to|not)|talking (?:here|to you))\b", re.I)
 UNWANTED = re.compile(r"\b(?:don't|do not|stop|quit|not|never|no need to|why)\b", re.I)
 
 
 def plainly(words, act) -> str:
     """What a line is for when its words leave no doubt, or else ``act``. Somebody who misses Loopy's face does not scold, however it
-    sounds, and "Hi, Loopy" is a greeting and not only its name."""
+    sounds, nor does "No, I was asking something else", and "Hi, Loopy" is a greeting and not only its name."""
     found = WANTED.search(words)
     if found and act != "stop" and not UNWANTED.search(words[:found.start()]):
         return "call"
+    if act == "scold" and CORRECTS.match(words) and not SHARP.search(words):
+        return "correction"
     return "hello" if act in ("", "chat", "call") and GREETING.match(words) else act
 
 
@@ -65,10 +82,10 @@ class Whose:
         if len(self.lips) > 64:
             self.lips = dict([*self.lips.items()][-32:])
 
-    def moved(self, line, name):
+    def moved(self, line, name, least=LIPS_S):
         """How much their lips moved during this line, or None when they were not seen for long enough."""
         seen, much = self.lips.get((line, name), (0.0, 0.0))
-        return much / seen if seen >= LIPS_S else None
+        return much / seen if seen >= least else None
 
     def joined(self, new, old):
         """Whoever seemed new is somebody known."""
@@ -186,6 +203,10 @@ class Whom:
         """Somebody waves at it."""
         if not self.asked:
             self.go(who, t)
+
+    def heard(self, t, line, who, *, quiet, words=""):
+        """The same from somebody out of view, who is known by their voice. Loopy is with nobody whom it does not see, but they may be who asks."""
+        self.lines[line] = [who, t - quiet, words, False]
 
     def asker(self, t):
         """Who has just asked it to look at somebody, or else spoken last. "" when that is not known. A request takes a few seconds."""

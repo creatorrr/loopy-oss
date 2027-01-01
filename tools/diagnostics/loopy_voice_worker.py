@@ -29,8 +29,8 @@ class Encoder:
         self.input = self.session.get_inputs()[0].name
 
     def embed(self, pcm):
-        if len(pcm) % 2 or not 2*32000 <= len(pcm) <= 10*32000:
-            raise ValueError('Use 2 to 10 seconds of 16 kHz mono PCM16')
+        if len(pcm) % 2 or not .3*32000 <= len(pcm) <= 10*32000:
+            raise ValueError('Use 0.3 to 10 seconds of 16 kHz mono PCM16')
         samples = np.frombuffer(pcm, '<i2').astype(np.float32)
         # These are quality gates, not a speech detector. Live speech comes from Nemotron.
         if np.sqrt(np.mean(samples**2)) < 65 or np.mean(np.abs(samples) >= 32700) > .01:

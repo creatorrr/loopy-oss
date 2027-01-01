@@ -370,7 +370,7 @@ async def test_cloud_only_reads_do_not_start_local_model(paths, monkeypatch):
         pytest.fail('Cloud reads must not start or probe a local model')
     monkeypatch.setattr('urllib.request.urlopen', unexpected)
     await manager.start_dependencies(config.defaults() | {'behavior': 'shadow',
-        'behavior_provider': 'openai', 'identity_provider': 'openai', 'identity_gallery': '/external/gallery.json'})
+        'behavior_provider': 'openai', 'identity_provider': 'celeris', 'identity_gallery': '/external/gallery.json'})
     assert manager.get_state('dependencies', []) == []
     manager.db.close()
 
@@ -518,6 +518,24 @@ async def test_overload_never_enables_torque(monkeypatch):
     assert called == []
     assert not motion.enabled
     assert 'latched' in control.current['reason']
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('status, reason, told', [
+    ('completed', None, None), ('failed', 'Motor fault remains latched', 'Motor fault remains latched'), ('pending', None, 'the motors did not answer in time')])
+async def test_a_wake_word_hears_what_became_of_the_motors(status, reason, told):
+    control = HardwareController(SimpleNamespace(_reply=lambda accepted, reason, **more: dict(accepted=accepted, reason=reason, **more)), SimpleNamespace(), 'example', 'identity')
+
+    async def answers():
+        ident, action = await control.queue.get()
+        assert action == 'enable_motors'  # the one that looks at each motor and at the ears first
+        control.current |= dict(operation=ident, status=status, reason=reason)
+
+    answer = asyncio.create_task(answers())
+    assert await control.motors_on(limit=.2) == told
+    await answer
+    control.busy = True
+    assert await control.motors_on(limit=.2) == 'hardware_busy'
 
 
 @pytest.mark.asyncio
@@ -836,6 +854,44 @@ def test_play_profile_roundtrip(tmp_path, monkeypatch):
         session.verify_fold({'antennas_position': None})
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize('wrong', [None, 'the left antenna is folded the wrong way round'])
+async def test_everything_is_loaded_only_for_a_robot_that_can_get_up(paths, monkeypatch, wrong):
+    """She may lie there for hours before somebody says her name, so a wrong fold has to be told now."""
+    from loopy.devices import health
+    from loopy.runtime import app
+    manager, did = session.SessionManager(paths), []
+    manager.config = manager.config | {'revision': 1, 'settings': manager.config['settings'] | {'mode': 'network', 'host': '127.0.0.2', 'hardware_id': 'a robot'}}
+
+    def fold(state):
+        did.append(state)
+        if wrong:
+            raise RuntimeError(wrong)
+
+    async def start():
+        did.append('started')
+
+    async def snapshot(_):
+        return {'state': 'asleep'}
+
+    monkeypatch.setattr(health, 'RobotHealth', Daemon)
+    monkeypatch.setattr(Daemon, 'says', {'hardware_id': 'a robot'})
+    monkeypatch.setattr(app, 'health_snapshot', lambda health, ident: (health.host, ident))
+    monkeypatch.setattr(session, 'verify_fold', fold)
+    monkeypatch.setattr(session, 'runtime_status', snapshot)
+    monkeypatch.setattr(manager, 'start_backend', start)
+    monkeypatch.setattr(manager, 'owned_backend', dict)
+    try:
+        if wrong:
+            with pytest.raises(RuntimeError, match='wrong way round'):
+                await manager.load()
+        else:
+            assert await manager.load() == {'state': 'asleep'}
+        assert did == [('127.0.0.2', 'a robot'), 'started'][:1 if wrong else 2]
+    finally:
+        manager.db.close()
+
+
 async def test_play_and_end_observe_completion_and_own_the_backend(paths, monkeypatch):
     manager = session.SessionManager(paths)
     actions = []
@@ -877,6 +933,9 @@ async def test_play_and_end_observe_completion_and_own_the_backend(paths, monkey
         status['body'] = {'state': 'awake'}
         assert (await manager.end())['torque'] == 'disabled'
         assert actions == ['enable_motors', 'wake', 'release_all', 'stop']
+        actions.clear()
+        await manager.end(bare=True)  # somebody has looked: she has no hat on
+        assert actions == ['bare_head', 'release_all', 'stop']
     finally:
         manager.db.close()
 

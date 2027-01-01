@@ -2,6 +2,7 @@
 
 import math
 import time
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -10,10 +11,13 @@ import pytest
 from loopy.contracts.performance import Seen
 from loopy.judgment.facts import Perceived, Sight, Voice
 from loopy.judgment.held_gaze import HeldGaze
+from loopy.judgment.log import Log
+from loopy.judgment.meant import LOOPY
 from loopy.judgment.mind import LiveMind
-from loopy.judgment.rules import Context
+from loopy.judgment.rules import Context, Doing, mirroring
+from loopy.judgment.watch import Reader as Judgment
 from loopy.judgment.watch import Watcher
-from loopy.judgment.with_whom import Names
+from loopy.judgment.with_whom import Company, Names
 from loopy.motion.bank import Bank
 from loopy.perception.curios import Spot
 from loopy.perception.watching import Event
@@ -426,3 +430,79 @@ def test_whom_a_line_is_for_goes_by_the_eyes_where_they_are_known(contact, facin
     room.run(3.)
     (line,) = room.mind.judge.read.watcher.listener.lines.values()
     assert line.looks == pytest.approx(looks, abs=.05)
+
+
+@pytest.mark.parametrize("contact, aside, facing, rolls, copies", [(0., 30., 1., "", False), (0., 30., 1., "p1", False), (2., 30., 1., "", True), (0., 5., 1., "", True),
+                                                                   (None, 30., 1., "", True), (None, 30., .2, "", False), (None, 30., .2, "p1", True)])
+def test_nobody_is_copied_while_their_eyes_are_elsewhere(contact, aside, facing, rolls, copies):
+    """Whoever looks up to think of a word is not to have her chin going up and down with theirs."""
+    reader, log = Judgment(SimpleNamespace(persona="at_home", modes=(.4, .4, .5), speech=(), events=(), seed=0), None, lambda *a: ("", 0., 0.)), Log()
+    log.play("still", rolls=rolls)  # whoever goes round on a chair shows her their back and wants her along, and that is often a mistake
+    moves, shares = dict(facing=facing, aside=aside) | ({} if contact is None else dict(contact=contact)), []
+    for t in np.arange(0., 2.4, .08):
+        turned = t > 1.
+        them = Sight("p1", "person", "person", 4., 18., .7, "middle", 9., .45, .9, "medium", moves=moves if turned else dict(facing=1., aside=0., contact=3.))
+        shares.append(reader(Perceived(round(float(t), 2), "at_home", (.4, .4, .5), (4., -18.), [them], [], [], [], [], None, False, 0.), log)[1].mirror)
+    assert min(shares[:20]) > .2  # not at once, or every shake of a head would end it
+    assert (shares[-1] > .2) == copies
+    dances = Context((), company=("p1", 4.), doing=Doing("groove", 1., 5., "p1"), elsewhere=True)
+    assert mirroring(dances) > .2 > mirroring(replace(dances, doing=Doing()))  # whoever dances with her need not look at her
+
+
+def test_people_on_a_screen_get_a_glance_as_they_turn_up_and_again_when_one_of_them_speaks():
+    mind, lines = LiveMind(Reader()), [None]
+    mind.wake(100.)
+    mind.judge.read.watcher.from_a_screen = lambda: lines[-1]
+    glances = []
+    for at, faces, line in ((101., 0, None), (102., 2, None), (103., 2, None), (104., 2, 3.5), (111., 2, 3.5), (112., 2, 3.5), (125., 2, 24.), (127., 1, 26.5)):
+        lines.append(line)
+        glances.append(mind.sees_on_screen(at, faces))
+    assert glances == [False, True, False, False, True, False, True, False]
+
+
+def test_a_line_comes_from_a_screen_when_a_loudspeaker_says_it_or_nobody_in_view_moves_their_lips():
+    watcher = Judgment(SimpleNamespace(persona="at_home", modes=(.4, .4, .5), speech=(), events=(), seed=0), None, lambda *a: ("", 0., 0.)).watcher
+    def told(lips, loud=False, kind="for Loopy"):
+        watcher.whose.lips = {(5., f"p{k}"): [1., moved] for k, moved in enumerate(lips)}
+        watcher.listener.lately = lambda *a: [SimpleNamespace(began=5., loud=loud, meant=SimpleNamespace(kind=LOOPY if kind == "for Loopy" else kind))]
+        return watcher.from_a_screen()
+    assert told([.2]) == told([.2, .3]) == told([1.4], loud=True) == 5.
+    assert told([1.4]) is told([.2, 1.4]) is told([]) is told([.2], kind="") is None
+
+
+def test_a_fright_lasts_as_long_as_ever_though_she_has_something_to_say():
+    watcher = Judgment(SimpleNamespace(persona="at_home", modes=(.4, .4, .5), speech=(), events=(), seed=0), None, lambda *a: ("", 0., 0.)).watcher
+    watcher.t, watcher.facing = 10., (-40., -18.)
+    near = Sight("p1", "person", "person", 5., 18., .7, "middle", 9., .45, .9, "medium", moves=dict(facing=1.))
+    watcher.names.update(p1="p1")
+    watcher.near = "p1"
+    for skill, back in (("look", True), ("startle", False)):
+        watcher.body.acts = [SimpleNamespace(about="sound", skill=skill, t=9., over=False)]
+        assert watcher._astray(near, False, answers=True) == back and not watcher._astray(near, False)
+
+
+@pytest.mark.parametrize("known, turns", [(.5, False), (1.4, True)])
+def test_somebody_nearer_is_nobody_to_turn_to_before_a_second_has_gone_by(known, turns):
+    """Though they look into her eyes. Whoever is known already is somebody at once, by whatever track."""
+    watcher = Judgment(SimpleNamespace(persona="at_home", modes=(.4, .4, .5), speech=(), events=(), seed=0), None, lambda *a: ("", 0., 0.)).watcher
+    people = [Sight("p1", "person", "person", 4., 18., 1.2, "middle", 9., .45, .9, "medium", moves=dict(facing=1.)),
+              Sight("p2", "person", "person", -30., 18., .5, "left", known, .45, .9, "medium", moves=dict(facing=1., contact=1.))]
+    watcher.see(Perceived(11., "at_home", (.4, .4, .5), (4., -18.), people, [], [], [], [], None, False, 0.), Log())
+    assert (watcher.near == "p2") == turns
+    names = Names()
+    names.update(p3="p1", p4="p4")
+    assert names.somebody(SimpleNamespace(id="p3", known=.2)) and not names.somebody(SimpleNamespace(id="p4", known=.2))
+
+
+@pytest.mark.parametrize("known, turns", [(.5, False), (1.4, True)])
+def test_a_second_person_is_nobody_to_turn_to_before_a_second_has_gone_by(known, turns):
+    """What the eyes take for a face for a moment may be a round clock."""
+    def sight(name, bearing, known, ago):
+        return Sight(name, "person", "person", bearing, 18., .7, "middle", known, ago, .9, "medium", moves=dict(facing=1.))
+    company, names, watcher = Company(), Names(), Judgment(SimpleNamespace(persona="at_home", modes=(.4, .4, .5), speech=(), events=(), seed=0), None, lambda *a: ("", 0., 0.)).watcher
+    first, both = [sight("p1", 4., 9., .45)], [sight("p1", 4., 11., 2.4), sight("p2", -40., known, .45)]
+    for t, sights in ((9., first), (11., both)):
+        scene = Perceived(t, "at_home", (.4, .4, .5), (4., -18.), sights, [], [], [], [], None, False, 0.)
+        names.look(t, sights, 4.)
+        partner, context = company.partner(scene, names), watcher.see(scene, Log())
+    assert (partner == "p2") == turns and context.company[0] == "p1"

@@ -58,9 +58,15 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--quick-pictures", action="store_true",
                    help="Do not hold the wireless robot's pictures back, for anybody. For --body-motion stream. How late they then "
                         "are has not been measured, so --body-camera-lag has to be found again")
+    p.add_argument("--hats", choices=("off", "mac", "replay"), default="off",
+                   help="A hat with a door sensor in it. mac listens to that over the Mac's Bluetooth: with the hat on she moves gently and does not lie "
+                        "down. replay plays --hats-file in the simulator. For --body-motion stream. loopy hats shows what the sensor says and learns it")
+    p.add_argument("--hats-file", type=Path, help="Reports of the sensor for --hats replay, one in each line")
     p.add_argument("--head-tracking-watchdog", choices=("stop", "monitor"), default="stop",
                    help="Action on sustained commanded-to-measured head error")
     p.add_argument("--body-checkpoint", type=Path, help="Extracted Gemma body adapter directory")
+    p.add_argument("--motors-on-wake", action="store_true",
+                   help="A Hey Loopy to an app that was started with the motors off switches them on, as play does, and gets her up")
     p.add_argument("--speech-director", type=Path,
                    help="Optional local NPZ readout for acting out a line in the Gemma speech pass")
     p.add_argument("--speech-gestures", choices=("auto", "playful", "checkpoint"), default="auto",
@@ -103,6 +109,11 @@ def parser() -> argparse.ArgumentParser:
                    help="GPT-Live reply timing (default high)")
     p.add_argument("--character", choices=("classic", "new"), default="classic",
                    help="Who Loopy is with GPT-Live, for comparison")
+    p.add_argument("--decide", choices=("off", "shadow", "on"), default="off",
+                   help="A quick decision of Gemini Decision 2 about every line near Loopy: whom it is for, and which look or small movement it asks "
+                        "for. shadow only writes it down beside the rules. The words of the last lines go to Google for it, with how many people are "
+                        "in view, where the voice comes from and whether whoever speaks looks at her. Only the names of people she has seen and can name "
+                        "are taken out, so it is off unless you choose it. Needs --er-paid-tier and GEMINI_API_KEY")
     p.add_argument("--live-model", choices=(*LIVE_MODELS, GPT_LIVE_MODEL), default=MODEL,
                    help="Live voice model used for the conversation")
     p.add_argument("--thinking-level", choices=("LOW", "MEDIUM", "HIGH"), default="LOW",
@@ -148,11 +159,12 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--behavior-autonomy", action="store_true")
     p.add_argument("--behavior-vision", action="store_true", help="Include current frozen image in local semantic reads; experimental contention")
     p.add_argument("--identity-gallery", type=Path, help="External enrollment manifest; observe-only trial")
-    p.add_argument('--identity-provider', choices=('local', 'openai', 'celeris'), default='local',
-                   help='Local Qwen, OpenAI Decisions, or Celeris celeris-1-decision for enrolled-face comparisons')
+    p.add_argument('--identity-provider', choices=('local', 'celeris'), default='local',  # and never OpenAI, whose terms forbid it whoever agrees
+                   help='Local Qwen or Celeris celeris-1-decision for enrolled-face comparisons. With --body-motion stream, local is '
+                        'the gallery that tools/dev/faces.py keeps on this computer, if there is one: no picture leaves it')
     p.add_argument("--identity-trace", type=Path)
     p.add_argument("--keepsake", choices=("on", "text", "off"), default="on",
-                   help="Keep a picture of each person and thing in memory while Loopy is awake and remind GPT-Live of them when "
+                   help="Keep in mind each person in words and each thing with a picture while Loopy is awake and remind GPT-Live of them when "
                         "its own memory was made smaller. text sends no pictures. With --body-motion stream, on also keeps pictures of the "
                         "room without the people in it, on this computer only and beyond the end of Play")
     p.add_argument("--room-file", type=Path, help="Where the pictures of the room are kept. By default in ~/.local/share/loopy/room, and "
@@ -264,10 +276,21 @@ def validate_args(args: argparse.Namespace) -> None:
         raise ValueError("--line-reader needs --body-motion stream and --line-reader-python")
     if args.look_reader is not None and (args.body_motion != "stream" or args.look_reader_python is None):
         raise ValueError("--look-reader needs --body-motion stream and --look-reader-python")
+    if args.decide != "off":
+        missing = [name for name, there in ((f"--live-model {GPT_LIVE_MODEL}", args.live_model == GPT_LIVE_MODEL), ("a camera", not args.no_camera),
+                                            ("--body-motion stream", args.body_motion == "stream"), ("--er-paid-tier", args.er_paid_tier)) if not there]
+        if missing:
+            raise ValueError(f"--decide needs {' and '.join(missing)}." + (
+                "" if args.er_paid_tier else " It sends the last lines of the talk and a few words about the people there to Google, which may use them on a free tier. If your Google "
+                "project has paid billing, say so with LOOPY_ER_PAID_TIER=1 in .env or the environment before the first start, or with --set er_paid_tier=true in a saved profile"))
     if args.quick_words is not None and args.body_motion != "stream":
         raise ValueError("--quick-words needs --body-motion stream")
     if args.quick_pictures and args.body_motion != "stream":
         raise ValueError("--quick-pictures needs --body-motion stream")
+    if args.hats != "off" and args.body_motion != "stream":
+        raise ValueError("--hats needs --body-motion stream")
+    if args.hats == "replay" and (args.mode != "simulator" or args.hats_file is None):
+        raise ValueError("--hats replay needs --mode simulator and --hats-file")
     if args.body_camera_fps is not None and args.body_controller != "gemma":
         raise ValueError("--body-camera-fps requires --body-controller gemma")
     if not 0 <= args.body_camera_lag <= .6:
@@ -365,6 +388,8 @@ def validate_args(args: argparse.Namespace) -> None:
         raise ValueError("End-of-speech silence must be 100-3000 ms, or 0 for the server default")
     if args.behavior_vision and args.behavior == "on" and not args.allow_image_contention:
         raise ValueError("Active multimodal behavior requires explicit image contention opt-in")
+    if args.behavior_vision and args.behavior_provider == 'openai':  # beside what was said, names and all
+        raise ValueError('OpenAI reads behavior from words alone. Leave --behavior-vision out')
     if args.behavior_provider == 'openai' and args.behavior == 'on':
         raise ValueError('Cloud behavior is available in Shadow until its policy is calibrated')
     if (args.behavior_provider == 'celeris' and args.behavior == 'on'

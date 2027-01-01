@@ -154,44 +154,57 @@ class Balance:
     """What the motion sensor in the head feels beyond the head's own movement (``reachy_mini.imu``, fifty times a second on the wireless robot).
 
     It sits on the board in the head and turns with it. ``up`` is found from its own orientation, whichever way round that is told, so nothing here
-    depends on how the chip is mounted. Its drift is small and slow and is taken off. It only raises a doubt, which the next pictures settle.
+    depends on how the chip is mounted. Its drift is small and slow and is taken off, and so is what the chip pulls by itself: a hundredth of
+    gravity, as its data sheet allows, adds up to a lift of six centimetres, and false alarms by the dozen. It only raises
+    a doubt, which the next pictures settle, and none while her own body swings round on its foot or has only just done so.
     """
 
     TURN_DEG, LIFT_M = 9., .06
     WINDOW_S, AFTER_S = 3., .6  # a turn by hand takes no longer, and a push at the desk is over and back before that
-    DRIFT_S, DRIFT_DPS = 15., 3.
+    DRIFT_S, DRIFT_DPS, KNOWN_S = 15., 3., 8.  # and nobody can tell a lift before that has been learnt for so long
+    OWN_DPS, OWN_S, MOST_S = 15., 1., 8.  # her body turns by itself, and has only just done so, and what was done to her longer ago than this is forgotten
     LEAK_S = .8  # a lift is over in a second, and what adds up for longer is an error
 
     def __init__(self):
         self.last, self.turned, self.drift = None, 0., 0.
         self.speed = self.height = 0.
+        self.pulls, self.known, self.own_at = np.zeros(3), 0., -math.inf  # by itself, on each of its axes, for how long that has been learnt, and when her body last turned
+        self.turns = False
         self.trail, self.felt = [], -math.inf
 
-    def feel(self, now, reading, yaw, z):
-        """Take one reading and where the encoders have the head: its yaw in degrees and its height in metres. True when somebody has moved Loopy."""
+    def feel(self, now, reading, yaw, z, body=0.):
+        """Take one reading and where the encoders have the head, its yaw in degrees and its height in metres, and the yaw of the body under it.
+        True when somebody has moved Loopy."""
         try:
             w, i, j, k = (float(v) for v in reading["quaternion"])
             spin, pull = (np.array([float(v) for v in reading[key]]) for key in ("gyroscope", "accelerometer"))
         except (KeyError, TypeError, ValueError):
             return False
-        before, self.last = self.last, (now, yaw, z)
+        before, self.last = self.last, (now, yaw, z, body)
         ways = (np.array([2 * (i * k + s * w * j), 2 * (j * k - s * w * i), 1 - 2 * (i * i + j * j)]) for s in (1, -1))
         up = max(ways, key=lambda v: float(v @ pull))
         if before is None or not 0 < now - before[0] < .3 or float(up @ pull) < 6.:
             self.trail = []
             return False
         dt = now - before[0]
+        self.own_at = now if abs(apart(body, before[3])) > self.OWN_DPS * dt else self.own_at
         off = math.degrees(float(spin @ up)) - float(apart(yaw, before[1])) / dt
         if abs(off - self.drift) < self.DRIFT_DPS:
             self.drift += dt / self.DRIFT_S * (off - self.drift)
         self.turned += (off - self.drift) * dt
+        self.known = min(self.known + dt, self.DRIFT_S)
+        self.pulls += dt / self.known * (pull - 9.81 * up - self.pulls)  # whatever moves comes to rest again, so nothing else is left in the long run
+        pull = pull - self.pulls
         leak = 1 - dt / self.LEAK_S
         self.speed = self.speed * leak + (float(up @ pull) - 9.81) * dt
         self.height = self.height * leak + self.speed * dt - (z - before[2])
-        self.trail = [row for row in self.trail if now - row[0] <= self.WINDOW_S] + [(now, self.turned)]
+        turns, just = now - self.own_at < self.OWN_S, self.turns
+        self.turns = turns  # what somebody did meanwhile is told as soon as her body rests
+        self.trail = [row for row in self.trail if now - row[0] <= (self.MOST_S if turns or just else self.WINDOW_S)] + [(now, self.turned)]
         settled = [t for at, t in self.trail if now - at <= self.AFTER_S]
-        moved = abs(self.height) > self.LIFT_M or (abs(np.median(settled) - self.trail[0][1]) > self.TURN_DEG and max(settled) - min(settled) < self.TURN_DEG / 3)
-        if not moved or now - self.felt < self.WINDOW_S:
+        lifted = self.known > self.KNOWN_S and abs(self.height) > self.LIFT_M
+        moved = lifted or (abs(np.median(settled) - self.trail[0][1]) > self.TURN_DEG and max(settled) - min(settled) < self.TURN_DEG / 3)
+        if turns or not moved or now - self.felt < self.WINDOW_S:
             return False
         self.felt, self.trail = now, []
         return True

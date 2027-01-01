@@ -27,6 +27,7 @@ from loopy.contracts.performance import read_performance
 from loopy.contracts.sound_direction import MAX_DIRECTION_AGE_S, direction_features
 from loopy.motion.body import BodyState, Pose
 from loopy.motion.dialogue import Dialogue
+from loopy.motion.gentle import unhurried
 from loopy.motion.look_around import Turn
 from loopy.motion.movement_events import movement_for_plan
 from loopy.motion.pose_goals import ConversationalGoals, PoseGoals
@@ -183,10 +184,13 @@ class WorkerFailed(RuntimeError):
 
 
 class PolicyWorker:
-    """One inference in flight over private pipes. The SDK process never imports Torch."""
+    """One inference in flight over private pipes. The SDK process never imports Torch.
+
+    With the stream nobody asks the model anything, so it is not started then, and this only tells what its folder holds."""
 
     def __init__(self, checkpoint):
         self.checkpoint = Path(checkpoint).expanduser()
+        self.started = False
         self.speech_director = None
         self.process = None
         self._request_id = 0
@@ -266,6 +270,7 @@ class PolicyWorker:
             except BaseException:
                 await self.close()
                 raise
+        self.started = True
 
     async def predict(self, observation):
         stamp = None
@@ -357,6 +362,7 @@ class BodyPolicy:
         may say which speech gestures it wants."""
         self.host, self.worker, self.read_pose = host, worker, read_pose
         self.stream = None  # a StreamBody plays everything but named movements when set
+        self.lifted = False  # whether the last lift was only for a lost link
         self.lookout = None  # what looks around for it, remembers the pictures and tells System 2
         self.fixed_plans = fixes
         self.movements = getattr(getattr(host, "motion", None), "movements", None)
@@ -405,7 +411,7 @@ class BodyPolicy:
         self.discard_reasons = Counter()
         self.inference_s = deque(maxlen=240)
         self.error = None  # The host withdraws all motion when this is set. A lost worker does not set it.
-        self.worker_state = "running"  # or restarting, failed
+        self.worker_state = "running" if getattr(worker, "started", True) else "left out"  # or restarting, failed
         self.worker_fault = self.last_decision_fault = self._restarting = None
         self.worker_restarts = self.decision_faults = 0
         self.worker_ready_at = float("-inf")
@@ -504,10 +510,11 @@ class BodyPolicy:
         if tracker is not None:
             tracker.reset()
 
-    def wake(self):
-        """The body begins to rise. Its live senses start anew."""
+    def wake(self, again=False):
+        """The body begins to rise. Its live senses start anew. ``again`` if she was up a moment ago, before the link was lost."""
+        self.lifted = again
         if self.stream is not None:
-            self.stream.wake(self.host.clock())
+            self.stream.wake(self.host.clock(), again)
         if self.lookout is not None:
             self.lookout.anew(wakes=True)
 
@@ -517,8 +524,13 @@ class BodyPolicy:
 
     @property
     def streaming(self):
-        """The stream drives the body. After repeated faults the plans below take over again."""
+        """The stream drives the body. After repeated faults the plans below take over again, if there is a model to make them."""
         return self.stream is not None and self.stream.fault is None
+
+    @property
+    def stands_by(self):
+        """The stream has given up and no model is there to take over. She holds still until it is back, but for what somebody asks for by name."""
+        return self.stream is not None and not self.streaming and self.worker_state == "left out"
 
     @property
     def stops_itself(self):
@@ -532,6 +544,16 @@ class BodyPolicy:
         motion = self.host.motion
         return (self.streaming and not self.error and not motion.enabled and self.host.runtime.snapshot.state == State.ENGAGED
                 and motion.body.state == BodyState.HELD and motion.body.before == BodyState.AWAKE)
+
+    @property
+    def rising(self):
+        """She was up when the link was lost, had sunk meanwhile and is being lifted. A stop said now counts as soon as she stands."""
+        return self.lifted and self.streaming and not self.error and self.host.motion.body.state == BodyState.WAKING and self.host.runtime.snapshot.state == State.ENGAGED
+
+    @property
+    def hears(self):
+        """Whether what people say counts for the body. Never while it sleeps."""
+        return self.stream is not None and (self.ready() or self.cut_off or self.rising)
 
     @property
     def in_doubt(self):
@@ -711,10 +733,10 @@ class BodyPolicy:
         phrase = args["instruction"].strip().casefold().rstrip(".!")
         named = (phrase in SPOKEN_WAVES or args.get("movement") or args.get("hold_across_interruptions")
                  or plan is not None or around is not None)
-        if self.worker_state != "running" and not named:
-            raise ValueError("Only named movements, looks and holds work while Gemma is unavailable")
         if self.streaming and not named and not getattr(self.worker, "uses_reactions", False):
             raise ValueError("This body needs a named movement, or perform for anything freer")
+        if self.worker_state != "running" and not named:
+            raise ValueError("Only named movements, looks and holds work while Gemma is unavailable")
         if self.stream is not None and args.get("hold_across_interruptions") and not args.get("movement"):
             self.stream.rule((), None, self.host.clock())  # told to stop
             self.host.motion._pending_head = None  # nor does a routine begin that waits for the body to come to rest
@@ -763,6 +785,8 @@ class BodyPolicy:
         elif self.stream is not None and self.stream.run is not None:
             self.stream.end(self.issued, "a new request")
         if args.get('movement') and purpose == 'request':
+            if self.stream is not None and self.stream.hatted(self.issued):
+                args = unhurried(args)
             self.precise_request = dict(args)
             self.paired_turn = paired_turn
             self.last_movement = dict(
@@ -854,10 +878,23 @@ class BodyPolicy:
         self.scope, self.spoken_hold, self.hold_until = host.runtime.snapshot.scope, True, at + SPOKEN_HOLD_S
         self.instruction = "Hold your head still."
         self.stream.rule((), None, now)
+        self._end_all("told to stop")
+
+    def rest(self, why):
+        """Whatever goes on ends here, whoever asked for it, though nobody has said stop. ``StreamBody`` knows how long she then keeps still.
+        Whoever has been told to be still stays so."""
+        if self.stream.frozen or self.hold_until > self.host.clock() and self.precise_request is None:
+            return
+        self.resume_attention()
+        self.pending_cue = None
+        self._end_all(why)
+
+    def _end_all(self, why):
+        motion = self.host.motion
         if self.stream.run is not None:
-            self.stream.end(now, "told to stop")
-        host.motion._pending_head = None
-        host.motion._preempt_take(host.motion.now)
+            self.stream.end(self.host.clock(), why)
+        motion._pending_head = None
+        motion._preempt_take(motion.now)
         self._take_back_the_gaze()
         self.decision_requested.set()
 
@@ -883,7 +920,7 @@ class BodyPolicy:
 
     def offer_words(self, utterance, text, at):
         """What somebody has said so far, again with every new word."""
-        if self.stream is not None and isinstance(text, str) and (self.ready() or self.cut_off):
+        if self.hears and isinstance(text, str):
             self.stream.offer_words(utterance, text, at)
 
     def offer_user_text(self, utterance, text, at):
@@ -1152,7 +1189,7 @@ class BodyPolicy:
 
     def offer_audio(self, obs):
         self._await_sound(self.host.clock())  # also while something else than the stream moves the body
-        hears = self.stream is not None and (self.ready() or self.cut_off)  # never while it sleeps
+        hears = self.hears
         if hears:
             self.stream.listen(self.host.clock())  # also while something else than the stream moves the body
         if hears and self.stream.ears is not None and obs.pcm:
@@ -1499,7 +1536,7 @@ class BodyPolicy:
 
     def can_follow_face(self, now):
         """Yield idle gaze only after the active learned trajectory and any directed hold."""
-        return (not self.streaming and self.active() and self.effect is None and now >= self.hold_until
+        return (not self.streaming and not self.stands_by and self.active() and self.effect is None and now >= self.hold_until
                 and bool(self.frames) and now - self.frames[-1][0] <= self.max_camera_age
                 and (not self.samples or self.ear_plan or now >= self.started + (len(self.samples) - 1) / 50))
 
@@ -1511,6 +1548,8 @@ class BodyPolicy:
         self._await_sound(now)
         if self.stream is not None and self.samples and self.ready():
             self.stream.listen(now)
+            if self.precise_request is not None:
+                self.stream.goes_on_judging(now)
         if self.streaming and not (self.active() and self.samples):
             return self.stream.target(now, hold)
         if not self.active() or not self.samples:
@@ -1768,6 +1807,8 @@ class BodyPolicy:
             return
         if self.streaming:
             await self._judge(now)
+            return
+        if self.stands_by:
             return
         if self.single_gesture:
             if self.samples:

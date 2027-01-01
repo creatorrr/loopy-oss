@@ -9,7 +9,7 @@ thing happened, not when it was noticed. Nothing here waits, moves anything, or 
     scene.begin(at)                   something began to sound that stands out, and nobody knows what
     scene.name(at, what, sure)        what a sound turned out to be, once ``sound.names`` can tell
     scene.room(harks, speaking)       the level of the room, and whether somebody is speaking now
-    scene.speaks(spans)               who the diarizer has heard lately, as (voice, from, until)
+    scene.speaks(spans, known)        who the diarizer has heard lately, as (voice, from, until), and whose turns those were by the gallery of voices
     scene.toward(now, heading, flag, off, lean)    a fresh answer of the microphone array: a bearing in the room, ``off`` the head's own, and its pitch and roll
     scene.words(now, line, text)      all the words of somebody's line so far, from the conversation's transcript
     scene.write(line, began, text, ended)    the same from quicker ears, with when it was said
@@ -61,6 +61,7 @@ PAUSE_S = 1.2   # a voice that comes back after longer than this begins a new li
 REST_S, SAYS_S = .5, .25  # and after this long it may go on to somebody else, if it goes on for more than a breath. Within a sentence people rest for less
 FIRST_S = .8    # where a voice comes from is told at once, and once more when it has gone on for so long and that is sure
 HINT, SURE_OF = .35, .5  # how likely a place has to be to be told of, and to be sure of it
+SIDEWAYS_DEG = 9.  # what is heard farther than this from where the head points is to one side
 AGREED = 3      # and so many answers have to say so before a voice is surely there. One wild one is nobody
 EYES_S, EDGE_DEG = 1.5, 7.  # pictures no older than this show who is there, except so near their edge
 FACE_S = 6.     # and a face that was seen so lately is still there
@@ -73,6 +74,7 @@ BEATLESS_S = 4.  # music without a beat for so long has ended, if nothing said s
 PLAINLY = 12    # ticks of the writer for which a beat has to have been sure before anybody believes in it, more than one look back of the ears
 AGAIN_S = 8.    # and a song that comes back so soon after its last beat needs no second proof
 SONG_S = 60.    # nor another look around for where it comes from
+CERTAIN, CERTAIN_S = .97, 1.  # and with ears this certain for so long it is one, however its beat goes. A machine may come to .95, and not for a whole second
 ENDS = re.compile(r"[.!?…][\"'”’]*$")
 # What the names of ``sound.names`` are called here, so that ``watch`` files each under its kind. Music and voices have cues of their own.
 WHAT = dict(bang="a sudden loud noise", clap="applause", laugh="laughter", alarm="alarm", animal="an animal", odd="an odd noise", background="door")
@@ -80,8 +82,10 @@ NO_NOISE = frozenset({"speech", "music", "tapping"})  # others tell of these
 BY_PEOPLE = frozenset({"laughter", "applause"})
 SOMETHING = "a sound"  # nobody can say what
 LOUD = frozenset({"loud", "very loud"})
-NAMELESS_S = .12  # the ears know a bang for one so long after they know that something began, nine times in ten
+NAMELESS_S = .2  # the ears know a bang for one so long after they know that something began, and by then a word has begun to sound like one
+WORDS_S = .5    # and what does is somebody's first syllable, if by so long after it a voice is known for one
 APART_S = .5    # what is heard sooner after a sound than this is the same one
+USED_S, USED, USED_DB = 900., 3, 3.  # a bang is no news when there were so many in so long that were as loud, or this much softer. Some machines have one every few minutes
 PAUSES_S = 1.5  # people who laugh or clap pause for as long as this
 FADED_DB, ENDED_S = 15., 1.  # a laugh so much quieter than at its loudest has ended, and so long after that nobody answers it
 INSIDE, WITHIN = re.compile(r"[^\W_][^\s.,!?।…—-]*$"), re.compile(r"[^\s.,!?।…—-]")  # the beginning of a word, and what may go on with it
@@ -119,10 +123,12 @@ class _Line:
     near: str | None = None  # who was alone in that direction as they began. They may be elsewhere by now, and somebody else there
     quick: bool = False  # its words come from quicker ears than the transcript's
     voice: str = ""  # whose it is by its sound
+    name: str | None = ""  # and who that is, see ``facts.Voice``
     own_until: float = -math.inf  # when that voice was last heard in it, though the diarizer only tells of the last two seconds
     headings: list = field(default_factory=list)  # what the array answered about it
     place: whence.Place | None = None
     chances: np.ndarray | None = None  # and of every other place
+    ears: float | None = None  # and where the array alone puts it
     rests: list = field(default_factory=list)  # (from, until, how many quick words came before it) of each pause in it
 
     @property
@@ -149,6 +155,7 @@ class _Noise:
     known: float | None = None  # when the namer told that people laugh or clap, or never if that was no news
     told: bool = False  # it has no name and was loud enough to be told of all the same
     strange: bool = False  # and is worth a look
+    hers: bool | None = None  # whether Loopy may have made it herself. The ears tell of no bang that she may have made
 
     @property
     def bearing(self):
@@ -220,11 +227,16 @@ class LiveScene:
         """A new day: nothing from before this moment is remembered."""
         self.began, self.people, self.gestures = now, {}, {}
         self.noises, self.lines, self.own, self.voices, self.spans = [], [], [], [], ()
+        self.bangs = {}  # when each was, and its level at the loudest
         self.used = {}  # characters of each transcript that quicker ears had written down
         self.told_of, self.pieces = {}, deque(maxlen=300)  # characters of each transcript so far, and (when it was said, words) of every piece
         self.levels, self.vocal, self.headings, self.heard = deque(maxlen=150), Vocal(), deque(maxlen=64), None
+        self.mine = deque(maxlen=150)  # how loud Loopy herself may have been at the times of ``levels``
+        self.wordlike = -math.inf  # when it last sounded as if somebody spoke, whether or not they did
         self.tune, self.periods, self.beat_at, self.taps, self.waltz = None, deque(maxlen=25), -math.inf, (), False
-        self.beats_from = -math.inf  # when the first of these beats was heard
+        self.beats_from = self.sure_at = -math.inf  # when the first of these beats was heard, and the last that was sure
+        self.sure = 0  # ticks for which it was, but for shorter doubts than ``AGAIN_S``
+        self.doubted = now  # when the ears were last less than certain of music
         self.orders, self.laughed, self.noticed = None, -math.inf, Noticed()
         self.told = []  # the sounds in the last record, for whoever studies it later
         self.pictured = -math.inf  # the last picture
@@ -251,7 +263,7 @@ class LiveScene:
             if self.tune is None or self.tune["quiet"] is not None:
                 again = self.tune is not None and seen.at - self.tune["quiet"] < SONG_S  # it comes from where it came from before
                 self.periods.extend(self.tune.get("periods", ()) if again else ())  # and goes on as it did, until its beat is heard to be another
-                self.tune = dict(began=seen.at, quiet=None, place=self.tune["place"] if again else None, again=again)
+                self.tune = dict(began=seen.at, quiet=None, place=self.tune["place"] if again else None, again=again, proven=again and self.tune["proven"])
             self.tune["thin"] = False
         elif seen.kind == "music_stop":
             if self.tune and self.tune["quiet"] is None:
@@ -263,9 +275,9 @@ class LiveScene:
             near = self._near(seen.at)
             if near is None or near.what == SOMETHING:
                 self.noises = [n for n in self.noises if n is not near]
-                self._noise(near or _Noise(seen.at), WHAT[seen.kind], .8)
+                self._noise(replace(near or _Noise(seen.at), hers=False), WHAT[seen.kind], .8)
             elif seen.kind == "bang" and not near.named:  # one clap may be anything, and a bang is a bang
-                near.what = WHAT["bang"]
+                near.what, near.hers = WHAT["bang"], False
 
     def begin(self, at):
         """Something stands out that may never get a name. Nobody has one for a whistle, and half of all single claps are no bang to the ears."""
@@ -282,7 +294,7 @@ class LiveScene:
             return  # so that is all it was, and the next one is less of a surprise
         self.noises = [n for n in self.noises if n is not near]
         playing = self.tune is not None and self.tune["quiet"] is None
-        if what in NO_NOISE or what == "clap" and playing:  # then it is in the song, or somebody claps along
+        if what in NO_NOISE or what == "clap" and playing or what == "odd" and self._spoken(at):  # then it is in the song, or somebody claps along, or it is a word
             return
         what, maybe = WHAT.get(what, what), WHAT.get(maybe, maybe)
         if what == "laughter":
@@ -309,7 +321,12 @@ class LiveScene:
         for h in harks:
             self.heard = h.at
             self.levels.append((h.at, h.level))
+            self.mine.append((h.at, h.mine))
+            self.wordlike = h.at if h.speech > .5 else self.wordlike
             self.vocal.hear(h.at, h.level, h.speech, h.rise)
+            self.doubted = h.at if h.music < CERTAIN else self.doubted
+        if harks and self.tune is not None and self.tune["quiet"] is None and self.heard - self.doubted > CERTAIN_S:
+            self.tune["proven"] = True
         for a in self.headings if harks else ():
             if a.level is None and a.at < self.heard - .1:  # the array is sooner than the ears
                 a.level = max((v for t, v in self.levels if abs(t - a.at) <= .1), default=None)
@@ -331,10 +348,11 @@ class LiveScene:
             self.lines[-1].headings.append(new)
             del self.lines[-1].headings[:-KEEPS]
 
-    def speaks(self, spans):
+    def speaks(self, spans, known=()):
         """The diarizer tells voices apart, half a second late, and one line may hold two of them. Then the second gets one of its own,
-        with the words that come from then on."""
+        with the words that come from then on. ``known`` are (voice, from, until, name) of whole turns, as ``perception.voice`` tells them."""
         self.spans = spans = [s for s in spans if s[1] >= self.began]
+        self._name(known)
         x = self.lines[-1] if self.lines else None
         mine = x and self._voice(x)
         if not mine or not math.isfinite(last := max([x.own_until, *(until for voice, _, until in spans if voice == mine)])):
@@ -347,6 +365,14 @@ class LiveScene:
             self._breaks_in(_Line(began, x.key, x.skip + len(x.words), voiced=max(x.voiced, other[-1][2]), over_me=x.over_me, quick=x.quick, voice=other[0][0],
                                   rests=[r for r in x.rests if r[0] > began]))
             x.voiced, x.worded, x.rests = min(x.voiced, last), min(x.worded, last), [r for r in x.rests if r[1] < min(began, last)]
+
+    def _name(self, known):
+        """Whose lines those are by the gallery of voices. A turn may go on over several lines, and what was sure of one is not taken back."""
+        for x in self.lines[-6:]:
+            there = [(min(until, x.last + .2) - max(since, x.began - .3), name) for voice, since, until, name in known if voice == self._voice(x)]
+            within, name = max(there, key=lambda t: t[0], default=(0., ""))
+            if within > .1 and (name or not x.name):
+                x.name = name
 
     def _breaks_in(self, line):
         """A line is known for one of its own only after it began. What the array has said since then is about this one, or since it
@@ -380,10 +406,14 @@ class LiveScene:
                 self._breaks_in(x := _Line(max(self.began, began), over_me=self._speaking(began)))
                 self.lines.sort(key=lambda x: x.began)
             elif x.key is not None:
-                self.used[x.key] = x.skip + len(x.words)
+                self._has_used(x.key, x.skip + len(x.words))
             x.key, x.quick, x.skip = line, True, 0
         if len(text) >= x.skip:
             x.words, x.worded = text[x.skip:].strip(), ended
+
+    def _has_used(self, line, characters):
+        """Only of the last lines, since nobody goes on with an older one."""
+        self.used = {k: v for k, v in [*self.used.items()][-31:] if k != line} | {line: characters}
 
     def words(self, now, line, text, spare=False):
         """``spare`` is for a transcript that comes while quicker ears listen. It tells nothing, and goes on from there if they fail."""
@@ -395,14 +425,14 @@ class LiveScene:
                 piece = begun[0] + piece
             self.pieces.append((now - TOLD_LATE_S, piece))
         if spare:
-            self.used[line] = len(text)
-            return
+            return self._has_used(line, len(text))
         mine, used = [x for x in self.lines if x.key == line and not x.quick], self.used.get(line, 0)
         if used and text[used - 1:used].isalnum():  # it had come to the middle of a word
             used += re.match(r"\w*[^\w\s]*", text[used:]).end()
         before = max(used, *(x.skip + len(x.words) for x in mine), 0)
         if n := written(text[before:], " ".join(x.words for x in self.lines if x.quick and now - x.last < 8)):
-            self.used[line] = used = before = before + n
+            used = before = before + n
+            self._has_used(line, used)
         if mine and used > mine[-1].skip:  # quicker ears wrote down what came after it
             mine = []
         if not re.search(r"\w", text[before:]) and (not mine or self.lines and self.lines[-1].key is None):
@@ -443,13 +473,17 @@ class LiveScene:
         self.taps = tuple(t for t in taps if t >= self.began)
         if beat is not None:
             tune = self.tune
-            known = tune is not None and (not tune["thin"] if tune["quiet"] is None else now - tune["quiet"] < AGAIN_S)
-            if beat.sure >= SURE or known:  # to what is surely music the body sways softly until its beat is sure too
+            known = tune is not None and (not tune["thin"] if tune["quiet"] is None else tune["proven"] and now - tune["quiet"] < AGAIN_S)
+            if beat.sure >= SURE or known:
                 self.periods.append(beat.period)
+            if beat.sure >= SURE:  # to the ear a machine can be music too, with a beat that is hardly ever as sure as this for more than one look
+                self.sure, self.sure_at = self.sure + 1 if now - self.sure_at < AGAIN_S else 1, now
+                if tune is not None and self.sure > PLAINLY:
+                    tune["proven"] = True
             self.beats_from = now if now - self.beat_at > BEATLESS_S else self.beats_from
             self.beat_at, self.waltz = now, beat.bar is not None
             if (tune is None or tune["quiet"] is not None) and len(self.periods) > PLAINLY:  # thin music has a beat and no start, so without its beat nothing is left of it
-                self.tune = dict(began=self.beats_from - 1., quiet=None, place=None, thin=True)
+                self.tune = dict(began=self.beats_from - 1., quiet=None, place=None, thin=True, proven=True)
         elif self.tune and self.tune["quiet"] is None and now - max(self.beat_at, self.tune["began"]) > BEATLESS_S and (self.periods or self.tune["thin"]):
             self.tune["quiet"] = self.beat_at
             self.periods.clear()
@@ -528,21 +562,40 @@ class LiveScene:
                 self._find(n, now, eyes if n.what in BY_PEOPLE else 1., here)
             if n.known is None and n.what in BY_PEOPLE:
                 n.known = now if n.named else -math.inf
-        out = [Heard(round(now - n.at, 2), n.what, round(n.sure, 2), n.maybe, n.bearing if n.what != SOMETHING or n.strange else None, self._loud(n), now - n.at < .5,
-                     sum((o.told or o.what != SOMETHING if n.what == SOMETHING else o.what == n.what) and 0 < n.at - o.at < 15 for o in self.noises), self._known(now, n),
+        other = {n.at for n in self.noises if n.what != WHAT["bang"]}  # the namer knows better now
+        self.bangs = {at: loud for at, loud in self.bangs.items() if now - at < USED_S and at not in other}
+        out = [Heard(round(now - n.at, 2), n.what, round(n.sure, 2), n.maybe, n.bearing if n.what != SOMETHING or n.strange else None, self._loud(n), now - n.at < .5, self._like(n), self._known(now, n),
                      n.place.other if n.place and n.place.sides and (n.what != SOMETHING or n.strange) else None)
-               for n in self.noises if now - n.at < 8 and not self._tapped(n) and (n.what != SOMETHING or self._worth_an_ear(n, [facing[0], *here]))]
+               for n in self.noises if now - n.at < 8 and not self._tapped(n) and not self._hers(n) and (n.what != SOMETHING or self._worth_an_ear(n, [facing[0], *here]))]
         self.told = sorted(out, key=lambda h: -h.ago)[-6:]
         return self.told
+
+    def _like(self, noise):
+        """How many like it there were just before, and of bangs in the last quarter of an hour, if she is used to them by now. A row of them is one,
+        or it would pass for a machine at once, and the next single bang would be no news."""
+        lately = sum((o.told or o.what != SOMETHING if noise.what == SOMETHING else o.what == noise.what) and not o.hers and 0 < noise.at - o.at < LIKE_S for o in self.noises)
+        as_loud = sorted(at for at, loud in self.bangs.items() if noise.at - at > APART_S and loud > self.bangs[noise.at] - USED_DB) if noise.at in self.bangs else []
+        times = sum(at - last > LIKE_S for last, at in zip([-math.inf, *as_loud], as_loud, strict=False))
+        return max(lately, times if times >= USED else 0)
 
     def _worth_an_ear(self, noise, known):
         """Whether what has no name is told at all: when it is loud and no voice. It is told where it was, and so is worth a look, when it
         came from where Loopy neither looks nor sees anybody."""
-        voice = any(x.began < noise.at + .3 and x.voiced > noise.at for x in self.lines)
-        heard = bool(self.levels) and self.levels[-1][0] > noise.at + NAMELESS_S
-        noise.told = noise.told or heard and not voice and self._loud(noise) in LOUD
+        heard = bool(self.levels) and self.levels[-1][0] > noise.at + (WORDS_S if self.wordlike > noise.at - .1 else NAMELESS_S)
+        noise.told = noise.told or heard and not self._spoken(noise.at) and self._loud(noise) in LOUD
         noise.strange = noise.strange or noise.told and noise.bearing is not None and all(abs(noise.bearing - b) > SAME_DEG for b in known)
         return noise.told
+
+    def _hers(self, noise):
+        """Whether it was no louder than Loopy's own motors and voice may have been. Nobody takes those for a laugh."""
+        if noise.hers is None and self.levels and self.levels[0][0] <= noise.at < self.levels[-1][0] - NAMELESS_S:
+            loud, mine = (max((v for t, v in rows if noise.at - .06 <= t <= noise.at + .3), default=-math.inf) for rows in (self.levels, self.mine))  # some sound may be missing
+            noise.hers = loud < mine
+        return noise.hers and noise.what not in BY_PEOPLE
+
+    def _spoken(self, at):
+        """Whether somebody was speaking then, or has begun to with that."""
+        return any(x.began < at + .3 and x.voiced > at for x in self.lines)
 
     def _known(self, now, noise):
         """Seconds since the namer told that somebody laughs or claps, while they still do or have only just stopped."""
@@ -564,6 +617,8 @@ class LiveScene:
         usual = [v for t, v in self.levels if t < noise.at - .1]
         if peak is None or len(usual) < 10:  # it has passed out of memory, or there was nothing to compare with
             return noise.loud or ("loud" if noise.what == WHAT["bang"] else "ordinary")
+        if noise.what == WHAT["bang"]:
+            self.bangs[noise.at] = peak
         rise = peak - float(np.median(usual))
         noise.loud = "very loud" if rise > 40 else "loud" if rise > 26 or noise.what == WHAT["bang"] else "ordinary" if rise > 8 else "quiet"
         return noise.loud
@@ -596,6 +651,8 @@ class LiveScene:
                 like = next((o.chances for o in reversed(self.lines[:i]) if o.near == "" and (not known or o.voice == known)), None)
                 x.chances = whence.chances(x.headings, now, like, eyes, whence.STAYS if known else UNSEEN)
                 x.place = whence.place(x.chances)
+                alone = whence.place(whence.chances(x.headings, now)) if len(x.headings) > 1 else None
+                x.ears = alone.bearing if alone and self._told(alone, HINT) else None
             bearing = x.place.bearing if x.place and len(x.headings) > 1 and self._told(x.place, HINT) else None
             sure = bearing is not None and x.place.sure >= SURE_OF and x.headings[-1].at - x.began > FIRST_S
             again = bearing if sure and whence.agree(x.headings, bearing) >= AGREED else None
@@ -605,7 +662,8 @@ class LiveScene:
                 x.near = close[0] if len(close) == 1 else ""
             whole = Voice(self._who(bearing), " ".join(x.words.split()), round(now - x.began, 2), 0. if going else round(now - x.last, 2), bearing,
                           x.near or "", "", x.over_me, again, self._voice(x), x.place.other if bearing is not None and x.place.sides else None,
-                          told=self._transcript(x), silent=round(max(0., now - x.voiced), 2) if math.isfinite(x.voiced) else None)
+                          told=self._transcript(x), silent=round(max(0., now - x.voiced), 2) if math.isfinite(x.voiced) else None, name=x.name, ears=x.ears,
+                          ahead=x.ears is not None and float(np.median([abs(a.off) for a in x.headings])) < SIDEWAYS_DEG)
             rests = [r for r, until in zip(x.rests, [*(a for a, *_ in x.rests[1:]), x.voiced], strict=True) if until - r[1] > SAYS_S] if x.rests else ()
             out.append(replace(whole, parts=self._parts(now, x, whole, rests)) if rests else whole)
         return out[-6:]
@@ -648,7 +706,7 @@ class LiveScene:
             if now - m["began"] > .5 and (heard := [a for a in self.headings if m["began"] <= a.at <= (m["quiet"] or now)]):  # the longer the song, the surer
                 m["place"] = self._told(whence.place(whence.chances(heard, now))) or m["place"]
             bearing = m["place"].bearing if m["place"] else facing[0] if now - m["began"] > 1. or m.get("again") else None
-            bpm = round(60 / float(np.median(self.periods))) if len(self.periods) > PLAINLY else None
+            bpm = round(60 / float(np.median(self.periods))) if m["proven"] and len(self.periods) > PLAINLY else None
             out.append(Tune("music", round(now - m["began"], 2), m["quiet"] is None, 0. if m["quiet"] is None else round(now - m["quiet"], 2), bearing, bpm,
                             dropped=round(now - m["dropped"], 2) if now - m.get("dropped", -math.inf) < 10 else None, waltz=self.waltz))
         if len(self.taps) > 2 and not any(n.named and n.what == "applause" and self._among_taps(n) for n in self.noises):

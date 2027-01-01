@@ -195,6 +195,16 @@ class Diarization:
                                latest.available_at, spans[-64:],
                                self.voice.identities(at) if self.voice is not None else ()))
 
+    def between(self, begin, end):
+        """The same of the time in which something was said, or None. Its text comes two or three seconds later, when ``recent`` has forgotten it.
+        Whose voices those are is told as it is known by now."""
+        chunks = [a for a in self.history if a.audio_end > begin and a.audio_start < end] if self.sync() else ()
+        if not chunks:
+            return None
+        spans = tuple(replace(s, start=max(s.start, begin), end=min(s.end, end)) for a in chunks for s in a.spans if s.end > begin and s.start < end)
+        return filtered_activity(SpeakerActivity(self.generation, chunks[0].audio_start, chunks[-1].audio_end, chunks[-1].available_at, spans[-256:],
+                                                 self.voice.identities(self.clock()) if self.voice is not None else ()))
+
     def status(self):
         value = self.recent()
         return {'mode': self.mode, 'state': self.state, 'fault': self.fault,

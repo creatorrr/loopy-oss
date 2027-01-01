@@ -7,6 +7,8 @@
     watching.events(since)    nods, shakes and waves noticed after ``since``
     watching.picture          the last picture, for whoever wants each one once
     watching.curios           what there is to look at in the room, ``curios.Curios``, if it was asked to be ``curious``
+    watching.closer = True    also look for the small faces of people on a screen, a part of every picture at a time
+    watching.on_screen(now)   (bearing, elevation) of each of them. They are nobody in the room, and never among ``people``
     watching.forget(now)      Loopy wakes: no picture or gesture from before now will be told
 
 Nothing here blocks, raises or moves anything. A thread hands the newest picture to ``watching_worker.py`` in a
@@ -41,7 +43,7 @@ from loopy.paths import CHECKOUT_ROOT
 from loopy.perception.contact import Contact, fetched
 from loopy.perception.curios import Curios
 from loopy.perception.fusion import MEASURED_FOCAL_720P, Calibration
-from loopy.perception.watching_worker import HEADER
+from loopy.perception.watching_worker import HEADER, PARTS
 
 LOG = logging.getLogger("reachy.watching")
 FRESH_S = .5  # what was last seen longer ago than this is not reported
@@ -67,10 +69,26 @@ _side = [1.5] * 2 + [.1] * 4 + [.4] * 6 + [1.] * 4 + [.5] * 3  # lids blink, bro
 FACE_WEIGHT = np.array(_side * 2 + [1.] * 5)
 HEAD_M = .235  # chin to crown
 HEAD_WIDE = .72
+NEAR_S = 2.  # so long somebody is taken to be as near as they were, though all that shows of them is a chin
+EDGE = .04  # a head that reaches higher in the picture than this is cut off
 MIDDLE = np.array([0., .017, -.055])  # of the head, from the bridge of the nose
 BOX_M = .16  # side of the detector's box at the face
 SHOULDERS_M = .36
 FALL_M = .0012  # how far the face falls for each degree of a nod: .7 to 1.5 mm in people who move by themselves
+
+
+SMALL = .06  # of the picture's width at the most, for a face on a screen that somebody holds up
+SCREEN_DEG, SCREEN_S = 6., 3.  # a small face so near to one of the last seconds is the same, though the laptop is moved about
+
+
+class Small(NamedTuple):
+    """A small face in the picture, which may be on a screen."""
+
+    bearing: float
+    elevation: float
+    since: float
+    at: float
+    times: int = 1
 
 
 class Known(NamedTuple):
@@ -312,8 +330,10 @@ class Habit:
 
 
 HABITS = dict(nod=Habit(5., 3, 6.5, 4.), shake=Habit(10., 3, math.inf), wave=Habit(.14, 3, math.inf))
+AT_FACE = .5  # a hand that is mostly no farther than this from the middle of the face, in head heights, rubs the nose and does not wave
 QUICK_S, STAY_S = .55, .45  # the middle part of one swing, and the turn before the next
 CHIN, FALL = .45, .35  # the least share that each of the two has in every swing of a nod
+TURNS_S = 5.  # whoever turns round on a chair has their shoulders narrow so soon after they were broad, also when the face comes back at the other side
 STEADY_DPS = 6.  # the height in the room counts half as much, about, while Loopy's own head turns this fast
 
 
@@ -367,7 +387,9 @@ class _Track:
         self.id, self.born, self.person, self.known = ident, at, None, {}
         self.turning, self.usual = Steady(2., .12), Usual((4., 4., 5.), (8., 40., 15.))
         self.shoulders, self.upright = Steady(1.5, .1), Usual((3.,), (8.,))
+        self.near_at = at  # when something last showed how far away they are
         self.breadth, self.contact = 0., Contact()  # of the shoulders in metres, when they face Loopy, and since when they look into her eyes
+        self.wide = deque(maxlen=150)  # (when, how broad they looked), however far away that was
         self.place = Steady((3., 3., 1.), (.3, .3, 3.))
         self.heads, self.palms, self.lips, self.spots, self.paces, self.sides = (deque(maxlen=90) for _ in range(6))
         self.events, self.counted = {}, {}  # the latest of each kind, and when its last counted swing began
@@ -377,11 +399,16 @@ class _Track:
         ahead = min(max(at - self.place.at, 0.), .5)
         return self.place.x + self.place.speed * (ahead, ahead, 0)  # distance is too rough to have a speed
 
+    def whole(self, view, at, found):
+        """This sighting as theirs: a face that is only the lower part of a near one stands for all of it."""
+        return found if found["box"] is None else _under_the_edge(view, found, self.expected(at), at - self.near_at < NEAR_S)
+
     def see(self, at, now, found, view, spin):
         """Take in one sighting, a dict from ``sightings``. Quick turns of Loopy's own head make everything less sure."""
         calm, self.now = math.exp(-spin / 120), now
         if self.person is not None and found["box"] is not None:
-            found = _under_the_edge(view, found, float(self.place.x[2]))
+            whole, found = found, self.whole(view, at, found)
+            self.near_at = at if found is whole else self.near_at
         sure = found["sure"] * calm
         bearing, elevation, far = (float(v) for v in self.place(at, [found["bearing"], found["elevation"], found["distance"]]))
         side = view.left + far * math.cos(math.radians(elevation)) * math.sin(math.radians(bearing))
@@ -419,7 +446,10 @@ class _Track:
             gap = min(at - self.known["breadth"].at, .2) if "breadth" in self.known else .2
             self.breadth = self.breadth or broad
             self.breadth += (broad - self.breadth) * gap / (.6 if broad > self.breadth else 40.)  # nobody grows, so whoever looks narrow has turned
-            facts["broad"] = broad / max(.1, self.breadth)
+            self.wide.append((at, found["breadth"]))
+            # Half a face at the edge of the picture looks twice as far away, and what is reckoned with that has not turned. Shoulders that turn get narrow by themselves.
+            widest = max(.05, *(wide for t, wide in self.wide if at - t < TURNS_S))
+            facts["broad"] = max(broad / max(.1, self.breadth), found["breadth"] / widest)
             self.known["breadth"] = Known(found["shoulders_sure"] * calm, at)
         for kind, palm in zip(("right", "left"), found["palms"], strict=True):
             if palm is not None:
@@ -472,8 +502,9 @@ class _Track:
             self._note("shake", gesture("shake", at, times, yaw, (pitch, roll), blur), sure)
         for hand in ("right", "left"):
             rows = np.array([(t, x, y) for t, side, x, y, _, palm in self.palms if side == hand and palm < 1.])  # held up beside the head
-            if len(rows) > 5:
-                self._note("wave", gesture("wave", at, *rows[:, :2].T, (rows[:, 2],)), self.known["place"].sure)
+            moves = gesture("wave", at, *rows[:, :2].T, (rows[:, 2],)) if len(rows) > 5 else None
+            if moves and np.median(np.hypot(*rows[rows[:, 0] >= moves[0][0], 1:].T)) > AT_FACE:
+                self._note("wave", moves, self.known["place"].sure)
 
     def _note(self, kind, moves, sure):
         if moves is None or sure < SURE:
@@ -498,6 +529,9 @@ def sightings(view, seen):
             middle = np.array([(x0 + x1) / 2, y0 + .4 * (y1 - y0)])
             found = _somebody(view, middle, BOX_M * view.focal[1] / (y1 - y0))
         found.update(sure=sure, box=(x0, y0, x1, y1), gaze=gaze[0] if gaze else None)
+        for there in filter(None, (_by_shoulders(view, body) for body in bodies)):
+            if abs(found["bearing"] - there["bearing"]) < math.degrees(HEAD_M / 2 / there["distance"]):  # or it is somebody behind them, whom the edge cuts off as well
+                found = _under_the_edge(view, found, _place(there))
         mine = min(bodies, key=lambda b: _gap(b, found), default=None)
         if mine is not None and _gap(mine, found) < .6:
             bodies = [b for b in bodies if b is not mine]
@@ -505,11 +539,9 @@ def sightings(view, seen):
         out.append(found)
     faces = tuple(out)
     for body in bodies:  # somebody who has turned away
-        width = abs(body[3, 0] - body[4, 0]) * view.square
-        twice = any(_gap(body, found) < 1.2 for found in faces)
-        if body[:3, 2].max() > .4 and body[3:5, 2].min() > .4 and width > .05 and not twice:
-            found = _somebody(view, np.average(body[:3, :2], axis=0, weights=body[:3, 2]), SHOULDERS_M * view.focal[1] / width)
-            out.append(found | dict(sure=float(body[:5, 2].mean()) * .6, body=body))
+        there = _by_shoulders(view, body)
+        if there is not None and not any(_gap(body, found) < 1.2 for found in faces):
+            out.append(there | dict(sure=float(body[:5, 2].mean()) * .6, body=body))
     hands = [np.array(hand, float) for hand in seen["hands"]]
     for found in out:
         _limbs(view, found, hands)
@@ -550,16 +582,40 @@ def _somebody(view, middle, distance):
                 gaze=None, hands=[None, None], hands_sure=0., shoulders=None, shoulders_sure=0., low=None, wide=None, breadth=None)
 
 
-def _under_the_edge(view, found, far):
-    """Somebody whose eyes the upper edge has cut off: as ``far`` as before, and as high up as the chin says.
+def _under_the_edge(view, found, place, sure=True):
+    """Somebody whose eyes the upper edge has cut off: as far as at ``place``, where they are taken to be, and as high up as the chin says.
 
-    A whole face is then found in what is left of it. It looks far away, and thrown back by 20 to 35 degrees.
+    A whole face is then found in what is left of it, at the edge or anywhere between nose and chin. It looks far away, and thrown back
+    by 20 to 35 degrees, and one person would count as two. ``sure`` is whether anything has lately shown that they are as near as that.
     """
-    x0, y0, x1, y1 = found["box"]
-    if y0 > .3 * (y1 - y0) or found["distance"] < 1.12 * far:
+    (x0, y0, x1, y1), far, own = found["box"], place[2], found["body"] is not None and _by_shoulders(view, found["body"])
+    part = sure and not (own and found["distance"] < 1.4 * own["distance"]) and _within(view, ((x0 + x1) / 2, (y0 + y1) / 2), place)
+    if found["distance"] < 1.12 * far or y0 > .3 * (y1 - y0) and not part:
         return found
     there = _somebody(view, np.array([(x0 + x1) / 2, y1 - HEAD_M / 2 / far * view.focal[1]]), far)
     return found | {name: there[name] for name in ("bearing", "elevation", "distance", "head", "angles")} | dict(palms=(None, None))
+
+
+def _within(view, spot, place):
+    """Whether this spot of the picture is in a head at that place in the room which the upper edge cuts off."""
+    bearing, elevation = np.radians(place[:2])
+    ray = np.array([math.cos(elevation) * math.cos(bearing), math.cos(elevation) * math.sin(bearing), math.sin(elevation)])
+    if (view.turn.T @ ray)[2] < .1:  # behind the camera, or nearly
+        return False
+    middle, half = view.place(ray), np.array([HEAD_WIDE, 1.]) * HEAD_M / 2 / place[2] * view.focal
+    return bool(middle[1] - half[1] < EDGE and (abs(spot - middle) < half).all())
+
+
+def _by_shoulders(view, body):
+    """Where somebody is, by nose, ears and shoulders alone, or None when too little of them shows."""
+    width = abs(body[3, 0] - body[4, 0]) * view.square
+    if body[:3, 2].max() > .4 and body[3:5, 2].min() > .4 and width > .05:
+        return _somebody(view, np.average(body[:3, :2], axis=0, weights=body[:3, 2]), SHOULDERS_M * view.focal[1] / width)
+    return None
+
+
+def _place(found):
+    return found["bearing"], found["elevation"], found["distance"]
 
 
 def _beside(view, found, hand):
@@ -628,7 +684,7 @@ class Crowd:
     def __init__(self, calibration, roll_gain=1., serial=0):
         self.calibration, self.roll_gain = calibration, roll_gain
         self.tracks, self.serial, self.last = {}, serial, None
-        self.picture, self.told = NOTHING, ()  # what ``Watching`` publishes, each in one go: the writer reads it from its own thread
+        self.picture, self.told, self.small = NOTHING, (), ()  # what ``Watching`` publishes, each in one go: the writer reads it from its own thread
 
     def see(self, at, pose, seen, now=None):
         """One answer of the worker about a picture taken at ``at`` with the head at ``pose``. Returns who is about."""
@@ -638,11 +694,10 @@ class Crowd:
         self.last = at, pose
         self.tracks = {ident: track for ident, track in self.tracks.items() if at - track.person.seen_at < FORGET_S}
         view = View(self.calibration, pose)
-        found = sightings(view, seen)
-        places = [(one["bearing"], one["elevation"], one["distance"]) for one in found]
+        found = [one for one in sightings(view, seen) if not self._on_screen(at, one)]
         # Two who cross are told apart by where they were heading, and somebody who stops or turns is still the same.
         names = one_to_one(((apart(track.expected(at), place), apart(track.place.x, place)), ident, i)
-                           for ident, track in self.tracks.items() for i, place in enumerate(places))
+                           for ident, track in self.tracks.items() for i, one in enumerate(found) for place in (_place(track.whole(view, at, one)),))
         for i, one in enumerate(found):
             if i not in names:
                 self.serial += 1
@@ -650,6 +705,28 @@ class Crowd:
                 self.tracks[names[i]] = _Track(names[i], at)
             self.tracks[names[i]].see(at, at if now is None else now, one, view, spin)
         return self.people()
+
+    def _on_screen(self, at, one):
+        """Whether this is a face that is known to be on a screen, large enough for once to be seen without a closer look."""
+        small = one["box"] is not None and one["body"] is None and one["box"][2] - one["box"][0] < SMALL
+        return small and any(s.times > 1 and at - s.at < SCREEN_S and math.dist(s[:2], _place(one)[:2]) < SCREEN_DEG for s in self.small)
+
+    def look_closer(self, at, pose, faces):
+        """Small faces of one part of the picture. Not those of somebody in the room, of whom a part may look like one, as a fist does."""
+        view, here = View(self.calibration, (pose[0] * self.roll_gain, *pose[1:])), [p for p in self.people() if at - p.seen_at < FRESH_S]
+        theirs = [box for p in here for box in (p.head, *p.hands) if box]
+        known = [s for s in self.small if at - s.at < SCREEN_S]
+        for x0, y0, x1, y1, _ in faces:
+            x, y = (x0 + x1) / 2, (y0 + y1) / 2
+            if x1 - x0 > SMALL or any(a < x < c and b < y < d for a, b, c, d in theirs):
+                continue
+            there = _somebody(view, np.array([x, y]), 1.)
+            place = there["bearing"], there["elevation"]
+            same = min(known, key=lambda s: math.dist(s[:2], place), default=None)
+            same = same if same is not None and math.dist(same[:2], place) < SCREEN_DEG else None
+            if same is None or at > same.at:  # the parts overlap, and one face may be in two of them
+                known = [s for s in known if s is not same] + [Small(*place, same.since if same else at, at, same.times + 1 if same else 1)]
+        self.small = tuple(known)
 
     def people(self):
         return tuple(sorted((track.person for track in self.tracks.values()), key=lambda p: p.distance))
@@ -659,7 +736,7 @@ class Crowd:
 
     def lose(self):
         """Nobody is in sight for now. Who comes back soon keeps the name, but no gesture goes on."""
-        self.picture, self.told = NOTHING, ()
+        self.picture, self.told, self.small = NOTHING, (), ()
         for track in self.tracks.values():
             track.events.clear()
 
@@ -715,6 +792,7 @@ class Watching:
         self.late, self.took = 0., deque(maxlen=150)
         self.frames = self.failures = 0
         self.engine = self.fault = None
+        self.closer = False  # whether somebody may be there on a screen. Each part costs five milliseconds more a picture
 
     def start(self):
         if self.thread is None:
@@ -757,6 +835,11 @@ class Watching:
     def people(self, now=None):
         now = self.clock() if now is None else now
         return tuple(p for p in self.picture[3] if now - self.late - p.seen_at < FRESH_S)
+
+    def on_screen(self, now=None):
+        """Where people on a screen are. One picture alone may be mistaken."""
+        now = self.clock() if now is None else now
+        return tuple(s[:2] for s in self.crowd.small if s.times > 1 and now - self.late - s.at < SCREEN_S)
 
     def events(self, since):
         return tuple(e for e in self.crowd.told if e.noticed > since)
@@ -805,9 +888,12 @@ class Watching:
         self.done = offered
         (frame, received, taken, pose, crowd), curios = offered, self.curios
         height, width = frame.shape[:2]
-        answer = self._ask((HEADER.pack(width, height), np.ascontiguousarray(frame)), self.ANSWER_S)
+        part = self.frames % PARTS + 1 if self.closer else 0
+        answer = self._ask((HEADER.pack(width, height, part), np.ascontiguousarray(frame)), self.ANSWER_S)
         self.late = received - taken  # the robot's pictures arrive 0.4 s after they were taken
         seen = crowd.see(taken, pose, answer, self.clock())
+        if part:
+            crowd.look_closer(taken, pose, answer.get("small", ()))
         self.frames += 1
         crowd.told, crowd.picture = crowd.events(), (self.frames, taken, float(pose[2]), seen)
         self.took.append(self.clock() - received)

@@ -5,7 +5,7 @@ body did, so both always feel the same. It says how things feel and never what t
 
 Valence (-1..1), arousal and exploration (0..1) are moved by what happens and drift back to the setting
 Loopy is in. Ease (0..1) belongs to the company. Somebody new is met with reserve and becomes a friend
-over about a minute of kindness (T1). A scolding hurts and heals by itself within half a minute (T5).
+over about a minute of kindness (T1). A scolding hurts and heals by itself within half a minute (T5), and a lost game as long.
 """
 
 from __future__ import annotations
@@ -17,7 +17,8 @@ from loopy.judgment.reaction import MUSICAL
 from loopy.judgment.rules import EASE, SONG, SURE, Show, Then, leads_to
 
 BACK_S = (20.0, 10.0, 15.0)  # valence, arousal and exploration need about this long to settle again
-HURT_S, LEAST_HURT_S = 26.0, 5.0  # a sulk ends by itself, or sooner for a kind word, but not at once
+HURT_S, LEAST_HURT_S = 26.0, 5.0  # a sulk ends by itself, or sooner for a kind word or when they simply talk on, but not at once
+LEAST_LOST_S = 19.0  # and after a lost game it is played out to beyond the stolen glance, whatever they say
 GRIEF_S = 18.0  # somebody's bad news is still in the room this long after they last spoke of it
 RESERVE = 0.5  # share of the usual ease that somebody new starts with
 WARM, WARM_S = 0.07, 0.003  # ease gained by one kind act, and by a second of quiet company
@@ -52,6 +53,7 @@ class Feelings:
         self.t, self.began, self.lines, self.voice_at = 0.0, {}, {}, -math.inf
         self.hurt_until, self.grief_until = BEFORE.get(persona, (0.0, 0.0))
         self.hurt_at, self.hurt_by, self.grief_of = 0.0, None, ""
+        self.least, self.lost = LEAST_HURT_S, False  # how long it hurts at least, and whether it is only for a lost game
         self.show, self.led, self.then = None, None, None
         self.child, self.copied = False, None
 
@@ -123,18 +125,29 @@ class Feelings:
             self._pull((*goals, share * min(1.0, c.sure / SURE) / (1 + c.repeats)))
         if c.repeats > 1:  # the same again bores it
             self._pull(MOVES["bored"])
-        if what == "scold":
-            self.hurt_at, self.hurt_until, self.hurt_by = self.t, self.t + HURT_S, (c.about, c.bearing)
-            self._warm(who, -0.12)
+        lost = c.detail == "lost" and c.age < 1 and not (self.lost and self.hurt_until > self.t)  # once for a game, however often anybody says so
+        if what == "scold" or lost:
+            self.hurt_at, self.hurt_until, self.hurt_by, self.lost = self.t, self.t + HURT_S, (c.about, c.bearing), lost
+            self.least = LEAST_LOST_S if self.lost else LEAST_HURT_S
+            self._warm(who, 0.0 if self.lost else -0.12)
         elif what == "bad_news":
             self.grief_until, self.grief_of = self.t + GRIEF_S, who
         elif what == "laugh" and self.grief_until > self.t and c.sure < SURE - 0.1:  # sobs pass for laughter
             pass
         elif what in KIND_COMPANY | KIND_WORDS or what in ("ask", "call") and self.hurt_until > self.t:  # being spoken to nicely mends it too
             self._warm(who, WARM / (1 + c.repeats))
-            self.hurt_until = min(self.hurt_until, max(self.t, self.hurt_at + LEAST_HURT_S))
+            self.least = LEAST_HURT_S if what == "play" else self.least  # nobody sulks through the next game
+            self._mends()
             if what in ("laugh", "good_news", "excited"):
                 self.grief_until = min(self.grief_until, self.t)
+
+    def _mends(self):
+        self.hurt_until = min(self.hurt_until, max(self.t, self.hurt_at + self.least))
+
+    def talked_to(self):
+        """They go on talking to it as if nothing had been. Then it cannot have been so bad."""
+        if self.hurt_by:
+            self._mends()
 
     def still_sad(self, who):
         """They are still talking about it."""
@@ -177,7 +190,7 @@ class Feelings:
         show = Show(self.show[0].what, self.t - self.show[1], self.show[0].landed) if self.show and self.t - self.show[1] < 12 else None
         valence, arousal, exploration = self.mood
         return dict(valence=valence, arousal=arousal, exploration=exploration, ease=self.ease,
-                    hurt=max(0.0, self.hurt_until - self.t), sorrow=max(0.0, self.grief_until - self.t), show=show)
+                    hurt=max(0.0, self.hurt_until - self.t), lost=self.lost, sorrow=max(0.0, self.grief_until - self.t), show=show)
 
     def follow(self, context, acts, free) -> Then | None:
         """The second beat still to come, if the last thing the body did leads to one. A stop or a request ends it."""

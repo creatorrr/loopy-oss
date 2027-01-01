@@ -1,11 +1,13 @@
 """SDK media adapters; kept separate from robot motion and voice policy."""
 
 import asyncio
+import logging
 import time
 from collections import deque
 
 import numpy as np
 
+LOG = logging.getLogger("loopy.media")
 MAX_SCHEDULED_AHEAD_MS = 2500
 PLAYBACK_QUEUE_NS = 3_000_000_000  # Retain the accepted horizon plus margin.
 
@@ -127,6 +129,9 @@ def configure_receive_audio(audio):
     return decoder
 
 
+LEAD_GROWS_MS, LEAD_MOST_MS = 200, 800  # by so much after a gap in a word, up to a reserve that had no such gap in trials
+
+
 class BufferedPlayback:
     """Timestamp every PCM buffer ahead of the live mixer's playback cursor.
 
@@ -221,6 +226,9 @@ class BufferedPlayback:
         new_cue = self.next_pts is None or self.next_pts < now
         next_pts = self.next_pts
         refill = False
+        ran_dry = next_pts is not None and new_cue and self.previous_peak > 0.01 and peak > 0.01
+        if ran_dry and reserve_s is None:  # in the middle of a word, so there is too little of it for this network
+            reserve = max(reserve, min(reserve + LEAD_GROWS_MS * 1_000_000, LEAD_MOST_MS * 1_000_000))
         if new_cue:
             next_pts = now + reserve
         elif reserve > self.reserve_ns:  # speech after such a sound gets all of its own again
@@ -256,8 +264,10 @@ class BufferedPlayback:
         if self.next_pts is not None and self.next_pts < now:
             self.rebuffers += 1
             self.max_late_ns = max(self.max_late_ns, now - self.next_pts)
-            if self.previous_peak > 0.01 and peak > 0.01:
-                self.speech_rebuffers += 1
+            self.speech_rebuffers += int(ran_dry)
+        if reserve_s is None and reserve > self.lead_ns:
+            LOG.info("The voice ran dry in the middle of a word, so %d ms of it are kept ahead from now on", reserve // 1_000_000)
+            self.lead_ns = reserve
         self.silence_refills += int(refill)
         self.silence_ns = silence_ns
         self.max_scheduled_ahead_ns = max(self.max_scheduled_ahead_ns, lead + duration)
@@ -275,6 +285,7 @@ class BufferedPlayback:
         return {
             "playback_rebuffers": self.rebuffers,
             "speech_rebuffers": self.speech_rebuffers,
+            "playback_reserve_ms": self.lead_ns // 1_000_000,
             "silence_refills": self.silence_refills,
             "playback_capacity_waits": self.capacity_waits,
             "playback_max_capacity_wait_ms": round(self.max_capacity_wait_s * 1000, 1),

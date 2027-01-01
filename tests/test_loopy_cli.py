@@ -39,3 +39,25 @@ async def test_default_opens_ui_without_waiting_for_startup(monkeypatch, respons
     assert calls[-1] == 'opened'
     assert len(calls) == 2
     assert calls[0]['command'] == 'start'
+
+
+@pytest.mark.parametrize('words, bare, waits', [(['end'], None, True), (['end', '--bare'], True, False)])
+async def test_end_says_that_it_waits_for_her_hat_and_passes_on_that_her_head_is_bare(monkeypatch, capsys, words, bare, waits):
+    sent = []
+
+    async def ensure(paths):
+        pass
+
+    async def status(config):
+        return dict(hat=dict(last_word='on', said_to_be_bare=False))
+
+    async def request(paths, payload):
+        sent.append(payload)
+        return {'ok': False, 'error': 'no more of it here'}
+    monkeypatch.setattr(cli, 'ensure_manager', ensure)
+    monkeypatch.setattr(cli, 'load_config', lambda paths: {})
+    monkeypatch.setattr(cli, 'runtime_status', status)
+    monkeypatch.setattr(cli, 'manager_request', request)
+    await cli.execute(cli.parser().parse_args(words), object())
+    assert sent[0]['command'] == 'end' and sent[0].get('bare') is bare
+    assert ('waits for somebody to take it off' in capsys.readouterr().err) is waits

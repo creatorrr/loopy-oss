@@ -7,6 +7,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from loopy.behavior import wake as wake_module
+from loopy.behavior import wake_worker
 from loopy.behavior.wake import PHRASE, WakeService, validate_manifest
 
 
@@ -224,3 +226,139 @@ def test_status_exposes_trial_and_frozen_model_identity():
     detector.evaluation = False
     detector.manifest['stage'] = 'operator_accepted'
     assert WakeService(detector, lambda _: None).status()['model_status'] == 'operator_accepted'
+
+
+class Apart:
+    """A model in a process of its own that has just died, and that starts again at the ``after``-th try."""
+    def __init__(self, after=1):
+        self.alive, self.tries, self.after = False, 0, after
+    def revive(self):
+        self.tries += 1
+        if self.tries < self.after:
+            raise RuntimeError("Local wake worker failed to start")
+        self.alive = True
+
+
+class DetectorApart(Detector):
+    def __init__(self, model):
+        super().__init__(.95)
+        self.model = model
+    def feed(self, samples):
+        if not self.model.alive:
+            raise BrokenPipeError
+        return super().feed(samples)
+
+
+@pytest.mark.asyncio
+async def test_hey_loopy_is_heard_again_after_its_process_died(monkeypatch):
+    monkeypatch.setattr(wake_module, "REVIVE_S", .01)
+    events = []
+    async def heard(event):
+        events.append(event)
+    model = Apart(after=3)
+    service = WakeService(DetectorApart(model), heard)
+    await service.start()
+    service.set_listening(True)
+    service.offer(np.ones(320, np.float32) * .2, 5., 1)
+    await until(lambda: service.error)
+    assert not service.status()["available"] and not service.status()["listening"]
+    await until(lambda: service.revivals)
+    assert model.tries == 3 and service.status()["available"] and service.status()["listening"] and not events
+    service.offer(np.ones(320, np.float32) * .2, 9., 200)
+    await until(lambda: events)
+    assert events[0].sequence == 200
+    await service.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("asleep_again", [False, True])
+async def test_ears_that_come_back_listen_only_if_she_sleeps(monkeypatch, asleep_again):
+    monkeypatch.setattr(wake_module, "REVIVE_S", .05)
+    async def heard(event):
+        raise AssertionError("Nobody called")
+    service = WakeService(DetectorApart(Apart()), heard)
+    await service.start()
+    service.set_listening(True)
+    service.offer(np.ones(320, np.float32) * .2, 5., 1)
+    await until(lambda: service.error)
+    service.retain()  # somebody woke her with the button meanwhile
+    service.set_listening(asleep_again)
+    assert not service.status()["listening"]
+    await until(lambda: service.revivals)
+    assert service.status()["available"] and service.status()["listening"] is asleep_again
+    await service.close()
+
+
+@pytest.mark.asyncio
+async def test_a_detector_in_this_process_that_fails_stays_off_and_the_end_does_not_wait_for_a_revival(monkeypatch):
+    async def heard(event):
+        raise AssertionError("Nobody called")
+    class Broken(Detector):
+        def feed(self, samples):
+            raise ValueError
+    service = WakeService(Broken(), heard)
+    await service.start()
+    service.set_listening(True)
+    service.offer(np.ones(320, np.float32) * .2, 5., 1)
+    await until(lambda: service.error)
+    service.set_listening(True)
+    assert service.status()["error"] == "ValueError" and not service.status()["listening"]
+    await service.close()
+    service = WakeService(DetectorApart(Apart()), heard)  # one second until it would be started again
+    await service.start()
+    service.set_listening(True)
+    service.offer(np.ones(320, np.float32) * .2, 5., 1)
+    await until(lambda: service.error)
+    async with asyncio.timeout(.5):
+        await service.close()
+    assert not service.revivals and not service.status()["worker_pending"]
+
+
+@pytest.mark.asyncio
+async def test_the_end_cuts_a_revival_short(monkeypatch, tmp_path):
+    """Whoever closes the host may not find a detector that is still being started: the motors would stay on."""
+    monkeypatch.setattr(wake_module, "REVIVE_S", .01)
+    (tmp_path / "orb").write_text("#!/bin/sh\n[ -e dead ] && exec sleep 9\necho READY\nexec sleep 9\n")
+    (tmp_path / "orb").chmod(0o700)
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=":")
+    monkeypatch.setattr(wake_worker, "CHECKOUT_ROOT", tmp_path)
+    async def heard(event):
+        raise AssertionError("Nobody called")
+    detector = Detector()
+    detector.model = wake_worker.LocalWakeModel("dev", tmp_path / "a.onnx", tmp_path / "a.json", False)
+    detector.feed = lambda samples: detector.model.predict(np.zeros(wake_module.WINDOW, np.float32))
+    detector.model.proc.kill()
+    (tmp_path / "dead").touch()
+    service = WakeService(detector, heard)
+    await service.start()
+    service.set_listening(True)
+    service.offer(np.ones(320, np.float32) * .2, 5., 1)
+    await until(lambda: service._reviving)
+    async with asyncio.timeout(.8):
+        await service.close()
+    assert not service.status()["worker_pending"] and detector.model.proc.poll() is not None
+
+
+def test_a_new_worker_takes_the_place_of_one_that_died_or_answered_late(monkeypatch, tmp_path):
+    (tmp_path / "orb").write_text("""#!/bin/sh
+echo READY
+while [ "$(head -c 128000 | wc -c)" -eq 128000 ]; do [ -e slow ] && { rm slow; sleep 3; echo .9; } || echo .25; done
+""")
+    (tmp_path / "orb").chmod(0o700)
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=":")
+    monkeypatch.setattr(wake_worker, "CHECKOUT_ROOT", tmp_path)
+    model = wake_worker.LocalWakeModel("dev", tmp_path / "a.onnx", tmp_path / "a.json", False)
+    window = np.zeros(wake_module.WINDOW, np.float32)
+    assert model.predict(window) == dict(hey_loopy=.25)
+    model.proc.kill()
+    model.proc.wait()
+    with pytest.raises((OSError, EOFError)):
+        model.predict(window)
+    model.revive()
+    assert model.predict(window) == dict(hey_loopy=.25)
+    (tmp_path / "slow").touch()
+    with pytest.raises(TimeoutError):
+        model.predict(window)
+    model.revive()
+    assert model.predict(window) == dict(hey_loopy=.25)  # and not the .9 that comes too late
+    model.close()

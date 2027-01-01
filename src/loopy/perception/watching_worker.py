@@ -1,6 +1,6 @@
 """Private stdin/stdout worker that finds faces, bodies and hands. No SDK, camera, conversation or motion.
 
-A request is ``HEADER`` (width, height) and that many BGR pixels. The answer is one line of JSON, every
+A request is ``HEADER`` (width, height, part) and that many BGR pixels. The answer is one line of JSON, every
 place a share of the picture's width and height:
 
     faces    [x0, y0, x1, y1, sure, marks, lips, gaze]. ``marks`` are the points of ``watching.FACE`` in its order and
@@ -8,6 +8,8 @@ place a share of the picture's width and height:
              how much they seem to look into the lens, or null. Only with ``--contact FILE`` (``contact.fetched``)
     bodies   ``JOINTS`` as [x, y, sure], left and right being the person's own
     hands    [x, y, sure, tip x, tip y]: the middle of a palm, and of its fingertips
+    small    [x0, y0, x1, y1, sure] of the faces in one of the ``PARTS`` of the picture, looked at three times as large, such as those of
+             people on a laptop that somebody holds up. Only for a ``part`` from 1 on, and with Apple Vision
     things   [x0, y0, x1, y1, sure] of what stands out, in one picture a second. Only with ``--things`` and Apple Vision, and not
              yet tried on a Mac: ``perception.curios`` does without
 
@@ -23,7 +25,9 @@ import sys
 import cv2
 import numpy as np
 
-HEADER = struct.Struct("<HH")
+HEADER = struct.Struct("<HHH")
+ACROSS, LARGER = 4, 3  # parts in a row, which overlap, and how much larger each is made
+PARTS = ACROSS**2
 JOINTS = ("nose", "right_ear", "left_ear", "right_shoulder", "left_shoulder", "right_elbow", "left_elbow", "right_wrist", "left_wrist")
 
 
@@ -156,6 +160,18 @@ class Vision:
                                 for b in bodies.results() or ()],
                         hands=rounded(row for h in hands.results() or () if (row := self._hand(h))))
 
+    def small(self, frame, part):
+        """The faces in one part of the picture. Of faces 30 to 50 pixels wide, as on a laptop, Vision misses most at the picture's own size and finds most of them so."""
+        (h, w), (row, column) = frame.shape[:2], divmod(part - 1, ACROSS)
+        high, wide = h // LARGER, w // LARGER
+        top, left = (h - high) * row // (ACROSS - 1), (w - wide) * column // (ACROSS - 1)
+        faces = self.vn.VNDetectFaceRectanglesRequest.alloc().init()
+        with self.pool():
+            self._perform(self._load("part", cv2.resize(frame[top:top + high, left:left + wide], (w, h), interpolation=cv2.INTER_LINEAR)), faces)
+            boxes = [(face.boundingBox(), face.confidence()) for face in faces.results() or ()]
+        return rounded(((left + b.origin.x * wide) / w, (top + (1 - b.origin.y - b.size.height) * high) / h,
+                        (left + (b.origin.x + b.size.width) * wide) / w, (top + (1 - b.origin.y) * high) / h, sure) for b, sure in boxes)
+
     def _things(self, buffer):
         """What stands out, by Vision's saliency of objects. If it cannot, it is not asked again and nothing else suffers."""
         try:
@@ -186,6 +202,7 @@ class Vision:
 
 
 class MediaPipe:
+    small = None  # it sees nobody farther than across a desk, however large the picture is made
     MARKS = [7, 133, 144, 153, 160, 157, 46, 52, 55, 107, 105, 70, 240, 99, 131, 218, 34, 227, 93,
              249, 362, 373, 380, 387, 384, 276, 282, 285, 336, 334, 300, 327, 328, 429, 438, 264, 447, 323, 168, 197, 5, 4, 2]
     LIPS = [61, 291, 0, 17, 13, 14]
@@ -235,13 +252,15 @@ def main():
             print(f"no gaze: {error}", file=sys.stderr)
     print(json.dumps({"ready": type(engine).__name__ + ", gaze" * (gaze is not None)}), flush=True)
     while header := source.read(HEADER.size):
-        w, h = HEADER.unpack(header)
+        w, h, part = HEADER.unpack(header)
         pixels = source.read(w * h * 3)
         if len(pixels) != w * h * 3:
             break
         frame = np.frombuffer(pixels, np.uint8).reshape(h, w, 3)
         seen = engine.look(frame)
         gaze = gaze and looked(gaze, frame, seen["faces"])
+        if part and engine.small:
+            seen["small"] = engine.small(frame, part)
         print(json.dumps(seen, allow_nan=False), flush=True)
 
 

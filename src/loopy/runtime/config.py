@@ -13,7 +13,7 @@ from loopy.runtime.app import parser, validate_args
 
 ROOT = CHECKOUT_ROOT
 NO_HOST, NO_ROBOT = 'configure-your-reachy.invalid', 'configure-your-reachy'  # until .env names one
-SPECIAL = {'run', 'seconds', 'socket', 'coordination_socket', 'coordination_database', 'room_file',
+SPECIAL = {'run', 'seconds', 'socket', 'coordination_socket', 'coordination_database', 'room_file', 'hats_file',
            'operator_config',
            'coordination_promote', 'wake_model', 'wake_manifest', 'wake_trial',
            'no_motion', 'no_camera', 'no_face_tracking'}
@@ -27,7 +27,7 @@ LABELS = {'motion': 'Motion commands', 'camera': 'Cloud camera', 'face_tracking'
           'recording': 'Session recording', 'laptop_mic': 'Record laptop microphone',
           'reach_model': 'Head clearance model', 'coordination': 'Coordination mode'}
 LABELS.update({'memstore': 'Personal MemStore', 'media_resolution': 'Live video detail', 'include_thoughts': 'Live thinking summaries',
-               'live_model': 'Live voice model', 'character': 'Character', 'web': 'Web, weather and news', 'web_budget_usd': 'Web spending limit a day', 'place': 'Town',
+               'live_model': 'Live voice model', 'character': 'Character', 'decide': 'Quick decision about every line', 'web': 'Web, weather and news', 'web_budget_usd': 'Web spending limit a day', 'place': 'Town',
                'live_history_mode': 'Live conversation history',
                'hud_sound_direction': 'HUD sound direction (experimental)',
                'behavior_provider': 'Behavior inference', 'identity_provider': 'Face matching inference',
@@ -47,9 +47,9 @@ LABELS.update({'memstore': 'Personal MemStore', 'media_resolution': 'Live video 
                'behavior_autonomy': 'Local attention bids', 'behavior_vision': 'Local scene input',
                'allow_image_contention': 'Allow competing vision tasks',
                'er_only': 'Robotics ER without Gemini Live', 'er_arm': 'Robotics ER speech input', 'er_calibration': 'Robotics ER camera calibration',
-               'pointer_mode': 'Visual pointing mode', 'body_motion': 'Body motion engine', 'body_fixes': 'Repairs to the planned body',
+               'pointer_mode': 'Visual pointing mode', 'body_motion': 'Body motion engine', 'body_fixes': 'Repairs to the planned body', 'motors_on_wake': 'Motors on at Hey Loopy',
                'motion_bank': 'Motion clips file', 'line_reader': 'Line reader model', 'line_reader_python': 'Line reader Python',
-               'quick_words': 'Quick words Python', 'quick_ears': 'Body hears sooner', 'quick_pictures': 'Pictures without waiting',
+               'quick_words': 'Quick words Python', 'quick_ears': 'Body hears sooner', 'quick_pictures': 'Pictures without waiting', 'hats': 'A hat with a sensor',
                'look_reader': 'Look reader model', 'look_reader_python': 'Look reader Python'})
 DESCRIPTIONS = {
     'live_history_mode': 'Native keeps provider compression. Shadow prepares and measures local conversation history without switching sessions. Reconstruct uses that history for fresh-session handoffs. Shadow and Reconstruct require the coordinator. Apply through the managed restart; sleep ends the conversation.',
@@ -57,7 +57,7 @@ DESCRIPTIONS = {
     'worker_effort': 'How much reasoning the research worker uses: low is quicker; higher levels spend more time and tokens on analysis. Applies to search, synthesis and memory consolidation.',
     'worker_speed': 'Use the selected model’s rate card. Ultrafast on GPT-6.2 Astra costs 3× the standard token rate through February 28, 2027 Pacific. The autonomous spending limit stays in place.',
     'behavior_provider': 'Local uses Qwen on this laptop. OpenAI uses the Decisions API with GPT-6 Luna; Celeris reads each incoming/outgoing transcript delta with recent context and can react during speech. OpenAI runs in Shadow only; Celeris can run actively with the celeris behavior gate.',
-    'identity_provider': 'Local shares Qwen with behavior. OpenAI and Celeris send enrolled reference images and a current face crop to their Decisions APIs, freeing local inference capacity.',
+    'identity_provider': 'Local shares Qwen with behavior. With the streaming body it is this computer’s own gallery of faces if there is one, and no picture leaves the computer. Celeris sends enrolled reference images and a current face crop to its Decisions API, freeing local inference capacity.',
     'include_thoughts': 'Ask Gemini for thinking summaries and show any returned summaries in Pi. Availability depends on the model; not every turn includes one.',
     'camera': 'Let the live conversation model see camera frames while Loopy is awake. Local face tracking has its own switch.',
     'laptop_mic': 'Save a separate Mac room recording to check audible replies. Loopy still listens through Reachy. The Mac test partner has its own recording.',
@@ -85,6 +85,7 @@ DESCRIPTIONS = {
     'allow_image_contention': 'Allow experimental local vision features to share the decision service. This can increase latency; it does not enable a camera or upload images by itself.',
     'er_arm': 'Auto sends Gemini Live transcripts during conversation and microphone speech in ER-only mode. Select transcript in ER-only mode for typed prompts only.',
     'er_paid_tier': 'Confirm the Google project used by Robotics ER already has paid billing. This switch does not enable billing or change your Google account.',
+    'decide': 'A quick decision by Gemini Decision 2 about each line that somebody says near Loopy. The last lines of the talk go to Google for it, with how many people are in view, where the voice comes from and whether whoever speaks looks at her. Only the names of people she has seen and can name are taken out, so it is off until you choose it. It needs the streaming body, GPT-Live, a camera, GEMINI_API_KEY and confirmed paid billing (er_paid_tier). Shadow writes down what it would do and changes nothing. On lets it judge whom a line is for and start looks and small movements sooner than the backend would.',
     'er_calibration': 'Convert image positions into gaze directions using camera calibration: sdk uses supplied values; measured uses local measurements; measured-pitch changes only vertical aim.',
     'pointer': 'Ask Perceptron to locate an object named by Robotics ER in the camera image. ER and local object tracking work with this off.',
     'pointer_mode': 'Choose whether visual pointing only compares and logs results (shadow), or can refine approved gaze targets (on). Requires Visual pointing and Robotics ER.',
@@ -188,6 +189,8 @@ def validate(settings: dict) -> dict:
     if unknown:
         raise ValueError('Unknown settings: ' + ', '.join(sorted(unknown)))
     result = defaults() | settings
+    if result['identity_provider'] == 'openai':  # was a choice once. No picture goes there to find out who somebody is
+        result['identity_provider'] = 'local'
     if 'live_history_mode' not in settings and result['coordination'] == 'off':
         result['live_history_mode'] = 'native'
     # Migrate this repository's former default only. Custom operator rate cards
@@ -323,6 +326,8 @@ def readiness(settings: dict) -> dict[str, dict]:
             block('session', 'credentials_missing', 'Set OPENAI_API_KEY in the project .env for GPT-Live')
         if settings['er'] != 'off' and not (keys['GEMINI_API_KEY'] or keys['GOOGLE_API_KEY']):
             block('er', 'credentials_missing', 'Set GEMINI_API_KEY or GOOGLE_API_KEY for Robotics ER')
+        if settings.get('decide', 'off') != 'off' and not (keys['GEMINI_API_KEY'] or keys['GOOGLE_API_KEY']):
+            block('decide', 'credentials_missing', 'Set GEMINI_API_KEY or GOOGLE_API_KEY for the quick decision, or set decide=off. Until then the rules judge alone')
     elif not (keys['GEMINI_API_KEY'] or keys['GOOGLE_API_KEY']):
         block('session', 'credentials_missing', 'Set GEMINI_API_KEY or GOOGLE_API_KEY in the project .env')
     if settings.get('body_controller') == 'gemma':
@@ -371,8 +376,6 @@ def readiness(settings: dict) -> dict[str, dict]:
             block('voice_gallery', 'voice_assets_invalid', 'Prepare the local voice worker and reviewed profiles; see research/voice-recognition.md')
     if settings.get('behavior_provider', 'local') == 'openai' and settings['behavior'] != 'off' and not keys['OPENAI_API_KEY']:
         block('behavior', 'credentials_missing', 'Set OPENAI_API_KEY for OpenAI Decisions')
-    if settings.get('identity_provider', 'local') == 'openai' and settings.get('identity_gallery') and not keys['OPENAI_API_KEY']:
-        block('identity_gallery', 'credentials_missing', 'Set OPENAI_API_KEY for OpenAI face comparisons')
     if settings.get('behavior_provider', 'local') == 'celeris' and settings['behavior'] != 'off' and not keys['CELERIS_API_KEY']:
         block('behavior', 'credentials_missing', 'Set CELERIS_API_KEY for Celeris Decisions')
     if settings.get('identity_provider', 'local') == 'celeris' and settings.get('identity_gallery') and not keys['CELERIS_API_KEY']:
@@ -429,7 +432,7 @@ def effective(settings: dict, blocked: dict) -> dict:
             result['cognition'] = result['autonomy'] = False
         elif key == 'er':
             result.update(er='off', er_track='off', er_calibration='sdk', pointer='off')
-        elif key in ('pointer', 'diarization'):
+        elif key in ('pointer', 'diarization', 'decide'):
             result[key] = 'off'
             if key == 'diarization':
                 result['voice_gallery'] = None

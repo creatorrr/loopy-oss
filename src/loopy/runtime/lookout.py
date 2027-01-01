@@ -315,7 +315,7 @@ class Lookout:
         if reading is None:
             return
         pose = self.policy.read_pose()
-        if self.balance.feel(now, reading, float(pose.yaw), float(pose.z)):
+        if self.balance.feel(now, reading, float(pose.yaw), float(pose.z), float(pose.body)):
             LOG.info("Somebody may have moved Loopy")
             self.views.forget()
             self.doubt()
@@ -382,6 +382,11 @@ class Lookout:
     def heard(self, kind, text):
         if kind in ("user_text", "assistant_text") and isinstance(text, str):
             self.views.hear(kind, text)
+
+    @property
+    def quiet(self):
+        """Whether neither the voice nor anybody else is speaking."""
+        return getattr(self.host.provider, "silent", False)
 
     def tell(self, content, scope, *, response):
         """One receipt for System 2, which may answer it aloud."""

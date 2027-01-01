@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from loopy.contracts.embodiment import Emotion
 from loopy.contracts.own_sound import WaitingMove
+from loopy.contracts.performance import keeps_still
 from loopy.motion.body import BodyState
 from loopy.motion.motion import ACTIONS
 from loopy.runtime.runtime import Channel, Effect, Source, State
@@ -228,13 +229,19 @@ class RuntimeOutputs:
         body = self._motion.body_policy
         # Standing reactions alone move nothing now and take nothing from anyone.
         standing = 'perform' in args and not args['perform'].get('steps')
+        if (hat := self._motion.hat) is not None and not standing and not keeps_still(args) and args.get('purpose', 'request') == 'request':
+            hat.waited_for = False  # somebody wants something else of her now than to sleep
+            if hat.still(self._motion.now):
+                raise ValueError("Somebody's hands are at her hat, and she keeps still for a moment")
+            if 'performance' in args and hat.worn(self._motion.now):
+                raise ValueError("She has a hat on. A gentle sway or small gestures are fine")
         if 'performance' in args:
             body.heed_stop(args)
             message = self._motion.express(args['performance'], effect=effect)
             if not message.startswith('Queued'):
                 raise ValueError(message)
             if body.stream is not None:
-                body.let_go()  # like any other request, a new dance ends a hold that somebody asked for aloud
+                body.hold_until, body.spoken_hold = 0., False  # like any other request, a new dance ends a hold, whoever asked for that
             body.resume_attention()
             if isinstance(body.pending_cue, WaitingMove):
                 body.pending_cue = None  # an older request that still waits for its sound gives way

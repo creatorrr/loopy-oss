@@ -11,6 +11,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from loopy.motion.mirror import Look
+from loopy.motion.ride import Ride
 from loopy.perception.watching import (
     FACE,
     FORGET_S,
@@ -256,6 +258,7 @@ def test_a_wave_needs_a_raised_hand_that_goes_back_and_forth():
     assert event.kind == "wave" and event.count >= 3
     assert not watch(waving(.4), 3)[0].events()
     assert not watch(lambda t: person(hand=(-.3, .05)), 3)[0].events()
+    assert not watch(lambda t: person(hand=(-.03 + .03 * math.sin(2 * math.pi * 1.5 * t), .05)), 3)[0].events()  # it rubs the nose
     right, left = watch(waving(.05), 1)[1][-1][0].hands
     assert left is None and right[0] < right[2] < .5  # the person's right hand is on the left of the picture
 
@@ -333,6 +336,77 @@ def test_eyes_above_the_picture_are_not_a_head_thrown_back():
     assert rows[-1][0].look is not None and not crowd.events()
 
 
+@pytest.mark.parametrize("shoulders", [True, False])
+@pytest.mark.parametrize("top", [-.01, .1])
+def test_a_chin_below_the_upper_edge_is_no_second_person_farther_away(shoulders, top):
+    """When the upper edge cuts a near head off, the detector may find a small face where the chin is."""
+    near = person(elevation=24., distance=.65)
+    chin = dict(near, faces=[[.48, top, .53, top + .11, .6, None, near["faces"][0][6]]], bodies=near["bodies"] if shoulders else [])
+    crowd, rows = watch(lambda t: near, 2)
+    _, more = watch(lambda t: chin, 1, crowd, begin=2.)
+    assert {p.id for row in rows + more for p in row} == {"p1"} and all(p.distance < .9 for row in more for p in row)
+    if shoulders:  # and nobody has to have been seen before
+        _, rows = watch(lambda t: chin, 1)
+        assert all(len(row) == 1 and row[0].distance < .9 for row in rows)
+    elif top > 0:  # but somebody may have gone away, and that is believed after a while
+        _, rows = watch(lambda t: chin, 4, crowd, begin=3.)
+        assert rows[-1][0].distance > 1.5
+    far = person(bearing=14., elevation=6., distance=2.4)
+    _, rows = watch(lambda t: together(near, far), 1)
+    assert len(rows[-1]) == 2  # whoever stands behind them is somebody
+
+
+def test_a_chin_that_looks_very_far_away_keeps_its_name():
+    near = person(elevation=24., distance=.65)
+    crowd, _ = watch(lambda t: near, 2)
+    _, rows = watch(lambda t: dict(near, faces=[[.49, .14, .515, .2, .6, None, near["faces"][0][6]]], bodies=[]), 1, crowd, begin=2.)
+    assert {p.id for row in rows for p in row} == {"p1"}
+
+
+@pytest.mark.parametrize("near_first", [True, False])
+def test_somebody_behind_a_near_person_stays_there_though_the_upper_edge_cuts_both_off(near_first):
+    """The shoulders in front must not tell how far away the head behind them is, or that would be the nearest."""
+    near, behind = person(elevation=20., distance=.65), person(bearing=14., elevation=22., distance=1.8)
+    _, rows = watch(lambda t: together(near, behind) if near_first else together(behind, near), 1)
+    assert [round(p.distance, 1) for p in rows[-1]] == [.7, 1.9]
+
+
+def test_friends_on_a_laptop_are_seen_by_a_closer_look_and_are_nobody_in_the_room():
+    """The laptop is held up and moves about. The chin of whoever holds it is found as well."""
+    crowd, near, seen = Crowd(CAMERA), person(elevation=12., distance=.8), []
+    x0, y0, x1, y1 = near["faces"][0][:4]
+    for k in range(60):
+        at, moves = k / 15, .1 * math.sin(k / 12)
+        crowd.see(at, STILL, near)
+        friends = [[x + moves, .7, x + moves + .035, .76, .6] for x in (.1, .25)]
+        crowd.look_closer(at, STILL, [*(friends if k % 8 == 0 else ()), [(x0 + x1) / 2 - .02, y1 - .06, (x0 + x1) / 2 + .02, y1, .6]])
+        seen.append(sum(s.times > 1 for s in crowd.small))
+        if k > 20:  # now and then one of them is large enough to be found without that
+            crowd.see(at + .01, STILL, together(near, dict(faces=[[*friends[0], None, near["faces"][0][6]]], bodies=[], hands=[])))
+    assert seen[0] == 0 and set(seen[10:]) == {2} and [p.id for p in crowd.people()] == ["p1"]
+    for k in range(60, 120):
+        crowd.look_closer(k / 15, STILL, [])
+    assert not crowd.small
+
+
+def test_one_picture_of_a_small_face_is_not_enough():
+    eyes, friend = Watching(command=["none"]), [[.1, .7, .135, .76, .6]]
+    eyes.crowd.look_closer(1., STILL, friend)
+    assert eyes.crowd.small and eyes.on_screen(1.1) == ()
+    eyes.crowd.look_closer(2., STILL, friend)
+    assert len(eyes.on_screen(2.1)) == 1 and eyes.on_screen(9.) == ()
+
+
+def test_a_fist_is_no_friend_on_a_laptop():
+    """Beside a shoulder a fist can pass for a small face for seconds."""
+    crowd, them = Crowd(CAMERA), person(elevation=12., distance=.8, hand=(.25, .1))
+    x, y = them["hands"][0][:2]
+    for k in range(10):
+        crowd.see(k / 15, STILL, them)
+        crowd.look_closer(k / 15, STILL, [[x - .02, y - .03, x + .02, y + .03, .6]])
+    assert crowd.people()[0].hands != (None, None) and not crowd.small
+
+
 def test_a_short_absence_keeps_the_name_and_a_long_one_does_not():
     crowd, rows = watch(lambda t: person(), 1)
     name = rows[-1][0].id
@@ -373,6 +447,45 @@ def test_shoulders_that_turn_with_a_chair_look_narrow_and_those_at_the_edge_of_t
     assert rows[-1][0].broad is None and rows[-1][0].look is not None and math.isnan(rows[-1][0].look[-1])
 
 
+def test_shoulders_do_not_turn_because_the_face_seems_to_be_somewhere_else():
+    """Somebody sits still close by, the edge of the picture cuts their face, and it is taken for one twice as far away."""
+    near, cut = person(distance=.66), person(distance=1.6)
+    cut["bodies"] = near["bodies"]
+    crowd, _ = watch(lambda t: cut, 2)
+    ride, told = Ride(), []
+    for k in range(20):
+        _, rows = watch(lambda t: near, .05, crowd, begin=2. + .05 * k)
+        for one in rows[-1]:
+            ride.see(one.seen_at, one.id, {one.id: (one.seen_at, one.bearing, 0.)}, {one.id})
+            ride.look(one.id, Look(*one.look))
+            told.append(one.broad)
+    assert min(told) > .9 and not ride.news
+
+
+def test_shoulders_do_not_turn_because_the_chair_rolls_back():
+    crowd, rows = watch(lambda t: person(distance=.6 + .9 * min(1., max(0., (t - 2) / 2))), 6)
+    assert min(row[0].broad for row in rows[8:]) > .8
+
+
+@pytest.mark.parametrize("seconds", [1.6, 3., 4.5])
+def test_a_whole_turn_of_the_chair_counts_however_long_the_face_is_gone(seconds):
+    def moment(t):
+        turn = (360 * min(1., max(0., (t - 3) / seconds)) + 180) % 360 - 180
+        answer = person(angles=(0, 0, .9 * turn if abs(turn) < 78 else 0))
+        body = answer["bodies"][0]
+        for joint in (3, 4):  # the shoulders
+            body[joint][0] = .5 + (body[joint][0] - .5) * max(.25, abs(math.cos(math.radians(turn))))
+        return answer if abs(turn) < 78 else dict(answer, faces=[])
+    crowd, ride = None, Ride()
+    for k in range(round((seconds + 5) * 15)):
+        crowd, rows = watch(moment, .05, crowd, begin=k / 15)
+        for one in rows[-1]:
+            ride.see(one.seen_at, one.id, {one.id: (one.seen_at, one.bearing, 0.)}, {one.id})
+            if one.seen_at == k / 15 and one.look:
+                ride.look(one.id, Look(*one.look))
+    assert [x.what for x in ride.news].count("spin") == 1
+
+
 def test_a_face_turned_far_aside_is_seen_and_not_mirrored():
     crowd, _ = watch(lambda t: person(), 1)
     _, rows = watch(lambda t: person(angles=(0, 0, 25)), .5, crowd, begin=1.)
@@ -401,7 +514,7 @@ import json, sys, time
 def say(x): print(json.dumps(x), flush=True)
 say(dict(ready="fake"))
 for k in range(10**6):
-    w, h = __import__("struct").unpack("{HEADER.format}", sys.stdin.buffer.read({HEADER.size}))
+    w, h, part = __import__("struct").unpack("{HEADER.format}", sys.stdin.buffer.read({HEADER.size}))
     sys.stdin.buffer.read(w * h * 3)
     if k == {{last}}: {{end}}
     say(json.loads({{answer!r}}))

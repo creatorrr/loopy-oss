@@ -1,11 +1,61 @@
 # Persistent local voice recognition
 
-Implemented 2026-10-11 at the user's request. Diwank's four-clip enrollment passed
-a fresh held-out local check in three of four windows; live acceptance is pending.
-See [enrollment measurements](measurements/voice-enrollment-2026-10-11.md).
-Nemotron still supplies anonymous speaker intervals; an optional
-CPU worker matches isolated speech to explicitly enrolled local profiles.
-Voice names do not imply a face-to-voice association or grant control permissions.
+`perception/voice.py` knows people by their voice, on this computer alone and only those
+who have said yes. How it works stands at the top of that file, how to enrol somebody in
+[docs/operation.md](../docs/operation.md), who speaks in
+[docs/architecture.md](../docs/architecture.md). It needs speaker tracking, which is off by
+default, and two downloads that are not in this repository. Without them, or while nobody is
+in the gallery, voices have no names, and a line is given to somebody by its direction and
+their lips.
+
+## How a turn gets its name
+
+Each turn is looked at after 0.6 s of speech, again whenever there is twice as much, and once
+more when it is over. A turn too short to tell is whoever that voice of the diarizer's has been.
+Sound in which two speak, or Loopy herself, is left out, and the rest counts.
+
+An earlier rule asked for three seconds of one voice without a pause, twice in a row, and for a
+similarity of 0.65. People hardly ever speak like that. And a profile that was recorded another
+way than through Loopy's own microphones stayed far below it. In ordinary talk nobody was named.
+
+## What it reached
+
+A small trial with profiles from Loopy's own microphones, always tested on another day than the
+one they come from. All enrolled people are counted together.
+
+- The same person was usually above the limits in `perception/voice.py`, after one second of
+  speech as well as after three.
+- About 19 in 20 turns got the right name, one to two seconds after they began. None got a wrong one.
+- No singer out of a loudspeaker got a name.
+
+Strangers are from Common Voice (CC0), with an invented room and a recorded noise. This is how
+alike they were to somebody in the gallery:
+
+| Speech | 98 % of the strangers stay below | strangers |
+|---|---|---|
+| 0.6 s | 0.25 | 551 |
+| 1 s | 0.28 | 532 |
+| 2 s | 0.34 | 373 |
+| 3 s | 0.35 | 146 |
+
+With the limits as they are, about 2 in 100 strangers would be taken for somebody after one
+second, 3 in 100 after two and 5 in 100 after three. A name is no proof of who somebody is.
+
+ResNet34-LM is kept. CAM++, ResNet152, ResNet293 (WeSpeaker), CAM++ and ERes2NetV2 (3D-Speaker) and
+TitaNet-L (NVIDIA) were no better in this trial. CAM++, the only one of them that was also
+tried with strangers and singers, took these for somebody more often.
+
+## Setup
+
+```sh
+uv venv .venv-voice
+uv pip install --python .venv-voice/bin/python -r tools/dev/voice-requirements.txt
+.venv-voice/bin/python tools/diagnostics/loopy_voice.py fetch
+```
+
+Set up [speaker tracking](speech-diarization.md) and switch it on (`--diarization on`). Then put
+people into the gallery with `tools/dev/voices.py`. Keep recordings and the gallery outside Git.
+`voices.py remove` takes somebody out for good, and a gallery with nobody in it is deleted.
 
 ## Model and stream contract
 
@@ -18,60 +68,5 @@ mean normalization), and returns normalized 256-dimensional speaker embeddings.
 It has no microphone or SDK handle. Audio and embeddings stay on this machine;
 configured HUD/text output can include the matched name upstream.
 
-The existing diarizer supplies sample-clock audio and intervals. Voice matching
-retains at most 12 seconds of audio and one pending three-second window per
-speaker slot. Mean activity must reach 0.65; overlapping raw speaker intervals
-are excluded. Robot playback, discontinuity, scope/generation change and unknown
-matches invalidate associations. Two successive independent windows must agree;
-names expire after 10 seconds. Timeout or worker failure leaves anonymous labels.
-Cosine similarity is not an identity probability. The initial 0.65 threshold
-and 0.10 competing-profile margin require room-specific validation.
-
-## Setup and enrollment
-
-```sh
-uv venv .venv-voice
-uv pip install --python .venv-voice/bin/python -r tools/dev/voice-requirements.txt
-.venv-voice/bin/python tools/diagnostics/loopy_voice.py fetch
-```
-
-With the existing backend asleep and the speaker ready, capture from its recorder:
-
-```sh
-.venv/bin/python tools/calibration/loopy_voice_capture.py \
-  --session "$SESSION" --output "$VOICE_DIR/sample-1.wav" --seconds 12 --delay 8
-```
-
-The capture tails new microphone frames only. Gaps discard the unfinished
-segment and retry within a bounded deadline; disconnected audio is never joined.
-The WAV and provenance sidecar are private. Record three separate single-speaker
-clips, at least nine seconds each, and a fourth held-out clip. Review for other
-speakers, clipping and background noise before enrollment. Do not speak the wake
-phrase during a sleeping capture. Keep all media/profiles outside Git.
-
-```sh
-.venv-voice/bin/python tools/diagnostics/loopy_voice.py enroll --name Diwank \
-  --output "$VOICE_DIR/gallery.json" "$VOICE_DIR/sample-1.wav" \
-  "$VOICE_DIR/sample-2.wav" "$VOICE_DIR/sample-3.wav"
-.venv-voice/bin/python tools/diagnostics/loopy_voice.py check \
-  --gallery "$VOICE_DIR/gallery.json" "$VOICE_DIR/held-out.wav"
-```
-
-Enrollment rejects duplicate files, quiet/clipped windows and inconsistent
-cross-clip embeddings. Configure `voice_gallery` using the session manager's
-current revision; `voice_python` and `voice_model` default to the paths above.
-Diarization must be enabled. Missing assets disable this optional feature.
-Remove `voice_gallery` to disable matching. Deleting the private gallery removes
-its persistent profile; original session recordings follow the existing recording
-policy independently.
-
-## Evidence and limits
-
-Public SpeechBrain sample smoke: same-speaker cosine 0.7609; two different-speaker
-comparisons 0.1289/0.0990. Embedding inference took 20.7–35.1 ms; a real subprocess
-round trip took 54.4 ms. This small smoke is neither recognition accuracy nor a
-calibrated operating threshold. Initial naming also needs six seconds of eligible
-speech plus diarization/transport latency. Diwank's initial held-out check failed;
-adding a varied reference improved a fresh check to three of four windows at the
-unchanged threshold. Unfamiliar speakers, overlap and real HUD/Pi delivery still
-need attended acceptance.
+The diarizer supplies the clock and the intervals. Sound stays 12 s in memory. Timeout or failure of
+the worker leaves anonymous voices. A similarity is no probability, and a name lets nobody in anywhere.

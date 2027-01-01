@@ -4,7 +4,7 @@ import math
 import queue
 import threading
 from collections import Counter, deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import cv2
 import numpy as np
@@ -19,6 +19,7 @@ LEGEND = (" The dark readout is your measured posture at exposure, L and R are y
           "as somebody called them. Those with a gold arrow are out of view, and the words say how far to turn. "
           "These marks are private hints, never orders. Don't narrate them or your angles unasked.")
 MOVED = (3., 3., 3., 3., 6., 6., .006, .006, .006)  # a pose this far from that of up to .45 s before is a movement
+BLINK_S = .15
 STAYS_S, AWAY_S, HANGS_S = 2., 5., 2.  # the figure after a movement, the line away from its own place, and a figure that never comes
 
 
@@ -33,8 +34,9 @@ class Sample:
     target: str
 
 
-def faces(history, sight, known, whose):
-    """Carry earlier boxes only over verified, consecutive camera frames. ``whose`` remembers {name: (track, when it was given)}."""
+def faces(history, sight, known, whose, still=(), given=None):
+    """Carry earlier boxes only over verified, consecutive camera frames. ``whose`` remembers {name: (track, when it was given)}, and a name
+    stays with its track while nothing speaks against it and it is ``still`` one of those the keepsake has. ``given`` is {track: name} by the face."""
     current = history[-1]
     grays = {}
     def carry(source, box):
@@ -48,14 +50,17 @@ def faces(history, sight, known, whose):
             for f in (source, frame):
                 if f.sequence not in grays:
                     grays[f.sequence] = small_gray(f.frame)
-            box = advance_box(grays[source.sequence], grays[frame.sequence], box)
-            if not box:
+            within = tuple(min(max(v, 0.), 1.) for v in box)  # a head close by sticks out at the top
+            moved = advance_box(grays[source.sequence], grays[frame.sequence], within)
+            if not moved and not alone:
                 return None
-            source = frame
+            box, source = moved or box, frame
         return box
 
     _, at, _, people = sight
     seen = next((s for s in history if s.at == at), None)
+    # When a head turns or blurs nobody can tell how it has moved. Over so short a time that is little, and alone nobody else can be meant.
+    alone = sum(p.seen_at == at for p in people) == 1 and current.at - at < BLINK_S
     heads, protected, named, met = [], [], [], set()
     if seen:
         for p in people:
@@ -68,7 +73,7 @@ def faces(history, sight, known, whose):
                 heads.append((p.id, box))
                 met |= {p.id} if p.contact else set()
                 protected.append(box)
-    given = {name: at for name, _, _, at in known}
+    since_when, given = {name: at for name, _, _, at in known}, given or {}
     for name, frame, box, _ in known:
         if box := carry(frame, box):
             named.append((name, box))
@@ -78,22 +83,28 @@ def faces(history, sight, known, whose):
         if sum(other == ident or overlap(box, b) > .1 for other, b in heads) != 1:
             continue
         names = {name for name, b in named if overlap(b, box) > .35 and sum(overlap(b, h) > .2 for _, h in heads) == 1}
+        told = bool(names)
         name = names.pop() if len(names) == 1 else ""
         if name and any(other == name and overlap(b, box) <= .35 for other, b in named):
             name = ""
         if name:  # the keepsake goes by place and clothes, so when two cross, a name stays with its track until it is said again
             others = {n: since for n, (track, since) in whose.items() if track == ident and n != name}
             track, since = whose.get(name, (ident, -math.inf))
-            if given[name] <= max([since, *others.values()]) and (others or track != ident and track in {p.id for p in people}):
+            if since_when[name] <= max([since, *others.values()]) and (others or track != ident and track in {p.id for p in people}):
                 name = ""
             else:
                 for n in others:
                     del whose[n]
-                whose[name] = ident, given[name]
+                whose[name] = ident, since_when[name]
+        elif not told:
+            name = next((n for n, (track, _) in whose.items() if track == ident and n in still), "") or given.get(ident, "")
+        if name and given.get(ident, name) not in ("", name):  # somebody has said otherwise, and the gallery is not told of it yet
+            name = ""
         follow = bool(ident and ident == seen.target == current.target)
         if name or follow or ident in met:
             result.append(Mark(name, "follow" if follow else "person", 0., 0., None, None, 0., 1., box, met=ident in met))
-    return result, protected
+    twice = {m.name for m in result if m.name and sum(n.name == m.name for n in result) > 1}
+    return [replace(m, name="") if m.name in twice else m for m in result if m.name not in twice or m.kind == "follow" or m.met], protected
 
 
 def both(image):
@@ -166,9 +177,14 @@ class VoiceView:
         return self.host.runtime.snapshot.scope.epoch, getattr(getattr(self.host, "keepsake", None), "revision", 0)
 
     def known(self, store, now):
-        """(name, the picture they were seen in, where, when it was given). The keepsake has the gallery's names too, and leaves out whoever is to be forgotten."""
+        """(name, the picture they were seen in, where, when it was given), without whoever is to be forgotten."""
         source = next((f for f in self.history if store and store.frame is not None and np.shares_memory(f.frame, store.frame)), None)
-        return tuple((p.name, source, p.box, p.given_at) for p in store.here(now) if p.name and p.seen == store.looked_at) if source else ()
+        return tuple((p.name, source, p.box, p.given_at) for p in store.here(now) if self.named(p) and p.seen == store.looked_at) if source else ()
+
+    def named(self, p):
+        """Whether this person in the keepsake has a name for the picture. It gives one back to whoever sits at the same place in the same clothes,
+        and that is not enough here: where faces are matched on this computer, a name of theirs comes from this track's own face."""
+        return bool(p.name) and (p.by != "gallery" or getattr(self.host, "faces", None) is None)
 
     def offer(self, frame, sequence, received, exposure, publish):
         try:
@@ -204,7 +220,10 @@ class VoiceView:
         sight = body.eyes.picture if body.eyes and not body.eyes.fault else (0, 0., 0., ())
         speech = " ".join(self.host.body_policy.lookout.views.said.values())
         shown = not self.mode.endswith("motion") or at - self.moved < STAYS_S
-        self.submit(self.pending, (tuple(self.history), camera, sight, self.known(store, received), things(store, at, pose, camera), speech, shown))
+        still = {p.name for p in store.people if self.named(p)} if store else ()
+        by_face = getattr(self.host, "faces", None)
+        given = {p.id: by_face.called(p.id) for p in sight[3] if store is None or not store.hides(received, p.head)} if by_face else {}
+        self.submit(self.pending, (tuple(self.history), camera, sight, self.known(store, received), things(store, at, pose, camera), speech, shown, still, given))
 
     def run(self):
         while (work := self.pending.get()) is not None:
@@ -235,7 +254,7 @@ class VoiceView:
     def compose(self, figure, s, picture, info):
         self.figured = s, both(picture.figure(figure.draw(s.pose))), dict(info, figure=True)
 
-    def draw(self, history, camera, sight, known, objects, speech, shown):
+    def draw(self, history, camera, sight, known, objects, speech, shown, still=(), given=None):
         s = history[-1]
         # A late face match must not cost the voice its posture. Once published, neither size is touched again.
         before = [box for p in sight[3] for box in (p.head, *p.hands) if box]
@@ -251,7 +270,7 @@ class VoiceView:
         if known or sight[3]:
             self.ready = s, both(picture.image), info
             picture.image = picture.image.copy()
-        people, protected = faces(history, sight, known, self.whose)
+        people, protected = faces(history, sight, known, self.whose, still, given)
         self.counts["names_suppressed"] += int(bool(known) and not any(p.name for p in people))
         marks = chosen([*people, *objects], speech)
         picture.boxes = picture.boxes[n:]  # where they are now, and no more where they were

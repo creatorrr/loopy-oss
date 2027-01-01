@@ -3,7 +3,7 @@
 The body and the voice must not come to two answers, so both ask here. Every sentence gets points for being meant for Loopy,
 some from its words, in English, Hindi and both at once, and some from what goes on around it: who is there, who looks at whom,
 who has spoken just before. A call by name outweighs all the rest. What does not come to enough either way is ``UNCLEAR``. Then
-the body does as it always has, and the voice answers if there is anything at all in favour of it or nobody else is there.
+the body does as it always has, and the voice answers, unless people are talking with each other and nothing speaks for it.
 
     weigh("Loopy ने शहद गिरा दिया", Around(looks=.1)).kind      ABOUT
     listener = Listener()                                      keeps the talk, so that each line is judged by what came before it
@@ -75,7 +75,7 @@ _DO = re.compile(
     f"| (?:can|could|may) (?:i|we) see (?:the|your|that|another|a) (?:\\w+ )?(?:nod|dance|move|trick|bow|wave|twist|wiggle)")
 _SEARCHES = re.compile(  # "look up when the museum opens", "look it up". That asks nobody to look anywhere, and people ask it of each other
     f" look (?:(?:it|that|this|them) up|up(?! (?:at|to|there|here|and|again|please|now|then|higher|a (?:bit|little)|for me|when i|{_NAME}|[,.!?…])| $)) ")
-_RATHER = re.compile(" (?:i meant?|not that one|i said|मेरा मतलब|मतलब था) ")  # somebody puts right what they have asked for
+_RATHER = re.compile(" (?:i meant|not that one|i said|मेरा मतलब|मतलब था) ")  # somebody puts right what they have asked for
 _ELSEWHERE = re.compile(" (?:(?:i'm|i am|we're|we are) (?:right |over |back )*(?:here|there|behind|back)|behind you|turn (?:right )?(?:around|round)|on your (?:left|right|other)|(?:मैं|हम) (?:\\S+ )?(?:पीछे|इधर|यहाँ|उधर)|"
                         "(?:तुम्हारे|आपके|लूपी के) पीछे|पीछे (?:देखो|मुड़ो|मुड़|घूमो|हूँ|हूं)|इधर (?:हूँ|हूं|देखो)|यहाँ (?:हूँ|हूं)) ")  # nobody says so whom it is looking at
 _RESUMES = re.compile(" (?:where (?:were we|was i|did we stop)|(?:what )?(?:were you|you were) saying|as you were|carry on|go on then|फिर क्या हुआ|हम कहाँ थे|आगे (?:बताओ|क्या हुआ)) ")  # back to whoever they were talking with
@@ -85,6 +85,7 @@ _DO_HINDI = re.compile(
     "(?:dance|nod|wave|डांस|डाँस) (?:करो|करके|कर|दिखाओ|करना)|(?:डांस|dance|डाँस) (?:\\w+ )?(?:करो|दिखाओ)|सिर (?:\\S+ )?हिलाओ|naacho|nacho|ghumo|mudo|hilao|gao|sunao) ")
 _ITS_LIFE = re.compile(r" (?:do you (?:like|hear|see|feel|dream|sleep|remember|understand|know who|get|want)|are you (?:sad|happy|okay|ok|tired|sleepy|hungry too|a robot|alive|bored)|can you (?:hear|see|dance|understand|talk|feel)|"
                        r"(?:what's|what is|how's|tell me) (?:your|a (?:\w+ )?(?:joke|story|secret))|(?:pick|choose|guess|sing|name) (?:a|an|any|one|something|some)|(?:tell (?:me|us)|say) something|(?:समझते|सुनते|सुन|देख) (?:हो|सकते|पा|रहे)) ")
+_WONDERS_WHY = re.compile(r" (?:(?:you're|are you|you are|you|you went|you've gone|you got) (?:\w+ )?(?:quiet|silent)|you(?:'re| are)? (?:not|didn't|never) (?:say|saying|answer|answering|talking)|did you hear me|why (?:didn't|don't|won't) you (?:say|answer)) ")  # that somebody says nothing
 
 _PEOPLE_DO = re.compile(  # asked of somebody with hands and legs
     r"(?:^|[,.!?]| can you| could you| please| and| then| just| to| later| first| one second)(?: ,| please| go| just| also)* "
@@ -97,8 +98,9 @@ _PEOPLE_DO_HINDI = re.compile(
     "डालना|डालो|डाल|डाली|खा (?:लो|लिया|ले)|पी लो|उठाओ|उठा|बुलाओ|बुला|भेजो|भेज|पकड़ो|साफ़|साफ|धो|काट|बनाओ|बना|(?:बंद|लॉक|on|off|charge) (?:कर )?(?:दिया|दी|लिया)|"
     "इधर (?:आओ|आके|आ|आना)|आ (?:जाओ|जा|रहा|रही)|आओ|जाओ|फ़ोन|फोन|जल्दी (?:करो|कर)|चाबी|"
     "baitho|lao|le aao|de do|laga do|rakh do|band karo|kholo|idhar aao|jaldi karo) ")
-_KIN = ("(?:babe|baby|honey|mom|mum|mummy|mama|mumma|papa|dad|daddy|bhaiya|bhai|bro|didi|beta|yaar|sir|madam|ma'am|guys|dude|uncle|aunty|grandma|nani|dadi|claude|siri|alexa|google|"
-        "मम्मी|मम्मा|माँ|मां|पापा|भैया|भइया|भैईया|भाई|दीदी|बेटा|यार|यारों|अंकल|आंटी|नानी|दादी|नाना|दादा|चाचा|मासी|सर|जी)")
+# Whom people call so is one of the family or a machine of another name. A "bro", "dude" or "yaar" may be anybody, her as well.
+_KIN = ("(?:babe|baby|honey|mom|mum|mummy|mama|mumma|papa|dad|daddy|bhaiya|didi|beta|sir|madam|ma'am|guys|uncle|aunty|grandma|nani|dadi|claude|siri|alexa|google|"
+        "मम्मी|मम्मा|माँ|मां|पापा|भैया|भइया|भैईया|दीदी|बेटा|यारों|अंकल|आंटी|नानी|दादी|नाना|दादा|चाचा|मासी|सर|जी)")
 _NO_NAMES = re.compile(f"{_FIRST}|right|left|look|listen|fine|good|great|sorry|actually|really|wow|hmm|um|uh|maybe|first|then|also|today|tomorrow|yesterday|nice|sure|exactly|because|anyway|honestly|"
                        "monday|tuesday|wednesday|thursday|friday|saturday|sunday|tonight|usually|sometimes|once|besides|"
                        "cool|awesome|amazing|incredible|impressive|interesting|hilarious|funny|cute|aw+|omg|haha+|gosh|god|yep|yup|nope|nah|"
@@ -132,11 +134,11 @@ _BIDS = re.compile(f"(?:^|[,.!?]| can you| could you| and)(?: {_FIRST}| go on| j
 _BYE_BYE = re.compile("(?:^|[,.!?] )(?: ?(?:okay|ok|and|well|so|alright|all right) ,?)* ?(?:bye|goodbye|good night|बाय)(?: bye| everyone| guys| now| little \\w+)* [,.!?]")
 _ENDS = re.compile(r"[.!?।…]")
 
-POINTS = dict(called=5., named=-1.5, about=-2., told=0., he=-.6, do=2.6, life=1., you=.2, asks=.6, introduces=3., polite=-.7, people=-2., kin=-2.5, name=-3., reported=-1.3, phone=-6., on_phone=-4.5,
+POINTS = dict(called=5., quiet=2.5, named=-1.5, about=-2., told=0., he=-.6, do=2.6, life=1., you=.2, asks=.6, introduces=3., polite=-.7, people=-2., kin=-2.5, name=-3., reported=-1.3, phone=-6., on_phone=-4.5,
               wish=4., rather=1.5, person=-.8, tongue=-1.2,
-              alone=3., lone=.5, wonders=1.2, looks=1.2, away=-1.4, nobody=-2., answered=1.7, questioned=2.5, goes_on=1.7, reply=1., taken_up=3., among=-2., still_among=-1.2, whom=.3, turned=.8, resumes=1.,
+              alone=3., lone=.5, wonders=1.2, looks=1.2, away=-1.4, nobody=-2., answered=1.7, questioned=2.5, goes_on=1.7, reply=1., taken_up=3., among=-2., still_among=-1.2, turns=-1.4, whom=.3, turned=.8, resumes=1.,
               little=2., passes=1., presents=2.3, greets=1.5, lately=.5, tells=-1., screen=-.9, hushes=-4.)
-ACTS = dict(call=1.5, command=.7, hello=.7, phone=-3., argue=-2., quoted_command=-1.5, count_in=-1.)  # what the line reader makes of it
+ACTS = dict(call=1.5, command=.7, hello=.7)  # what the line reader makes of it. That somebody argues, quotes or counts it finds in lines for her as often as in others
 LOOKS, AWAY = .6, .35  # how much of the time they had their face toward Loopy, to have spoken to it or to somebody else
 SOON_S, NEXT_S, GOES_ON_S = 8., 5., 4.  # an answer to Loopy, an answer to somebody else, and more by the same voice come within so long
 
@@ -176,6 +178,8 @@ def signs(sentence, names=()):
         out.add("people")
     if _ITS_LIFE.search(x):
         out.add("life")
+    if _WONDERS_WHY.search(x):
+        out.add("quiet")
     if _WISH.search(x):  # whoever it is said to, it is for Loopy to hear
         out = out - {"named", "about"} | {"wish"}
     if _YOU.search(x):
@@ -240,6 +244,8 @@ class Around:
     act: str = ""  # what the line reader takes it for
     lately: bool = False  # she has spoken just before, and nobody has said anything to somebody else since
     shown: bool = False  # she is being shown to people, by ``Listener.shown``, who may be on a screen
+    with_her: bool = False  # they have just been talking with her, and have turned to nobody else since
+    turns: bool = False  # somebody else has said something just before, and it was not plainly for her: then they take turns with each other
     blind: bool = False  # said over Loopy's own voice, with several people there. Then nobody can tell whose voice it is, and the talk before says nothing
 
 
@@ -257,6 +263,8 @@ def signs_around(a: Around):
         out.add("on_phone")
     if a.tongue:
         out.add("tongue")
+    if a.turns:
+        out.add("turns")
     if a.blind:
         return out - {"looks", "away", "nobody"}
     if a.turned:
@@ -275,7 +283,9 @@ def signs_around(a: Around):
         out.add("whom")
     if a.lately and not a.alone:
         out.add("lately")
-    return out
+    if a.with_her:  # and what others say in between does not make it theirs
+        return out - {"among", "still_among", "turns"}
+    return out - {"turns"} if {"among", "still_among", "taken_up", "goes_on"} & out else out
 
 
 @dataclass(frozen=True)
@@ -302,7 +312,7 @@ def sentences(words):
     return [s for s in re.split(r"(?<=[.!?।…])\s+", words.strip().lstrip(" .,!?।…—-")) if re.search(r"[^\s.!?।…,]", s)]
 
 
-TO_HER = frozenset({"little", "you", "asks", "life", "do", "passes", "introduces", "greets"})
+TO_HER = frozenset({"quiet", "little", "you", "asks", "life", "do", "passes", "introduces", "greets"})
 
 
 def _on_show(sentence, why):
@@ -320,6 +330,8 @@ def _on_show(sentence, why):
         why = why - {"nobody"}
     elif "nobody" in why:
         why = why - {"nobody"} | {"screen"}  # "Oh wow" is no sign that they have gone back to talking with each other
+    if len(sentence.split()) <= MARVELS:
+        why = why - {"turns"}
     if len(x.split()) > TELLS and "called" not in why:
         why = why - {"goes_on", "answered"} | {"tells"}  # they explain something to each other
     return why
@@ -351,7 +363,7 @@ def weigh(words, around: Around = NOTHING, names=()) -> Meant:
             why = why - {"lately"}
         if "lone" in why and _WONDERS.search(_spaced(sentence)):
             why = why | {"wonders"}  # and there is nobody else to be asked
-        points = sum(POINTS[w] for w in why) + ACTS.get(around.act, 0.) * ("called" not in why and not (around.shown and around.act == "phone"))
+        points = sum(POINTS[w] for w in why) + ACTS.get(around.act, 0.) * ("called" not in why)
         kind = _settle(points, why)
         ours = kind
         rows.append((sentence, kind, points, why))
@@ -389,12 +401,14 @@ ALONE_S, FORGET_S, INVITED_S, PHONE_S = 45., 60., 15., 15.
 LATELY_S, OWED_S, WORDS_S = 12., 9., 1.7  # what Loopy may be answering, how long a request waits for its answer, and how long words take to be known
 MAYBE, PLAINLY = .2, 4.  # points above which it answers in company although that is not certain, and from which nobody doubts it
 SHOWN_S, GOES_ON_SHOWN_S = 180., 60.  # she takes part more freely for so long after she has been shown to somebody, and after a line for her in that time
-SHOWN, TELLS = -.6, 18  # and answers above so many points, but rather not a sentence of more words than this without a "you"
+TELLS, MARVELS = 18, 4  # but rather not to a sentence of more words than this without a "you", and in so few people only marvel at her, one after the other
 LATELY_OURS_S = 15.  # a talk is still with her for so long after her last word
 SILENT_S = 45.  # whoever has said nothing for so long has waited for long enough
 BREATH_S = 1.5  # whoever goes on after no longer a pause is still in the same sentence, perhaps
 HIDDEN_S = 20.  # whoever has said that they are elsewhere is still there for so long
 LOOKED_S = 1.  # whoever has turned to Loopy has to speak for so long, for that alone to settle it
+WITH_HER_S = 30.  # and whoever has said something to her is still talking with her for so long, unless they turn to somebody else
+TURNS_S = 2.5  # who answers somebody does so within so long
 THREAD_S = 12.  # a talk among others is still going on for so long after its last line, whatever was unclear since
 
 
@@ -488,6 +502,7 @@ class Listener:
         self.lines: dict = {}
         self.own = []  # [began, ended, words] of what Loopy has said, one entry for all that it said in one go
         self.names = ()  # what the people here are called
+        self.second = None  # what else has a word in this, as ``decide.Quick.meant``: from a line and what was made of it to what counts
 
     def says(self, began, ended, words):
         """Loopy's own words, again as it goes on."""
@@ -512,6 +527,8 @@ class Listener:
         line.looks = looks = None if line.hidden else looks
         line.loud = nobody or line.who != "" and any(x.who == line.who and line.by(x) is False for x in self.lines.values() if x.began < began)
         line.meant = weigh(words, self._around(key, line, looks, others, seen, nobody, whom), self.names)
+        if self.second is not None:
+            line.meant = self.second(line, line.meant)
         return line.meant
 
     def lately(self, t, back=LATELY_S):
@@ -519,14 +536,16 @@ class Listener:
         return sorted((x for x in self.lines.values() if t - x.ended < back and x.words), key=lambda x: x.ended)
 
     def bar(self, line, t, kept=0):
-        """The points above which Loopy answers what may be for her or not. A shy Loopy is worse than one who butts in once: after a reply that nobody
-        has heard only what is rather for others keeps her quiet, and after two only what plainly is. The first is so, too, if she has said nothing for
-        long and somebody turns to her."""
+        """The points above which Loopy answers what may be for her or not. When nobody can tell she speaks, since a shy Loopy is worse than one who
+        butts in. Only while people talk with each other does a line need something in its favour, and less of it if they look at her, if she had a part
+        in that until just now, if she is being shown to them, or if nobody has heard her last reply. After two of those only what is plainly for others
+        keeps her quiet."""
         why, last = set(line.meant.why), next((x for x in reversed(self.lately(t, FORGET_S)) if x.meant.kind == LOOPY or hushes(x)), None)
         if last is not None and hushes(last) and t - last.ended < SILENT_S:
             return MAYBE  # she was told to be quiet, and nobody has spoken to her since. But not for good
-        turned = {"looks", "you"} & why and not {"away", "among", "still_among"} & why
-        return -ENOUGH if kept > 1 else NEARLY if kept or turned and self._silent(t) else SHOWN if self.shown(line.began) else MAYBE
+        if kept > 1 or not {"among", "still_among", "turns", "away", "people"} & why:
+            return -ENOUGH
+        return NEARLY if kept or {"lately", "looks"} & why or self.shown(line.began) else MAYBE
 
     def _silent(self, t):
         return t - max((ended for _, ended, _ in self.own), default=-math.inf) > SILENT_S
@@ -583,11 +602,6 @@ class Listener:
             return None
         return line.ended if maybe and "passes" in why or any(_ASKS_YOU.search(x) or _WONDERS.search(x) for x in map(_spaced, sentences(line.words))) else None
 
-    def unseen(self, t):
-        """(when it began, where) of the newest line, if somebody whom Loopy does not see said it to Loopy, or None."""
-        line = next(iter(reversed(self.lately(t))), None)
-        return (line.began, line.bearing) if line and line.meant.kind == LOOPY and line.hidden and line.bearing is not None else None
-
     def found(self):
         """Whoever was out of sight has come into view."""
         for line in self.lines.values():
@@ -615,13 +629,18 @@ class Listener:
         gap = line.began - last.ended if last else math.inf
         ours = min(own[1], line.began) if invited else -math.inf  # what she has said to a line that may have been for others makes the talk no more hers
         lately = company and (not line.hidden or nobody) and line.began - ours < LATELY_OURS_S and not any(x.meant.kind in NOT_OURS and x.ended > ours for x in before)
+        if settled is not None and settled.meant.kind == LOOPY and mine is not None and mine.meant.kind in NOT_OURS and line.by(mine) and settled.by(line) is False:
+            settled = mine  # somebody else has turned to her in between, and they have not
         same = settled.by(line) if settled else None
         if settled is not None and settled.meant.kind != LOOPY and last.by(line):
             same = True  # they have had their say to somebody else already, however unclear that was, and this is no answer
         if settled is not None and settled is not last:
             gap = line.began - settled.ended
             gap = gap - THREAD_S + NEXT_S if settled.meant.kind != LOOPY else math.inf
-        return Around(lately=lately, shown=self.shown(line.began), alone=not company and known, lone=not company and not known and not seen, looks=looks, nobody=nobody, own=max(0., line.began - own[1]) if invited else math.inf, own_to=invited and invited.by(line),
+        turns = bool(last) and last.by(line) is False and last.meant.kind == UNCLEAR and line.began - last.ended < TURNS_S and not (own and last.began < own[0] < line.began)
+        theirs = max((x.ended for x in before if x.meant.kind == LOOPY and line.by(x) is not False and not hushes(x)), default=-math.inf)
+        with_her = company and line.began - theirs < WITH_HER_S and mine.meant.points > NEARLY
+        return Around(with_her=with_her, turns=turns, lately=lately, shown=self.shown(line.began), alone=not company and known, lone=not company and not known and not seen, looks=looks, nobody=nobody, own=max(0., line.began - own[1]) if invited else math.inf, own_to=invited and invited.by(line),
                       asked=bool(own) and own[2].rstrip().endswith("?"), before="" if settled is None else OTHERS if settled.meant.kind == UNCLEAR or hushes(settled) else settled.meant.kind, gap=max(0., gap), same=same, turned=bool(turned),
                       left_open=bool(last) and last.words.rstrip().endswith(("...", "…", " the", " to", ",")), phone=phone, whom=whom, act=line.act, blind=blind, talked=own is not None and line.began - own[1] < FORGET_S,
                       tongue=bool(spoken) and len(set(spoken)) == 1 and bool(t := tongue(line.words)) and t != spoken[0])

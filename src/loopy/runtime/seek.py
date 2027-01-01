@@ -33,12 +33,14 @@ from loopy.perception.views import (
     whereabouts,
     words_of,
 )
+from loopy.prompts.play_functions import STILL
 from loopy.providers.er_glance import Spot, Unanswered
 from loopy.runtime.lookout import WHOLE, Hit
 from loopy.runtime.runtime import Channel, Effect, Source
 
 LOG = logging.getLogger("loopy.seek")
 SEEK_S = 30.  # it gives up after this long
+LONG_S = 7.  # and says a word of it when it takes so long
 FIRST_S = .6  # with nothing to go by, it stays so long. The first answer comes a little later, but the head needs a moment to get going as well
 LATE_S = .55  # so long after a command the head still stands where the one before has taken it, so it may be sent on as soon as it arrives
 LINGER_S = .6  # and it stays so much longer where the thing may well be
@@ -160,6 +162,7 @@ class Seek:
     went: list = field(default_factory=list)  # (when, yaw, pitch) where it went for nothing. What older pictures show there calls it back no more
     told: str | None = None  # what System 2 has heard of it
     looks: int = 0
+    long: bool = False  # whether it has said that it takes a while
 
     def __post_init__(self):
         lookout, words = self.er.lookout, " ".join(self.subject.casefold().split())
@@ -231,6 +234,9 @@ class Seek:
             return self.over("stopped")
         if now > self.ends:
             return self.over("not_found")
+        if not self.long and now - self.started > LONG_S and self.told is None and self.lookout.quiet:
+            self.long = True
+            self.lookout.tell(dict(kind="find_object", thing=self.subject[:60], **STILL), self.scope, response=True)
         self.trail = [(t, pose[2], pose[1]) for t, pose in list(self.lookout.policy.measured_poses)[-24:]]
         while self.answers and self.phase not in ("back", "check", "nod", "follow"):
             self._hear(now, *self.answers.pop(0))

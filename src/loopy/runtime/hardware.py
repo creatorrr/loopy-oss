@@ -8,6 +8,10 @@ import time
 
 from loopy.motion.body import BodyState, Pose, wrong_wake_fold
 
+HAT_S = 25.  # End waits so long for somebody to take her hat off. A manager gives up on the whole of it after a minute
+HAT_ON = ('Loopy still has her hat on, as far as its sensor says. She stays up and still, and her motors stay on. '
+          'Take the hat off and run loopy end again. If you can see that her head is bare, run loopy end --bare.')
+
 
 def verify_fold(state):
     try:
@@ -49,6 +53,7 @@ class HardwareController:
         self.health_factory = health_factory or RobotHealth
         self.queue = asyncio.Queue(maxsize=1)
         self.busy = False
+        self.on_wake = False  # whether a wake word may switch the motors on
         self.wake_blocked = False
         self.antennas_released = False
         self.current = {'status': 'unknown', 'motors': [], 'measured_at': None}
@@ -65,6 +70,10 @@ class HardwareController:
                                'age_seconds': None if self.current['measured_at'] is None else time.time() - self.current['measured_at']}
 
     def submit(self, ident, action):
+        if action == 'bare_head':
+            if getattr(self.host, 'hats', None) is not None:
+                self.host.hats.look()
+            return self.host._reply(True, 'bare_head')
         if action not in self.ACTIONS:
             return self.host._reply(False, 'invalid_hardware_action')
         if self.busy or not self.queue.empty():
@@ -74,6 +83,17 @@ class HardwareController:
         self.current = self.current | {'operation': ident, 'status': 'pending', 'reason': None}
         self.queue.put_nowait((ident, action))
         return self.host._reply(True, 'queued', operation=ident)
+
+    async def motors_on(self, limit=20.):
+        """Switches the motors on for a wake word that finds them off, in the way that Play does it. Why not, or None."""
+        ident = f'wake-{time.monotonic():.3f}'
+        reply = self.submit(ident, 'enable_motors')
+        deadline = time.monotonic() + limit
+        while reply['accepted'] and time.monotonic() < deadline:
+            if self.current.get('operation') == ident and self.current['status'] in ('completed', 'failed'):
+                return self.current['reason']
+            await asyncio.sleep(.02)
+        return 'the motors did not answer in time' if reply['accepted'] else reply['reason']
 
     def set_target(self, **target):
         # The existing Motion.run is still the only target producer. During
@@ -111,7 +131,25 @@ class HardwareController:
                 return health_snapshot(health, self.identity)
         return await asyncio.to_thread(read)
 
+    async def hat_off(self):
+        """She asks for her hat to be taken off and waits for a while. With it on she does not lie down, and her motors stay on.
+        If somebody has put it on her as she lay there, it is in nobody's way."""
+        hats = getattr(self.host, 'hats', None)
+        if hats is None or not hats.in_the_way() or is_tucked(await self.verified_state()):
+            return
+        hats.ask()
+        deadline = time.monotonic() + HAT_S
+        while hats.in_the_way() and (time.monotonic() < deadline or not hats.hat.worn(hats.clock())):  # at last it is off, and only the hands are still there
+            hats.hat.waited_for = True
+            await asyncio.sleep(.05)
+        hats.hat.waited_for = False
+        if hats.in_the_way():
+            self.wake_blocked = False
+            self.host.runtime.sleep()  # the talk ends. Her body stays up and still, and lies down once the hat is off
+            raise RuntimeError(HAT_ON)
+
     async def park(self):
+        await self.hat_off()
         # Sleep closes live sessions; explicit wind_down also handles startup's
         # already-asleep runtime with a HELD body.
         self.host.runtime.sleep()
@@ -124,6 +162,8 @@ class HardwareController:
         while time.monotonic() < deadline:
             if self.host.motion.body.state == BodyState.ASLEEP:
                 return
+            if getattr(self.host.motion, 'waits_for_hat', False):
+                raise RuntimeError(HAT_ON)  # it was put back on as she lay down
             if not self.host.motion.enabled or self.host.motion_fault:
                 raise RuntimeError('Cannot tuck with motion unavailable; enable/recover motors first')
             await asyncio.sleep(.05)

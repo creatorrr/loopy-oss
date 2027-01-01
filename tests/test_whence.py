@@ -55,12 +55,18 @@ def test_ten_degrees_go_one_way_in_front_and_the_other_way_behind():
     assert says(20., 10.) - says(20.) == pytest.approx(-9, abs=1) and says(160., 10.) - says(160.) == pytest.approx(9, abs=1)
 
 
-@pytest.mark.parametrize("fault", [27., 58., 0.])
+@pytest.mark.parametrize("fault", [27., 58., -25., 0.])
 def test_what_the_array_says_for_no_reason_is_no_place_however_often_and_wherever_the_head_is(fault):
     place = found(heard(0., [0., 12., -12., 8., -15., 3.], fault=fault))
     assert place.sure < .5
     faint = [whence.Answer(a.at, a.off, 0., level=-45.) for a in heard(0., [0.] * 3, fault=27.)]
     assert found(faint).sure < .4  # and what is faint says it more often
+
+
+def test_somebody_far_to_the_right_is_heard_there_and_not_taken_for_a_false_angle():
+    """A voice from far to the right comes out as -57 or so, and half of the time as "straight ahead". No false angle is ever that far to the right."""
+    found = whence.place(whence.chances([whence.Answer(.1 * k, off, 5.) for k, off in enumerate((-57., 0., -55., 0.))], .4))
+    assert found.bearing == pytest.approx(-59., abs=8.) and found.sure > .5
 
 
 def test_faults_between_do_not_hide_the_place():

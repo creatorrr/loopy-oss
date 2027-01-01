@@ -1,22 +1,24 @@
 """What the voice model should not have to remember by itself: who is here, and the things the talk was about.
 
 The voice model makes room in its own memory from time to time, and no picture survives that
-(research/gpt-live-1.2-rfc.md). So while Loopy is awake the app keeps one good picture of everybody it meets and of
-each thing that mattered, with what was said of them, and ``providers/gpt_keepsake.py`` gives them back.
+(research/gpt-live-1.2-rfc.md). So while Loopy is awake the app keeps who everybody is that it meets, in words, and one
+good picture of each thing that mattered, with what was said of them, and ``providers/gpt_keepsake.py`` gives them back.
+It has no picture of anybody: none with a name to it may go to OpenAI, which does the voice.
 
     keepsake.look(now, frame, faces)       one picture and the faces in it, about twice a second
     keepsake.name(now, "Ada", x)           somebody said who that is
     keepsake.keep(now, "pen cup", x, y)    a thing was chosen, shown or asked about
     keepsake.found(now, "pen cup", yaw, pitch)   and there it is, for certain
     keepsake.forget(now, "Ada")            and nothing is left of it
-    keepsake.at(now, yaw, pitch)           who is there, with name and picture, for whoever chooses a person
+    keepsake.at(now, yaw, pitch)           who is there, with their name, for whoever chooses a person
     keepsake.named(now)                    or everybody here who has a name, and where their faces are
     keepsake.place("cup")                  the thing that is meant, if anybody knows where it is
     keepsake.marks(now, pose, calibration) names of people and things, and where they are in or beside a picture taken from this pose
 
-It recognises nobody. A name is here because somebody said it or the owner's enrolled gallery knows the face. It stays
-with whoever was in view without a break, or came back within ``AWAY_S`` to the same place in the same clothes. Whoever
-comes back later is somebody new, dressed like somebody known. All of it is in memory only, and gone two minutes after
+It recognises nobody. A name is here because somebody said it, or because the enrolled gallery knows the face (``perception/faces.py``),
+which counts more than whatever somebody else says about that face: people joke, and Loopy has eyes. Only whoever it is can take that
+name away, and what the others say is kept as a claim that the voice hears of. A name stays with whoever was in view without a break, or came back within ``AWAY_S`` to the same place
+in the same clothes. Whoever comes back later is somebody new, dressed like somebody known, unless the gallery knows better. All of it is in memory only, and gone two minutes after
 Loopy fell asleep or as soon as Play ends.
 
 A thing has a direction in the room, a small picture and how sure all that is. This is the only list of them. What moves or is
@@ -63,7 +65,11 @@ SIGHT_DEG = 32.  # a thing is only compared when the head is turned within so mu
 NEAR_DEG, PLACE_DEG = 14., 20.  # nobody gets farther between two looks, and the same chair is within this
 ALIKE, UNLIKE = 20., 40.  # two views of the same clothes differ less than the first, in Lab, and never more than the second
 MOST, THINGS = 6, 12  # people, and things. The newest six of these are told of
-PORTRAIT, SNAP = (320, 400), (400, 300)  # width and height of a kept picture
+DENIED_S = 60.  # "that's not me" is about a name that somebody had so lately
+SNAP = 400, 300  # width and height of a kept picture
+CLOSER = 1., .75, .55, .4  # and by how much less it shows where somebody's head would be in it. Nearer to a head than that a thing has no picture
+HEAD_DEG = 15., 13.  # so far beside and above or below a thing somebody's head is in a picture that a search has cut out
+PEOPLE = frozenset("person people man men woman women boy girl guy lady kid child baby face head somebody someone friend".split())
 TOWN = re.compile(r"(?:(?:the|this|my|your|our) )?(?:town|city)|where (?:we|you) (?:are|live)")
 ROOM = re.compile(r"(?:(?:the|this|my|your|our) )?(?:room|(?:room )?pictures?(?: of (?:the|this|my|your|our) room)?)")
 COLOURS = {  # what a camera makes of them indoors, as red, green and blue
@@ -120,19 +126,6 @@ def differ(a, b):
     return math.inf if a is None or b is None else float(np.linalg.norm(a - b))
 
 
-def worth(frame, face):
-    """How good a portrait this makes, 0 to 1: large, sharp, from the front and not cut off."""
-    x, y, w, h = box_of(frame, face)
-    part = frame[max(0, int(y)):max(0, int(y + h)), max(0, int(x)):max(0, int(x + w))]
-    if min(part.shape[:2]) < 24:
-        return 0.
-    grey = cv2.cvtColor(cv2.resize(part, (96, 96), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
-    crisp = min(1., cv2.Laplacian(grey, cv2.CV_32F).var() / 300)
-    even = float(np.corrcoef(grey.ravel(), grey[:, ::-1].ravel())[0, 1]) if grey.std() > 1 else 0.  # a face from the front is its own mirror image
-    whole = x > .3 * w and x + 1.3 * w < frame.shape[1] and y > .4 * h
-    return face.confidence * min(1., h / 150) * (.2 + .8 * crisp) * (.3 + .7 * max(0., even)) * (1. if whole else .6)
-
-
 @dataclass(eq=False)
 class Person:
     born: float
@@ -144,10 +137,10 @@ class Person:
     sightings: int = 1
     name: str = ""
     by: str = ""  # who the name is from: said, or the gallery
+    own: bool = False  # it was said, and by themselves
+    faced: bool = False  # it was said, and the gallery has agreed
     known_at: float = 0.  # when that was, or when they last came back
     given_at: float = 0.  # when it was given, however often they came back since
-    picture: np.ndarray | None = None
-    worth: float = 0.
     lately: list = field(default_factory=list)  # the last colours below the chin
     start: tuple = ()  # where they were first seen
     unkept: bool = False  # asked to be forgotten: only where they are and the colour that tells them from the next one
@@ -159,6 +152,10 @@ class Person:
     @property
     def x(self):
         return (self.box[0] + self.box[2]) / 2
+
+    @property
+    def y(self):
+        return (self.box[1] + self.box[3]) / 2
 
     @property
     def met(self):
@@ -239,9 +236,17 @@ class Keepsake:
         self.unsaid = set()  # and of people. The gallery still knows them, and gives them back only after somebody has said them again
         self.revision = 0  # grows when something is forgotten, so that a picture card made before is not shown
         self.back = []  # (person, seconds gone) of whoever returned and was not told of yet
+        self.wrong = {}  # {name: when the gallery took it back}, for the same
+        self.gave = {}  # {name: when somebody in view last had it from the gallery}
+        self.claims = {}  # {(name by the gallery, what somebody else called them or ""): when they said so last}
+        self.denied = {}  # {name by the gallery: when they themselves said that this is not who they are}
+        self.voices = ()  # whose voices are known as well (``perception.voice``). One without a name is hardly theirs
+        self.stays = -math.inf  # when somebody was last to be forgotten whose face is still in the gallery, which is not forgotten here
         self.mind = None  # a ``judgment.mind.LiveMind``, which knows what Loopy has been up to by itself
         self.room = None  # a ``perception.room.Room``, the pictures of where she stands. They outlast a sleep and the end of Play
         self.outside = None  # a ``providers.outside.Outside``, which knows the town if somebody has said it, for as long
+        self.shows_a_face = lambda picture: False  # ``faces.finder`` where its network is there. The last look at a picture before it goes on a card
+        self.nameless = lambda: None  # told when somebody is not to go by a name any more, for others who go on using it
 
     def called(self, yaw, pitch):
         """The name of a thing that somebody kept from about there, or nothing."""
@@ -251,14 +256,15 @@ class Keepsake:
     def clear(self):
         if self.people or self.things:
             self.revision += 1
-        self.people, self.things, self.back, self.frame = [], [], [], None
+        self.people, self.things, self.back, self.wrong, self.gave, self.claims, self.denied, self.frame = [], [], [], {}, {}, {}, {}, None
         self.unwanted.clear()
         self.unsaid.clear()
 
     # What is seen.
 
     def look(self, now, frame, faces, names=()):
-        """Take in the faces of one picture. ``names`` are those the owner's gallery gives them, in the same order."""
+        """Take in the faces of one picture. ``names`` are those the gallery gives them, in the same order: "" for whoever it is not
+        sure of, and None for somebody who is surely not in it."""
         self.looked_at = now
         self.frame, free, taken = frame, [p for p in self.people if now - p.seen < BREAK_S], set()
         colours = [clothes(frame, face) for face in faces]
@@ -280,13 +286,16 @@ class Keepsake:
             if colours[k] is not None:
                 p.lately = [*p.lately[-8:], colours[k]]
             who[k] = p
-            if k < len(names) and names[k] and p.unkept:  # so that is who they are, and nobody else either is to be told
-                self.unsaid.add(plain(names[k], 40).casefold())
-            elif k < len(names) and names[k] and not p.name and not self.find(names[k]) and plain(names[k], 40).casefold() not in self.unsaid:
-                p.name, p.by, p.known_at, p.given_at = plain(names[k], 40), "gallery", now, now
-        for k, face in enumerate(faces):
-            if not who[k].unkept:
-                self._portrait(who[k], frame, face, now)
+        rows = [(who[k], name) for k, name in enumerate(names[:len(faces)])]
+        for p, name in rows:  # first whoever is somebody else, so that two who have changed places get their names back
+            if p.by == "gallery" and (name is None or name and plain(name, 40) != p.name):
+                self.take_back(now, p.name)
+            elif p.faced and name and plain(name, 40).casefold() != p.name.casefold():  # the face has fitted what was said, so that was somebody else
+                p.name, p.by, p.faced = "", "", False
+        for p, name in rows:
+            if name:
+                self._recognise(now, p, plain(name, 40))
+        self.gave |= {p.name: now for p in who.values() if p.by == "gallery"}
         self._reunite(now)
         self.people = [p for p in self.people if now - p.seen < PASSING_S or p.sightings >= MET]
         while len(self.people) > MOST:
@@ -295,13 +304,28 @@ class Keepsake:
             if p.met and not p.number:
                 p.number = self.serial = self.serial + 1
 
-    def _portrait(self, p, frame, face, now):
-        value = worth(frame, face)
-        if p.picture is None or value > 1.1 * p.worth:
-            x, y, w, h = box_of(frame, face)
-            part = x - .7 * w, y - .6 * h, x + 1.7 * w, y + 2.4 * h
-            if not self._shows_unkept(now, frame, part, PORTRAIT):
-                p.picture, p.worth = cut(frame, *part, PORTRAIT), value
+    def _recognise(self, now, p, name):
+        """The gallery is sure of somebody who is in the newest picture. That counts more than what others have called them until now."""
+        if p.unkept or p.by == "said" and p.own and name.casefold() != p.name.casefold():  # so that is who they are, and nobody else either is to be told
+            self.unsaid |= {name.casefold()} - {""}
+        p.faced = p.by == "said" and name.casefold() == p.name.casefold()
+        if not name or name.casefold() in self.unsaid or name == p.name:
+            return
+        old = self.find(name)
+        if isinstance(old, Thing) or old is not None and old.by == "said" and old.seen == now:
+            return
+        if old is not None:  # nobody is in two places, so whoever is not here now was them, however they sat and were dressed
+            self._was(p, old, now)
+        if p.by == "said":
+            self.claims[name, p.name] = now
+        p.name, p.by, p.own, p.known_at, p.given_at = name, "gallery", False, now, now
+
+    def _was(self, p, old, now):
+        """It is one person, met before and now taken for somebody new."""
+        old.name = old.by = ""
+        if now - old.seen > HERE_S:
+            self.people.remove(old)
+            p.born, p.number = min(p.born, old.born), old.number or p.number
 
     def _shows_unkept(self, now, frame, part, size):
         """Whether the face of somebody who asked to be forgotten would be in this part of the newest picture."""
@@ -309,6 +333,28 @@ class Keepsake:
         x0, y0, w, h = within(frame, *part, size)
         return any(p.unkept and now - p.seen < HERE_S and overlap(p.box, (x0 / width, y0 / height, (x0 + w) / width, (y0 + h) / height)) > 0
                    for p in self.people)
+
+    def _beside(self, now, frame, part):
+        """This part of the newest picture without anybody's head, smaller around its middle where that has to be, or None."""
+        height, width = frame.shape[:2]
+        x0, y0, x1, y1 = part
+        heads = [(a - .3 * (c - a), b - .4 * (d - b), c + .3 * (c - a), d + .3 * (d - b)) for a, b, c, d in (p.box for p in self.people if now - p.seen < HERE_S)]
+        for share in CLOSER:
+            w, h = share * (x1 - x0) / 2, share * (y1 - y0) / 2
+            closer = (x0 + x1) / 2 - w, (y0 + y1) / 2 - h, (x0 + x1) / 2 + w, (y0 + y1) / 2 + h
+            x, y, wide, high = within(frame, *closer, SNAP)
+            if not any(overlap(head, (x / width, y / height, (x + wide) / width, (y + high) / height)) > 0 for head in heads):
+                return closer
+        return None
+
+    def _head_at(self, now, yaw, pitch):
+        """Whether somebody's head would be in a picture that a search has cut out around this direction."""
+        return any(now - p.seen < HERE_S and abs(p.yaw - yaw) < HEAD_DEG[0] and abs(p.pitch - pitch) < HEAD_DEG[1] for p in self.people)
+
+    def _is_somebody(self, name):
+        """Whether that is a person, or whose thing it is. Nothing with such a name has a picture, or somebody and their name would be on one card."""
+        known = {p.name.casefold() for p in self.people if p.name} | self.unsaid
+        return thing(name)[0] in PEOPLE or bool(re.search(r"\w[' ]s\b", name)) or any(re.search(rf"\b{re.escape(k)}\b", name.casefold()) for k in known)
 
     def _reunite(self, now):
         """Whoever came into view and proves to be somebody who left it lately is that person again."""
@@ -322,8 +368,6 @@ class Keepsake:
             for p in [new, *(p for p in fits if p is not old)]:  # the others are glimpses in between
                 self.people.remove(p)
                 old.sightings += p.sightings
-                if p.worth > old.worth and not old.unkept:
-                    old.picture, old.worth = p.picture, p.worth
             old.seen, old.yaw, old.pitch, old.box, old.lately, old.known_at = new.seen, new.yaw, new.pitch, new.box, new.lately, now
             if gone >= BACK_S and old.met:
                 self.back = [*self.back, (old, gone)][-MOST:]
@@ -357,7 +401,8 @@ class Keepsake:
     def hides(self, now, box, name=""):
         """Whether whoever has their face there, or is called that, has asked to be forgotten. Then nobody is to say who that is, whatever
         the gallery knows. The place alone is half a second old, so it does not hold for somebody who moves."""
-        return plain(name, 40).casefold() in self.unsaid or any(p.unkept and now - p.seen < HERE_S and overlap(p.box, box) > .5 for p in self.people)
+        return plain(name, 40).casefold() in self.unsaid or any(
+            p.unkept and now - p.seen < HERE_S and (overlap(p.box, box) > .5 or box[0] < p.x < box[2] and box[1] < p.y < box[3]) for p in self.people)
 
     def find(self, name):
         """The person or thing of that name, or None."""
@@ -379,23 +424,62 @@ class Keepsake:
 
     # What is said.
 
-    def name(self, now, name, x=None):
-        """Somebody said who that is. Returns what became of it."""
+    def name(self, now, name, x=None, heard=True, own=None):
+        """Somebody said who that is. Returns what became of it. ``heard`` is False where only the voice says so. It may have that from the tag
+        in its picture, and what the gallery thinks does not become what somebody said by coming back. ``own`` is who has said it of
+        themselves, as ``TalkNotes.their_own`` tells it. Whatever anybody else says, a face that the gallery knows keeps its name. Somebody who says
+        "I'm Sam" from beside is no reason to call whoever is in view so."""
         name = plain(name, 40)
         if not name:
             return "invalid_name"
         p, why = self.meant(now, x)
-        if p is None:
-            return why
         known = next((k for k in self.people if k is not p and k.name.casefold() == name.casefold()), None)
+        if known is not None and known.by == "gallery" and known in self.here(now):  # the voice points roughly, and the face says who is meant
+            return "kept"
+        if p is None:
+            here = self.here(now) if why == "which_person" else ()
+            return "known_face" if here and all(q.by == "gallery" for q in here) else why
+        own = own is not None and (own.casefold() == p.name.casefold() or p.name not in self.voices and (not own or own.startswith("voice ")))
+        if p.by == "gallery" and p.name.casefold() == name.casefold() and not (heard and own):
+            return "kept"
+        if p.by == "gallery" and not own:
+            self.claims[p.name, name] = now
+            return "known_face"
         if known is not None:  # who was just named has the name, and whoever is not here now was them before
-            known.name = known.by = ""
-            if now - known.seen > HERE_S:
-                self.people.remove(known)
-                p.born = min(p.born, known.born)
-        p.name, p.by, p.known_at, p.given_at, p.unkept = name, "said", now, now, False
+            self._was(p, known, now)
+        self.takes(now, p, name, own)
+        p.unkept = False
         self.unsaid.discard(name.casefold())
         return "kept"
+
+    def takes(self, now, p, name, own):
+        """They have the name that somebody said. If they said it themselves, it holds against whoever the gallery takes them for."""
+        if p.by == "gallery" and p.name.casefold() != name.casefold():
+            self.unsaid.add(p.name.casefold())
+            self.denied[p.name] = now
+        p.name, p.by, p.own, p.faced, p.known_at, p.given_at = name, "said", own, False, now, now
+
+    def take_back(self, now, name):
+        """The gallery was wrong about whoever it has given that name, and does not wait for the next look to say so."""
+        for p in self.people:
+            if p.by == "gallery" and p.name == plain(name, 40):
+                self.wrong[p.name] = now
+                p.name = p.by = ""
+
+    def mistaken(self, name=""):
+        """Somebody says that this is not them. The gallery is not believed about that name any more until somebody says it, or about any name
+        it has given lately if they don't say which: a wrong name is worse than none."""
+        wrong = {n for n, at in self.gave.items() if (name.casefold() == n.casefold() if name else self.looked_at - at < DENIED_S) and n.casefold() not in self.unsaid}
+        for p in self.people:
+            if p.by == "gallery" and p.name in wrong:
+                p.name = p.by = ""
+        if wrong:
+            self.denied |= dict.fromkeys(wrong, self.looked_at)
+            self.claims = {k: at for k, at in self.claims.items() if k[0] not in wrong}
+            self.unsaid |= {n.casefold() for n in wrong}
+            self.revision += 1
+            self.nameless()
+        return bool(wrong)
 
     def keep(self, now, name, x=.5, y=.5, *, found=None, place=None, share=.36, told=False):
         """A thing mattered. ``x`` and ``y`` say where it is in the newest picture, or in that of ``found``, which was taken
@@ -412,13 +496,14 @@ class Keepsake:
         half, there = share * width / 2, place or (self.gaze(x, y) if self.gaze and found is None else None)
         part = x * width - half, y * height - half, x * width + half, y * height + half
         # Nobody has looked for faces in a picture of a search, so it is not kept once somebody has asked to be forgotten.
-        shy = self._shows_unkept(now, frame, part, SNAP) if found is None else any(p.unkept for p in self.people)
+        shy = self._shows_unkept(now, frame, part, SNAP) if found is None else any(p.unkept for p in self.people) or place and self._head_at(now, *place)
+        part = None if shy or self._is_somebody(name) else self._beside(now, frame, part) if found is None else part
         t = self.find(name)
         if not isinstance(t, Thing):
             t = Thing(name, now, told=told)
         t.told = told and t.told and (self.meant(now)[0] or True)
         self.things = ([k for k in self.things if k.name.casefold() != name.casefold()] + [t])[-THINGS:]
-        t.at, t.picture = now, None if shy or t.told else cut(frame, *part, SNAP)
+        t.at, t.picture = now, None if part is None or t.told else cut(frame, *part, SNAP)
         if there is not None and not t.told and not (t.placed and t.sure > ROUGH):
             t.put(now, *there, ROUGH)
         return "kept"
@@ -441,16 +526,17 @@ class Keepsake:
         if any(p.unkept for p in self.people):  # nobody has looked for faces in these pictures
             t.sight = None
         else:
-            t.sight, t.picture = sight, t.picture if picture is None else picture
+            t.sight, t.picture = sight, None if self._head_at(now, yaw, pitch) or self._is_somebody(name) else t.picture if picture is None else picture
         return t
 
     def forget(self, now, name="", x=None):
         """Drop a person or thing by name, whoever is speaking for ``me``, the pictures of the room, the town, or all of it for ``everything``."""
-        wanted, gone, erased = plain(name, 60).casefold(), [], True
+        wanted, gone, erased, before = plain(name, 60).casefold(), [], True, set(self.unsaid)
         if wanted in ("everything", "everyone", "everybody", "all"):
             for p in self.people:
                 self._drop(p)
             gone, self.things = self.things, []
+            self.unsaid |= {n.casefold() for n in self.gave}
             if self.mind is not None:
                 self.mind.pastime.forget()
             erased = all([store.forget() for store in (self.room, self.outside) if store is not None])
@@ -464,15 +550,22 @@ class Keepsake:
                 gone = [found]
             else:
                 self._drop(found)
+        elif wanted in {n.casefold() for n in self.gave}:  # who that is was in doubt just now, or they have gone
+            self.unsaid.add(wanted)
         elif wanted in ("me", "my face", "us", "this person", ""):
             p, why = self.meant(now, x)
             if p is None:
+                if self.mistaken():  # nobody can tell which of them that was, so none of them is called by the face any more
+                    self.stays = now
                 return why
             self._drop(p)
         elif wanted in ("that", "it", "this", "that thing") and self.things:
             gone = [self.things.pop()]
         else:
             return "not_found"
+        if (self.unsaid - before) & {n.casefold() for n in self.gave}:
+            self.stays = now
+        self.claims = {k: at for k, at in self.claims.items() if k[0].casefold() not in self.unsaid}
         self.unwanted |= {t.name.casefold() for t in gone}
         self.revision += 1
         self.forgotten()
@@ -484,12 +577,8 @@ class Keepsake:
         for q in [k for k in self.people if k is p or abs(k.seen - p.seen) > HERE_S and differ(k.wears, p.wears) < ALIKE]:
             self.unsaid |= {q.name.casefold()} - {""}
             q.name, q.by, q.unkept = "", "", True
-        for k in [*self.people, *self.things]:  # they may be in the pictures of others as well
-            k.picture = None
-        for t in self.things:
-            t.sight = None
-        for q in self.people:
-            q.worth = 0.
+        for t in self.things:  # they may be in the pictures of things as well
+            t.picture = t.sight = None
         if self.room is not None:
             self.room.without_pictures()
         self.back = [row for row in self.back if not row[0].unkept]
@@ -607,25 +696,29 @@ class Keepsake:
         like = [k.name for k in self.people if k.name and k is not p and differ(k.wears, p.wears) < ALIKE and k.seen < p.born]
         return f"No name given, dressed like {like[0]} was, so ask" if len(like) == 1 else "No name given"
 
+    @property
+    def pictured(self):
+        """Whether there is anything to put on a card."""
+        return any(t.picture is not None for t in self.things)
+
     def card(self, now, size=(1280, 720)):
-        """A picture for the camera's place that cannot be taken for a view of the room, as JPEG, or None with nothing to show."""
-        people = sorted((p for p in self.people if p.met), key=lambda p: (now - p.seen >= HERE_S, p.number))
-        rows = [[(p.picture, f"{p.number} {p.name or 'no name given'}") for p in people if p.picture is not None],
-                [(t.picture, t.name) for t in self.things if t.picture is not None][-MOST:]]
-        if not any(rows):
+        """The things, as a picture for the camera's place that cannot be taken for a view of the room, in JPEG, or None with nothing to show.
+        People are in the notes. Nobody's picture is kept, and no name of anybody is on it. ``keep`` leaves out the heads that it knows of, and
+        whoever it does not know of is looked for here."""
+        row = [(t.picture, t.name) for t in tuple(self.things) if t.picture is not None and not self._is_somebody(t.name) and not self.shows_a_face(t.picture)][-MOST:]
+        if not row:
             return None
         sheet = np.full((720, 1280, 3), (225, 240, 245), np.uint8)
         cv2.rectangle(sheet, (8, 8), (1271, 711), (60, 60, 60), 6)
         write(sheet, "APP NOTES, NOT THE CAMERA. SEEN EARLIER.", 40, 62, 1.35, 3)
-        y, tall = 88, 250 if all(rows) else 560
-        for row, shape in zip(rows, (PORTRAIT, SNAP), strict=True):
-            wide = min(round(tall * shape[0] / shape[1]), 1200 // max(len(row), 1) - 16)
-            high = round(wide * shape[1] / shape[0])
-            for i, (picture, name) in enumerate(row):
-                x = 40 + i * (wide + 16)
-                sheet[y:y + high, x:x + wide] = cv2.resize(picture, (wide, high), interpolation=cv2.INTER_AREA)
-                write(sheet, name, x, y + high + 30, .8, 2, wide)
-            y += high + 56 if row else 0
+        columns = min(len(row), 3)
+        wide = min(400, 1200 // columns - 16)
+        high = round(wide * SNAP[1] / SNAP[0]) if len(row) <= 3 else 240
+        wide = round(high * SNAP[0] / SNAP[1])
+        for i, (picture, name) in enumerate(row):
+            x, y = 40 + i % 3 * (wide + 24), 88 + i // 3 * (high + 56)
+            sheet[y:y + high, x:x + wide] = cv2.resize(picture, (wide, high), interpolation=cv2.INTER_AREA)
+            write(sheet, name, x, y + high + 30, .8, 2, wide)
         if (sheet.shape[1], sheet.shape[0]) != tuple(size):
             sheet = cv2.resize(sheet, tuple(size), interpolation=cv2.INTER_AREA)
         ok, data = cv2.imencode(".jpg", sheet, [cv2.IMWRITE_JPEG_QUALITY, 92])
@@ -678,7 +771,7 @@ def gallery_names(perception, faces):
     return [next((t.identity for t in known if overlap(t.detection.box, (f.x, f.y, f.x + f.width, f.y + f.height)) > .5), "") for f in faces]
 
 
-async def attend(keepsake, tracker, motion, awake, *, names=lambda faces: (), found=lambda: None, clock=time.monotonic):
+async def attend(keepsake, tracker, motion, awake, *, names=lambda seen: (), found=lambda: None, clock=time.monotonic):
     """Look at the newest faces while Loopy is awake. ``tracker`` is the face tracker, the only one who detects them.
 
     ``found`` returns what a search found last, as an ``er.RememberedObject``. A connection that breaks off and is
@@ -697,7 +790,7 @@ async def attend(keepsake, tracker, motion, awake, *, names=lambda faces: (), fo
             awake_at, snapshot, seen = now, tracker.get_snapshot(detected=True), motion.observation
             if snapshot is not None and seen is not None and snapshot.sequence == seen.sequence != last:
                 last = seen.sequence
-                keepsake.look(now, snapshot.frame, seen.candidates, names(seen.candidates))
+                keepsake.look(now, snapshot.frame, seen.candidates, names(seen))
             if (target := found()) is not None and target is not thing:
                 thing = target
                 frame = await asyncio.to_thread(cv2.imdecode, np.frombuffer(target.image, np.uint8), cv2.IMREAD_COLOR)

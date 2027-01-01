@@ -306,7 +306,7 @@ class Conversation:
         await self.until(lambda: not calls() and self.host.motion.movements.active is None, 25)
 
 
-def options(folder, sockets, character="classic", clock="", place="off", web="auto"):
+def options(folder, sockets, character="classic", clock="", place="off", web="auto", decide="off"):
     """Play's own choices for the streaming body, on the stand-ins. No notebook and no installed profile."""
     return ["--run", "--mode", "simulator", "--sim-room", str(folder), "--sim-audio-dir", str(folder), "--socket", str(sockets / "control.sock"),
             "--body-controller", "gemma", "--body-motion", "stream", "--body-face-follow", "--body-idle-motion", "--body-mirror-distance", "--body-mirror-tilt", "mirror",
@@ -314,7 +314,7 @@ def options(folder, sockets, character="classic", clock="", place="off", web="au
             "--live-model", "gpt-live-1.2", "--character", character, "--pretend-time", clock, "--place", place, "--web", web, "--media-resolution", "high", "--video-format", "jpeg", "--playback-reserve-ms", "800",
             "--er", "on", "--er-track", "on", "--er-track-seconds", "20", "--er-heartbeat", "0", "--er-paid-tier", "--er-budget-usd", "2",
             "--motion-bank", str(CHECKOUT_ROOT / "research/body-gym/body_gym/v70/starter_bank.npz"),
-            "--diarization", "on", "--behavior", "off", "--no-motion-recovery"]
+            "--diarization", "on", "--behavior", "off", "--no-motion-recovery", "--decide", decide]
 
 
 class Told(logging.Handler):
@@ -329,13 +329,13 @@ class Told(logging.Handler):
             self.notes.tell("log", at=time.monotonic(), who=record.name, text=record.getMessage()[:400])
 
 
-async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ultrafast", usd=1.5, character="classic"):
+async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ultrafast", usd=1.5, character="classic", decide="off"):
     """Hold one conversation and leave everything about it in ``folder``. Returns the notes and what it cost."""
     import reachy_mini
 
     from loopy.devices import devices, health, sim_audio, sim_room
     from loopy.motion import motion
-    from loopy.perception import diarization, keepsake, puppy_tilt, watching
+    from loopy.perception import diarization, keepsake, puppy_tilt, voice, watching
     from loopy.providers import gpt_media, gpt_tools, outside
     from loopy.runtime import app
     from loopy.runtime.arguments import parser, validate_args
@@ -351,7 +351,7 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
     motors, notes = world.Motors(), Notes(folder)
     room = world.Room(motors, room=talk.room, people=talk.people, things=talk.things, sources=talk.sources)
     room.foot = talk.turned
-    air = world.Air(room, late=world.HEARD_LATE_S if far else 0., echo_db=echo_db)
+    air = world.Air(room, late=world.HEARD_LATE_S if far else 0., echo_db=echo_db, hiss=talk.hiss)
     peer = tapped(gpt_media.LivePeer, notes, tier)
     peer.names, peer.spent = {}, [0., 0]
     people = Conversation(talk, notes, room, air, motors)
@@ -388,8 +388,9 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
         told["responses"]["service_tier"] = tier
         return told
 
-    args = parser().parse_args(options(folder, sockets, character, talk.clock, talk.place, talk.web)
-                               + (["--room-file", str(folder.parent / f"{talk.memory}.npz")] if talk.memory else []))
+    args = parser().parse_args(options(folder, sockets, character, talk.clock, talk.place, talk.web, decide)
+                               + (["--room-file", str(folder.parent / f"{talk.memory}.npz")] if talk.memory else [])
+                               + (["--voice-gallery", str(world.gallery_of_voices(sockets, talk.hears))] if talk.hears else []))
     validate_args(args)
     args.coordination, args.live_history_mode = "off", "native"  # no notebook, and nothing of an earlier talk
     telling, log = Told(notes), logging.getLogger("loopy")
@@ -402,7 +403,7 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
                 (reachy_mini, "ReachyMini", world.mini_class(motors)), (health, "RobotHealth", world.health_class(motors)), (app, "ROOT", folder),
                 (devices, "owner_lock_path", lambda *_: sockets / "lock"), (sim_room, "SimRoomCamera", lambda *_, **__: room),
                 (sim_audio, "SimAudio", lambda _: air), (watching, "Watching", world.eyes_class(room)), (puppy_tilt, "SDKFaceDetector", faces),
-                (motion, "FaceDetector", faces), (diarization, "Worker", world.speakers_class(air)), (names, "fetched", lambda: None),
+                (motion, "FaceDetector", faces), (diarization, "Worker", world.speakers_class(air)), (voice, "VoiceWorker", world.listener_class(air, talk.hears)), (names, "fetched", lambda: None),
                 (gpt_media, "LivePeer", peer), (keepsake, "gallery_names", world.gallery(room, talk.known) if talk.known else keepsake.gallery_names),
                 (outside, "Outside", functools.partial(outside.Outside, transport=world.Pages(talk.pages)) if talk.pages else outside.Outside), (gpt_tools, "delegation", cheaper), (app, "serve", serve), (LoopyHost, "observe_provider", observed)):
             await app._run_connected(args, body_worker=world.Policy())

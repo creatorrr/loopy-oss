@@ -31,7 +31,7 @@ LOCAL_SERVICES = frozenset({"microphone", "speaker", "motor-writer", "output-wat
                             "er-direction", "motion-recovery", "er-tracker",
                             "perception", "hud-telemetry", "hud-fibo", "hud-identity", "diarization", "voice-recognition"})
 FINAL_AUDIO_FIELDS = ("speaker_dropped_frames", "mic_dropped_frames", "mic_discontinuities",
-                      "speech_rebuffers", "playback_rebuffers", "sdk_output_overruns",
+                      "speech_rebuffers", "playback_rebuffers", "playback_reserve_ms", "sdk_output_overruns",
                       "speaker_queue_ms", "playback_current_lead_ms", "playback_max_lead_ms",
                       "playback_capacity_waits", "speaker_peak", "sound_peak", "sound_admitted_seconds")
 GEMINI_URL = ("wss://generativelanguage.googleapis.com/ws/"
@@ -438,7 +438,7 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
                       gemma_body=getattr(args, "body_controller", "classic") == "gemma",
                       conversational_body=getattr(getattr(host, "body_policy", None), "conversation", False))
         if gpt:
-            config = config_class(**shared, eagerness=args.speech_eagerness, character=args.character,
+            config = config_class(**shared, eagerness=args.speech_eagerness, character=args.character, decide=args.decide,
                                   talk=(run, host.wakes),
                                   er_looks=args.er == "on" and args.er_track == "on", cards=getattr(args, "keepsake", "on") == "on",
                                   recorded_moves=bool(getattr(getattr(host, 'motion', None), 'libraries', None)))
@@ -508,9 +508,10 @@ def world_outside(args, host, key):
 
     def private():
         faces = getattr(getattr(host, "identity_reader", None), "gallery", None)
+        enrolled = [p.name for p in host.faces.gallery.people] if getattr(host, "faces", None) is not None else []
         voices = getattr(getattr(getattr(host, "diarization", None), "voice", None), "gallery", None)
         notebook = host.coordination._cognition.get("memories", ()) if host.coordination else ()
-        return household(getattr(host, "keepsake", None), host.talk, (*getattr(faces, "people", ()), *getattr(voices, "profiles", ())), [str(m.get("text", "")) for m in notebook])
+        return household(getattr(host, "keepsake", None), host.talk, (*enrolled, *getattr(faces, "people", ()), *getattr(voices, "profiles", ())), [str(m.get("text", "")) for m in notebook])
     logging.getLogger("httpx").setLevel(logging.WARNING)  # or every address it asks stands in the log, and with it whose weather that was
     LOG.info("The world outside: %s, place %s, at most $%.2f a day", ", ".join(sorted(kinds)), "given" if args.place not in ("auto", "off") else args.place, args.web_budget_usd)
     return Outside(key, place=args.place, folder=None if args.mode == "simulator" else private_place(), keeps=args.keepsake != "off", limit=args.web_budget_usd, private=private, kinds=kinds)
@@ -750,6 +751,48 @@ def decision_client(args, consumer, credential):
     return ReadsClient(args.reads_url, timeout=timeout, lane=consumer)
 
 
+def own_voices(args):
+    """Whom she may know by the voice: from what tools/dev/voices.py made for this computer, or else from the older file of a saved setting.
+    None if neither is there or can be read. Then voices have no names, and that is no reason not to wake."""
+    from loopy.perception import voice
+    for path in (None if args.mode == "simulator" else voice.place(), args.voice_gallery):
+        try:
+            if path is not None and path.is_file():
+                gallery = voice.VoiceGallery.load(path)
+                LOG.info("Voices are matched on this computer, %s in the gallery", len(gallery.profiles))
+                return gallery
+        except Exception as wrong:
+            LOG.warning("The gallery of voices in %s cannot be read (%s: %s)", path.parent.name, type(wrong).__name__, str(wrong)[:120])
+    return None
+
+
+def own_faces(args, host, body_policy):
+    """What matches faces on this computer, or None. She does without if anything of it is missing."""
+    from loopy.perception import faces
+    eyes = body_policy.stream.senses[1] if getattr(body_policy, "stream", None) is not None else None
+    if eyes is None or not faces.chosen(args.body_motion, args.identity_provider):
+        return None
+    try:
+        if (files := faces.fetched()) is None:
+            raise FileNotFoundError("run python -m loopy.perception.faces fetch")
+        gallery, matcher = faces.Gallery.load(), faces.Matcher(files)
+    except Exception as wrong:
+        LOG.warning("Loopy knows nobody by the face (%s: %s)", type(wrong).__name__, str(wrong)[:120])
+        return None
+    LOG.info("Faces are matched on this computer, %s in the gallery", len(gallery.people))
+
+    def hides(name):  # without a keepsake nobody could say "that's not me"
+        keepsake = getattr(host, "keepsake", None)
+        return keepsake is None or name.casefold() in keepsake.unsaid
+
+    def mistaken(name):
+        body_policy.stream.forget_names()
+        if (keepsake := getattr(host, "keepsake", None)) is not None:
+            keepsake.take_back(host.clock(), name)
+    return faces.Faces(gallery, matcher, eyes, awake=lambda: host.runtime.snapshot.state == "engaged", mistaken=mistaken,
+                       hides=hides, clock=host.clock)
+
+
 def history_selector(args, credential):
     """Construct the optional background selector; never perform a provider read."""
     if args.live_history_mode == 'native' or args.coordination != 'chord':
@@ -770,17 +813,23 @@ async def run_connected(args: argparse.Namespace):
         worker = PolicyWorker(args.body_checkpoint or Path.home()/"loopy-body-gym/adapter")
         if args.speech_director:
             worker.speech_director = args.speech_director.expanduser()
+        # The stream never asks the model, which takes about 18 s and 12 GB to load. Only a checkpoint that answers in reactions is there for the stream.
+        asked = args.body_motion != "stream" or worker.uses_reactions
         try:
             try:
-                await worker.start()
+                if asked:
+                    await worker.start()
             except (OSError, RuntimeError, TimeoutError, ValueError) as exc:
                 LOG.error("Gemma startup failed (%s). Check the checkpoint at %s and "
                           "the worker installed by scripts/loopy-sim setup-body-policy.",
                           type(exc).__name__, worker.checkpoint)
                 raise
             if args.mode == "network" and not worker.uses_conversation:
+                LOG.error("There is no conversational checkpoint at %s. Check the path and the worker installed by "
+                          "scripts/loopy-sim setup-body-policy.", worker.checkpoint)
                 raise ValueError("Physical Gemma trials require a conversational checkpoint with path rehearsal")
-            LOG.info("Gemma body policy loaded from %s", worker.checkpoint)
+            folder = "%s only tells how she speaks" if worker.checkpoint.is_dir() else "There is no checkpoint at %s"
+            LOG.info("Gemma body policy loaded from %s" if asked else "Gemma is not loaded, since the stream moves the body. " + folder, worker.checkpoint)
             return await _run_connected(args, body_worker=worker)
         finally:
             await worker.close()
@@ -1052,7 +1101,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                         lines=args.line_reader and (args.line_reader.expanduser(), args.line_reader_python.expanduser()),
                         words=args.quick_words and args.quick_words.expanduser(),
                         looks=args.look_reader and (args.look_reader.expanduser(), args.look_reader_python.expanduser()),
-                        sound=audio.body_sound))
+                        sound=audio.body_sound, decide=(args.decide, er_key) if args.decide != "off" else None))
                     body_policy.stream = StreamBody(body_policy, motion, await asyncio.to_thread(Bank, bank.expanduser()), **senses,
                                                       wants_a_please=args.character == "new")
                     if not args.no_camera:
@@ -1078,6 +1127,8 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                                           workspace_briefing_configured=bool(workspace_token), text_reader=bool(text_reader),
                                           media_resolution=args.media_resolution)
             host.hardware = None if simulator else HardwareController(host, mini, args.host, args.hardware_id)
+            if host.hardware is not None:
+                host.hardware.on_wake = args.motors_on_wake and not args.no_motion
             sidechannel = Sidechannel(args.socket or default_socket(), host.handle)
             recovery = outage = None
             if not args.no_motion and not args.no_motion_recovery:
@@ -1098,6 +1149,9 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                         "robot-health": lambda: health_watch(host, health, args.hardware_id, simulator=simulator, outage=outage)}
             if body_policy is not None:
                 services["body-policy"] = body_policy.run
+            if args.hats != "off":
+                from loopy.runtime import hats
+                services["hats"] = hats.wear(host, motion, body_policy.stream, script=args.hats_file if args.hats == "replay" else None)
             if args.body_stub_voice:
                 from loopy.perception.stub_voice import StubVoice
                 host.stub_voice = StubVoice(host)
@@ -1106,18 +1160,17 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                 services["hardware-control"] = host.hardware.run
             if recovery is not None:
                 services["motion-recovery"] = recovery.run
-            perception = None
+            perception, faces = None, None if simulator else own_faces(args, host, body_policy)
+            if faces is not None:
+                host.faces, services["faces"] = faces, faces.run
+            voice = None
             if args.diarization != 'off':
                 from loopy.perception.diarization import Diarization
-                voice = None
-                if args.voice_gallery:
-                    from loopy.perception.voice import (
-                        VoiceGallery,
-                        VoiceRecognition,
-                        VoiceWorker,
-                    )
-                    voice = VoiceRecognition(VoiceGallery.load(args.voice_gallery),
+                if (gallery := own_voices(args)) is not None:
+                    from loopy.perception.voice import VoiceRecognition, VoiceWorker
+                    voice = VoiceRecognition(gallery,
                         active=lambda: host.runtime.snapshot.state == 'engaged', clock=host.clock,
+                        hides=lambda name: name.casefold() in getattr(getattr(host, 'keepsake', None), 'unsaid', ()),
                         worker_factory=lambda: VoiceWorker(args.voice_python, args.voice_model))
                     services['voice-recognition'] = voice.run
                 host.diarization = Diarization.for_host(host, mode=args.diarization,
@@ -1136,7 +1189,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                 from loopy.perception.hud import HudCalibration
                 from loopy.perception.perception import Perception, optional_service
                 reader = None
-                if args.identity_gallery:
+                if args.identity_gallery and faces is None:
                     from loopy.perception.identity import Gallery, IdentityReader
                     reader = IdentityReader(decision_client(args, 'identity', credential),
                                             Gallery.load(args.identity_gallery, repo=ROOT))
@@ -1158,7 +1211,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                 services['hud-fibo'] = lambda: optional_service(perception, 'fibo', perception.fibo)
                 if reader is not None:
                     services['hud-identity'] = lambda: optional_service(perception, 'identity', perception.identities)
-            if args.identity_gallery and perception is None:
+            if args.identity_gallery and perception is None and faces is None:
                 from loopy.perception.identity import (
                     Gallery,
                     IdentityReader,
@@ -1171,6 +1224,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
             if attention is not None:
                 services["attention"] = lambda: attention.run_offered(mini, motion)
                 if args.live_model == GPT_LIVE_MODEL and args.keepsake != "off" and not args.no_camera:
+                    from loopy.perception.faces import face_finder
                     from loopy.perception.keepsake import (
                         Keepsake,
                         attend,
@@ -1189,6 +1243,10 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                     lookout = getattr(body_policy, "lookout", None)
                     host.keepsake = Keepsake(gaze_through(lookout.calibration if lookout else attention.calibration, host.hub), forgotten)
                     host.keepsake.outside = getattr(host, "outside", None) or Saved(None if simulator else private_place())
+                    host.keepsake.shows_a_face = face_finder()
+                    host.keepsake.voices = tuple(voice.gallery.profiles) if voice is not None else ()
+                    if getattr(body_policy, "stream", None) is not None:
+                        host.keepsake.nameless = body_policy.stream.forget_names
                     if lookout is not None:
                         lookout.keepsake = host.keepsake  # one list of things and places
                         from loopy.perception.room import Room, private_place
@@ -1200,7 +1258,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                         host.keepsake.mind, mind.thing_at = mind, host.keepsake.called
                     services["keepsake"] = lambda: attend(
                         host.keepsake, attention, motion, lambda: host.runtime.snapshot.state in ("opening", "engaged"),
-                        names=lambda faces: gallery_names(perception, faces),
+                        names=lambda seen: faces.of(seen) if faces is not None else gallery_names(perception, seen.candidates),
                         found=lambda: None if lookout else getattr(host.embodied, "_object", None))  # a search with a lookout tells the keepsake itself
             if (embodied is not None or perception is not None or (body_worker and body_worker.uses_direction)) and not args.no_er_direction:
                 sim_read = None
@@ -1226,7 +1284,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                     high_detail=lambda: high_detail and host.runtime.snapshot.state == "engaged",
                     **({"body_policy": body_policy} if body_policy is not None else {}),
                     video_enabled=not args.no_camera or args.behavior_vision or perception is not None,
-                    consumers=tuple(c for c in (tracker, perception, lookout) if c is not None),
+                    consumers=tuple(c for c in (tracker, perception, lookout, faces) if c is not None),
                     video_format=None if args.er_only else args.video_format,
                 )
             stop = asyncio.Event()
@@ -1290,6 +1348,10 @@ def provider_credentials(args, credential):
             raise RuntimeError("OPENAI_API_KEY is required for GPT-Live")
     else:
         voice = google
+    if args.decide != "off" and not google:
+        # main prints only the type and the place of an error, so the sentence is said here
+        LOG.error("--decide needs GEMINI_API_KEY or GOOGLE_API_KEY. Set it in .env, or leave --decide off")
+        raise RuntimeError("GEMINI_API_KEY or GOOGLE_API_KEY is required for --decide")
     if args.er != "off" and not google:
         raise RuntimeError("GEMINI_API_KEY or GOOGLE_API_KEY is required for Robotics ER")
     if not voice and not args.body_stub:

@@ -4,7 +4,7 @@ Start from the [checkout](../README.md). The tested development setup was an App
 
 ## First install
 
-Use a native Mac terminal. You need Git, [uv](https://docs.astral.sh/uv/), Node 24 or later and pnpm. The media libraries (GStreamer, WebRTC) come with the setup, and no account is needed for any download. **It takes about 5 minutes on a fast line and 28 GB of disk**, 15 of them for Gemma and Whisper. Awake, Loopy uses about 14 GB of memory, 12 of them for Gemma. We tried her on a Mac with 36 GB.
+Use a native Mac terminal. You need Git, [uv](https://docs.astral.sh/uv/), Node 24 or later and pnpm. The media libraries (GStreamer, WebRTC) come with the setup, and no account is needed for any download. **It takes about 5 minutes on a fast line and 28 GB of disk**, 15 of them for Gemma and Whisper. Awake, Loopy uses about 14 GB of memory, 12 of them for Gemma, which the streaming body does not load. We tried her on a Mac with 36 GB.
 
 Clone the repository with its submodules as in the [README](../README.md) and run these from its root.
 
@@ -39,7 +39,7 @@ To see that everything works together, even before you have a robot or a key, tr
 | LOOPY_HOST | Reachy's network host name or IP, without `http://`. `reachy-mini.local` is its usual name |
 | LOOPY_HARDWARE_ID | The robot's own number, so that Loopy never moves somebody else's. With the host set, `scripts/loopy doctor` reads it and says what to write here. Check that this is your robot. It is also the `hardware_id` in `http://HOST:8000/api/daemon/status` |
 | OPENAI_API_KEY | Your own account with GPT-Live access. Background research and history selection may require additional model access. |
-| GEMINI_API_KEY and LOOPY_ER_PAID_TIER | Optional object search. Set the key and set the tier flag to 1 only for a paid-tier account. |
+| GEMINI_API_KEY and LOOPY_ER_PAID_TIER | Optional object search, and the [quick decision](operation.md#conversation-settings) if you choose it. Set the key and set the tier flag to 1 only for a paid-tier account. |
 | LOOPY_MEMSTORE_TOKEN and LOOPY_MEMSTORE_SERVICE_TOKEN | Optional personal and workspace MCP access. See [memory settings](operation.md). |
 
 Use `scripts/loopy` directly or put `~/.local/bin` first on PATH. The Mac launcher sets paths for the media libraries. A shell with a different virtual environment active may select another executable. The first `loopy play` saves a profile in `~/.config/loopy`, which from then on takes precedence over first-run defaults. The host and the number of the robot are still read from `.env` until your first `loopy apply`. After that change them with `loopy apply` too, and Loopy's messages give you the command. See [operator settings](operation.md) for the rest. No face or voice enrollment is required.
@@ -65,7 +65,7 @@ This starts the whole app on your Mac against a pretended robot, a drawn room wi
 
 It takes five to six minutes. The end should say `time is up`, `Motors off: True` and `Left running: {}`, and names the folder with the recording and `report.json`. Her OpenAI key is made up, so about once a minute the notes of the talk are refused and `app.log` says `401 Unauthorized`. That is expected and costs nothing.
 
-Without options this is the streaming body. `--plans` tries the default one, which nods but refuses the dance of this script. `--character new` is the other character, and `--no-kills` leaves the helpers alone. It wants 24 GB of free memory, 20 GB of free disk, mains power and a Mac that is not busy, and says which of them is missing. Whether your robot, your network and your OpenAI account work, only `scripts/loopy doctor` and a first conversation can tell.
+Without options this is the streaming body. `--plans` tries the default one, which nods but refuses the dance of this script. `--character new` is the other character, and `--no-kills` leaves the helpers alone. It wants 14 GB of free memory (24 with `--plans`), 20 GB of free disk, mains power and a Mac that is not busy, and says which of them is missing. Whether your robot, your network and your OpenAI account work, only `scripts/loopy doctor` and a first conversation can tell.
 
 ## One conversation
 
@@ -97,6 +97,7 @@ These are the project's own estimates, on your accounts. Check the current price
 | The conversation, for every minute awake, spoken or silent | 7 cents and more, so 4 dollars or more for an hour | None. **Play never goes to sleep by itself** |
 | Background research, which the first-run profile lets Loopy start by herself in quiet time and in her sleep | Depends on the task | 20 dollars. `--set autonomy=false` leaves research to your requests |
 | Object search, only with `LOOPY_ER_PAID_TIER=1` | Half a cent for finding a thing | 100 dollars. Lower it with `--set er_budget_usd=5` |
+| The quick decision about every line, only with `--decide` | 30 cents an hour | None. It stops at 2 dollars until the app starts again |
 | Web lookups (`--web`) | A little over a cent for one | 1 dollar (`web_budget_usd`) |
 | Notes of the talk (`--talk-notes`) | A third of a cent in ten minutes | None |
 

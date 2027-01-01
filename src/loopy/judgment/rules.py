@@ -119,6 +119,7 @@ class Context:
     arousal: float = 0.5
     exploration: float = 0.5
     speaking: bool = False  # Loopy's own voice is audible now
+    answers: bool = False  # or is about to be
     hush: bool = False  # or its last words are sounding, or have only just: it keeps still, so that the other knows whose turn it is
     quiet_for: float = 0.0  # seconds with nothing worth noticing
     held: bool = False  # a hold or a deterministic request owns the head
@@ -132,6 +133,7 @@ class Context:
     tired: frozenset[str] = frozenset()  # what it has done so often of its own will that it may not begin it again just yet
     hurt: float = 0.0  # seconds until a scolding has healed
     hurt_by: tuple[str, float] | None = None
+    lost: bool = False  # and it was no scolding, but a game that went against it
     sorrow: float = 0.0  # seconds that somebody's sadness will still be in the room
     show: Show | None = None  # its own last joke or dance
     then: Then | None = None
@@ -139,6 +141,7 @@ class Context:
     together: bool = False  # and they nod, tilt and so on, which its body goes along with
     moving: bool = False  # at this very moment
     busy: bool = False  # that person has had neither eyes nor words for it for a while
+    elsewhere: bool = False  # or has just turned eyes and face to something else, in the middle of a talk perhaps
     taken: float = math.inf  # seconds since they took up a movement that Loopy had thought of
     spoken_to: tuple[str, float] | None = None  # who is saying something to it at this moment
     left_alone: float = math.inf  # seconds since somebody last spoke, laughed or moved their head to it, or it spoke to them
@@ -310,6 +313,8 @@ def mirroring(x) -> float:
     under = UNDER if x.speaking or x.hush else 1.0
     if x.sorrow:  # T15: it feels with them first
         return 0.9 * under
+    if x.elsewhere and playing not in MUSICAL:
+        return 0.0
     share = 0.4 + 0.55 * x.ease + (0.15 if x.valence > 0.6 or x.arousal > 0.7 else 0.0)
     return round(min(1.0, share * (0.5 if playing in MUSICAL else 1.0)) * under, 2)
 
@@ -713,6 +718,8 @@ def speech(c, x):
         if c.detail == "pause":  # they have stopped for breath: go on, it is all ears
             return [_r("still", 0.4, phase="wait"), _r("nod", 0.35, "calm", 0.2, 0.4, onset=(0.0, 0.8)), _r("ear_perk", 0.25, "calm", 0.35, onset=(0.0, 0.8))], never, ""
         return [_r("still", 0.5, phase="wait"), _r("listen", 0.5, "calm", 0.3, hold=1.0, onset=(0.2, 1.5))], never, ""
+    if act == "lost":
+        return beaten(x), (), ""
     options, never = SAID.get(act, SAID["chat"]), NEVER.get(act, ())
     if act == "hello" and x.ease < SHY:
         return HELLO_STRANGER, never, ""
@@ -740,17 +747,26 @@ def gestured(x) -> float:
     return 0.0 if x.doing.left > 0 and x.doing.skill not in HEEDS else min((t for s, _, t in x.recent if s not in HEEDS), default=math.inf)
 
 
+def beaten(x):
+    """A poor loser: a shoulder and hanging ears, as after a sharp word, though nobody has to be sorry."""
+    return [_r("sulk", 1.0, "sulky", 0.65, 0.25, hold=1.5, onset=(0.1, 1.5), at=("self", turned_from(x.company[1] if x.company else x.facing, x)))]
+
+
 @rule("own_speech")
 def own_speech(c, x):
     if c.sure < 0.5:
         return [_r("still", 1.0, phase="wait")], (), ""
     if c.detail == "punchline":  # T9: a quick look to see whether it landed
         return [_r("check_in", 0.8, "playful", onset=(0.1, 1.0)), _r("proud", 0.2, "proud", 0.4)], ("laugh",), ""
+    if c.detail == "lost":
+        return beaten(x), (), ""
     # The first words of a quip pass for a song now and then, and it would sway to its own talk.
     guessed, late = c.detail in FELT and c.sure < (SURE if c.detail == "sing" else SURE - 0.1), x.hush and not x.speaking
     if guessed or c.detail not in SPIRITED and (late or gestured(x) < POINT_S):  # one clear gesture for a line, and none on top of another
         return MINE["question"][:1] if c.detail == "question" and gestured(x) else [_r("still", 1.0, phase="wait")], (), ""
-    return MINE.get(c.detail, MINE["plain"]), {"sad": ("bounce", "nod"), "disagree": ("nod",), "agree": ("shake",)}.get(c.detail, ()), ""
+    # Her dry lines read as sulks, as surely as the real ones. She only sulks when something has hurt her, and otherwise she's pleased with the line.
+    act = c.detail if c.detail != "sulky" or x.hurt else "plain" if x.sorrow else "quote"
+    return MINE.get(act, MINE["plain"]), {"sad": ("bounce", "nod"), "disagree": ("nod",), "agree": ("shake",)}.get(c.detail, ()), ""
 
 
 # --- coming back from a private world -------------------------------------------------------
@@ -1040,7 +1056,7 @@ TOLD = frozenset({"speech", "overlap", "quoted", "correction", "punchline"})  # 
 
 def pull(c: Cue) -> float:
     fresh = 1.0 if c.ongoing else max(0.0, 1.0 - c.age / SHORT)
-    base = PULL[c.kind] + (0.35 if c.detail in URGENT_WORDS and c.kind == "speech" else 0.0)
+    base = PULL[c.kind] + (0.35 if c.detail in URGENT_WORDS and c.kind == "speech" or c.detail == "lost" else 0.0)  # no nod gets in the way of a good sulk
     if c.kind == "own_speech" and (c.sure < 0.5 or c.detail in ("plain", "story")):
         base = 0.2
     if c.kind in ("speech", "overlap") and c.sure < 0.5 and c.off > OFF:  # somebody is talking and it is looking elsewhere
@@ -1109,6 +1125,8 @@ def note_for(c):
     """At most six words for System 2, stating evidence and never a motive."""
     if c.kind == "ride":
         return RIDDEN.get(c.detail, NOTES["ride"])
+    if c.detail == "lost":
+        return "a lost game"
     return "" if c.kind not in NOTES else NOTES[c.kind] + (side(c.bearing) if c.kind in ("bang", "odd_sound", "alarm", "voice_offscreen", "drop_object") else "")
 
 
@@ -1156,7 +1174,8 @@ def _react(x, picks):
         return _taken_up(x, running)
     if song := next((c for c in x.cues if plays_on(c, x)), None):
         cue = song if cue is None or cue.kind == "bang" else cue
-    if x.then and not song and not _overtaken(x.then, cue) and (beat := _second(x)):
+    turns_back = x.answers and x.astray and x.then and x.then.why == "curious"  # what the noise was can wait. Whoever she answers cannot
+    if x.then and not turns_back and not song and not _overtaken(x.then, cue) and (beat := _second(x)):
         return beat
     if (x.fetched or doing.skill in AWAY and x.left_alone < 0.5 and x.company) and (cue is None or cue.sure < 0.5 or cue.kind == "tilt_head"):
         return Answer(_build([o._replace(at=x.fetched or x.company) for o in fetched(x)], None, "somebody wants me"), key="fetched")
@@ -1238,7 +1257,8 @@ def _second(x):
     source = frightened_by(x) if then.why == "curious" else None
     beat = _answer(options, source or Cue("silence", then.since), x, ("doze", *MUSICAL), expires=then.lasts, key=f"then/{then.why}", matter=(then.why, then.at, options[0].skill))
     if source is None:
-        beat.cue, beat.reactions = None, [replace(r, note=SECOND[then.why].note) if r.phase != "wait" else r for r in beat.reactions]
+        note = SECOND[then.why].note.replace("a sharp word", "a lost game") if x.lost else SECOND[then.why].note
+        beat.cue, beat.reactions = None, [replace(r, note=note) if r.phase != "wait" else r for r in beat.reactions]
     return beat
 
 

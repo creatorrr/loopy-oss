@@ -214,6 +214,41 @@ class Alone:
         return 0.0 if self.since is None else t - self.since
 
 
+class Own:
+    """How loud Loopy herself may be, for whoever has to tell from it what happens in the room: her motors, by the gain of the moment, and
+    the first moment of her voice.
+
+    When she wakes the microphone has turned itself up in the quiet. Her motors can then be 10 to 20 dB louder than ``sound.motors``
+    has them, and her own ears would pass for a bang. So they are taken to be that loud until they are heard to be softer. And
+    when her voice sets in, it takes the array some tenths of a second to take it out of the room again.
+    """
+
+    WAKES_DB, CLICKS_DB = 16.0, 14.0  # so much louder than expected at most, and by so much their loudest moment stands out
+    LOUDER_DB, SOFTER_DB = 1.2, 1.8  # for each second of moving
+    RUNS = 10**-4.6  # motors above this are heard in most rooms
+    PAUSE_S, SETS_IN_S = 0.15, 0.35
+
+    def __init__(self):
+        self.louder, self.began, self.spoke, self.loud = self.WAKES_DB, -math.inf, -math.inf, 0.0  # and how loud her voice was since it set in
+
+    def alone(self, level, made):
+        """One tick in which there should be nothing but her motors. ``made`` is their power, as expected."""
+        if made > self.RUNS:
+            off = self.LOUDER_DB if level > 10 * math.log10(made) + self.louder else -self.SOFTER_DB
+            self.louder = min(self.WAKES_DB, max(0.0, self.louder + off / HZ))
+
+    def voice(self, at, pcm):
+        """What she played, when its echo may be here at the earliest."""
+        if (loud := 2 * float(np.mean(np.square(pcm / 32768)))) > 1e-5:
+            self.began, self.loud = (at, loud) if at - self.spoke > self.PAUSE_S else (self.began, max(self.loud, loud))
+            self.spoke = at
+
+    def __call__(self, at, made):
+        """dBFS that she may come to just now."""
+        echo = self.loud if at - self.began < self.SETS_IN_S else 0.0
+        return 10 * math.log10(max(echo, made * 10 ** ((self.louder + self.CLICKS_DB) / 10), 1e-12))
+
+
 class Same:
     """How surely what is heard now is the song that has been playing, from about 0 for talk to 3.
 
@@ -370,8 +405,9 @@ class Room:
     the moment they had gone on for long enough to be sure of.
     """
 
-    VOICE = 0.6  # a bang has no pitch as plain as this, and a first loud word has
-    DRUM_DB, DRUM_S = 2.0, 5.0  # and in music it is this much louder than the loudest beat for so long before
+    VOICE, VOICED_DB = 0.6, 4.0  # a bang has no pitch as plain as this, and a loud word has, in one of its loudest moments at least
+    WORD, WORD_DB = 0.9, -16.0  # as likely as this somebody speaks, and whatever is louder than this is not one of their words
+    DRUM_DB, DRUM_S = 2.0, 5.0  # and in music or talk it is this much louder than the loudest beat or word for so long before
     LATE_S = 0.02  # the sharpest rise is seen this long after a sound begins
     RUN_S = 1.5  # a longer gap ends a run of taps
     # Something begins when all bands rise by the first of these and the room stands out by the second, or when it stands
@@ -397,6 +433,7 @@ class Room:
     # The song is over when there has been nothing for the first of these, once the motors rest as well, or for the second however they go,
     # or when the body has listened for the third and heard nothing but talk.
     OVER_S = 1.2, 1.6, 1.5
+    TALKED_S = 0.5  # and for so long after somebody's last word what is heard may be more than her motors
     HIDES_S = 0.3  # for so long after its last word the echo may still cover the room
     SONG_S = 20.0  # so much of a song is remembered while it plays, for its tune, and forgotten as soon as that is told
 
@@ -416,12 +453,14 @@ class Room:
         self.last_beat = None  # and when it was, the seconds to the next, and whether it was one of a waltz
         self.stood = -math.inf  # when something last stood out
         self.alone, self.hidden_at = Alone(), -math.inf  # and when Loopy's own voice last covered the room
+        self.own, self.voiced_at = Own(), -math.inf  # and when somebody last spoke
         self.same = Same()
         self.listens, self.heard_at = False, -math.inf  # whether the body has to be still, and when it last heard by that that the song goes on
         self.listening = 0.0  # seconds for which it has been
         self.gap = self.quiet_for = 0.0  # the longest gap there was in this song lately, and how long this one is
         self.recent = np.zeros(Pitch.WIN + TICK)
         self.levels = deque(maxlen=round(self.DRUM_S * HZ))
+        self.plainly = deque(maxlen=8)  # how plain a pitch the last moments had
         self.rises = deque(maxlen=round(self.HALVES * 0.55 / STEP))  # dB, every 10 ms, newest last
         self.bang, self.tap, self.clapping = Rising(0.6, 0.4), Rising(0.7, 0.09), Rising(0.7, 1.5)
         self.applause, self.taps, self.dropped = 0.0, deque(maxlen=16), None
@@ -442,7 +481,8 @@ class Room:
         if self.zero is not None and at - self.beats.now - self.zero > AWAY_S:
             self.forget()
         self._keep_time(at)
-        row = self.hearing.push(pcm, self.tape.take(at))[0]
+        row = self.hearing.push(pcm, own := self.tape.take(at))[0]
+        self.own.voice(at, own)
         self.beats.push(row[None])
         stop = max(self.stops(x[:BANDS]) for x in self.hearing.inputs)
         dropped, self.beats.drops = self.beats.drops, self.beats.drops[-1:]
@@ -463,6 +503,13 @@ class Room:
         hidden = t - self.hidden_at < self.HIDES_S
         alone = self.alone(t, level, hidden)
         mel = 30 * row[COL["mel_00"] :] - 60
+        pitch = self.pitch(self.recent[TICK:])
+        self.plainly.append(pitch[0])
+        voice = self.talk(t, level, speech, [x[:BANDS] for x in inputs], pitch)
+        self.voiced_at = self.voiced_at if voice is None else t
+        if not (hidden or self.music.on or speech > self.WORD or t - self.voiced_at < self.TALKED_S):
+            self.own.alone(level, max(self.alone.made))
+        mine = self.own(at, max(self.alone.made))
         if not hidden:
             self.same(mel, ear, speech, alone, self.music.on, self.music.likely > self.music.SURE, self.plain)
         over = 0.0 if hidden else self._listen(t, alone, music)  # under its own voice whoever dances goes on, and whoever listens too
@@ -470,7 +517,7 @@ class Room:
         songs = self.music(t, music, level, mel, stopped, alone, over, hidden, self.same.goes_on, self.same.back)
         if songs and self.music.on:
             self._begins(t)
-        seen = self._named(t, inputs) + songs + self.quiet(t, level, row[COL["own"]] > 0.5)
+        seen = self._named(t, speech, mine, inputs) + songs + self.quiet(t, level, row[COL["own"]] > 0.5)
         self.song.append(pcm)
         tune, self.ended = self.ended and self._tune(t, self.ended), next((at for kind, at in seen if kind == "music_stop"), None)
         if not self.music.on and self.music.since is None and self.ended is None:
@@ -478,8 +525,8 @@ class Room:
         if dropped and dropped[-1] != self.dropped:
             self.dropped = dropped[-1]
             seen += [("drop", self.zero + self.dropped - self.late)] if self.music.on else []
-        return dict(at=t, new=self._new(t, 10 * row[COL["onset"]], 20 * row[COL["jump"]]), room=[round(level, 1), round(speech, 3), round(10 * float(row[COL["onset"]]), 2)], beat=self._beat(),
-                    voice=self.talk(t, level, speech, [x[:BANDS] for x in inputs], self.pitch(self.recent[TICK:])),
+        return dict(at=t, new=self._new(t, 10 * row[COL["onset"]], 20 * row[COL["jump"]]), room=[round(level, 1), round(speech, 3), round(10 * float(row[COL["onset"]]), 2), round(mine, 1), round(self.music.likely, 3)], beat=self._beat(),
+                    voice=voice,
                     taps=list(self.taps), seen=seen, stop=round(stop, 2), **(dict(tune=tune) if tune else {}))
 
     def _tune(self, t, stopped_at):
@@ -532,11 +579,13 @@ class Room:
         self.stood = t if out > self.OUT_DB else self.stood
         return [self._began(t)] if new else []
 
-    def _named(self, t, inputs):
-        seen = []
+    def _named(self, t, speech, mine, inputs):
+        seen, levels = [], list(self.levels)[-len(self.plainly) :]
+        voiced = speech > 0.5 and any(plain > self.VOICE and level > max(levels) - self.VOICED_DB for plain, level in zip(self.plainly, levels, strict=True))
         for i, x in enumerate(inputs):
             now, p = t + (i - 1) * STEP, self.named(x)
-            if self.bang(now, p[BANG]) and self.pitch(self.recent[(i + 1) * HOP :][: Pitch.WIN])[0] < self.VOICE and not self._drum():
+            word = voiced or self.pitch(self.recent[(i + 1) * HOP :][: Pitch.WIN])[0] > self.VOICE
+            if self.bang(now, p[BANG]) and not (word or max(levels) < mine or self._drum(speech)):
                 self.bang.told = now
                 seen.append(("bang", self._began(t)))
             if self.tap(now, p[TAP]):
@@ -552,10 +601,11 @@ class Room:
                 seen.append(("clap", now))
         return seen
 
-    def _drum(self):
-        """Whether what sounds like a bang is no louder than the music it comes in."""
+    def _drum(self, speech):
+        """Whether what sounds like a bang is no louder than the music it comes in, or than the talk, where it is as soft as a word."""
         levels = [-math.inf] * 8 + list(self.levels)
-        return (self.music.on or self.music.likely > 0.5) and max(levels[-5:]) < max(levels[:-7]) + self.DRUM_DB
+        loud = max(levels[-5:])
+        return (self.music.on or self.music.likely > 0.5 or speech > self.WORD and loud < self.WORD_DB) and loud < max(levels[:-7]) + self.DRUM_DB
 
     def _began(self, t):
         """When the sound now being named began: at the sharpest rise of the last 150 ms."""

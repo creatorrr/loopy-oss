@@ -52,6 +52,7 @@ from tests import test_stops
 from tests.test_er import Server
 from tests.test_live_mind import Reader
 from tests.test_live_play import Ears, Eyes
+from tests.test_live_scene import person
 from tests.test_stream_body import bank, play, virtual  # noqa: F401
 
 WIDTH, HEIGHT, LAG_S = 640, 360, .36
@@ -444,6 +445,42 @@ def test_it_comes_back_to_the_person_with_its_own_judgment_awake(bank, virtual, 
     virtual(session())
 
 
+@pytest.mark.parametrize("ends", ["not_found", "gave_up", "somebody there calls her"])
+def test_whoever_asked_is_looked_at_before_the_answer_though_somebody_else_is_in_view(bank, virtual, ends):  # noqa: F811
+    """Or she would tell an empty corner what she has not found."""
+    async def session():
+        async with room_play(bank, Room(), er=True, awake=12.) as s:
+            eyes, body = s.p.body.eyes, s.p.body
+
+            def look():
+                at = time.monotonic() - .43
+                sees = [person(at, name, born=1000., bearing=b) for name, b in (("p1", 12.), ("p2", -58.)) if abs(b - s.neck.at[2]) < HFOV / 2 - 2]
+                eyes.picture = eyes.picture[0] + 1, at, 0., tuple(sees)
+            eyes.look = look
+            await asyncio.sleep(1.)
+            assert body.mind.company.who == "p1" and s.find("lamp")["accepted"]
+            await asyncio.sleep(2.)
+            seek = s.p.host.embodied._search
+            seek._look = seek._stay = seek._turn = seek._wait = seek._first = lambda now: None
+            seek.answers.clear()
+            seek.goal, seek.phase = None, "stay"
+            seek._turn_to(s.p.host.clock(), -58., -2., "look")
+            await asyncio.sleep(4.)
+            assert s.facing[0] < -45 and body.mind.company.who == "p2"
+            if ends not in ("not_found", "gave_up"):
+                body.mind.judge.whom.go("p2", s.p.host.clock() - body.mind.began)
+                seek.over("not_found")
+                await asyncio.sleep(1.6)
+                assert s.facing[0] < -35
+                return
+            seek.over(ends)
+            await asyncio.sleep(1.6)  # and the first word of an answer comes after two seconds
+            assert abs(s.facing[0] - 12) < 6, s.facing
+            last = body.status(s.p.host.clock())["looks"][-1]
+            assert (last["yaw"], last["to"], last["why"]) == (12, "left", "back to whoever asked"), last
+    virtual(session())
+
+
 def test_it_goes_at_once_where_somebody_has_seen_it_and_waits_there_for_the_answer(bank, virtual):  # noqa: F811
     async def session():
         async with room_play(bank, Room(keys=(-60, 4)), er=True) as s:
@@ -710,6 +747,19 @@ def test_the_head_goes_on_while_it_is_still_being_looked_at_and_comes_back_for_w
             asked = len(s.looker.asked)
             await asyncio.sleep(12.)
             assert len(s.looker.asked) == asked  # what stands still needs nobody to confirm it
+    virtual(session())
+
+
+def test_she_says_one_word_when_a_search_takes_long(bank, virtual):  # noqa: F811
+    async def session():
+        async with room_play(bank, Room(keys=(75, 4)), er=True) as s:
+            s.p.host.provider.silent = True
+            began = time.monotonic()
+            assert s.find("lamp")["accepted"]
+            await s.p.until(lambda: s.told("find_object"), 60.)
+            assert s.told("find_object")[0]["status"] == "still_looking" and 7 <= time.monotonic() - began < 8
+            await s.p.until(lambda: len(s.told("find_object")) > 1, 60.)
+            assert [t["status"] for t in s.told("find_object")] == ["still_looking", "not_found"]
     virtual(session())
 
 

@@ -147,7 +147,7 @@ and simulator accept `--speech-gestures auto|playful|checkpoint`.
 
 `--body-fixes`, off by default, repairs the planned body (`--body-motion plans`) in four places: pictures carry the head's pose at their exposure (`--body-camera-lag`), a lost Gemma worker is restarted while named movements go on, paths allow for a torso that is still turning, and a checkpoint may choose its own speech gestures. `--body-motion stream` always has them.
 
-`--body-motion stream` requires `--body-controller gemma` (already selected by the Mac profile) and runs the new body instead of the planned one. Learned senses say what is happening, written rules choose the reaction, and one motion engine plays it, refreshed 12.5 times a second. See [the v70 trials](v70.md) for results on hardware. With it Loopy dances by herself to music in the room for as long as that lasts, and “can you dance?” or “dance until I say stop” begins at the words, to the music or to a beat of her own. Three local models are optional, and without one of them Loopy simply does not know what that model would have told it:
+`--body-motion stream` requires `--body-controller gemma` (already selected by the Mac profile) and runs the new body instead of the planned one. Learned senses say what is happening, written rules choose the reaction, and one motion engine plays it, refreshed 12.5 times a second. Gemma itself is not loaded for it, only its checkpoint has to be there. Should the new body fail three times in a minute, Loopy stands still and does only what is asked for by name, until it is back or she is put to bed. See [the v70 trials](v70.md) for results on hardware. With it Loopy dances by herself to music in the room for as long as that lasts, and “can you dance?” or “dance until I say stop” begins at the words, to the music or to a beat of her own. Three local models are optional, and without one of them Loopy simply does not know what that model would have told it:
 
 | Option | What it adds | Good to know |
 |---|---|---|
@@ -158,6 +158,33 @@ and simulator accept `--speech-gestures auto|playful|checkpoint`.
 Loopy can tell when somebody looks into her eyes. Her camera sits between them. Run `~/.local/share/loopy/simulator-venv/bin/python -m loopy.perception.contact fetch` once on the Mac (11 MB). Without it she goes by the way a head points, as before. It works up to about a metre and a half. A screen that stands just above her head can pass for her eyes.
 
 To tell laughter, applause or an animal from other sounds she uses the encoder of Whisper, which `setup-body-policy e4b-speech` downloads. Without that, get it once: `~/.local/share/loopy/simulator-venv/bin/python -m loopy.sound.names fetch` (290 MB).
+
+Loopy can know people by their face, if they have said yes. The matching happens on this computer alone and no picture leaves it for that. The two networks for it are [not in this repository](../NOTICE.md). Without them, or while nobody has been put in, she knows people by the names they say. Once they are there, Play also looks for a face in each picture of a thing and keeps those with one from the voice. Fetch them once on the Mac (39 MB), ask, and then put somebody in:
+
+```bash
+PY=~/.local/share/loopy/simulator-venv/bin/python
+$PY -m loopy.perception.faces fetch
+$PY tools/dev/faces.py enrol "Ada" --consent "she said yes after the regatta, 1 May 2026" ~/Pictures/ada
+$PY tools/dev/faces.py enrol "Ada" --consent "..." SESSION/recordings/RUN@20-90   # seconds in which nobody else sits there
+$PY tools/dev/faces.py list
+$PY tools/dev/faces.py remove "Ada"   # for good, then start Play anew
+```
+
+Take five to fifteen sharp pictures from the front and a little from each side, better from two days. Put in nobody who has not said yes. The gallery is one file in `~/.local/share/loopy/faces` that only your user can read. It has numbers, the name and the consent, and no pictures. With `--body-motion stream` it is used as soon as it is there (`--identity-provider local`, the default). `celeris` with `--identity-gallery` asks that service as before. A name appears after three clear views that agree, usually two seconds after somebody comes into view and longer if they look aside, needs a face about 60 pixels wide, and stays while the eyes keep track of them, also when they turn away. It goes at once when the face is another. Whoever it is can put it right: "I'm Eve" replaces the name, and "that's not me", "I'm not Ada" or "I'm her twin" removes it until Loopy has slept or somebody says it again. What somebody else says about them ("meet Hugo, my tailor") changes nothing, and the voice is told so. "Forget me" does the same and more, for this visit. It takes nobody out of the gallery, which only `remove` does. A name lets nobody in anywhere, it is only a name. `loopy --json status` counts under `runtime.faces` and writes no names down.
+
+She can know people by their voice as well, if they have said yes to that too, and then she hears who calls her from outside her view. Record a session, note the seconds in which only this person speaks, and run this with the Python of the voice worker ([setup](../research/voice-recognition.md#setup)):
+
+```bash
+.venv-voice/bin/python tools/dev/voices.py enrol "Ada" --consent "she said yes after the regatta, 1 May 2026" SESSION/recordings/RUN@12-20,31-34
+.venv-voice/bin/python tools/dev/voices.py score SESSION/recordings/RUN@12-20   # how alike, from another day
+.venv-voice/bin/python tools/dev/voices.py remove "Ada"   # for good, then start Play anew
+```
+
+Use the same name as in the gallery of faces. The file is `~/.local/share/loopy/voices/voices.json`, numbers and no sound, and comes before the `voice_gallery` of the settings. It has to come from her own microphones, since a profile that was recorded another way fits much less well. Loopy uses it as soon as it is there and speaker tracking is on (`--diarization on`, off by default). Without either of them voices have no names, and she goes by where a line comes from and whose lips move.
+
+To find out why she looked somewhere, read `looks` in `loopy --json status` under `body_controller.stream`: her last twelve looks, with whom or what each was about, where it was, how long she had seen that person, and the rule or request behind it. `people` in `mind` beside it counts those she takes to be there, and `tracks` every sighting of the last twelve seconds.
+
+While you show her to people, and for three minutes after, she also looks for small faces on a screen that you hold up. They get a glance when they turn up and when one of them speaks to her, and the voice is told how many there are. She never follows them. This needs Apple Vision and takes about 5 ms a picture.
 
 A stop said in a dance waits here until the conversation, or the quick words, have written it down. The new body can have an ear of its own for "stop", "freeze", "hold still", "wait", "halt", "ruko" and "bas", which brakes at once during a dance, a game or a performance and lets it go on if the words turn out to have been no order. Its two files, `assets/sound/stop.npz` and `stop_look.npz`, are [not in this repository](../assets/sound/README.md). With them it also needs the encoder that names sounds. `loopy --json status` counts under `body.stream.stops` what it heard, what was obeyed and what was taken back.
 
@@ -301,8 +328,10 @@ With `--body-motion stream` answers come within seconds instead, by another way:
 Loopy look one thing up, tell the weather and the news and know her town (`providers/outside.py`),
 and takes the place of the background research in the conversation. Ask “look up who won the chess
 title”, “will it rain tomorrow?”, “any news?” or “where are we?”. News is a kind story unless
-somebody asks for the serious news. GPT-6 Luna reads the pages, for a little over a cent a look.
-`--web search` is that without the weather and the news, and what `tools/robot/launch.sh` starts with.
+somebody asks for the serious news. The stories come from Global Voices and NASA, which let anybody
+use them, and from the web once those are told. GPT-6 Luna reads the pages, for a little over a cent
+a look. When an answer takes longer than six seconds, Loopy says a word meanwhile.
+`--web search` is that without the weather and the news.
 `--web-budget-usd` limits a day, 1 dollar by default, and the log tells what a day has come to.
 What people say of the town (“we're in Lisbon now”) and the titles of the stories already told are
 kept for this user alone in `~/.local/share/loopy/outside` until somebody says “forget everything”.
@@ -323,9 +352,12 @@ after a screen look or a reading. Set `media_resolution=medium` to turn off
 this extra reading step.
 
 GPT-Live's own memory of faces and sights does not last through a long talk. While
-Loopy is awake, Play keeps one good picture of each person she meets and of each
-thing that was picked, shown or found, with the name somebody gave and the color
-they wear. It reminds GPT-Live of them after its memory was made smaller, after a
+Loopy is awake, Play keeps in words who each person is that she meets, with the name
+somebody gave and the color they wear, and one good picture of each thing that was
+picked, shown or found. No picture of a person is kept, and none is on a card, with or
+without a name. A thing held near a face is cut out closer, or has no picture. Nor has one whose name tells whose it is, such as "Ada's mug". OpenAI's terms do not allow pictures to be used to say who somebody is,
+even if they agree. The name on the camera's picture is found on this computer and only
+written there. Play reminds GPT-Live of them after its memory was made smaller, after a
 new connection and when somebody returns. Say your name once to be known by her.
 Say "forget me" or "forget that" to have it dropped at once. All of it is in this
 process's memory only and is gone two minutes after Loopy falls asleep. No later picture
@@ -419,6 +451,42 @@ and `--set speech_eagerness=high`. Saved choices survive restarts. Duplex
 remains a simulator option. See the [physical results](../research/measurements/gpt-live-1.2-play-2026-12-20.md).
 
 With GPT-Live, `--character new` (or `--set character=new`) selects the alternative voice prompt. The default is `classic`. See [the v70 comparison](v70.md) for setup.
+
+With GPT-Live and the streaming body, a quick decision can be asked for about every line that is said near Loopy and about every sentence of her own: whom it is for, and which look or small
+movement it asks for. `--decide shadow` (or `--set decide=shadow`) only writes the answer into the log (`loopy.decide`, without the words), beside what the rules made of the line, and changes nothing.
+`--decide on` lets it decide where it is sure. Looks to a side, nods and the like then begin sooner. In talks with the real voice a plain look began about 1.7 s after the last word, and 3.6 s with the
+backend. The backend gets a list of what has been done instead of those tools. If there is no answer, the rules and the backend do it all as before. `--decide off` is the default.
+
+**This sends words from your room to Google, and something about the people in it.** The model is Gemini Decision 2. With each line that Loopy hears, and not only those for her, it gets up to eight
+lines of the talk before it, hers as well, with a number for whoever spoke. About the people it gets how many are in view, where the voice comes from, whether she sees anybody there and whether
+whoever speaks looks at her. It also gets whether music plays, where she looks, when she last spoke, and what she is doing and has just done, such as taking a picture. With each sentence of her own it
+gets the lines before it. It gets no sound and no picture. A name is replaced by a letter if Loopy has seen that person since she woke up and can call them by it. Every other name goes along as it was
+heard, also that of somebody she knows who is not there or whom she only hears. Ask everybody in the room first. It uses the key of Robotics ER (`GEMINI_API_KEY`) and needs a Google project with paid
+billing, because on a free tier Google may use what it is sent. If `er_paid_tier` is not set, Loopy says so and does not start: put `LOOPY_ER_PAID_TIER=1` into `.env` before the first start, or use
+`--set er_paid_tier=true`. It costs about 30 cents an hour and stops at 2 dollars until the app starts again.
+
+### A hat with a sensor
+
+Loopy can feel her hat. A Shelly BLU Door/Window ZB lies in it, a magnet on her head, and the Mac listens
+over Bluetooth with `--hats mac` (or `--set hats=mac`). It is off by default. The ear is a process of its own in
+`~/.local/share/loopy/hats-venv`, a Python with `pyobjc-framework-CoreBluetooth`. Play goes on without it.
+It needs `--body-motion stream`, so for the installed Play set `body_motion=stream` as well. macOS allows Bluetooth to
+whoever starts Play, such as Terminal, and `loopy status` says when it does not.
+
+`loopy hats` shows in big letters whether the hat is on. It moves nothing. The first time, bring the magnet to
+the sensor and take it away again, and it learns which sensor is hers. `loopy hats --forget` learns another.
+
+With the hat on she keeps still for four seconds, for the hands at it. Then she moves gently: a sway instead of
+a dance, 15 degrees from upright at most and 60 degrees a second. The same holds while nobody hears the
+sensor and the hat was on when last heard of. She never takes silence for a bare head.
+
+She does not lie down in it. Told to sleep she asks for it to be taken off, keeps still and lies down once it is.
+After a minute the talk ends and she stays up, with her motors on. `loopy status` says why. `loopy end` waits
+25 seconds for somebody to take it off and otherwise ends with that reason. Take it off and run it again. If
+the sensor is wrong, look at her head and run `loopy end --bare`.
+
+The sensor only knows whether its magnet is near. A hat that sits a little off can read as bare, so look before
+she lies down.
 
 ### MemStore and rollups
 
@@ -1331,7 +1399,8 @@ is not installed or enabled.
 ## How the parts fit
 
 - **Audio** flows from the robot microphone through GPT-Live to the robot speaker in Play. Capture and playback
-  follow SDK clocks. Playback keeps the user-selected 800 ms reserve (`--playback-reserve-ms`; 1600 ms before 2026-09-27), 3000 ms SDK
+  follow SDK clocks. Playback keeps the user-selected 800 ms reserve (`--playback-reserve-ms`, or `tools/robot/launch.sh --reserve-ms`;
+  1600 ms before 2026-09-27). A smaller one grows by 200 ms after every gap in a word, up to 800. There are 3000 ms SDK
   queues and 2500 ms scheduling cap. Bounded admission waits for capacity without
   discarding speech. An independent receiver processes interruption while PCM
   admission waits. Operator interruption also fences old provider output.
@@ -1356,8 +1425,10 @@ is not installed or enabled.
 
 A direct `loopy-app` run saves no recordings; the managed `loopy` command
 records every session under `~/loopy-data/sessions/` (user decision, 2026-09-27).
-Audio and enabled camera frames go to Google while awake. Optional background
-work is explicit.
+With a Gemini voice, audio and enabled camera frames go to Google while awake. With
+GPT-Live, `--decide` sends it the last lines of the talk, and in words how many
+people are there, where they speak from and whether they look at her. It is off by
+default. Optional background work is explicit.
 
 ## Diagnostics and acceptance
 

@@ -212,6 +212,38 @@ async def test_greeting_is_requested_only_for_manual_wake_not_wake_word():
         assert created[1].greetings == 0
 
 
+@pytest.mark.parametrize("why", [None, "Motor fault remains latched"])
+async def test_a_wake_word_switches_on_the_motors_of_a_loopy_that_was_started_in_bed(why):
+    """Without them she would talk and lie there."""
+    async with rig() as (host, _, motion, _created):
+        asked, listens = [], []
+
+        async def motors_on():
+            asked.append(host.runtime.snapshot.state)
+            motion.enabled = why is None
+            return why
+
+        motion.enabled, host.wake.set_listening = False, listens.append
+        host.hardware = SimpleNamespace(on_wake=True, wake_blocked=False, motors_on=motors_on, status=dict)
+        await host._wake_hit(None)
+        assert asked == [State.ASLEEP]
+        if why:
+            assert host.runtime.snapshot.state == State.ASLEEP and host.last_notice == "motors_stay_off" and listens == [True]
+            return
+        await host.runtime.wait_for(lambda s: s.state == State.ENGAGED)
+        await sleep(host)
+        await host._wake_hit(None)  # after a nap they are on
+        await host.runtime.wait_for(lambda s: s.state == State.ENGAGED)
+        assert len(asked) == 1
+        await sleep(host, "sleep again")
+        motion.enabled, host.hardware.wake_blocked = False, True  # the End has let go of her. Nobody wakes her by voice then
+        await host._wake_hit(None)
+        assert len(asked) == 1 and host.runtime.snapshot.state == State.ASLEEP
+        host.hardware = SimpleNamespace(on_wake=False, wake_blocked=False, motors_on=motors_on, status=dict)
+        await host._wake_hit(None)  # and unless she was started for it no word touches a motor
+        assert len(asked) == 1 and not motion.enabled
+
+
 async def test_tracking_capability_requires_awake_body_and_available_detector():
     attention = SimpleNamespace(available=True, frames=10, detections=8, fault=None)
     async with rig(attention=attention) as (host, _audio, motion, _created):

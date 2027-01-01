@@ -189,6 +189,31 @@ def test_a_name_stays_with_its_track_when_two_cross_until_it_is_said_again():
     assert drawn([("Ada", there, 9.)], ("r", there)) == dict(Ada=there)  # back with a new track
 
 
+def test_the_tag_keeps_the_name_with_its_track_without_waiting_for_the_next_look():
+    from loopy.perception.voice_view import Sample
+    from loopy.perception.voice_view import faces as tags
+    def sample(n, picture):
+        return Sample((1, 0), n, 10. + n / 15, 9.6 + n / 15, POSE, picture, "")
+    dim = np.zeros((720, 1280, 3), np.uint8)  # in which no movement can be followed
+    box, first, second, late = (.4, -.02, .6, .4), sample(0, dim), sample(1, dim), sample(4, dim)
+    def eyes(at, *who):
+        return 1, at, 0., tuple(SimpleNamespace(id=i, head=b, hands=(), seen_at=at, sure=1., contact=None) for i, b in who)
+    alone = eyes(first.at, ("p1", box))
+    def names(history, sight, *more):
+        return [m.name for m in tags(history, sight, *more)[0]]
+    assert names([first], alone, (), {}, (), dict(p1="Ada")) == ["Ada"]
+    assert names([first, second], alone, (), {}, (), dict(p1="Ada")) == ["Ada"]  # a head at the edge, a moment later
+    assert not names([first, *(sample(n, dim) for n in (1, 2, 3)), late], alone, (), {}, (), dict(p1="Ada"))
+    assert not names([first, second], eyes(first.at, ("p1", box), ("p2", (.7, .1, .9, .5))), (), {}, (), dict(p1="Ada"))  # or it might be hers
+    whose = {}
+    assert names([first], alone, [("Eve", first, box, 5.)], whose, {"Eve"}) == ["Eve"]
+    assert names([first], alone, (), whose, {"Eve"}) == ["Eve"]  # between two looks of the keepsake
+    assert not names([first], alone, (), whose, ())  # it is not hers any more
+    assert not names([first], alone, [("Eve", first, box, 5.)], {}, {"Eve"}, dict(p1="Ada"))  # somebody has just said otherwise
+    both = eyes(first.at, ("p1", (.1, .2, .3, .5)), ("p2", (.6, .2, .8, .5)))
+    assert not names([first], both, (), {}, (), dict(p1="Ada", p2="Ada"))
+
+
 def test_whoever_is_to_be_forgotten_is_not_named_by_the_gallery_however_they_move():
     from loopy.perception.attention import Candidate
     from loopy.perception.voice_view import VoiceView
@@ -301,7 +326,7 @@ async def test_the_figure_comes_only_into_a_free_corner_and_its_troubles_cost_no
             assert there is (trouble is None) and sent[-1]["line"] and sent[-1]["figure"] is (trouble is None)
         now[0] += 5
         assert {"missing": "no GL", "hangs": "no answer", None: "None"}[trouble] in str(view.status()["figure_failure"])
-        assert not (await show(3, note, lambda: view.ready[0].sequence == 3))[1] and view.counts["corner_busy"] == (trouble != "missing")
+        assert not (await show(3, note, lambda: view.ready[0].sequence == 3 and (trouble == "missing" or view.counts["corner_busy"])))[1] and view.counts["corner_busy"] == (trouble != "missing")
         host.runtime.snapshot.scope.epoch += 1
         assert view.take(host.hub.latest_video, frame, False)[1]["clean"] == "stale"
     finally:
@@ -368,13 +393,13 @@ def test_the_figure_stays_two_seconds_after_a_movement_and_a_missing_or_stale_po
     changed = (*POSE[:4], -20., *POSE[5:])
     for seq, at, shown in [(3, 7.8, True), (4, 9.7, True), (5, 9.9, False)]:
         view.offer(frame, seq, at + .4, (at, changed), True)
-        assert view.pending.get_nowait()[-1] is shown
+        assert view.pending.get_nowait()[6] is shown
     host.runtime.snapshot.scope.epoch += 1
     view.offer(frame, 6, 10.4, (10., POSE), True)
-    assert len(view.history) == 1 and view.pending.get_nowait()[-1] is False
+    assert len(view.history) == 1 and view.pending.get_nowait()[6] is False
     for i in range(30):  # 9 degrees a second is a movement at 15 pictures a second as well
         view.offer(frame, 7 + i, 11. + i / 15, (10.6 + i / 15, (*POSE[:2], 25. + 9 * i / 15, *POSE[3:])), i == 29)
-    assert view.pending.get_nowait()[-1] is True
+    assert view.pending.get_nowait()[6] is True
 
 
 def test_only_things_and_only_from_the_list_of_places_where_there_is_one():

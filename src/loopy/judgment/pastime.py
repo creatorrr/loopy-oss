@@ -439,7 +439,8 @@ class Pastime:
         ways = [w * a for w in (-1, 1) for a in (ASIDE[0], sum(ASIDE) / 2, ASIDE[1])]
         them = self._them(t) and self.somebody[1]
         middle = (PAST_DEG + CORNER_DEG + 2) / 2
-        clear = ways if them is None else [y for y in (*ways, them - middle, them + middle) if PAST_DEG + 2.5 < abs(y - them) < CORNER_DEG and abs(y) < FAR_YAW]
+        clear = [y for y in (*ways, them - middle, them + middle) if PAST_DEG + 2.5 < abs(y - them) < CORNER_DEG and abs(y) < FAR_YAW] if them is not None else []
+        clear = clear or ways  # whoever is farther aside than that cannot be kept in the corner of its eye
         fresh = [y for y in clear if abs(y - x.facing) > 15 and all(abs(y - q) > FAR_DEG for q in (*list(self.places)[-1:], *self.dreamt))]
         yaw = self.rng.choice(fresh or [max(clear, key=lambda y: min([abs(y - x.facing), *(2 * abs(y - q) for q in self.dreamt)]))]) + self.rng.uniform(-2.5, 2.5)
         self.dreamt.append(yaw)
@@ -482,7 +483,7 @@ class Pastime:
     def _look_aside(self, t, x):
         """Eyes that never leave a face are a stare. It looks at something else for a moment and comes back to them."""
         self.kind, self.about, self.begun = "aside", None if x.busy else self._most_curious(t, x), False
-        if x.busy:
+        if x.busy and self.somebody:  # a face that has only just come up may be nobody yet
             self.plan.append(self._corner(t, x.aside, self.somebody[1]))
             return
         thing, them = self.about, x.company[1] if x.company else x.facing

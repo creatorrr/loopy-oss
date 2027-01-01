@@ -141,6 +141,7 @@ class Room:
         self.shots = deque(maxlen=60)  # when each picture was taken, and from where
         self.foot = 0.  # how far somebody has turned Loopy to its left
         self.elsewhere = set()  # who does not look into her eyes, though their face is toward her
+        self.spoke = {}  # from when until when each of them last said something, for their lips
         self.trouble = None  # a picture that cannot be drawn would only look like a camera that is off
         for actor in there:
             if actor.asset.split(":", 1)[1] not in self.stage.library.meta:
@@ -181,6 +182,7 @@ class Room:
 
     def talks(self, name, seconds, away=False):
         """``away`` is for somebody who looks at another person meanwhile, and a little longer."""
+        self.spoke[name] = self.clock(), self.clock() + seconds
         if actor := self.actor(name):
             now = self.clock() - self.began
             actor.actions.append((now, now + seconds + .5 * away, "away" if away else "talk"))
@@ -226,9 +228,10 @@ def eyes_class(room):
                     self.met.setdefault(one.id, taken)
                 else:
                     self.met.pop(one.id, None)
+                begins, ends = room.spoke.get(one.id, (0., 0.))
                 seen.append(Person(one.id, taken, self.born.setdefault(one.id, taken), .95, one.bearing, one.elevation, one.distance, away, one.head,
                                    min(one.head) > 0 and max(one.head) < 1, one.facing, one.roll, one.pitch, one.yaw, (0., 0., 0.), known=dict(angles=Known(.9, taken)),
-                                   contact=taken - self.met[one.id] + .01 if looks else 0.))
+                                   mouth=1.3 if begins < taken < ends + .4 else .2, contact=taken - self.met[one.id] + .01 if looks else 0.))
             self.frames += 1
             self.crowd.picture = self.frames, taken, float(pose[2]), tuple(sorted(seen, key=lambda p: p.distance))
     return Eyes
@@ -288,8 +291,9 @@ class Pages(httpx.AsyncBaseTransport):
 class Air:
     """The room's sound: what reaches the microphone and what the loudspeaker plays. Stands in for ``SimAudio``."""
 
-    def __init__(self, room, *, clock=time.monotonic, late=HEARD_LATE_S, echo_db=None, seed=0):
+    def __init__(self, room, *, clock=time.monotonic, late=HEARD_LATE_S, echo_db=None, seed=0, hiss=(45., 0.)):
         self.room, self.clock, self.late, self.echo_db = room, clock, late, echo_db
+        self.up = hiss  # the array turns itself up in an empty room, and down again once somebody has spoken a while
         self.sounds = []  # (begins, samples at 16 kHz, who or "")
         self.hiss = np.random.default_rng(seed).normal(0, 45 / 32768, 4 * RATE).astype(np.float32)
         self.heard = deque(maxlen=400)  # who spoke in each packet the app has had
@@ -335,6 +339,8 @@ class Air:
 
     def _at(self, begin, n=320):
         out, who = self.hiss[int(begin * RATE) % (3 * RATE):][:n].copy(), set()
+        if begin - self.began < self.up[1]:
+            out *= self.up[0] / 45
         for at, x, name in self.sounds:
             i = round((begin - at) * RATE)
             part = x[max(0, i): max(0, i + n)]
@@ -464,6 +470,37 @@ def speakers_class(air):
                         begun = None
             return dict(chunks=[dict(start=start, end=self.done / 50, spans=spans)])
     return Speakers
+
+
+def gallery_of_voices(folder, names):
+    """A file as ``tools/dev/voices.py`` writes it, for the worker below."""
+    from loopy.perception.voice import MODEL_SHA
+
+    rows = [dict(name=name, consent="a made-up voice, 2026", embeddings=np.eye(256)[[i] * 3].tolist()) for i, name in enumerate(names.values())]
+    (path := Path(folder) / "voices.json").write_text(json.dumps(dict(version=2, model_sha256=MODEL_SHA, profiles=rows)))
+    return path
+
+
+def listener_class(air, names):
+    """Stands in for the worker that tells whose voice that is. It is surer after three seconds than after one."""
+    class Listener:
+        def __init__(self, *_):
+            pass
+
+        async def start(self):
+            pass
+
+        async def close(self):
+            pass
+
+        async def embed(self, pcm):
+            await asyncio.sleep(.08)
+            lately = [who for frame in list(air.heard)[-(len(pcm) // 640 + 40):] for who in frame]
+            who, sure = max(set(lately), key=lately.count, default=""), min(.6, .3 + .1 * len(pcm) / 32000)
+            out = np.zeros(256)
+            out[list(names).index(who) if who in names else 200], out[201] = sure, math.sqrt(1 - sure ** 2)
+            return out
+    return Listener
 
 
 class Policy:

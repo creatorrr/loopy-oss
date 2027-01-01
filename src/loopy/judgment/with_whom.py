@@ -9,6 +9,7 @@ from loopy.judgment.reaction import MUSICAL, Reaction
 from loopy.perception.watching import FORGET_S, apart, one_to_one
 
 TENDER = ("tender", "sad")
+SOMEBODY_S = 1.  # who has been seen for less than this may have been nobody, and is nobody to turn to while she is with somebody else
 THERE_S = 1.2  # somebody last seen no longer ago than this is still there. The newest picture is .43 s old, and faces are missed for a while
 ENDLESS = 60.  # seconds left of a dance, which goes on until something ends it
 KEEPS, INVITES, PARTS = "keeping company with you", "inviting you to copy me", "no longer moving with you"  # what System 2 hears
@@ -115,9 +116,17 @@ class Names(dict):
         if row := row or self.last.pop(name, None):
             self.last[old] = row
 
+    def somebody(self, s):
+        """Whether they have been seen for long enough, now or before, to be no mistake of the eyes."""
+        return s.known > SOMEBODY_S or self.get(s.id, s.id) != s.id
+
     def called(self, name):
         """What this person is called, or "" when nobody has met them."""
         return self.said.get(name) or next((face for face, n in self.faces.items() if n == name), "")
+
+    def goes_by(self, word):
+        """Who is called that, whether they are here or not, or ""."""
+        return self.faces.get(word) or next((name for name, w in self.said.items() if w == word), "") if word else ""
 
     def nameless(self):
         """Nobody is called anything any more, until it is told again."""
@@ -169,6 +178,11 @@ def first_look(partner, mood="calm"):
     return Reaction("start", "look", partner, None if partner else 0., mood)
 
 
+def glance(spot):
+    """There and back, to people on a screen. Nobody follows them, and they take her from nobody."""
+    return Reaction("start", "glance", spot, None, "delighted", .5, .5)
+
+
 class Along:
     """What System 2 should hear of a body that goes along with somebody: once as it begins, once as it ends, each invitation, and each ride on a chair."""
 
@@ -218,8 +232,8 @@ class Company:
         if whom and whom.chosen:
             self.who = whom.chosen if whom.chosen in there else ""
             return there[self.who].id if self.who else ""
-        busy = whom.busy if whom else ()
-        near = {name: s for name, s in there.items() if s.distance < self.NEAR_M and s.moves.get("facing", 1) >= .5 and name not in busy}
+        busy, before = whom.busy if whom else (), {self.who, whom.who if whom else ""} - {""}
+        near = {name: s for name, s in there.items() if s.distance < self.NEAR_M and s.moves.get("facing", 1) >= .5 and name not in busy and (not before or name in before or names.somebody(s))}
         spoke = [whom.who] if whom else [names.get(v.near, v.near) for v in sorted(scene.voices, key=lambda v: v.quiet) if v.quiet < self.SPOKE_S]
         lately = [*spoke, self.who, names.get(self.about, self.about)]
         self.who = next((w for w in lately if w in near), min(near, key=lambda k: near[k].distance, default=""))

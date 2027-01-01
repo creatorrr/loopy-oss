@@ -102,6 +102,7 @@ A layered animation engine evaluated at 50 Hz. Layers, in order: gaze target tra
 - During a dance the torso stays under the gaze, the pose of the mood gives up its height, the mirror is silent, and the human clip only colours the moves (15%).
 - `Beat.sure` says how likely the beat is right. From 0.5 on it dances, and after two bars in any case, but smaller while it is unsure. A beat below 0.15 is hardly one, as under held notes, and takes three times as long. Until then it sways softly and shows neither dips nor ears. To music without any beat it keeps still. Once it dances no doubt makes it stop. A beat below 0.3 that goes elsewhere is not followed for four seconds: that is a break or a roll of the drums more often than another tempo.
 - A beat that the tracker is not sure of is told only once music is certain. Talk has such beats too.
+- She begins to dance once it is proven that this is a song, and from then on no doubt ends it (`LiveScene`, `proven`). There are two proofs: a beat that has been as sure as 0.5 for more than one look of the tracker, or ears that have been 0.97 certain of the music for a second. A steady machine can be music to them too (0.95, and not for long), with a beat that is never surer than 0.46. Begun a few seconds later the same sound can give single looks that are surer, and about one in four of such beginnings still makes her dance. The beat alone will not do: of 38 songs that nobody had tuned on she then never danced to four or five, nor to most of what one person sings or plays. What has a truly even beat, a loom or a clock, she still dances to.
 - While music plays on and only its beat is lost, the ears carry the last one on for six seconds (`Room._carried`).
 - Two ears listen in `ear.npz`, one that knows songs out of a small loudspeaker and the one before. Whichever hears music more plainly just now has the word on music and beat (`Hearing._heard`). The first alone took the 19 seconds in which Billie Jean begins for noise.
 - A song first counted at half its pace seems slow, and Loopy sways to slow ones. When it proves to go at 80 or more another dance is chosen (`Watcher._settle_dance`).
@@ -141,6 +142,7 @@ A layered animation engine evaluated at 50 Hz. Layers, in order: gaze target tra
 - Something loud that has no name, a whistle or a single clap, is worth an ear, and a look if it comes from one side and from nobody in view. Every noise told of in the 15 s before it counts against it, whatever that was.
 - The gym's array is kinder than the robot's: `perceived` always has a direction, and is wrong once in sixteen times. So the gym says nothing about how well Loopy finds a noise.
 - While somebody gives sad or sharp news, and for 5 s after, only being called, stopped or told off turns Loopy away. A bang gets a wince.
+- Bangs that go on she gets used to (`LiveScene._like`). One that is no louder than three others in the last quarter of an hour counts like the fourth of a row. A louder one is news. Bangs within 15 s of each other count once, or a single row of them would pass for a machine and the next bang would be no news.
 - Loopy dances to nothing less than a plain beat. The ears tell of one only in what is likely music and fills enough of the spectrum (`Room.FILLED`), because a fan or its own motors can seem to have a beat, and `LiveScene.pulse` believes it once it has been sure for a quarter of a second. Until then Loopy pricks up its ears once and keeps still.
 - Whatever it begins by itself again and again it leaves alone for a while, each time for longer (`watch.RESTS`): looks and a dance to a plain beat excepted. Each start is told to System 2 with its reason.
 - Told to stop while it dances of its own accord, it stands still like after any other stop, and does not dance again to that song unless somebody asks for it.
@@ -184,7 +186,8 @@ A stop means stop now. Holding still lasts only as long as somebody asked for it
 | Somebody talks Loopy down, or its turn is taken back | the body brakes, and all that was asked for or decided before is dropped | at once: it looks at whoever is there and goes on judging |
 | A performance is cut off: cancelled by an event, out of time or lease, replaced, or the planner failed | the body brakes and lets go of every pose it held | at once |
 | A performance has been carried out | its last pose stands, and a dance settles | after 2 s, sooner for a bang, an alarm or its name |
-| Sleep | all of the above ends | the next wake begins with a new motion stream and an empty scene |
+| Sleep | all of the above ends, and she lies down in one movement (`body.LOW`) | the next wake begins with a new motion stream and an empty scene |
+| The stream fails three times in a minute | she stands still and does only what is asked for by name. Gemma is not loaded for the stream | when the stream is back, or she is put to bed |
 
 A stop also counts for the 5 s after a performance, a dance or a copy has ended (`stream_body.SHOWN_S`): whoever watched it still sees an ear or a look move, and all of that stops too. `judgment/orders.py` knows the orders in English and Hindi, in either script, and takes none that is negated, quoted, for later or about something else. A word that it does not know makes a line something else, in whatever script it is.
 
@@ -234,6 +237,14 @@ Phases mean:
 ## Standing goal
 
 [EXPRESSIVITY.md](EXPRESSIVITY.md) explains how to check whether a change makes a gesture easier to read.
+
+## Evenings that nobody had
+
+`dream.py` makes up evenings of 20 minutes to two hours and plays them through the whole of Loopy on virtual time, about six times as fast as they last: the host, the writer, the policy, the stream, the judgment and the fitted motors are real, and in a fifth of them the ears. People come and go, tease, quarrel, cry and work for two hours without a word, a machine is slow, a link is lost, a hat is put on, and half of all requests are overtaken by another. `dream_checks.py` watches every tick for what must never happen, and `tests/test_v70_dream.py` plants each of those faults and asks whether it is found. An evening depends on its number alone, so whatever was found there can be looked at again. What it cannot tell: whether anything was fun, and how well she sees and hears, because eyes and words are made up.
+
+An evening needs a book of lines, which `dream_book.py` makes. It starts from the lines that `lines.py write` has written by paid models, and none of them are in the repository. Two more things aren't there either, and it says so and goes on without them. Without a trained line reader she takes every line for plain talk, so the rules for jokes and bad news are hardly tried. Without the recorded sounds and voices no evening has real ears, and they are told what there is to hear.
+
+`dream_wild.py` takes only her judgment, without a body, through half hours that are wilder than any evening, at about fifty times real time on one core. An error there leaves her dull until the next wake. Run it after every change of her rules or pastimes: a hundred scenes take a few minutes. Each scene has its own mixture with some things missing altogether, because with everything at once it did not find in 60 hours a fault that needs an almost empty room, and so it takes 34.
 
 ## Splits
 

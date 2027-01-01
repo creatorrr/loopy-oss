@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
@@ -21,6 +22,7 @@ from loopy.providers.gpt_media import (
     MicrophoneTrack,
     playback_pcm,
 )
+from loopy.providers.gpt_tools import Functions, catalog, only_looks
 from loopy.runtime import app
 from loopy.runtime.arguments import GPT_LIVE_MODEL, parser, validate_args
 from loopy.runtime.runtime import State, Supervisor
@@ -227,6 +229,121 @@ async def test_paced_track_drains_startup_quiet_without_skipping_speech_or_seque
         assert provider.last_audio_sequence_sent == 56
 
 
+@pytest.mark.parametrize("who", ["classic", "new"])
+async def test_the_names_of_her_makers_are_with_the_voice_or_with_the_backend(who):
+    async with rig(character=who) as (provider, peer, outputs):
+        voice, backend = peer.session["instructions"], peer.session["delegation"]["responses"]["instructions"]
+        assert ("Pollen Robotics" in voice, "Pollen Robotics" in backend) == ((True, False) if who == "classic" else (False, True))
+
+
+async def game(provider, peer, *turns):
+    """What is said in a quick game, each with the second at which its caption comes, and what the voice is told of it."""
+    base, before = provider.clock(), len(peer.sent)
+    clock, provider.clock = provider.clock, lambda: base + turns[n][0]
+    try:
+        for n, (_, who, words) in enumerate(turns):
+            spoken = round(1000 * (turns[n][0] + (who == "model") * .4))  # what she says is dated a little earlier than their words
+            provider._delta(who, dict(delta=words, start_ms=spoken, end_ms=spoken + 100))
+            if who == "user" and (n + 1 == len(turns) or turns[n + 1][1] == "model"):
+                provider._settle("user", provider.captions["user"])
+    finally:
+        provider.clock = clock
+    return [e["content"] for e in peer.sent[before:] if e["type"] == "session.thinking.append"]
+
+
+async def test_an_answer_goes_to_the_question_that_people_had_heard():
+    """The next question is out before the answer to the last one comes, and a "no" and a "yes" would go to the wrong ones."""
+    async with patient_rig() as (provider, peer, outputs):
+        told = await game(provider, peer, (0, "model", "Does it float?"), (3.5, "user", "No."), (3.7, "model", "First clue. Does it float?"), (5.3, "model", " Can it ring?"),
+                          (7, "user", "No."), (7.2, "model", "Is it older than the moon?"), (9.1, "user", " Yes"), (12, "model", " So it has to be a kite."))
+        assert [re.findall("“(.*?)”", t) for t in told] == [["No", "Can it ring?", "Does it float?", "Can it ring?"],
+                                                                ["Yes", "Is it older than the moon?", "Can it ring?", "Is it older than the moon?"]]
+
+
+async def test_an_answer_in_its_time_and_a_talk_of_other_things_get_no_such_note():
+    async with patient_rig() as (provider, peer, outputs):
+        assert not await game(provider, peer, (1, "model", "Does it float?"), (4.2, "user", "No."), (4.4, "model", "Can it ring?"), (8.1, "user", "Not quite."),
+                              (8.4, "model", " Well?"), (8.6, "model", " Is it round?"), (10, "user", "No, hold on, the goat is up on the roof again."), (13, "user", "Yes."))
+
+
+async def test_it_may_have_been_answered_in_hindi():
+    async with patient_rig() as (provider, peer, outputs):
+        told = await game(provider, peer, (0, "model", "Does it float?"), (4, "user", "नहीं।"), (4.2, "model", "Can it ring?"), (5.6, "user", "नहीं, बिल्कुल नहीं।"), (5.9, "model", " Well?"))
+        assert [re.findall("“(.*?)”", t)[1:3] for t in told] == [["Can it ring?", "Does it float?"]]
+
+
+async def test_a_question_that_was_said_twice_needs_no_such_note():
+    async with patient_rig() as (provider, peer, outputs):
+        assert not await game(provider, peer, (0, "model", "Does it float?"), (3.5, "user", "No."), (3.7, "model", "Does it float?"), (5.3, "user", "Not at all."))
+
+
+async def test_what_people_add_to_an_answer_is_none_to_the_next_question():
+    async with patient_rig() as (provider, peer, outputs):
+        told = await game(provider, peer, (0, "model", "Does it float?"), (4, "user", "Sort of."), (4.1, "model", "Is it round?"), (5.7, "user", ". It depends."), (5.8, "model", "Is it loud?"))
+        assert [re.findall("“(.*?)”", t) for t in told] == [["It depends", "Is it round?", "Does it float?", "Is it round?"]]
+
+
+async def test_a_question_that_she_broke_off_has_no_answer_either():
+    async with patient_rig() as (provider, peer, outputs):
+        told = await game(provider, peer, (0, "model", "Is it a melody?"), (4, "user", "No."), (4.2, "model", " Well?"), (4.2, "model", "Is it something made of glass"), (5.1, "model", " —"),
+                          (5.6, "user", "Not at all."), (6, "model", " So — is it"), (6.2, "model", " round?"), (9.4, "user", "Yes."))
+        assert [re.findall("“(.*?)”", t)[1:3] for t in told] == [["Is it something made of glass —", "Is it a melody?"]]
+        assert [q for q, *_ in provider._posed] == ["Is it a melody?", "Is it something made of glass —", "is it round?"]
+
+
+async def test_her_next_question_on_an_answer_is_no_reason_for_a_note():
+    """Its caption often comes before the one of the answer, because she goes by the sound."""
+    async with patient_rig() as (provider, peer, outputs):
+        assert not await game(provider, peer, (1, "model", "Does it float?"), (4.5, "model", " Is it a vegetable?"), (5.2, "user", "Yes."))
+
+
+def _sound(rng, loud, frames):
+    return [np.clip(rng.normal(0, loud, 320), -32768, 32767).astype("<i2").tobytes() for _ in range(frames)]
+
+
+async def test_an_empty_room_that_the_microphone_makes_loud_is_no_reason_to_hear_two_seconds_late():
+    rng = np.random.default_rng(0)
+    async with rig() as (provider, peer, outputs):
+        waiting = _sound(rng, 260, 99)  # what came in while it connected
+        for pcm in waiting:
+            assert provider.offer_audio(pcm)
+        peer.pull(640)
+        for pcm in _sound(rng, 260, 10):
+            provider.offer_audio(pcm)
+            peer.pull(640)
+        assert provider._input_bytes < 6000  # and not 64000
+
+
+async def test_no_word_is_cut_out_of_a_late_line_however_loud_the_room_is():
+    rng = np.random.default_rng(1)
+    async with rig() as (provider, peer, outputs):
+        room, faint, soft, words = _sound(rng, 260, 45), _sound(rng, 330, 3), _sound(rng, 620, 6), _sound(rng, 3000, 9)
+        line = faint + soft + words + _sound(rng, 260, 3) + soft + words + faint  # it begins and ends hardly louder than the room, with a gap in the middle, as before a "t"
+        came = room + line + _sound(rng, 260, 15)
+        for pcm in came:
+            assert provider.offer_audio(pcm)
+        heard = []
+        while provider._input_bytes:
+            heard.append(peer.pull(640))
+        begins = heard.index(line[0])
+        assert heard[begins: begins + len(line)] == line
+        assert len(heard) < 66 and provider.metrics.get("mic_sequence_gaps", 0) == 0
+        joins = [pcm for pcm in heard if pcm not in came]  # each goes over from the last packet before the cut to the last one cut, without a click
+        assert joins and all(any(j[:2] == c[:2] for c in came) and any(j[-2:] == c[-2:] for c in came) for j in joins)
+
+
+@pytest.mark.parametrize("before, kept", [(((3000, 25), (40, 15)), (420, 30)), ((), (700, 95))], ids=["a soft line in a quiet room", "music"])
+async def test_what_is_louder_than_an_empty_room_can_be_is_never_cut(before, kept):
+    rng = np.random.default_rng(2)
+    async with rig() as (provider, peer, outputs):
+        line, heard = _sound(rng, *kept), []
+        for pcm in [pcm for part in before for pcm in _sound(rng, *part)] + line:
+            assert provider.offer_audio(pcm)
+        while provider._input_bytes:
+            heard.append(peer.pull(640))
+        assert heard[-len(line):] == line
+
+
 @pytest.mark.parametrize("words", ["Okay, go to sleep.", "No, go to sleep, like bye."])
 async def test_sleep_requires_function_even_with_an_exact_caption(words):
     calls = []
@@ -314,6 +431,65 @@ async def test_a_movement_is_still_wanted_when_people_cough_or_talk_on(later, pa
         peer.function("move", 300, ident="slow", movement="nod")
         await until(lambda: peer.results)
         assert [r["status"] for r in peer.results] == [status] and bool(outputs.effects) == (status == "queued")
+
+
+@pytest.mark.parametrize("name, args", [("look_around", dict(part="right", correction=True)), ("follow_person", dict(who="other")), ("move", dict(movement="look_right")),
+                                        ("perform", dict(steps=[dict(skill="look", target="direction", name="right")]))], ids=lambda x: x if isinstance(x, str) else "")
+@pytest.mark.parametrize("later, done", [(" Not that mast", True), (" No, no, higher up, by the sail", True), (" Up there, on the mast. Thanks, captain.", True), (" Never mind.", False), (" No wait, don't.", False), (" Stop!", False),
+                                         (" Actually, no.", False), (" No, thank you.", False), (" Not now.", False)])
+async def test_a_look_is_not_put_off_because_people_talk_on(name, args, later, done):
+    """People talk on after they have asked for a look. One that is asked about again each time is never done."""
+    looked = []
+    async with patient_rig(people_tool=lambda: lambda **who: looked.append(who) or dict(accepted=True, status="set")) as (provider, peer, outputs):
+        catalogue = Functions(catalog(GPTConfig(gemma_body=True, conversational_body=True, recorded_moves=True, er_looks=True), set(), objects=True, composes=True, people=True, looks=True))
+        provider.functions.validators |= {key: catalogue.validators[key] for key in ("look_around", "follow_person", "perform")}
+        peer.user("Look over there.", 100, 900)
+        peer.delegate("one", 900)
+        await until(lambda: provider._decided_user)
+        peer.user(later, 2000, 9900)
+        await until(lambda: provider._user_number == 2)
+        provider.functions.requests["one"].created -= 12  # and the backend has thought for long
+        late_call(peer, "one", name, **args)
+        await until(lambda: peer.results, timeout=2.5)
+        assert (peer.results[0]["status"] != "superseded") is done, peer.results
+        assert bool(looked or outputs.effects) is done or name == "perform"  # which the body of this test can't do
+
+
+@pytest.mark.parametrize("later", [" No wait, don't.", " Not now.", " No."])
+async def test_a_dance_is_taken_back_by_less_than_a_look(later):
+    async with patient_rig() as (provider, peer, outputs):
+        peer.user("Dance!", 100, 900)
+        peer.delegate("one", 900)
+        await until(lambda: provider._decided_user)
+        peer.user(later, 2000, 2900)
+        await until(lambda: provider._user_number == 2)
+        late_call(peer, "one", "move", movement="wiggle", cycles=4)
+        await until(lambda: peer.results, timeout=2.5)
+        assert not peer.results[0]["accepted"] and not outputs.effects
+
+
+@pytest.mark.parametrize("later", [" No, the wooden canoe.", " No no, it floats over there."])
+async def test_a_search_is_asked_about_again_when_somebody_says_no(later):
+    """It takes her all round the room, and may be for the wrong thing by then."""
+    async with patient_rig() as (provider, peer, outputs):
+        catalogue = Functions(catalog(GPTConfig(gemma_body=True, conversational_body=True, recorded_moves=True, er_looks=True), set(), objects=True, composes=True, people=True, looks=True))
+        provider.functions.validators |= {"find_object": catalogue.validators["find_object"]}
+        peer.user("Find my canoe.", 100, 900)
+        peer.delegate("one", 900)
+        await until(lambda: provider._decided_user)
+        peer.user(later, 2000, 2900)
+        await until(lambda: provider._user_number == 2)
+        late_call(peer, "one", "find_object", subject="canoe")
+        await until(lambda: peer.results, timeout=2.5)
+        assert peer.results[0]["status"] == "superseded"
+
+
+def test_only_a_silent_look_is_done_at_once():
+    look, nod = dict(skill="look", target="direction", name="right"), dict(skill="nod")
+    assert only_looks(("direct_body", dict(look_around="all"))) and only_looks(("direct_body", dict(perform=dict(steps=[look]))))
+    assert only_looks(("direct_body", dict(focus="speaker"))) and only_looks(("follow_person", dict(who="other")))
+    assert not only_looks(("direct_body", dict(look_around="all", with_sound="laugh"))) and not only_looks(("direct_body", dict(perform=dict(steps=[look, nod]))))
+    assert not only_looks(("direct_body", dict(perform=dict(steps=[])))) and not only_looks(("direct_body", dict(movement="wiggle")))
 
 
 async def test_the_newer_request_wins_and_an_old_one_is_used_once():

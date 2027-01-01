@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+import math
+from dataclasses import astuple, dataclass, replace
 from enum import StrEnum
 from types import MappingProxyType
 
@@ -35,6 +36,38 @@ SLEEP = Pose(roll=-0.05474914, pitch=24.38697211, yaw=-0.25336384,
              right=-174.752127515, left=174.752127515, x=-0.021, y=0.001, z=-0.044)
 BASELINES = MappingProxyType({"neutral": Pose(), "awake": AWAKE, "sleep": SLEEP})
 FIELDS = tuple(Pose.__dataclass_fields__)
+
+# To bed in one movement. The motors stick: each stands until its order is some degrees away, breaks loose alone and shakes the head, seven
+# times a second. By way of upright they do that three times, and slowly. In nine recorded ends the gyroscope then shook ten times as much as
+# the orders. So the new way starts once, goes straight to ``LOW``, a fifth of the way down from upright where the shell is still clear, and
+# on along the line that leads into it as before. It goes off at once and slows down, and never creeps.
+LOW = Pose(*(a + .2 * (b - a) for a, b in zip(astuple(AWAKE), astuple(SLEEP), strict=True)))
+GLIDE_S, ROUND_S = 2., .3  # as if there were no corners, and the time over which each of them is rounded, two turns of that shaking
+LOW_AT, SLOWS_TO = .25, .4  # the share of the way at ``LOW``, and of the first speed that is left at the end
+
+
+def _glided(u: float) -> float:
+    """The share of the way that is done after this share of ``GLIDE_S``."""
+    u, lost = min(1., max(0., u)), (1 - SLOWS_TO) / 2
+    return (u - lost * u * u) / (1 - lost)
+
+
+def _on_the_way(start: Pose, share: float) -> tuple[float, ...]:
+    a, b, u = (start, LOW, share / LOW_AT) if share < LOW_AT else (LOW, SLEEP, (share - LOW_AT) / (1 - LOW_AT))
+    return tuple(x + u * (y - x) for x, y in zip(astuple(a), astuple(b), strict=True))
+
+
+def glide_seconds(start: Pose, rates: dict) -> float:
+    first = 2 / (1 + SLOWS_TO)  # how much faster than on average it goes off
+    ways = ((abs(getattr(b, f) - getattr(a, f)) / part, f) for a, b, part in ((start, LOW, LOW_AT), (LOW, SLEEP, 1 - LOW_AT)) for f in FIELDS)
+    return max(GLIDE_S, *(first * way / rates[f] for way, f in ways))
+
+
+def glide(start: Pose, seconds: float, since: float) -> tuple[Pose, bool]:
+    """Where she is ``since`` she set off, as the mean of where she would be over the last ``ROUND_S`` without any rounding, and whether she is past ``LOW``."""
+    steps = 24
+    at = [_on_the_way(start, _glided((since - ROUND_S * (i + .5) / steps) / seconds)) for i in range(steps)]
+    return Pose(*(math.fsum(x) / steps for x in zip(*at, strict=True))), _glided((since - ROUND_S / 2) / seconds) > LOW_AT
 
 
 def wrong_wake_fold(current: Pose) -> tuple[str, ...]:
@@ -96,7 +129,8 @@ class Body:
     def permits_sleep(self, generation: int | None) -> bool:
         return generation is not None and generation == self.sleep_generation
 
-    def request(self, awake: bool, now: float, current: Pose, rates: dict) -> bool:
+    def request(self, awake: bool, now: float, current: Pose, rates: dict, way: str = "upright") -> bool:
+        """``way`` is how she goes to bed: by way of "upright", "straight" in one glide, or upright first and then in one "glide"."""
         if self.state in ((BodyState.AWAKE, BodyState.WAKING) if awake else
                           (BodyState.ASLEEP, BodyState.WINDING_DOWN)):
             return False
@@ -123,6 +157,8 @@ class Body:
                 AWAKE, right=current.right, left=current.left), 1.2))
         if awake:
             self._segments = [*straight, _Segment("settle", AWAKE, 0.3)]
+        elif way != "upright":
+            self._segments = [*straight * (way == "glide"), _Segment("glide", SLEEP, GLIDE_S)]
         else:
             # A sleep request can reverse a wake while the head is still low: that is the
             # same straightening, back up the tuck line. The head holds while the antennas
@@ -147,6 +183,11 @@ class Body:
     def _begin(self, now: float, current: Pose) -> None:
         self._at, self._start = now, current
         segment = self._segments[0]
+        if segment.name == "glide":
+            self._segments[0] = replace(segment, duration=glide_seconds(current, self._rates))
+            # Into the shell she goes on purpose, from upright as ever at once and from anywhere else after ``LOW``.
+            self.phase = "tuck" if replace(current, right=AWAKE.right, left=AWAKE.left) == AWAKE else segment.name
+            return
         # Peak derivative of 10t^3 - 15t^4 + 6t^5 is 1.875.
         duration = max(segment.duration, *(1.875 * abs(
             getattr(segment.target, f) - getattr(current, f)) / self._rates[f]
@@ -161,6 +202,8 @@ class Body:
         if not self._segments:
             return self.baseline
         segment = self._segments[0]
+        if segment.name == "glide":
+            return self._glide(now - self._at, segment.duration, current)
         progress = min(1.0, max(0.0, (now - self._at) / segment.duration))
         if progress == 1.0 and all(abs(getattr(current, f) - getattr(segment.target, f))
                                    < 1e-7 for f in FIELDS):
@@ -179,3 +222,14 @@ class Body:
         return Pose(*(getattr(self._start, f) + (
             antenna_weight if f in ("right", "left") else weight) * (
             getattr(segment.target, f) - getattr(self._start, f)) for f in FIELDS))
+
+    def _glide(self, since: float, seconds: float, current: Pose) -> Pose:
+        if since >= seconds + ROUND_S and all(abs(x - y) < 1e-7 for x, y in zip(astuple(current), astuple(SLEEP), strict=True)):
+            self._segments.clear()
+            self.state = BodyState.ASLEEP
+            self.phase = self.state.value
+            return SLEEP
+        pose, past = glide(self._start, seconds, since)
+        if past:
+            self.phase = "tuck"
+        return pose
