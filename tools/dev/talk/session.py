@@ -181,6 +181,7 @@ class Conversation:
             if step.who in self.telephones:
                 x = self.air.telephone(x)
             begin, end = self.air.say(x, step.who)
+            self.air.tell(begin, x, step.text)
             self.room.talks(step.who, end - begin, step.eyes == "away" or step.to not in ("", "loopy", "all") and not step.eyes)
             self.ended, self.said = end, self.said + 1
             wants = None if step.wanted is None else [str(w) for w in step.wanted]
@@ -344,6 +345,7 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
     from loopy.runtime.arguments import parser, validate_args
     from loopy.runtime.host import LoopyHost
     from loopy.sound import names
+    from loopy.sound import words as quick_words
 
     folder = Path(folder)
     folder.mkdir(parents=True)
@@ -413,7 +415,7 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
                 (reachy_mini, "ReachyMini", world.mini_class(motors)), (health, "RobotHealth", world.health_class(motors)), (app, "ROOT", folder),
                 (devices, "owner_lock_path", lambda *_: sockets / "lock"), (sim_room, "SimRoomCamera", lambda *_, **__: room),
                 (sim_audio, "SimAudio", lambda _: air), (watching, "Watching", world.eyes_class(room)), (puppy_tilt, "SDKFaceDetector", faces),
-                (motion, "FaceDetector", faces), (diarization, "Worker", world.speakers_class(air)), (voice, "VoiceWorker", world.listener_class(air, talk.hears)), (names, "fetched", lambda: None),
+                (motion, "FaceDetector", faces), (diarization, "Worker", world.speakers_class(air)), (voice, "VoiceWorker", world.listener_class(air, talk.hears)), (names, "fetched", lambda: None), (quick_words, "QuickWords", world.words_class(air)),
                 (gpt_media, "LivePeer", peer), (own_helper, "OwnHelperPeer", peer), (keepsake, "gallery_names", world.gallery(room, talk.known, sure=bool(talk.book)) if talk.known or talk.book else keepsake.gallery_names),
                 (store, "Store", world.store_class(remembered, notes) if talk.book else store.Store),
                 (outside, "Outside", functools.partial(outside.Outside, transport=world.Pages(talk.pages)) if talk.pages else outside.Outside), (gpt_tools, "delegation", cheaper), (app, "serve", serve), (LoopyHost, "observe_provider", observed),
@@ -426,7 +428,8 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
         embodied = getattr(people.host, "embodied", None)
         looks = float(getattr(getattr(embodied, "budget", None), "spent", 0) or 0)  # its book is in this folder, so it began at nothing
         web = getattr(getattr(getattr(people.host, "outside", None), "purse", None), "spent", 0)
-        cost = dict(web=round(web, 4), talk=round((time.monotonic() - began) * LIVE_USD, 4), backend=round(peer.spent[0], 4), thoughts=peer.spent[1], looks=round(looks, 4))
+        wonders = getattr(getattr(getattr(getattr(people.host, "curious", None), "library", None), "purse", None), "spent", 0)
+        cost = dict(web=round(web, 4), wonders=round(wonders, 4), talk=round((time.monotonic() - began) * LIVE_USD, 4), backend=round(peer.spent[0], 4), thoughts=peer.spent[1], looks=round(looks, 4), pondering=round(getattr(getattr(getattr(people.host, "deep", None), "thinker", None), "usd", 0), 4))
         ledger.settle(entry, sum(v for k, v in cost.items() if k != "thoughts"))
         end = max(time.monotonic(), notes.zero + 1)
         voices.write(folder / "loopy.wav", air.loudspeaker(notes.zero, end), world.OUT)

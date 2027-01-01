@@ -101,6 +101,9 @@ These are the project's own estimates, on your accounts. Check the current price
 | What she wants and doesn't say, only with `--inner` | A cent each time, in pauses | None. It stops at 1 dollar until the app starts again |
 | What she wants and does by herself, only with `--will on` | 75 cents each time, up to a dozen times in a quiet hour. 5 cents each with `--helper own` | None |
 | A question about her home, only with `--places` | 16 cents | 3 dollars |
+| A question that she goes quiet over, only with `--deep-thought on` | 3 cents | None. It stops at 1 dollar until the app starts again |
+| A drawing on the screen on her chest, only with `--draws on` | 7 cents | 2 dollars |
+| What she reads and wonders about, only with `--curious` | 12 cents a day, and 3 more at night | 12 cents, and the night |
 | A night with her book, only after `--her-memory on` | 15 cents, and 5 to 10 for each session. Her store has its own price | None |
 | Web lookups (`--web`) | A little over a cent for one | 1 dollar (`web_budget_usd`) |
 | Notes of the talk (`--talk-notes`) | A third of a cent in ten minutes | None |

@@ -83,7 +83,7 @@ class FakePeer:
 
 
 @asynccontextmanager
-async def rig(*, recorded_moves=False, character="classic", own_mind="", **options):
+async def rig(*, recorded_moves=False, character="classic", own_mind="", own_pictures=False, **options):
     peer = FakePeer()
 
     async def connect():
@@ -93,7 +93,7 @@ async def rig(*, recorded_moves=False, character="classic", own_mind="", **optio
     outputs = Outputs(runtime)
     provider = GPTLiveProvider(runtime, outputs, ObservationHub(), connect,
                                config=GPTConfig(gemma_body=True, conversational_body=True,
-                                                recorded_moves=recorded_moves, character=character, own_mind=own_mind), **options)
+                                                recorded_moves=recorded_moves, character=character, own_mind=own_mind, own_pictures=own_pictures), **options)
     try:
         runtime.wake()
         await runtime.wait_for(lambda s: s.state == State.ENGAGED)

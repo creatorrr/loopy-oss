@@ -28,7 +28,7 @@ from loopy.book.dream import DREAM, last_night
 from loopy.book.shelf import ANYONE, Line, Room
 from loopy.book.store import Lost, Refused
 from loopy.providers.gpt_context import APPEND_BYTES, excerpt
-from loopy.providers.talk_notes import LOOPY, alike, gist
+from loopy.providers.talk_notes import LOOPY, alike, gist, to_forget
 
 LOG = logging.getLogger("loopy.memory")
 KNOWN_S, GAP_S = 3., 5.  # somebody is known who has had their name for so long, without being out of view for longer than that
@@ -111,6 +111,7 @@ class Memory:
         self.turns, self.secret = [], (-math.inf, "")  # the talk of this visit, and until when somebody speaks in confidence
         self.day, self.changed, self.todo = datetime.now().astimezone().strftime("%Y%m%dT%H%M%S"), False, deque()
         self.again = []  # what could not be written so far
+        self.talks = None  # a ``history.talks.Talks``, what was said on other days word for word, with ``--history on``
         self.counts = dict(briefs=0, asked=0, found=0, forgotten=0, faults=0)
 
     # Who is here.
@@ -232,6 +233,11 @@ class Memory:
         self.counts["asked"] += 1
         if self._her_dream(question):
             return dict(status="found", text=self.dreamt().removeprefix(MARK).removesuffix(NOW_AND_THEN).strip())
+        old = None if self.talks is None else await self.talks.look(args, room, self._asks(room))
+        if self.era != era:
+            return dict(status="forgotten", text="That was to be forgotten.")
+        if old and old.sure and self.talks.first(args):  # somebody's words or a certain day, which neither her book nor her store has
+            return self._from(old, room)
         fits = await asyncio.to_thread(self.shelf.find, question, room)
         near = [line for fit, line in fits if fit >= max(FITS, .8 * fits[0][0])][:3]
         only = [line for line in near if not any(ident.startswith("M-") for ident in line.of)]  # what her store does not have
@@ -239,13 +245,36 @@ class Memory:
         if self.era != era:
             return dict(status="forgotten", text="That was to be forgotten.")
         found, tell = [answer] if answer else only or near, FOUND
+        if not found and old and old.sure:
+            return self._from(old, room)
         if not found:  # what is kept here alone her store can't know of, and if nobody answers there it knows of nothing
             found, tell = [line for fit, line in fits if fit >= LOOSE and (answer is None or not any(ident.startswith("M-") for ident in line.of))][:2], MAYBE
+        if not found and old:
+            return self._from(old, room)
         if not found:
             return dict(status="nothing", text=NOTHING) if answer is not None or self.store is None else dict(status="no_answer", text=AWAY)
         self.last += [(self.clock(), line) for line in found]
         self.counts["found"] += 1
         return dict(status="found", text=" ".join(self.told(line) for line in found), tell=tell)
+
+    def _asks(self, room):
+        """Whoever has just spoken, if they are surely here."""
+        row = next((r for r in reversed(self.turns) if r["who"] != LOOPY), None)
+        return row["who"] if row and row["who"] in room.names and self.clock() - row["at"] < STAYS_S else ""
+
+    def _from(self, old, room):
+        now = self.room(self.clock())
+        if now.strangers or now.names - room.names or room.face and not now.face:  # somebody has come in while she was thinking
+            return dict(status="no_answer", text=AWAY)
+        self.counts["found"] += 1
+        return dict(status="found", text=old.text, tell=old.tell)
+
+    async def knows(self, question):
+        """What there is to something that she wonders about herself, for her helper (``curious``). Nobody hears it, and it doesn't come to her mind by it."""
+        fits = await asyncio.to_thread(self.shelf.find, question, self.listening)
+        near = [line.text for fit, line in fits if fit >= FITS][:3]
+        answer = None if near else await self._recall(question, self.listening)
+        return " ".join(near) or (answer.text if answer else "")
 
     async def _recall(self, question, room):
         """The store's answer as a line, () if it has none that may be told here, or None if nobody answered."""
@@ -274,6 +303,8 @@ class Memory:
         """``gone`` are the turns that this one took back. Returns those that were told in confidence, which nobody gets to hear again after a sleep."""
         if who not in ("", LOOPY) and not who.startswith("voice "):  # a voice that is known, see ``talk_notes.speaker``
             self.voices[who] = now
+        if ident in gone and who != LOOPY:
+            self._unsay(now, who, to_forget(text) or "that")
         if not text.strip() or ident in gone:
             return []
         if who == LOOPY:
@@ -295,6 +326,20 @@ class Memory:
             r["told"] = r["secret"]
         self.turns, self.changed = [*self.turns, row], True
         return fresh
+
+    def _unsay(self, now, who, what):
+        """Somebody has asked to forget, by their words (``talk_notes.to_forget``). The notes of the talk take back what they have, and what was told in confidence they don't have any
+        more. Without this it would stay here and go into the night, also after "forget me". One turn too many costs little."""
+        rows, theirs, words, anybody = [], False, gist(what), who == "" or who.startswith("voice ")
+        for r in self.turns:
+            theirs = r["secret"] and (theirs if r["who"] == LOOPY else what == "all" or anybody or r["who"] in (who, "somebody"))  # her answer goes with it
+            rows += [r] * theirs
+        if what == "that":
+            last = next((r for r in reversed(self.turns) if r["who"] != LOOPY), None)
+            rows = [r for r in rows if now - r["at"] < THAT_S] if last in rows else []
+        elif what not in ("me", "all"):
+            rows = [r for r in rows if any(alike(w, k) for w in gist(r["text"]) for k in words)]
+        self.withdraw({r["ident"] for r in rows})
 
     def withdraw(self, idents):
         if idents:
@@ -319,6 +364,28 @@ class Memory:
     # What is let go.
 
     def forget(self, what):
+        """The same for her past talks, if she has them: what goes out of her book goes out of those as well, and what only they have goes, too."""
+        if self.talks is None:
+            return self._forget(what)
+        room, words, mine = self.room(self.clock()), gist(what.strip().casefold()), what.strip().casefold() in ("me", "myself")
+        that = not words and not mine and bool(self.talks.lately()) and (not self.last or self.talks.last[-1][0] > self.last[-1][0])  # the last thing she told was out of an old talk
+        self.let_go = []
+        how = None if that else self._forget(what)
+        if not room.names or what.strip().casefold() in ("everything", "all", "the room") or how is not None and how[0] != "forgotten":
+            return how
+        if mine and len(room.names) > 1:
+            return how
+        write = self.talks.forget("" if mine else " ".join(words), me=next(iter(room.names)) if mine else "", that=that, texts=self.let_go)
+        if write is None:
+            return how
+        from loopy.history.find import MEANT, about
+        name, names = next(iter(room.names)), {n.casefold() for n in self.names()}
+        self.withdraw([r["ident"] for r in self.turns if (r["who"] == name if mine else words and about(words, r, names) >= MEANT)])  # the talk's own notes reach back an hour, and this talk may be longer
+        self.todo.append(write)
+        self.era += 1
+        return how or ("forgotten", GONE)
+
+    def _forget(self, what):
         """Take out what somebody asks to forget, in the words of the voice's tool: "me", "that", "everything" or what it is about. Returns what came of it and how
         to say so, or None if nothing here was meant. A "forget it" that only means "never mind" has not come this far: her helper knows the difference, and a word in the talk does not."""
         now, room = self.clock(), self.room(self.clock())
@@ -343,6 +410,7 @@ class Memory:
             return None
         if len(ids) > AT_ONCE and what not in ("me", "myself"):
             return "which_one", WHICH
+        self.let_go = [line.text for line in lines]
         day = f"{datetime.now():%-d %B %Y}"
         write, outside = self.shelf.forget(ids, f"On {day} somebody at home asked Loopy out loud to forget this, and she agreed. It is theirs to decide, so please erase it. "
                                                 "A correction is not enough, because it would keep the very thing that they want gone.", listed=len(ids) > AT_ONCE)
@@ -397,5 +465,5 @@ class Memory:
         return [name for page in self.shelf.book["pages"] if page.get("person") for name in (page["subject"], *page.get("also", ()))]
 
     def status(self):
-        return dict(self.counts, **self.shelf.status(), turns=len(self.turns), here=len(self.listening.names), strangers=self.listening.strangers)
+        return dict(self.counts, **({"talks": self.talks.status()} if self.talks is not None else {}), **self.shelf.status(), turns=len(self.turns), here=len(self.listening.names), strangers=self.listening.strangers)
 

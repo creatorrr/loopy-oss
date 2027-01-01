@@ -33,6 +33,7 @@ from loopy.book.moment import Moment, Moments
 from loopy.book.quiz import quiz
 from loopy.book.shelf import ANYONE, DAYS, TASTE, strictest
 from loopy.book.store import Lost, Refused
+from loopy.curious import reading
 from loopy.providers.gpt_context import excerpt
 from loopy.providers.talk_notes import LOOPY, alike, bare, gist
 
@@ -576,7 +577,7 @@ async def night(shelf, ask, store, *, wiki=None, tell=print, every=False):
         fine, threads = True, dict(shelf.threads)
         if shelf.halt:
             fine = tell(f"{shelf.halt['why']} Nothing new is written down until somebody has looked (book.sh looked). What is to be forgotten goes on") or False
-        parts = (sort_days, "The day could not be sorted"), (look_again, "Nobody could look at last week again"), (dream, "No dream tonight")
+        parts = (sort_days, "The day could not be sorted"), (look_again, "Nobody could look at last week again"), (dream, "No dream tonight"), (reading.keep, "What she has read was not gone through")
         for part, wrongs in parts if ask is not None else ((wait_for_a_key, "The day could not be looked at"),):
             if not shelf.halt:
                 try:

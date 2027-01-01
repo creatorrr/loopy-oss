@@ -2,11 +2,14 @@
 
     chest = Chest(screen, facts, tell, folder)
     chest.wish("write", "soup at eight")     what somebody has asked for. Answers at once, as for any function
+    chest.wish("draw", "a sulking kettle", "No comment")   what she draws herself, if there is an ``artist`` (``providers.draws``). It comes up when it is done
     chest.heard(own, words, over)            every caption, hers and theirs, as it grows
     await chest.attend()                     for as long as Play runs
 
-Three things may stand there, and the first that there is does: what somebody has dictated, until they take it down, a word for the guessing game, and "Not in." while she
-sleeps. Otherwise it shows her lighthouse. Nothing of her own ever goes up by itself. By itself nothing changes while somebody is on the telephone.
+Three things may stand there, and the first that there is does: what somebody has dictated or she has written herself, until
+it is taken down, a word for the guessing game, and "Not in." while she sleeps. Words of her own stand under another heading, step aside for a game without a question and for her sleep, and don't stay there after Play. Otherwise
+it shows her lighthouse. By itself nothing changes while somebody is on the telephone. A drawing of hers stands before all that, until something else is wanted there, a game begins or she sleeps, and is
+kept nowhere. What somebody has dictated steps aside for one only if they say that it may, and comes back after it.
 
 The voice is told in a quiet note what stands there, because somebody may speak to her about it, and part of it is in her own hand. Only of the word for the game it hears no more
 than that one is up. That word is in no log, no status and no answer of a function until the game is over, and until then the voice gets no picture either: there may be a mirror.
@@ -33,6 +36,7 @@ from pathlib import Path
 from loopy.contracts.wall import wall
 from loopy.judgment.meant import LOOPY, NOT_OURS
 from loopy.operator import chest_cards as cards
+from loopy.operator.chest_sketch import title_high
 from loopy.providers.gpt_context import encode
 from loopy.providers.her_will import HUSHES, SAD
 from loopy.runtime.runtime import State
@@ -40,6 +44,8 @@ from loopy.runtime.runtime import State
 LOG = logging.getLogger("loopy.chest")
 EVERY_S = .5
 LONGEST = 120  # letters of a message
+DRAWS_S = 45.  # nobody waits longer for a drawing
+FRESH_S = 3.  # the picture it is drawn from is no older
 STILL_S = 600.  # so often the screen hears that all this is still true. After 15 minutes without a word it takes it down by itself
 AGAIN_S = 6.  # before a picture is sent once more that didn't get there
 CALL_S, ON_PHONE_S = 45., 60.  # by the lines of so many seconds somebody is on the telephone, and so long after the last sign of it they still may be
@@ -71,13 +77,18 @@ UP = "It's going up and stands there in two seconds. She tells them in her own w
 WAITS = "Her screen doesn't answer just now. It goes up by itself as soon as it does. She can say so."
 TOO_LONG = f"Not up. It's too long for the screen: {LONGEST} letters at most, better thirty. Ask for a shorter one."
 LETTERS = "Not up. The screen has Latin letters and figures only. Call it again with the same words in those."
-NOT_SAID = "Not up. Only what somebody here has just dictated may stand there, and nobody has said this. Ask them for the words, and call it again with just those."
 DOWN, NOTHING = "It's gone from her chest. Nothing is open.", "Nothing of theirs is up there. Nothing is open."
 DOWN_LATER = "Her screen doesn't answer just now, so it still stands there. It goes by itself as soon as it does. She can say so."
 PLAYS = "A word is going up. Everybody can read it. Neither you nor she knows it, and nobody can find it out for her. She asks her first yes-or-no question now, and only that."
 NO_SCREEN = "Her screen doesn't answer, so there's no word up and no game just now."
 IN_THE_WAY = "Not yet: a message stands there that somebody has dictated. She asks whether it may step aside for a game. If they say yes, call play again. It comes back afterwards."
 NO_PEEKING = "Not while a word is up on her chest: she'd see it. It has to wait until the game is over."
+DRAWS = "She's drawing it now. That takes about ten seconds, and it comes up by itself. Nothing is open. She says one short thing meanwhile, and nothing yet of what it looks like."
+DRAWS_ALREADY = "She's still drawing the last one. One at a time."
+NO_PENCILS = "She has drawn enough for today: the pencils are blunt. She says so in her own way."
+MESSAGE_IN_THE_WAY = "Not yet: a message stands there that somebody has dictated. She asks whether it may step aside for a drawing. If they say yes, call draw again. It comes back afterwards."
+NOT_IN_A_GAME = "Not while a word for the game is up. She can draw when that is over."
+SMUDGED = "Nothing came of your drawing, and what stood on your chest still does.", "Say so with a shrug, in a few dry words of your own. They can ask for it again."
 PROPOSE = ("If you feel like it, ask them once, in a few words of your own, whether they'd like a round of the chest game: a word on your chest that they can read and you can't. "
            "Anything but a clear yes is a no, and then you let it be for today. Or say nothing.")
 REACT = "Say something about it, short, in your own way."
@@ -85,6 +96,7 @@ REACT = "Say something about it, short, in your own way."
 WEARS = "Tell them in a few words of your own what you're wearing now, and that everybody can read it.", re.compile(r"\w+\W+\w+\W+\w+")
 BEGINS = "Ask them your first yes-or-no question now, and nothing else.", re.compile(r"\?")
 ENDS = REACT, None
+DRAWN = "You can't see it yourself. Say one short thing to go with it, like a painter who has turned the easel round. Don't describe it, don't ask how they like it.", None
 
 
 @dataclass(frozen=True)
@@ -96,12 +108,22 @@ class Facts:
     quiet: bool = False  # nobody says anything, she neither
     phone: bool = False  # somebody here is on the telephone or in a video call
     low: bool = False  # somebody here is sad, or cross with her, or has her in their hands and no mind for a game
+    taken: bool = False  # she has just begun something else that nobody has asked for
 
 
 @dataclass(frozen=True)
 class Message:
     text: str
     at: datetime
+    hers: bool = False  # her own words, and nobody has dictated them
+
+
+@dataclass(frozen=True)
+class Drawing:
+    what: str  # as it was asked for
+    title: str  # in her own hand below it
+    picture: object
+    number: int  # so that a second one of the same is another
 
 
 @dataclass
@@ -171,6 +193,7 @@ class Chest:
         self.quiet_at, self.rests, self.awake_at = math.inf, -math.inf, math.inf
         self.proposed, self.proposes = False, self.rng.uniform(*AWAKE_S)
         self.serial, self.sending, self.wrong, self.ident = 0, None, set(), ""
+        self.artist, self.drawing, self.draws, self.drawings = None, None, None, 0  # who writes the shapes, what she has drawn, the task that is at it, and how many there were
         self.tried, self.going = None, None  # the card that ``ident`` belongs to, and the one that is on its way to the glass
 
     # What is kept.
@@ -179,7 +202,7 @@ class Chest:
         try:
             kept = json.loads(self.file.read_text()) if self.file else {}
             message = kept.get("message")
-            return (Message(str(message["text"]), datetime.fromisoformat(message["at"])) if message else None), [w for w in kept.get("played", ()) if w in self.words]
+            return (Message(str(message["text"]), datetime.fromisoformat(message["at"]), message.get("hers") is True) if message else None), [w for w in kept.get("played", ()) if w in self.words]
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             return None, []
 
@@ -192,7 +215,7 @@ class Chest:
     async def _keep(self):
         while self.unwritten:
             self.unwritten = False
-            kept = json.dumps(dict(message=self.message and dict(text=self.message.text, at=self.message.at.isoformat()), played=self.played), ensure_ascii=False)
+            kept = json.dumps(dict(message=self.message and dict(text=self.message.text, at=self.message.at.isoformat(), hers=self.message.hers), played=self.played), ensure_ascii=False)
             try:
                 await asyncio.to_thread(put, self.file, kept)
             except OSError as wrong:
@@ -200,8 +223,10 @@ class Chest:
 
     # What somebody asks for.
 
-    def wish(self, what, words=""):
+    def wish(self, what, words="", title="", in_view=False):
         now, up = self.clock(), self.screen.up
+        if what == "draw":
+            return self._draw(words, title, in_view, now)
         if what == "write":
             text = " ".join(words.split()).strip("\"“”")
             if len(text) > LONGEST:
@@ -210,14 +235,16 @@ class Chest:
                 return dict(accepted=False, status="not_up", result=LETTERS)
             if cards.laid(text) is None:
                 return dict(accepted=False, status="too_long", result=TOO_LONG)
-            if not self._dictated(text, now):
-                return dict(accepted=False, status="not_dictated", result=NOT_SAID)
             over = f" {self._ends()}" if self.game else ""
-            self.message, self.aside = Message(text, self.today()), -math.inf
+            self.message, self.aside = Message(text, self.today(), not self._dictated(text, now)), -math.inf
+            self._no_drawing()
             self._write()
             self._change(now, told=not up)
             self._owe(WEARS if up else None)
             return dict(accepted=True, status="going_up" if up else "waiting", result=(UP if up else WAITS) + over)
+        if what == "take_down" and self.game is None and self._no_drawing():
+            self._change(now, told=not up)
+            return dict(accepted=True, status="taken_down" if up else "waiting", result=DOWN if up else DOWN_LATER)
         if what == "take_down" and self.game is None:
             if self.message is None:
                 return dict(accepted=False, status="nothing_there", result=NOTHING)
@@ -231,7 +258,7 @@ class Chest:
             if not up:
                 return dict(accepted=False, status="unavailable", result=NO_SCREEN)
             waited = now - self.aside_asked
-            if self.message is not None and not (ASKS_S < waited < ASIDE_S and self.talked_at > self.aside_asked):
+            if self.message is not None and not self.message.hers and not (ASKS_S < waited < ASIDE_S and self.talked_at > self.aside_asked):
                 self.aside_asked = self.aside_asked if waited < ASIDE_S else now
                 return dict(accepted=False, status="ask_first", result=IN_THE_WAY)
             self._play(now)
@@ -243,7 +270,7 @@ class Chest:
         return dict(accepted=True, status="over", result=self._ends())
 
     def _dictated(self, text, now):
-        """Whether people here have said most of these words lately. Her helper knows more than everybody may read: what she remembers, what was told in confidence, what the web says."""
+        """Whether people here have said most of these words lately. Then it stands there as theirs, and else as her own."""
         lines = [words_of(line) for at, line in self.lines if now - at < DICTATED_S]
         if any(w[0] > "\u024f" for line in lines[-2:] for w in line):
             return True  # dictated in letters that her screen hasn't got, so what stands there is written in others
@@ -251,10 +278,62 @@ class Chest:
         heard, run, figures = {*said}, "".join(said), "".join(w for w in said if w.isdigit())
         words = words_of(text)
         if any(any(c.isdigit() for c in w) and w not in heard and w not in figures and w.strip("0") for w in words):
-            return False  # a figure that nobody has said is the worst of all to have wrong, or up there
+            return False  # a figure that nobody has said is the worst of all to have wrong, and nobody is to have it put into their mouth
         words = [w for w in words if (len(w) > 2 or w.isdigit()) and w not in SMALL] or words
         known = sum(w in heard or len(w) > 3 and w in run or w.isdigit() or bool(difflib.get_close_matches(w, heard, 1, .75)) for w in words)
         return 3 * known >= 2 * len(words)
+
+    # What she draws.
+
+    def _draw(self, what, title, in_view, now):
+        what, title = " ".join(what.split()), " ".join(title.split()).strip("\"“”")[:30]
+        refused = lambda status, result: dict(accepted=False, status=status, result=result)  # noqa: E731
+        if self.artist is None or not self.screen.up:
+            return refused("unavailable", "Her screen doesn't answer, so there's nothing to draw on just now.")
+        if self.game is not None:
+            return refused("not_now", NOT_IN_A_GAME)
+        if self.draws is not None and not self.draws.done():
+            return refused("already_handled", DRAWS_ALREADY)
+        if self.artist.broke:
+            return refused("not_now", NO_PENCILS)
+        if not what:
+            return refused("not_up", "Say in words what is to be on it, and call it again.")
+        if self.message is not None and not self.message.hers and now > self.aside:
+            waited = now - self.aside_asked
+            if not (ASKS_S < waited < ASIDE_S and self.talked_at > self.aside_asked):
+                self.aside_asked = self.aside_asked if waited < ASIDE_S else now
+                return refused("ask_first", MESSAGE_IN_THE_WAY)
+        self.draws = asyncio.get_running_loop().create_task(self._drawn(what, title, in_view), name="chest-draws")
+        return dict(accepted=True, status="drawing", result=DRAWS)
+
+    async def _drawn(self, what, title, in_view):
+        picture = None
+        try:
+            async with asyncio.timeout(DRAWS_S):
+                picture = await self.artist.draw(what, title, seen=in_view)
+        except Exception as why:
+            LOG.warning("Nothing came of a drawing (%s)", type(why).__name__)
+        now = self.clock()
+        if self.game is not None or not self.now.awake:
+            return  # she has begun something else meanwhile, or sleeps
+        if picture is None:
+            return self._note(*SMUDGED)
+        self.drawings += 1
+        self.drawing, self.aside, self.aside_asked = Drawing(what, title, picture, self.drawings), math.inf, -math.inf  # her own words go, and what is dictated comes back
+        if self.message is not None and self.message.hers:
+            self.message = None
+            self._write()
+        self._change(now)
+        self._owe(DRAWN)
+
+    def _no_drawing(self):
+        """It goes, also if she is still at it. Whether there was one."""
+        there, self.drawing = self.drawing is not None or self.draws is not None and not self.draws.done(), None
+        if self.draws is not None:
+            self.draws.cancel()
+        if there:
+            self.aside = -math.inf
+        return there
 
     def _owe(self, what):
         self.owes = what and (self.clock(), *what)
@@ -283,6 +362,7 @@ class Chest:
         if not left:
             self.played = self.played[-len(self.words) // 3:]
             left = [w for w in self.words if w not in self.played]
+        self._no_drawing()
         word = self.rng.choice(left)
         self.played.append(word)
         self._write()
@@ -351,16 +431,20 @@ class Chest:
 
     def wanted(self, now):
         """What should stand there, by rank."""
-        if self.message is not None and now > self.aside:
-            return "message", self.message.text, cards.stamp(self.message.at, self.today())
+        if self.drawing is not None:
+            return "drawing", self.drawing.number
+        if self.message is not None and now > self.aside and (self.now.awake or not self.message.hers):
+            return "message", self.message.text, cards.stamp(self.message.at, self.today()), self.message.hers
         if self.game is not None:
             return "word", self.game.word, self.game.since
         return ("rest",) if self.now.awake else ("not in", self.now.wakes)
 
     def _picture(self, card):
         kind, *how = card
+        if kind == "drawing":
+            return self.drawing.picture if self.drawing else cards.rest()
         if kind == "message":
-            return cards.message(how[0], self.message.at if self.message else self.today(), self.today())
+            return cards.message(how[0], self.message.at if self.message else self.today(), self.today(), hers=how[2])
         return cards.word(how[0]) if kind == "word" else cards.not_in(how[0]) if kind == "not in" else cards.rest()
 
     async def _show(self, card):
@@ -390,10 +474,11 @@ class Chest:
             self.tried, self.ident = card, f"{os.getpid() % 10000}-{self.serial}"
 
     async def _leave(self):
-        """Play is over. Nobody is there any more to wake her or to end a game, so only what somebody has dictated may stay there, or else her lighthouse.
-        Another card may be on its way just now, most of all "Not in.", since she falls asleep before the end."""
+        """Play is over. Nobody is there any more to wake her or to end a game, so only what somebody has dictated may stay there, or else her lighthouse. Her own
+        words come back with her. Another card may be on its way just now, most of all "Not in.", since she falls asleep before the end."""
+        self._no_drawing()
         self.game, self.aside, self.now = None, -math.inf, Facts(awake=True)
-        card = self.wanted(self.clock())
+        card = self.wanted(self.clock()) if self.message is None or not self.message.hers else ("rest",)
         if self.screen.up and (card != self.stands or self.going not in (None, card)):
             self._name(card)
             await self.screen.last(await asyncio.to_thread(self._picture, card), self.ident, keep=card[0] == "message")
@@ -412,6 +497,8 @@ class Chest:
             self.own, self.stands, self.next_at = self.screen.own, None, now + AGAIN_S
         if self.game is not None and not self.now.awake:
             self._over()
+        if not self.now.awake:
+            self._no_drawing()  # nor does one come up tomorrow that she is still at
         card = self.wanted(now)
         if same := card == self.stands and self.going in (None, card):
             self.wanted_at, self.asked = None, False
@@ -433,7 +520,10 @@ class Chest:
             return "Nobody can tell what your chest shows just now: the screen doesn't answer."
         kind, *how = self.stands
         if kind == "message":
-            return f"Your chest says, because somebody dictated it ({how[1]}), and for everybody who comes by: “{how[0]}”"
+            return f"Your chest says, {'in words of your own' if how[2] else 'because somebody dictated it'} ({how[1]}), and for everybody who comes by: “{how[0]}”"
+        if kind == "drawing":
+            return (f"On your chest stands what you have just drawn yourself: {self.drawing.what[:200]}." + f" Below it, in your hand: “{self.drawing.title}”." * bool(title_high(self.drawing.title))
+                    + " They can all see it and you can't.") if self.drawing else "Your chest is changing just now."
         if kind == "word":
             return "A word for the game is up on your chest. They can all read it, you can't see it and nobody may tell you. Your camera stays shut meanwhile, so that you can't peek."
         slept = f"While you slept your chest said in your hand: “Not in.{' ‘Hey Loopy’ counts as knocking.' * self.stood[1]}” " if self.stood is not None and self.stood[0] == "not in" else ""
@@ -449,9 +539,9 @@ class Chest:
             self._note(self.account())
             self.told, self.stood = self.stands, None
         if self.owes is not None and (waited := now - self.owes[0]) > BEGINS_S and self.told == self.stands == self.wanted(now) and now - self.quiet_at > PAUSE_S:
-            (_, what, words), self.owes = self.owes, None
+            (_, what, _), self.owes = self.owes, None
             if waited < OWES_S:
-                self._note("It stands there now." if words else "The game is over.", what)
+                self._note("The game is over." if what is REACT else "It stands there now.", what)
 
     def _admit(self, now):
         """Somebody was told that it's going up, and it hasn't."""
@@ -467,7 +557,7 @@ class Chest:
     def _propose(self, now):
         """She may ask for a game once in a visit, in a pause of a talk that goes well."""
         waits = self.texts[True].rstrip().endswith("?") and self.talked_at < self.began_at  # for an answer to a question of hers
-        if (self.proposed or waits or not self.screen.up or self.game is not None or self.message is not None or self.now.low or now < self.rests or now - self.phone_at < ON_PHONE_S
+        if (self.proposed or waits or not self.screen.up or self.game is not None or self.message is not None or self.now.low or self.now.taken or now < self.rests or now - self.phone_at < ON_PHONE_S
                 or now - self.awake_at < self.proposes or now - self.talked_at > TALKED_S or now - self.quiet_at < QUIET_S or self.stands != ("rest",)):
             return
         self.proposed = True
@@ -497,7 +587,9 @@ class Chest:
                 self._wrong("last", why)
             finally:
                 running.cancel()
-                await asyncio.gather(running, *(task for task in (self.sending, self.writing) if task is not None), return_exceptions=True)
+                await asyncio.gather(running, *(task for task in (self.sending, self.writing, self.draws) if task is not None), return_exceptions=True)
+                if (close := getattr(self.artist, "close", None)) is not None:
+                    await close()
 
     async def _run_screen(self):
         try:
@@ -555,11 +647,26 @@ def look(host, policy):
     return Facts(awake=snap.desired_awake, wakes=wake.detector is not None and wake.error is None,
                  voice=(snap.scope.epoch, getattr(getattr(provider, "reminder", None), "compactions", 0)) if talks else None,
                  quiet=talks and provider.silent and now - provider._last_sent_voice > 1.,
-                 phone=mind is not None and on_a_call(mind, now), low=mind is not None and (mind.downcast or mind.carried))
+                 phone=mind is not None and on_a_call(mind, now), low=mind is not None and (mind.downcast or mind.carried),
+                 taken=not host.hers.free(now))
 
 
-def wear(host, policy, folder=None, *, simulated=False):
-    """Give her the screen. Returns what has to run for that."""
+def easel(host, folder, key, names):
+    """Who writes the shapes of what she draws. The newest picture goes along only if nobody in it has asked to be forgotten, and her camera's own one, without the names that are drawn into the voice's."""
+    from loopy.providers.draws import Artist
+
+    def glance():
+        people = getattr(getattr(host, "keepsake", None), "people", ())  # nobody has looked for faces in this very picture, and they may just have come back
+        frame = None if any(p.unkept for p in people) else host.hub.video_snapshot(max_age=FRESH_S)
+        return frame and frame.jpeg
+
+    def private():
+        return {*names(), *(p.name for p in getattr(getattr(host, "keepsake", None), "people", ()) if p.name)}
+    return Artist(key, folder=folder, names=private, glance=glance, clock=host.clock)
+
+
+def wear(host, policy, folder=None, *, simulated=False, draws=None):
+    """Give her the screen. Returns what has to run for that. ``draws`` has the key and the names for ``easel``, if she may draw on it."""
     folder = folder or private_place() / ("simulator" if simulated else "")
     serial = itertools.count(1)
 
@@ -568,7 +675,10 @@ def wear(host, policy, folder=None, *, simulated=False):
         if provider is None or not hasattr(provider, "enqueue_context"):
             return False
         epoch = runtime.snapshot.scope.epoch
+        if response and content.get("delivery") == PROPOSE:
+            host.hers.begins(host.clock(), "a game")
         return provider.enqueue_context(encode(dict(kind="response_opportunity", content=content) if response else content), provenance=f"chest:{next(serial)}", response=response,
                                         expires_at=host.clock() + (8. if response else 20.), applicable=lambda: runtime.snapshot.scope.epoch == epoch and runtime.snapshot.state == State.ENGAGED)
     host.chest = Chest(screen_for(folder, simulated), lambda: look(host, policy), tell, folder, clock=host.clock)
+    host.chest.artist = easel(host, folder, *draws) if draws else None
     return host.chest.attend

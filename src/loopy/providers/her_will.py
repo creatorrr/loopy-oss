@@ -148,6 +148,8 @@ class Will:
             return "" if name == "think_back" or len(self.asked_out) < LOOKS_OUT or now - self.asked_out[0] > 3600 else "she has looked up enough for now"
         if name == "keep_in_mind" and args.get("action") == "thing":
             return ""
+        if name == "chest" and args.get("what") == "draw":
+            return ""
         if name not in gpt_tools.MOVES or args.get("purpose", "request") != "request" or gpt_tools.holds_still(call):
             return "that is for people to say"  # to stop, to let go of a hold, to sleep, to forget
         if self._held(now):

@@ -19,8 +19,9 @@ from loopy.judgment.orders import found
 from loopy.perception.views import thing, words_of
 from loopy.prompts.character import MADE, on_her_mind
 from loopy.prompts.play import greeting, play_instructions
-from loopy.prompts.play_functions import STILL
+from loopy.prompts.play_functions import OTHER_DAYS, STILL
 from loopy.providers import gpt_tools
+from loopy.providers.first_words import FirstWords
 from loopy.providers.gemini_contracts import ProviderFault, SessionRollover
 from loopy.providers.gemini_runtime import GeminiProvider, _Call
 from loopy.providers.gpt_context import (
@@ -150,10 +151,15 @@ class GPTConfig:
     mouth: str = "clean"  # or "cheeky", for the new one alone
     own_mind: str = ""  # "wishes" if she can be asked what she is thinking, and "all" if also how she feels, see judgment/inner.py and judgment/mood.py
     will: str = "off"  # "on" if the helper is her own, see prompts/play_functions.py and gpt_tools.HERS
+    own_pictures: bool = False  # whether she takes a picture when she wants one herself, see runtime/snaps.py
+    draws: bool = False  # whether she draws on the screen on her chest, see providers/draws.py
     body_sounds: bool = False  # whether her body can be heard to sneeze, yawn, snore and so on, see motion/aloud.py
+    curious: bool = False  # whether she reads and wonders by herself, see curious/curious.py
     decide: str = "off"  # "on" if the quick decision has a word in whom a line is for and begins plain looks, see judgment/decide.py
     talk: tuple = (None, 0)  # this run of the app and which wake of it, so that a new connection finds her with the same things on her mind
     voice: LiveVoice = LiveVoice()
+    patience: str = "off"  # "some" or "on" if the beginning of a reply waits until whoever speaks has finished, see first_words.py
+    reserve_s: float = .4  # so long before it is heard the loudspeaker gets it
     search = er_gestures = False
     setup_timeout = 30
     max_tools = 8
@@ -285,7 +291,7 @@ class GPTLiveProvider(GeminiProvider):
 
     def __init__(self, *args, face=lambda: None, mark=None, task_status=lambda _: None,
                  history_required=lambda: False, body_context=None, coordination_ready=lambda: True,
-                 memstore=None, reader=None, object_tool=None, people_tool=lambda: None, research_enabled=True, keepsake=None, talk=None, lookout=None, judging=lambda: None, outside=None, memory=None, album=None, errands=None, places=None, own_body=None, chest=None, **kwargs):
+                 memstore=None, reader=None, object_tool=None, people_tool=lambda: None, research_enabled=True, keepsake=None, talk=None, lookout=None, judging=lambda: None, outside=None, memory=None, album=None, errands=None, places=None, own_body=None, chest=None, deep=None, tune=None, hers=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.judging = judging  # the judgment of the body, which knows whom something was meant for, or None
         self._floor, self._stash, self._asked_at = True, [], -float("inf")  # whether its reply may be heard, what waits for that, and since when
@@ -299,6 +305,7 @@ class GPTLiveProvider(GeminiProvider):
         self._reply, self._unheard = "", None  # the words of its reply so far, and those that nobody has heard, until it is told so
         self._told_shown = -float("inf")  # when it was last told that people are being shown Loopy
         self._broke_in = None  # the last line that has cut its voice short
+        self._first = FirstWords(self, self.config.patience, tune, self.config.reserve_s) if self.config.patience != "off" else None
         self.face, self.mark = face, mark
         self.task_status = task_status
         self.body_context = body_context
@@ -323,6 +330,7 @@ class GPTLiveProvider(GeminiProvider):
         self.places = places  # a ``providers.where.Where``, what she knows of her home
         self.own_body = own_body  # a ``runtime.own_body.OwnBody``, how her body is doing
         self.chest = chest  # a ``runtime.chest.Chest``, the screen that she wears
+        self.deep = deep  # a ``runtime.deep_thought.DeepThought``, what she has gone quiet over
         self._lookups = {}
         self._rollup_confirmation = None
         self.object_tool, self.people_tool = object_tool, people_tool
@@ -338,6 +346,7 @@ class GPTLiveProvider(GeminiProvider):
         self._result_events = deque(maxlen=256)
         self._moved, self._next = [], deque()  # the last request that moved the body, with its delegation and movements, and what waits for them
         self.will = None  # what she wants herself, see ``her_will``
+        self.hers = hers  # a ``runtime.one_thing.OneThing``, which all that she does unasked goes by
         self._saying = []  # the words of its sentence so far
         self._posed = deque(maxlen=4)  # its last questions, when each began and when its end was told
         self._waiting = None  # a turn that asks for something, as long as the voice has neither said nor done anything about it
@@ -417,22 +426,25 @@ class GPTLiveProvider(GeminiProvider):
             composes=COMPOSES in self.capabilities.body_reactions, cues=self.capabilities.performance_cues,
             people=self.people_tool() is not None, looks=self.lookout is not None,
             keepsake=self.reminder is not None and self.reminder.keepsake is not None, outside=self.outside.kinds if self.outside is not None else (), memory=self.memory is not None, album=self.album is not None,
-            places=self.places is not None, body=self.own_body is not None, chest=self.chest is not None),
+            places=self.places is not None, body=self.own_body is not None, chest=self.chest is not None, talks=getattr(self.memory, "talks", None) is not None, deep=self.deep is not None),
             patient=COMPOSES in self.capabilities.body_reactions)
         self.functions.ours = self._ours
+        self.functions.own = lambda request: self.own_turn(request, None, f"p{len(self.functions.calls)}")
         self.functions.will = self.will = Will(self, self.config.talk) if self.config.will == "on" and self.functions.patient else None
         instructions = play_instructions(self.config, names, memstore=self.memstore is not None,
                                          workspace=workspace, reading=self.reader is not None,
                                          functions=self.functions.validators,
                                          notes=self.reminder is not None and self.reminder.talk is not None,
                                          memory="" if self.memory is None else "on" if self.memory.keeps else "read")
+        if getattr(self.memory, "talks", None) is not None:
+            instructions += "\n\n" + OTHER_DAYS
         if self.reminder:
             self.reminder.replayed = self._history is not None and bool(self._history.blocks)
         if self.config.voice.sound:
             instructions += f"\n\nHow you sound, always: {self.config.voice.sound}\n"
         if omitted:
             instructions += " Earlier exchanges were omitted from the available history."
-        delegation = gpt_tools.delegation(self.functions.tools, self.config.will)
+        delegation = gpt_tools.delegation(self.functions.tools, self.config.will, " and ".join(["a picture she wants"] * (self.config.own_pictures and self.album is not None) + ["a drawing"] * (self.config.draws and self.chest is not None)))
         if self.config.character == "new":
             delegation["responses"]["instructions"] += MADE
         self.view = self.observations.voice_view if self.functions.patient and self.config.camera_enabled else None
@@ -475,6 +487,8 @@ class GPTLiveProvider(GeminiProvider):
             self._errand(self.outside.woke(self.config.talk[1]))
         if self.errands is not None:
             self._take_up_errands()
+        if self.deep is not None:
+            self.deep.woke(self)
 
     @property
     def _quick(self):
@@ -509,7 +523,7 @@ class GPTLiveProvider(GeminiProvider):
         self._knew = mind or self._knew
         if self._looks_away and mind is not None and mind.somebody_since(self._own_look):  # by her ears, since the level alone also rises with her own motors
             self._look_back(now)
-        if (inner := getattr(mind, "inner", None)) is None or inner.mode != "look" or mind.quick is None or not self.silent or self._next:
+        if (inner := getattr(mind, "inner", None)) is None or inner.mode != "look" or mind.quick is None or not self.silent or self._next or self._ponders:
             return
         if now - max(self._last_sent_voice, self._last_remote_voice, self._moved_at) < STILL_S or any(r.pending or not r.finished and now - r.created < LONG_S for r in self.functions.requests.values()):
             return
@@ -638,6 +652,8 @@ class GPTLiveProvider(GeminiProvider):
 
     def offer_audio(self, pcm, *, captured_at=None):
         taken = super().offer_audio(pcm, captured_at=captured_at)
+        if self._first is not None and self._first.tune is not None:
+            self._first.tune.hear(getattr(pcm, "pcm", pcm), getattr(pcm, "captured_at", captured_at))
         if taken and len(pcm := getattr(pcm, "pcm", pcm)) == 640:
             self._lately.append(_level(pcm)[0])
             if len(self._lately) == 5:
@@ -665,6 +681,11 @@ class GPTLiveProvider(GeminiProvider):
                     self.metrics["mic_sequence_gaps"] = self.metrics.get("mic_sequence_gaps", 0) + 1
                 self.last_audio_sequence_sent = self.tail_sequence
         return bytes(data)
+
+    def _revoke_pcm(self):
+        super()._revoke_pcm()
+        if self._first is not None:
+            self._first.revoked()
 
     def interrupt(self):
         if not self._current():
@@ -703,14 +724,15 @@ class GPTLiveProvider(GeminiProvider):
                 peak = np.max(np.abs(np.frombuffer(pcm, "<i2").astype(np.int32)), initial=0)
                 if not self._has_floor(pcm, peak):
                     continue
-                if peak > 16:
+                pieces = (pcm,) if self._first is None else self._first.take(pcm, peak)
+                if pieces and (peak > 16 or pieces[0] is not pcm):  # the latter is from a reply that has waited, and goes on when nothing more comes
                     self._last_remote_voice = self.clock()
                     if self.interaction_status == "IDLE":
                         self.interaction_status = "IN_PROGRESS"
                         self.supervisor.note_speaking(self.supervisor.snapshot.scope, Source.PRIMARY, True)
-                if self.clock() - self._last_remote_voice < .25:
-                    self._queue_pcm(pcm, self.supervisor.snapshot.scope)
-                    self.metrics["audio_received_bytes"] += len(pcm)
+                for piece in pieces if self.clock() - self._last_remote_voice < .25 else ():
+                    self._queue_pcm(piece, self.supervisor.snapshot.scope)
+                    self.metrics["audio_received_bytes"] += len(piece)
 
     def _begins(self, now):
         """A reply begins, or goes on after a pause. May it be heard? A sentence that people have heard the beginning of is finished, whoever talks."""
@@ -767,8 +789,9 @@ class GPTLiveProvider(GeminiProvider):
         if peak > 16:
             self._kept, self._kept_line = 0, -float("inf")
         for waiting in self._stash:
-            self._last_remote_voice = now
-            self._queue_pcm(waiting, self.supervisor.snapshot.scope)
+            for piece in (waiting,) if self._first is None else self._first.take(waiting, np.max(np.abs(np.frombuffer(waiting, "<i2").astype(np.int32)), initial=0)):
+                self._last_remote_voice = now
+                self._queue_pcm(piece, self.supervisor.snapshot.scope)
         self._stash = []
         return True
 
@@ -896,7 +919,7 @@ class GPTLiveProvider(GeminiProvider):
         """Silent, correlated writer events. No synthesized speech or gesture callback."""
         if event.get("source") != "autonomous":  # what an ear does by itself carries out nothing
             self._note("body", " ".join(str(x) for x in (dict(start="begins", end="has done").get(event.get("phase"), "broke off"), event.get("movement"), event.get("observation"), event.get("reason")) if x))
-            if self.clock() - self._own_look < OWN_LOOK_S:
+            if self.clock() - self._own_look < OWN_LOOK_S or self.deep is not None and self.deep.away:
                 return True  # nobody has asked for it, and what is pushed to her makes her talk
         if self.functions.patient and event["source"] == "autonomous" and event["phase"] == "end":
             return True  # that an ear came back is no news, and the backend reads every update again with each request
@@ -1045,6 +1068,8 @@ class GPTLiveProvider(GeminiProvider):
             if self._floor is False:
                 self._unheard = f"{self._unheard or ''}{value['delta']}"
                 return  # nobody hears it, so it has not been said
+            if self._first is not None and self._first.swallows(value, self.clock()):
+                return
         cap = self.captions.get(role)
         if cap is None and role == "user" and self.functions.patient and not value["delta"].strip():
             return  # a space that comes after a sentence is no new one, and takes nothing back
@@ -1248,7 +1273,8 @@ class GPTLiveProvider(GeminiProvider):
         asked = self.functions.turn
         since = f", {self.clock() - asked.at:.1f} s after the last word" if asked else ""
         about = " " + str(item.get("arguments"))[:200] if item.get("name") in gpt_tools.BODY else ""
-        why = "" if result.get("accepted") else result.get("result") or result.get("reason")
+        why = "" if result.get("accepted") else str(result.get("result") or result.get("reason") or "")
+        why = why if item.get("name") in gpt_tools.BODY else re.sub(r"“.*”", "“..”", why, flags=re.S)  # what was said meanwhile stands there for her helper
         LOG.info("Tool %s%s: %s%s%s", item.get("name"), about, result.get("status"), since, f". {why}" if why else "")
 
     def _run_functions(self, now):
@@ -1319,9 +1345,21 @@ class GPTLiveProvider(GeminiProvider):
         cap.settled.set()
         return cap
 
+    def resumed_turn(self, words, hers=None):
+        """A turn that was spoken on a connection that is gone."""
+        cap = Caption(self.supervisor.snapshot.scope, f"resumed-{uuid4().hex}", 0, 0, self.clock(), text=words, hers=hers, resumed=True, outlived=True)
+        cap.settled.set()
+        return cap
+
+    @property
+    def _ponders(self):
+        return self.deep is not None and self.deep.now is not None
+
     def _offer(self, now):
         """Now and then a quiet moment is hers."""
-        if self.will is not None and (offer := self.will.offer(now)):
+        if self.will is not None and not self._ponders and (self.hers is None or self.hers.free(now)) and (offer := self.will.offer(now)):
+            if self.hers is not None:
+                self.hers.begins(now, "a wish")
             LOG.info("A quiet moment is left to Loopy")
             self._due = max(self._due, now + DUE_S)
             self._append("commentary", offer)
@@ -1425,15 +1463,21 @@ class GPTLiveProvider(GeminiProvider):
             result = follow(**args) if follow else dict(accepted=False, status="unavailable")
         elif name == "own_mind":
             return self._reply_function(item, action=name, accepted=True, status="found", **self._own_mind())
+        elif name == "deep_thought":
+            return self._reply_function(item, action=name, **self.deep.wish(self, cap, args["question"], args.get("see", False)))
         elif name == "keep_in_mind":
             result = self._keep_in_mind(**args)
             if args["action"] == "forget":
                 if self.errands is not None:
                     self.errands.forget()
+                if self.deep is not None:
+                    self.deep.forget()
                 if (forget := getattr(self._ws, "forget", None)) is not None:  # a helper of our own keeps the last lines itself
                     forget()
             self._note("book", f"{args['action']} {args['called']}: {result['status']}")
         elif name == "take_picture":
+            if args["what"] == "hers":
+                return self._reply_function(item, action=name, **self.own_picture(args["of"], args.get("about", ""), item["call_id"], cap.start))
             until = cap.end
 
             def called_off(by=None):
@@ -1451,6 +1495,8 @@ class GPTLiveProvider(GeminiProvider):
         accepted = result.get("accepted", result.get("status") in ("admitted", "queued", "accepted", "released", "set"))
         if accepted and name in gpt_tools.MOVES:
             self._moved_at, self._own_look, self._looks_away = self.clock(), -float("inf"), False
+            if self.deep is not None:
+                self.deep.yields()
         if accepted and cap.hers is not None:
             self.will.done(request, cap, self.clock())
             LOG.info("She wanted that herself")
@@ -1470,6 +1516,25 @@ class GPTLiveProvider(GeminiProvider):
                              accepted=accepted, result=str(result.get("result", result.get("reason", "")))[:160],
                              **(advice if self.functions.patient and not accepted else {}))
         return accepted
+
+    def own_picture(self, of, about="", ident="", offset=None):
+        """She wants a picture herself. Whatever anybody has said since she began to say so, or passed it on at ``offset`` without a word, may take that back."""
+        scope, asker = self.supervisor.snapshot.scope, self.functions.turn
+        since = self._spoke_from if offset is None or self.album.snaps.announced(self.clock()) else offset - gpt_tools.SAME_BREATH_MS
+        if self.chest is not None and (why := self.chest.forbids("take_picture")) or not self._current():
+            return dict(accepted=False, status="not_now", result=why or "She is interrupted.")
+
+        def called_off(by=None):
+            until = float("inf") if by is None or self._started_at is None else (by - self._started_at + TOLD_LATE_S) * 1000
+            words = " ".join("".join(w for c in tuple(self.functions.turns) for at, w in c.pieces if since <= at < until).split())
+            return gpt_tools.no_picture("", words, words) or "wait" * self.album.snaps.refused(words)
+        ident = ident or f"own-picture-{uuid4().hex}"
+        self.album.snaps.passed_on = self.clock()
+        if called_off():
+            self.album.snaps.over(self.clock())
+            return dict(accepted=False, status="let_go", result="Not taken: somebody has just said no. She lets it go, kindly.")
+        LOG.info("She wants a picture herself%s", "" if asker is None else f", {self.clock() - asker.at:.1f} s after anybody's last word")
+        return self.album.wish("hers", of, about=about, body=lambda how, request: self._tool_result(_Call(f"{ident}-{how}", *request, scope)), called_off=called_off)
 
     def _keep_in_mind(self, action, called, x=None, y=None, mobile=False):
         now, keepsake, x = self.clock(), self.reminder.keepsake, None if x is None else x / 1000
@@ -1679,7 +1744,7 @@ class GPTLiveProvider(GeminiProvider):
                 self.interaction_status = "IDLE"
                 self.supervisor.note_speaking(self.supervisor.snapshot.scope, Source.PRIMARY, False)
             for role, cap in tuple(self.captions.items()):
-                if role == "model" and self.interaction_status == "IN_PROGRESS":
+                if role == "model" and (self.interaction_status == "IN_PROGRESS" or self._first is not None and self._first.state == "waits"):
                     continue
                 # Input deltas for adjacent 200 ms spans can arrive >600 ms
                 # apart. Allow unfinished clauses more time on the ordered channel.
@@ -1700,6 +1765,8 @@ class GPTLiveProvider(GeminiProvider):
                 self._reply_finished = False
                 self._source("interaction_idle")
             if self._current():
+                if self._first is not None:
+                    self._first.tick(now)
                 self._hush(now)
                 self._tell_unheard(now)
                 self._was_for_it(now)
@@ -1710,6 +1777,8 @@ class GPTLiveProvider(GeminiProvider):
                 self._run_functions(now)
                 self._go_on(now)
                 self._remind(now)
+                if self.deep is not None:
+                    self.deep.step(self)
                 self._offer(now)
                 self._resume_request(now)
                 self._deliver_updates(now)
@@ -1720,6 +1789,8 @@ class GPTLiveProvider(GeminiProvider):
                 if now >= self._next_stats and hasattr(self._ws, "media_status"):
                     self.media_status.update(await self._ws.media_status())
                     self._next_stats = now + 1
+                    if self._first is not None:
+                        self.media_status["patience"] = self._first.status()
                     if self.reminder:
                         self.media_status["keepsake"] = self.reminder.status()
                     self.media_status["microphone_queue_bytes"] = self._input_bytes

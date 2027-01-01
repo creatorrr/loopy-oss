@@ -25,6 +25,7 @@ from loopy.motion.outputs import RuntimeOutputs
 from loopy.prompts import SessionCaps
 from loopy.prompts.body import gemini_tools
 from loopy.providers.history import BUDGET_TOKENS
+from loopy.runtime.one_thing import OneThing
 from loopy.runtime.runtime import Channel, Effect, Source, State, Supervisor
 from loopy.runtime.tools import runtime_tools as runtime_tools
 
@@ -122,6 +123,9 @@ class LoopyHost:
         self._deferred_sleep = False
         self.hats = None  # a ``runtime.hats.Hats``, with --hats
         self.chest = None  # a ``runtime.chest.Chest``, with --chest
+        self.curious = None  # a ``curious.curious.Curious``, with --curious
+        self.hers = OneThing()  # what she does unasked comes one after the other
+        self.deep = None  # a ``runtime.deep_thought.DeepThought``, with --deep-thought
         self.last_notice = None
         self.local_fault = None
         self.last_cloud_fault = None
@@ -388,7 +392,7 @@ class LoopyHost:
                 "local_fault": self.local_fault, "health_fault": self.health_fault,
                 "motion_fault": self.motion_fault,
                 "movement_events": self.motion.movements.status() if hasattr(self.motion, "movements") else None,
-                "body": asdict(self.outputs.body_snapshot), **({} if self.hats is None else {"hat": self.hats.status()}), **({} if self.chest is None else {"chest": self.chest.status()})}
+                "body": asdict(self.outputs.body_snapshot), **({} if self.hats is None else {"hat": self.hats.status()}), **({} if self.chest is None else {"chest": self.chest.status()}), **({} if self.curious is None else {"curious": self.curious.status()}), **({} if self.deep is None else {"deep_thought": self.deep.status()})}
 
     def status(self):
         caps = self.provider.capabilities if self.provider is not None else self.capabilities
@@ -537,6 +541,8 @@ class LoopyHost:
         """What somebody asked to forget must not come back with the history of the next connection either, nor what is ``kept`` for one person alone."""
         if utterances and self.memory is not None and not kept:
             self.memory.withdraw(utterances)
+        if utterances and self.deep is not None and not kept:
+            self.deep.forget()
         if utterances and self.errands is not None:
             self.errands.forget()  # one of them may have come of it, and it is no loss
         if utterances and self.continuity is not None:

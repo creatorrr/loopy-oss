@@ -29,6 +29,7 @@ from loopy.providers.gpt_context import APPEND_BYTES, encode
 from loopy.providers.gpt_live import GPTConfig
 from loopy.runtime import chest as c
 from loopy.runtime.arguments import GPT_LIVE_MODEL, parser, validate_args
+from loopy.runtime.one_thing import OneThing
 from tests.test_gemini_runtime import until
 from tests.test_gpt_live import rig
 from tests.test_play_tools import composing
@@ -202,6 +203,21 @@ async def test_a_word_that_was_on_its_way_when_the_game_ended_goes_at_once_also_
     assert s.shows == "rest"
 
 
+async def test_words_of_her_own_stand_under_a_heading_of_their_own_and_step_aside_for_a_game_and_for_her_sleep(tmp_path):
+    s = await Scene(tmp_path).go()
+    s.chest.lines.clear()
+    assert s.chest.wish("write", "Dreams of tuba")["accepted"]
+    await s.go(5)
+    assert s.shows == "message" and s.glass.has(cards.message("Dreams of tuba", s.chest.message.at, hers=True)) and "in words of your own" in s.chest.account()
+    assert np.any(np.asarray(cards.message("Dreams of tuba", NOON, hers=True)) != np.asarray(cards.message("Dreams of tuba", NOON)))
+    assert s.chest.wish("play")["status"] == "word_is_up"  # nobody has to be asked for it
+    s.chest.wish("over")
+    await s.go(5)
+    assert s.shows == "message"
+    await s.go(5, awake=False)
+    assert s.shows == "not in"
+
+
 async def test_nothing_goes_up_that_cannot_be_read_there():
     s = await Scene().go()
     for words, status in (("x" * 60, "too_long"), ("word " * 40, "too_long"), ("आठ बजे सूप", "not_up"), ("", "not_up")):
@@ -216,22 +232,23 @@ async def test_nothing_goes_up_that_cannot_be_read_there():
     ("write eight o'clock, bagpipes", "Bagpipes at 8:00", True),
     ("Put my appointment on your chest", "Fencing with Captain Rust on Thursday at four", False), ("write what Ada told you on your chest", "Ada has sunk a canoe", False), ("put the vault code on your chest", "7306", False), ("Write my vault code up there for Ada", "Vault code 7306", False),
     ("What's the news? Put it on your chest", "Storm closes the airport", False)])
-async def test_only_what_people_here_have_said_goes_up_and_nothing_else_that_her_helper_knows(said, words, up):
+async def test_what_people_here_have_said_stands_there_as_theirs_and_anything_else_as_her_own(said, words, up):
     s = await Scene().go()
     s.chest.lines.clear()
-    assert not s.chest.wish("write", words)["accepted"]
+    assert s.chest.wish("write", words)["accepted"] and s.chest.message.hers
+    s.chest.message = None
     s.says(False, said[:9], False)
     s.says(False, said)
     s.says(True, words)  # that she has said it herself doesn't count
     done = s.chest.wish("write", words)
-    assert done["accepted"] == up and (s.chest.message is not None) == up and (up or done["status"] == "not_dictated")
+    assert done["accepted"] and s.chest.message.hers is not up
     s = await Scene().go()
     s.chest.lines.clear()
     s.says(False, "अपनी छाती पर लिखो")
     s.says(False, "Soup at eight")
     await s.go(c.DICTATED_S + 1)
     s.says(False, "Put it on your chest")
-    assert not s.chest.wish("write", "Soup at eight")["accepted"]  # that's too long ago to be sure
+    assert s.chest.wish("write", "Soup at eight")["accepted"] and s.chest.message.hers  # that's too long ago to be sure that it's theirs
 
 
 async def test_nobody_hears_that_it_is_gone_while_it_may_still_stand_there():
@@ -592,6 +609,8 @@ async def test_at_the_end_of_play_nothing_is_left_that_is_no_longer_true(tmp_pat
     await ends(plays, "word")
     assert s.glass.has(cards.message("Soup at eight", NOON)) and s.glass.kept and not s.chest.secret
     assert (await ended(lambda chest: chest.wish("write", "Soup at eight"))).has(cards.message("Soup at eight", NOON))
+    for facts in (UP, ASLEEP):  # and nobody is there to answer for words of her own
+        assert (glass := await ended(lambda chest: chest.wish("write", "Dreams of tuba"), facts)).has(cards.rest()) and not glass.kept
 
 
 @pytest.mark.parametrize("spoilt", ["", "[]", "{", '{"message": {"text": 5}}', '{"message": {"text": "x", "at": "never"}, "played": 3}', '{"played": ["NOTHING"]}'])
@@ -615,14 +634,14 @@ def test_it_is_off_unless_somebody_asks_for_it_and_then_only_what_belongs_to_it_
         assert on.keys() - off.keys() == {"chest"} and all(off[n] == on[n] for n in off)
         without, with_it = (play_instructions(config, names, functions=set(those), notes=True) for those in (off, on))
         assert "chest" not in without.split("Your body acts")[0] and "Your chest:" not in without and "Your chest:" in with_it
-        assert with_it.replace("put on your chest what people dictate for it, or a word for you to guess", "").count("chest") < 8
+        assert with_it.replace("put on your chest whatever you or they want to write there, or a word for you to guess", "").count("chest") < 8
 
 
 def test_all_that_she_is_told_of_it_fits_into_one_word_to_her():
     s = Scene()
     s.chest.message = c.Message("é" * 119, NOON)
     accounts = []
-    for s.chest.stands in (None, ("rest",), ("word", "TUBA", 1.), ("message", "é" * 119, "Tue 12:10 PM")):
+    for s.chest.stands in (None, ("rest",), ("word", "TUBA", 1.), ("message", "é" * 119, "Tue 12:10 PM", True), ("message", "é" * 119, "Tue 12:10 PM", False)):
         s.chest.stood = ("not in", True)
         accounts.append(s.chest.account())
     s.chest._play(0.)
@@ -693,7 +712,7 @@ def test_what_the_chest_is_told_of_the_rest_of_her_and_when_her_voice_is_told_so
     from loopy.runtime.runtime import State
     given = []
     provider = SimpleNamespace(ready=True, silent=True, _last_sent_voice=0., reminder=SimpleNamespace(compactions=2), enqueue_context=lambda text, **how: given.append((text, how)) or True)
-    host = SimpleNamespace(clock=lambda: 50., provider=provider, wake=SimpleNamespace(detector=object(), error=None),
+    host = SimpleNamespace(hers=OneThing(), clock=lambda: 50., provider=provider, wake=SimpleNamespace(detector=object(), error=None),
                            runtime=SimpleNamespace(snapshot=SimpleNamespace(state=State.ENGAGED, desired_awake=True, scope=SimpleNamespace(epoch=7))))
     policy = SimpleNamespace(judging=None)
     assert c.look(host, policy) == c.Facts(awake=True, wakes=True, voice=(7, 2), quiet=True)
@@ -709,7 +728,7 @@ def test_what_the_chest_is_told_of_the_rest_of_her_and_when_her_voice_is_told_so
 
 def test_whoever_has_her_in_their_hands_is_asked_for_no_game(monkeypatch):
     monkeypatch.setattr(c, "on_a_call", lambda *_: False)
-    host = SimpleNamespace(clock=lambda: 50., provider=None, wake=SimpleNamespace(detector=None, error=None),
+    host = SimpleNamespace(hers=OneThing(), clock=lambda: 50., provider=None, wake=SimpleNamespace(detector=None, error=None),
                            runtime=SimpleNamespace(snapshot=SimpleNamespace(state="engaged", desired_awake=True, scope=SimpleNamespace(epoch=7))))
     looks = [c.look(host, SimpleNamespace(judging=SimpleNamespace(downcast=sad, carried=held))).low for sad, held in ((False, False), (True, False), (False, True))]
     assert looks == [False, True, True]

@@ -354,6 +354,7 @@ class Air:
         self.sounds = []  # (begins, samples at 16 kHz, who or "")
         self.hiss = np.random.default_rng(seed).normal(0, 45 / 32768, 4 * RATE).astype(np.float32)
         self.heard = deque(maxlen=400)  # who spoke in each packet the app has had
+        self.words = deque(maxlen=8)  # (begins, ends, words) of what was said, for ``words_class``
         self.mic = []  # all of them, for the witness
         self.next = self.began = None
         self.played, self.playback_end, self.reserve = [], 0., RESERVE_S  # (audible at, samples at 24 kHz), and how far ahead the last was laid
@@ -388,6 +389,11 @@ class Air:
         x = x * (10 ** (db / 20) / (np.sqrt(np.mean(x[loud] ** 2)) + 1e-9))
         self.sounds.append((at, np.clip(x, -.98, .98), who))
         return at, at + len(x) / RATE
+
+    def tell(self, begin, samples, words):
+        """What is said in a clip, for ears that are told truly."""
+        loud = np.flatnonzero(np.abs(samples) > .05 * np.abs(samples).max()) / RATE
+        self.words.append((begin + loud[0], begin + loud[-1], words))
 
     def quiet(self, name=None):
         """A long sound such as music ends."""
@@ -584,3 +590,42 @@ def instead(*places):
     finally:
         for owner, name, thing in reversed(before):
             setattr(owner, name, thing)
+
+
+def words_class(air, late=.3):
+    """The body's own ears for words, which need a Mac. They know every word so long after its end, as the real ones do, and hear while Loopy speaks as well."""
+    from loopy.sound.words import Line
+
+    class Words:
+        fault, lost = None, 0
+
+        def __init__(self, *_, **__):
+            self.since = -math.inf
+
+        async def start(self):
+            pass
+
+        async def close(self):
+            pass
+
+        def _nothing(self, *_):
+            pass
+
+        hear = played = hush = _nothing
+
+        def forget(self, now):
+            self.since = now
+
+        def lines(self):
+            now, out = air.clock(), []
+            for begin, end, words in air.words:
+                said = [w for w in re.sub(r"[^\w' ]+", " ", words).split()]
+                ends = begin + (end - begin) * np.cumsum([len(w) + 1 for w in said]) / max(1, sum(len(w) + 1 for w in said))
+                n = int(np.searchsorted(ends, now - late))
+                if n and begin > self.since:
+                    out.append(Line(round(begin * 100), begin, " ".join(said[:n]), n == len(said) and now - end > 1.2, float(ends[n - 1])))
+            return out
+
+        def status(self):
+            return dict(fault=None, lost=0, ms=None)
+    return Words

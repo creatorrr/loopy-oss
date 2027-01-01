@@ -54,6 +54,19 @@ def test_live_factory_says_who_loopy_is_and_which_talk_this_is(monkeypatch, argv
     assert loopy_app.live_settings(args)["character"] == character and outside == ["the world"] * 4
 
 
+@pytest.mark.parametrize("words, patience", [((), "off"), (("--quick-words", "/somewhere/bin/python"), "on")])
+def test_her_patience_keeps_nothing_back_where_nobody_hears_the_words(monkeypatch, words, patience):
+    import loopy.providers.gpt_live as gpt_live
+
+    configs = []
+    monkeypatch.setattr(gpt_live, "GPTLiveProvider", lambda *_, config, **more: configs.append(config))
+    host = SimpleNamespace(runtime=None, outputs=None, hub=None, motion=SimpleNamespace(expression=None), coordination=None, situation=lambda: None,
+                           activity_effect=None, on_tool=None, observe_provider=None, provider_continuation=None, live_body_context=None, wakes=1)
+    args = loopy_app.parser().parse_args(["--live-model", "gpt-live-1.2", "--patience", "on", *words])
+    loopy_app.provider_factory(args, "unused-fake-key")(host)
+    assert configs[0].patience == patience
+
+
 def test_embodied_factory_uses_current_primary_utterance_decision(monkeypatch):
     import loopy.providers.er as loopy_er
 

@@ -69,6 +69,8 @@ def parser():
     sub.add_parser('status', help='Show progress and anything that needs attention')
     hats = sub.add_parser('hats', help='Show in big letters whether her hat is on, and learn its sensor. Moves nothing')
     hats.add_argument('--forget', action='store_true', help='Learn another sensor')
+    history = sub.add_parser('history', help='Search what was said and seen on other days, on this computer alone: search, build, close, forget, status, setup', add_help=False)
+    history.add_argument('words', nargs=argparse.REMAINDER)
     chest = sub.add_parser('chest', help='Tell the app where the screen on her chest is, and try it. Moves nothing')
     chest.add_argument('--at', metavar='ADDRESS', help='Its address in the home network')
     for name, what in (('--show', 'These words, as a message'), ('--word', 'This word, as in the guessing game')):
@@ -355,6 +357,9 @@ def doctor_message(result):
 
 
 def main():
+    if sys.argv[1:2] == ['history']:  # it has words and switches of its own, --help too, which the parser here would refuse
+        from loopy.history.__main__ import main as history
+        return history(sys.argv[2:] or ['--help'])
     args = parser().parse_args()
     if args.command in ('demo', 'sim', 'models'):
         from loopy.operator.lab import run_lab
@@ -365,6 +370,9 @@ def main():
     if args.command == 'album':
         from loopy.operator.album import main as open_album
         return open_album(args)
+    if args.command == 'history':
+        from loopy.history.__main__ import main as history
+        return history(args.words or ['--help'])
     if args.command == 'chest':
         from loopy.operator.chest import main as try_chest
         return try_chest(args)

@@ -7,7 +7,8 @@
     await photographer.attend()                                      for as long as Play runs: whether a moment is worth a picture
 
 A picture is taken because somebody asks for it, or says yes when she asks. She may ask once in a visit, for a first hat, somebody new or a game that she has won, and never
-while somebody is sad, cross or telling her something in confidence. One yes is enough for everybody: it is about the moment.
+while somebody is sad, cross or telling her something in confidence. One yes is enough for everybody: it is about the moment. With ``--own-pictures on`` she asks nobody and takes one
+when she wants it: ``wish("hers", ..)``, see ``runtime.snaps``.
 
 If not everybody who is there is before her camera she turns to where they are (``perception/framing.py``), as in any look around, stands there, and looks back afterwards. She counts
 down as she likes, or not at all. The body holds still the way it does for anybody who asks for that, and once she is quiet and her head has come to rest, a second of what the
@@ -42,6 +43,16 @@ from loopy.providers import gpt_tools
 from loopy.providers.gpt_context import encode
 from loopy.providers.talk_notes import LOOPY, TURNS, gist, spoken
 from loopy.runtime.runtime import State
+from loopy.runtime.snaps import (
+    GIVES_UP,
+    LEFT_ALONE,
+    LET_GO,
+    NUDGE,
+    TAKEN_BACK,
+    TOLD_NOBODY,
+    UNHEARD,
+    Snaps,
+)
 from loopy.sound.click import click
 
 LOG = logging.getLogger("loopy.album")
@@ -198,7 +209,8 @@ def line_of(text, known):
 class Photographer:
     """One for the whole of Play, on the host's loop."""
 
-    def __init__(self, host, album, *, exposure=lambda received: (received, None), finder=Finder, known=lambda: (), wall=time.time):
+    def __init__(self, host, album, *, exposure=lambda received: (received, None), finder=Finder, known=lambda: (), wall=time.time, own=False):
+        """``own``: she takes pictures of her own accord as well."""
         self.host, self.album, self.exposure, self.finder, self.known, self.clock, self.wall = host, album, exposure, finder, known, host.clock, wall
         self.work, self.began = None, -math.inf  # the picture that is being taken, and since when
         self.burst, self.since, self.until = None, math.inf, -math.inf  # the pictures between these two, while one is being taken
@@ -218,7 +230,10 @@ class Photographer:
         self.revision = 0  # grows when one is taken out, so that it is not shown a moment later
         self.asked, self.worth = False, None  # whether she has had her one chance to ask, and (why, since when) this moment is worth it
         self.heard, self.quiet_at, self.gone = 0, -math.inf, len(album.shelf.gone)
+        self.snaps, self.hers = None, False  # her own wishes for one, and whether this one is hers
         self.serial, self.lock, self.tasks, self.jobs = itertools.count(1), asyncio.Lock(), set(), 0
+        if own:
+            self.snaps = Snaps(self)
         self.counts = dict(taken=0, called_off=0, taken_out=0, shown=0, asked=0, turned=0, clicked=0, blinked=0)
 
     @property
@@ -231,7 +246,11 @@ class Photographer:
 
     # What somebody asks for.
 
-    def wish(self, what, of="people", *, body=lambda how, request: None, called_off=lambda by=None: False):
+    @property
+    def busy(self):
+        return self.work is not None and not self.work.done()
+
+    def wish(self, what, of="people", *, body=lambda how, request: None, called_off=lambda by=None: False, about=""):
         """Answers at once, as for any function. ``body`` passes a request on to the body, and ``called_off`` says whether they have changed their minds: "wait", or "stop" if they have
         told her to stop, which the body has obeyed already. With ``by`` only what they have said by then counts."""
         now = self.clock()
@@ -239,6 +258,12 @@ class Photographer:
             return self._not_that_one(now)
         if self._taking():
             return dict(accepted=False, status="already_handled", result="She is about to take one already. Nothing is open.")
+        hers = what == "hers" and self.snaps is not None
+        if hers and (why := self.snaps.why_not(now, about)):
+            LOG.info("She lets a picture of her own go: %s", self.snaps.wrong_moment(now) or why)
+            if self.snaps.announced(now):  # or they wait for it
+                self._tell(dict(kind="your_camera", now=f"You've taken no picture: {why}.", delivery=GIVES_UP), self.host.runtime.snapshot.scope.epoch, response=True)
+            return dict(accepted=False, status="let_go", result=LET_GO.format(why=why))
         if self.work is not None:
             self.work.cancel()  # she may still have been looking at the last one
         keepsake, self.asker, self.alone = self.host.keepsake, None, False
@@ -246,7 +271,9 @@ class Photographer:
             return dict(accepted=False, status="not_taken", result="Not taken. Somebody in view has asked to be forgotten, and a picture would keep them. She can say so kindly.")
         if of == "people" and not any(p.met and now - p.seen < NEAR_S for p in keepsake.people) and self._framing(now) is None:  # a face that is lost for some seconds is no empty room
             return dict(accepted=False, status="nobody_in_view", result="Not taken. Nobody is in view. Ask them to come in front of her, and then they can ask again.")
-        self.began = now
+        self.began, self.hers = now, hers
+        if hers:
+            self.snaps.begins(now, about)
         self.work = asyncio.get_running_loop().create_task(self._take(of == "people", body, called_off), name="picture")
         return dict(accepted=True, status="pending", result="She takes it herself in a moment. Nothing is open. Say nothing.")
 
@@ -386,6 +413,10 @@ class Photographer:
         if self.asker is None and not any(one.seen for one in crowd) and any(p.met and now - p.seen < VIEW_S and abs(p.yaw - gaze) < framing.SHOWS_DEG for p in self.host.keepsake.people):
             return None  # whoever was before her a moment ago has only looked away, and may well be who asked
         first = min((one for one in crowd if not one.shy), key=lambda one: (not one.seen, abs(one.yaw - gaze)) if self.asker is None else (abs(one.yaw - self.asker), 0.))
+        if self.hers:  # she wants what she sees, and turns to nobody else for it
+            crowd = [one for one in crowd if one.shy or one.seen]
+            if not any(not one.shy for one in crowd):
+                return None
         if self.alone and self.asker is not None:  # "take a picture of me" is for nobody else, though whoever sits beside them may well be on it
             crowd = [one for one in crowd if one.shy or one == first]
         view = framing.fit(crowd, first, lookout.within)
@@ -448,6 +479,9 @@ class Photographer:
     def _spoilt(self, now):
         """Whether somebody who was in the picture has gone out of it, or somebody has come into view who doesn't want to be in one. A face is missed now and then, so the
         first takes a moment."""
+        if self.hers and self.snaps.hides(now):
+            self.why = "hides"
+            return True
         keepsake, policy = self.host.keepsake, self.host.body_policy
         if any(p.unkept and now - p.seen < 3. for p in keepsake.people):
             self.why = "shy"
@@ -527,7 +561,8 @@ class Photographer:
 
     def _wanted(self, epoch, called_off):
         now = self.host.runtime.snapshot
-        return now.state == State.ENGAGED and now.scope.epoch == epoch and self.host.provider is not None and not called_off()
+        peeks = getattr(getattr(self.host, "chest", None), "secret", False)  # a word for the game on her chest has gone up meanwhile, and there may be a mirror
+        return now.state == State.ENGAGED and now.scope.epoch == epoch and self.host.provider is not None and not peeks and not called_off()
 
     def _halted(self):
         """Whether something has ended what the body was at: a stop, or another request. "Everybody hold still!" ends that, too, but it is just what a picture needs."""
@@ -551,13 +586,21 @@ class Photographer:
         warm = asyncio.create_task(asyncio.to_thread(self._warm, finder))
         self.pose, self.stood, self.back, self.held, self.most, self.fewer, self.why, self.clicked = None, None, None, False, 0, None, "", None
         try:
-            ready, longer = self._stand(body, people)
-            self._tell(ready, epoch, response=True)
+            (ready, longer), speaks = self._stand(body, people), True
+            if self.hers:
+                (ready, speaks), longer = self.snaps.ready(ready), 0.
+            self._tell(ready, epoch, response=speaks)
             shots = await self._shoot(epoch, called_off, body, people, longer)
             wanted = self._wanted(epoch, called_off)
             self._go_on(body, called_off)
             held = False
             await warm
+            if wanted and self.why in ("hides", "unsaid", "unheard"):
+                if self.why == "hides":
+                    self.snaps.over(self.clock())
+                LOG.info("No picture of her own: %s", "somebody hides their face" if self.why == "hides" else "she has told nobody" if self.why == "unsaid" else "nobody has heard her say so")
+                self.counts["called_off"] += 1
+                return self._tell(dict(hides=LEFT_ALONE, unsaid=TOLD_NOBODY, unheard=UNHEARD)[self.why], epoch, response=self.why == "hides")
             if wanted and self.why == "left":
                 LOG.info("No picture: somebody has left it")
                 self.counts["called_off"] += 1
@@ -565,7 +608,7 @@ class Photographer:
             if wanted and (self.why or shots is not None and any(p.unkept for _, p in self.there)):
                 return self._tell(SHY, epoch, response=True)
             if shots is None or not wanted or not self._wanted(epoch, called_off):
-                return self._called_off(epoch)
+                return self._called_off(epoch, called_off())
             if not shots:
                 return self._tell(dict(kind="your_camera", now="No picture came of it. Your camera brought nothing just now.", delivery="Say so in a few words. They can ask again."), epoch, response=True)
             began = self.clock()
@@ -574,8 +617,10 @@ class Photographer:
             if people and not (seen.faces or self.there or seen.trouble):
                 seen = seen._replace(trouble="nobody can be found on it")
             done, late = self.done, lambda: self.clock() < done + LATE_S and called_off(done)  # what was said before the picture is often written down only after it
-            if late():
-                return self._called_off(epoch)
+            if any(p.unkept for _, p in self.there):  # somebody has asked to be forgotten since the shutter
+                return self._tell(SHY, epoch, response=True)
+            if late() or self.hers and not self._wanted(epoch, late):  # nobody has asked for this one, so it need not outlast the talk that it was wanted in
+                return self._called_off(epoch, late())
             taken = await self._keep(shot, seen, people)
             await self._see(taken, seen, epoch, late)
         except Exception as wrong:
@@ -589,8 +634,11 @@ class Photographer:
             await asyncio.shield(asyncio.gather(warm, return_exceptions=True))
             await asyncio.shield(asyncio.to_thread(finder.close))
 
-    def _called_off(self, epoch):
+    def _called_off(self, epoch, no=True):
+        """``no``: somebody has said it. If they only wanted something else of her she may well want another one soon."""
         self.counts["called_off"] += 1
+        if self.hers and no:
+            self.snaps.over(self.clock())
         self.asked = True  # and nobody who has said no is asked today
         self._tell(dict(kind="your_camera", now="You've got no picture, because somebody said wait or no, or wanted something else of you. They can ask again."), epoch, response=False)
         LOG.info("No picture: it was called off")
@@ -606,7 +654,7 @@ class Photographer:
         """She says what she wants to say, and as soon as she is quiet and stands still the pictures count. What she was saying already when she was told is not her counting. None if
         it was called off or spoilt."""
         def goes_on():
-            return self._wanted(epoch, called_off) and not self._halted() and not (people and self._spoilt(self.clock()))
+            return self._wanted(epoch, called_off) and not self._halted() and not ((people or self.hers) and self._spoilt(self.clock()))
 
         async def wait(seconds, while_):
             until = self.clock() + seconds
@@ -625,9 +673,18 @@ class Photographer:
         early = self._speaks()
         if early and not await wait(COUNTS_S, self._speaks):
             return None
-        if not (early and has(COUNTDOWN)) and not await speaks(AFTER_S if early else BEGINS_S):  # she may have run on into her count without a breath
+        if not (early and has(COUNTDOWN)) and not await speaks(self.snaps.time_to_object if self.hers and not self.snaps.must_speak else AFTER_S if early else BEGINS_S):  # she may have run on into her count without a breath
             return None
-        if not has(COUNTED) and not await speaks(GOES_ON_S):
+        if self.hers and self.snaps.must_speak:  # nobody is taken unawares
+            if not any(self.snaps.tells(t.text, self.clock()) for t in self.host.talk.turns if t.who == LOOPY and t.at >= self.began):
+                self.why = "unsaid"
+                return None
+            if not await speaks(self.snaps.time_to_object):
+                return None
+        elif self.hers and not self.snaps.was_heard(self.clock()):
+            self.why = "unheard"
+            return None
+        elif not self.hers and not has(COUNTED) and not await speaks(GOES_ON_S):
             return None  # "Squeeze in together", she says, and only then she counts
         if stops_at() and not await speaks(COUNTS_ON_S):
             return None
@@ -709,6 +766,8 @@ class Photographer:
         self.mine.append((taken.id, now))
         self.open[taken.id], self.around[taken.id] = (now, taken.who), around
         self.counts["taken"] += 1
+        if self.hers:
+            self.snaps.over(now, taken.id)
         self.asked = True  # and so there is no more need for her to ask today
         return taken
 
@@ -802,7 +861,7 @@ class Photographer:
         try:
             while True:
                 await asyncio.sleep(.25)
-                for part in (self._forgets, self._between_us, self._asks):
+                for part in (self._forgets, self._between_us, self._asks, *([self.snaps.step] if self.snaps is not None else [])):
                     try:
                         part(self.clock())
                     except Exception as why:
@@ -831,8 +890,30 @@ class Photographer:
                     self._later(functools.partial(Album.unsay, ident=ident, words=words))
                 self.around[ident] = {k: v for k, v in around.items() if k not in lost}
 
+    def take_back(self, ident):
+        """Somebody doesn't want the one that she has just taken of her own accord, whether she is still looking at it or not."""
+        if self.busy and not self._taking():  # not another one, which they have asked for since
+            self.work.cancel()
+        self._take_out({ident})
+        LOG.info("The picture of her own is taken out again")
+        self._tell(TAKEN_BACK, self.host.runtime.snapshot.scope.epoch, response=True)
+
+    def worth_it(self, why):
+        """Another reason than those of ``_notice`` for which this moment may be worth one."""
+        self.worth = why, self.clock()
+
+    def _nudges(self, now):
+        """She is told that this is such a moment, and takes one, or doesn't."""
+        why = self.worth[0] if self.worth is not None else ""
+        if why and self.host.hers.free(now) and self.snaps.may_nudge(now, why) and self._good_moment(now) and self._tell(dict(kind="a_picture", now=why, delivery=NUDGE), self.host.runtime.snapshot.scope.epoch, response=True, lasts=4.):
+            self.snaps.nudge(now, why)
+            self.host.hers.begins(now, "a picture")
+            self.counts["asked"] += 1
+
     def _asks(self, now):
         self._notice(now)
+        if self.snaps is not None:
+            return self._nudges(now)
         if self.worth is not None and not self.asked and self._good_moment(now):
             self.asked = self._tell(dict(kind="a_picture", now=self.worth[0], delivery=ASK), self.host.runtime.snapshot.scope.epoch, response=True, lasts=4.)
             self.counts["asked"] += self.asked
@@ -858,6 +939,8 @@ class Photographer:
         known = {n.casefold() for n in self.known()}
         if stranger := next((p for p in keepsake.people if p.by == "said" and p.met and p.name and p.name.casefold() not in known), None):
             why = f"You've just met {stranger.name}."
+        if self.snaps is not None and why in self.snaps.worth:
+            why = None  # she knows that one, and it may not hide another
         if why is not None and (self.worth is None or self.worth[0] != why):
             self.worth = why, now
         if self.worth is not None and now - self.worth[1] > WORTH_S:
@@ -875,9 +958,15 @@ class Photographer:
         here = keepsake.here(now)
         if now - self.quiet_at < QUIET_S or not 0 <= now - self.worth[1] <= WORTH_S or mind is None or mind.carried or now - mind.began < AWAKE_S or not here or any(p.unkept for p in here):
             return False
+        return not self.rough(now) and (self.snaps is not None or not any(SAYS_NO.search(t.text) for t in host.talk.turns if t.who != LOOPY))
+
+    def rough(self, now):
+        """Whether somebody is sad or cross here, or has told her something in confidence, now or a while ago."""
+        mind = getattr(self.host.body_policy, "judging", None)
+        if mind is None:
+            return True
         feel = mind.judge.read.watcher.feel
-        rough = mind.downcast or any({*key[:2]} & ROUGH and feel.t - at < ROUGH_S for key, at in feel.began.items())
-        return not rough and self.memory.secret[0] + ROUGH_S < now and not any(SAYS_NO.search(t.text) for t in host.talk.turns if t.who != LOOPY)
+        return mind.downcast or any({*key[:2]} & ROUGH and feel.t - at < ROUGH_S for key, at in feel.began.items()) or self.memory.secret[0] + ROUGH_S >= now
 
     # Telling.
 

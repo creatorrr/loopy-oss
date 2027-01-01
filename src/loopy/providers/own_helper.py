@@ -35,6 +35,7 @@ ROUNDS = 3  # so often it may try again when the app says no
 ANSWERS_S = 60.
 PENDING_S = 15.  # by then an answer from outside has come, or word that there is none
 LOOKING = "You're looking, and it comes to you by itself."
+PONDERS = "You're thinking it over, and what you come to comes to you by itself. Nothing of it is there yet. Stay quiet."
 EFFORT = "low"
 FORM = """
 
@@ -50,6 +51,7 @@ class OwnHelperPeer(LivePeer):
         self.lines, self.picture, self.heard_at, self.said_at = deque(maxlen=200), None, 0., 0.  # [when, who, words, when the last of them came, whether more may come]
         self.brief, self.began, self.waiting, self.own = None, time.monotonic(), {}, deque(maxlen=256)
         self.asked_at = self.looking = -float("inf")  # when it last thought, and until when an answer is on its way that goes to her by itself
+        self.pending = LOOKING  # and what she is told of it meanwhile
         self.turn, self.tasks, self.used = asyncio.Lock(), set(), dict(calls=0, input=0, cached=0, output=0)
 
     async def start(self, session, pull, snapshot, on_frame):
@@ -174,7 +176,7 @@ class OwnHelperPeer(LivePeer):
             async with self.turn:
                 await self._words(came)
                 if self.heard_at < self.asked_at and time.monotonic() < self.looking:  # nobody has said a word, and she only wonders where it is
-                    self._over(ident, LOOKING)
+                    self._over(ident, self.pending)
                     return
                 self.asked_at = time.monotonic()
                 input = [dict(role="user", content=[dict(type="input_text", text=self._talk(came)), *await asyncio.to_thread(self._seen)])]
@@ -197,7 +199,8 @@ class OwnHelperPeer(LivePeer):
                     if all(one.get("accepted") for one in told):
                         last = "Nothing is open. Stay quiet."
                         if any(one.get("status") == "pending" for one in told):
-                            last, self.looking = LOOKING, time.monotonic() + PENDING_S
+                            last = self.pending = PONDERS if any(call["name"] == "deep_thought" for call in calls) else LOOKING
+                            self.looking = time.monotonic() + PENDING_S
                         for one in told:  # what goes on in her comes at once, for nobody else brings it to her and she would have nothing to say
                             if one.get("status") == "found" and "tell" in one:
                                 last, aloud = encode(dict(kind="response_opportunity", content={k: v for k, v in one.items() if k not in ("action", "accepted")})), True

@@ -32,6 +32,7 @@ READS = 7 * MINUTE  # an "x" of this height can be read from there
 EDGE = 26
 FONT = CHECKOUT_ROOT / "assets/font/Bitter.ttf"
 HEAD = "I've been asked", "to say:"
+HERS = "Loopy says:"  # over words of her own
 SAYS_NOTHING = "Don’t say it."
 TOP, FOOT, PITCH = 176, 684, 1.08  # where a message has its place, and how far apart its lines are
 SIZES = range(150, 49, -4)  # of the letters of a message. The smallest has an "x" of five minutes, for whoever has written a lot
@@ -268,12 +269,12 @@ def stamp(at: datetime, now: datetime | None = None):
     return f"{at:%b} {at.day}" if now is not None and (now - at).days > 5 else f"{at:%a} {clock}"
 
 
-def message(text, at: datetime, now: datetime | None = None):
+def message(text, at: datetime, now: datetime | None = None, *, hers=False):
     if (fits := laid(text) if has_letters(text) else None) is None:
         return None
     (size, lines), paper = fits, Paper(1.)
-    for y, words in ((68, HEAD[0]), (134, HEAD[1])):
-        paper.hand(words, EDGE, y, 32, pen=7, at="l")
+    for y, words, size_ in ((110, HERS, 41),) if hers else ((68, HEAD[0], 32), (134, HEAD[1], 32)):
+        paper.hand(words, EDGE, y, size_, pen=7, at="l")
     paper.pen(True).rectangle((EDGE * S, 158 * S, (W - EDGE) * S, 163 * S), (BLACK, 255))
     y = (TOP + FOOT) / 2 - PITCH * size * len(lines) / 2 + .80 * size
     for line in lines:

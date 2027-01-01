@@ -28,6 +28,8 @@ cognition, memory and bounded research workers. Its Pi extension is the operator
 | operator | Commands and private control socket |
 | recording | Session capture and timestamp instrumentation |
 | book | What she knows from before today: its files, her album and dreams, the night that writes them, and her store |
+| history | The words and pictures of earlier talks, searchable on this computer |
+| curious | What she reads and wonders about by herself |
 | prompts, sound | Character text and audio expression |
 
 Start with `runtime/app.py` for composition, `runtime/host.py` for ownership,
@@ -306,6 +308,31 @@ the voice something, and no host, so nothing in it can move her. `operator/chest
 hands them to `devices/chest_link.py`, a process of its own, because the screen's protocol wants other libraries than the app
 and because whatever becomes of the network then happens there. The voice hears in a quiet note what stands there, so that goes to OpenAI. Only of the
 word for the guessing game nobody tells it, and `GPTLiveProvider._snapshot` has no picture for it until that is over.
+With `--draws on` a language model writes the shapes of her drawings (`providers/draws.py`), and `operator/chest_sketch.py` reads them line by line. What is no shape is left out, so nothing that comes back can do more than look odd.
+
+A picture that she wants herself is a wish like any other: the voice says so and passes it on, and the backend calls `take_picture` with `hers`. `runtime/snaps.py` knows whether it is a moment for one, whether everybody has heard
+of it and what counts as a no. Such a call needs no turn of a person, and `runtime/album.py` takes the picture as it takes every other.
+
+`history/` has every word of the talks before today, with `--history on`. The recordings of `tools/robot/launch.sh` stay what is true.
+`history/build.py` makes a DuckDB file from them, after each of its runs and in a process of its own: lines with who said them and who was
+there, a small picture every twelve seconds, vectors of both from two small models on this computer, and the place in the sound and in a film, if somebody made one.
+Nobody writes in the file that is read. A new one takes its place, so a line that is forgotten isn't in it any more. What was closed or
+forgotten stands in `closed.json` beside it as a time, and no building brings it back. It also goes out of `turns/`, where the app itself writes down who said what. `history/find.py` looks at every vector, which takes
+some milliseconds, and needs no extension of DuckDB. It keeps the rule on who may hear a line, which is her book's: whoever
+was there, if everybody who is here now was, and whoever asks for their own words. A confidence is never told. `history/talks.py` is the app's side. `Memory.run` asks it as one more source behind `think_back`: first
+for somebody's words or a certain day, and for anything else when the book has nothing. The lines that it finds go to the voice, so to OpenAI. `history.lacks` says what of it isn't there yet, and then the app goes on without.
+
+`curious/` is what Loopy wonders about and reads. `wonder.py` is the core of both: from the end of a talk, without the names that she knows, or out of nowhere it gives things that she doesn't know and would love to, and a second
+look throws out what her memory answers. `library.py` is an `Outside` with a purse of its own: it opens the pages itself, never one inside the house, and a name or number that isn't on the page throws a piece out. It knows two papers, and `papers.json` names others. `pause.py` says
+what speaks against a pause being hers, and it says so whenever it can't tell. `reading.py` holds the bar for what stays, as a part of her night. `curious.py` ties them together in a service that gets facts, her memory and a way to
+tell the voice something, and no host, so nothing in it can move her. It only notices the daydream that she is having.
+
+With `--deep-thought on` Loopy can go quiet over a question (`runtime/deep_thought.py`). The backend's call is answered at once, and
+`providers/thoughts.py` asks GPT-6.3 Astra for a thought in shorthand, never for a speech: where she comes down, the one reason, perhaps a
+question back. It gets her account of herself, the last minutes of the talk and what her own pages have on it, without the names that she
+knows. Her body plays the daydream of her pauses and looks back at whoever speaks. A small model weighs what people say meanwhile. The thought
+goes to the voice in a gap, is kept for whoever asks if they have gone on, and is dropped if they don't want it. If something in it was told in
+confidence and somebody has come in since, it is let go. It outlives a planned new connection, and no sleep, nor a line that breaks, for then she sleeps. Unasked she does this once in ten minutes at most.
 
 Programmer feedback is a separate SQLite object kind. An explicit request
 uses the coordinator's request ledger. Optional feedback during a quiet

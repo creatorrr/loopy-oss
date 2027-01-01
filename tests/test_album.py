@@ -24,6 +24,7 @@ from loopy.providers.outside import message
 from loopy.providers.talk_notes import LOOPY, TalkNotes
 from loopy.runtime import album as taking
 from loopy.runtime.album import HAT_S, Photographer, line_of, mounted
+from loopy.runtime.one_thing import OneThing
 from loopy.runtime.runtime import State
 
 ADA, BRUNO, GUEST = Room(frozenset({"Ada"})), Room(frozenset({"Bruno"})), Room(frozenset({"Ada"}), True)
@@ -342,7 +343,7 @@ def there(album, monkeypatch):
     memory.run = thinks
     feel = SimpleNamespace(began={}, t=0.)
     mind = SimpleNamespace(began=-1e9, downcast=False, carried=False, judge=SimpleNamespace(read=SimpleNamespace(watcher=SimpleNamespace(feel=feel))))
-    host = SimpleNamespace(clock=time.monotonic, talk=talk, keepsake=keepsake, memory=memory, hats=None, provider=Voice(talk), body_policy=SimpleNamespace(judging=mind, hold_until=0., stream=None),
+    host = SimpleNamespace(hers=OneThing(), clock=time.monotonic, talk=talk, keepsake=keepsake, memory=memory, hats=None, provider=Voice(talk), body_policy=SimpleNamespace(judging=mind, hold_until=0., stream=None),
                            runtime=SimpleNamespace(snapshot=SimpleNamespace(state=State.ENGAGED, scope=SimpleNamespace(epoch=1))))
 
     class Finder:

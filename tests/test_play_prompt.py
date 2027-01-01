@@ -75,8 +75,8 @@ def test_every_function_that_is_there_is_told_of_and_no_other(who):
 @pytest.mark.parametrize("will", ["off", "on"])
 def test_everything_at_once_still_fits_into_what_the_server_takes(will):
     """The server takes 16,384 tokens of instructions. With everything on some 500 are left."""
-    there = ALL - WEB - LOCAL - {"feedback"} | OUTSIDE | {"body_noise", "own_mind", "own_body", "think_back", "take_picture", "chest", "where_is"}
-    config = GPTConfig(gemma_body=True, motion_available=True, camera_enabled=True, conversational_body=True, er_looks=True, recorded_moves=True, character="new", mouth="cheeky", own_mind="all", will=will)
+    there = ALL - WEB - LOCAL - {"feedback"} | OUTSIDE | {"body_noise", "own_mind", "own_body", "think_back", "take_picture", "chest", "where_is", "deep_thought"}
+    config = GPTConfig(gemma_body=True, motion_available=True, camera_enabled=True, conversational_body=True, er_looks=True, recorded_moves=True, character="new", mouth="cheeky", own_mind="all", will=will, curious=True)
     longest = max(len(play_instructions(replace(config, talk=("one", n)), there, functions=there, reading=True, notes=True, memory="on").encode()) for n in range(12))
     assert longest + 1000 < 16384 * 4.27  # as many bytes make a token there, and the last thousand are how her voice sounds
 

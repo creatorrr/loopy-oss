@@ -73,6 +73,11 @@ def parser() -> argparse.ArgumentParser:
                    help="What somebody asks her to look at, a thing or a view, she goes on looking at until they release her, also when the tracker loses it. She "
                         "lives meanwhile, and glances at whoever speaks now and then. Robotics ER then gets a picture now and then to look for it. For --body-motion stream, and "
                         "for a thing also --er on. Without that only a view or a direction counts")
+    p.add_argument("--patience", choices=("off", "some", "on"), default="off",
+                   help="The beginning of a reply waits until whoever speaks has finished, and is dropped unheard if they go on. some waits only while "
+                        "they speak and for as long as no real answer comes sooner. on also hears by the words and their tune that a sentence is still open, waits up to 2.5 s for it, and is sooner "
+                        "after a plain end. For GPT-Live with --body-motion stream, a camera and --quick-words, whose model is not supplied. Without that it does nothing. "
+                        "python -m loopy.sound.turns fetch gets the ear for the tune")
     p.add_argument("--hats", choices=("off", "mac", "replay"), default="off",
                    help="A hat with a door sensor in it. mac listens to that over the Mac's Bluetooth: with the hat on she moves gently and does not lie "
                         "down. replay plays --hats-file in the simulator. For --body-motion stream. loopy hats shows what the sensor says and learns it")
@@ -81,6 +86,16 @@ def parser() -> argparse.ArgumentParser:
                    help="A small screen on her chest: what somebody dictates for it, a word for her to guess, and that she's not in while she sleeps. Everybody in the room can read it, "
                         "and her voice at OpenAI is told what stands there. You need the screen and a program for it (docs/operation.md). In the simulator its "
                         "pictures go into a folder. For GPT-Live with --body-motion stream. loopy chest tells the app where the screen is")
+    p.add_argument("--curious", choices=("off", "reads", "on"), default="off",
+                   help="She reads a short true piece now and then while she daydreams, wonders about what she doesn't know, and has some of it found out. On: she also asks somebody "
+                        "there something, or tells of what she has read, once or twice in a session, in a real pause. The last lines of the talk go to OpenAI for it, without the names that she knows, and her own store "
+                        "gets her questions. At most 12 cents a day, and about three more at night. Needs --her-memory and --web")
+    p.add_argument("--deep-thought", choices=("off", "on"), default="off",
+                   help="What deserves more than a quick line she goes quiet over, while a stronger model thinks it through for her. OpenAI gets the last seven minutes of the talk for it, up to three lines of what she "
+                        "knows from before, and a picture if it is about what she sees. The names that she knows stay here. About three cents each time, and a dollar until the app starts again. For GPT-Live with --body-motion stream")
+    p.add_argument("--draws", choices=("off", "on"), default="off",
+                   help="She draws on that screen, when somebody asks her to or because she likes to. OpenAI gets one sentence of what, without the names that she knows, and the newest picture of her "
+                        "camera if it is somebody or something before her. About 7 cents each, and two dollars a day at the most. For --chest")
     p.add_argument("--chest-folder", type=Path, help="Where that and what stands there is kept. By default in ~/.local/share/loopy/chest")
     p.add_argument("--head-tracking-watchdog", choices=("stop", "monitor"), default="stop",
                    help="Action on sustained commanded-to-measured head error")
@@ -225,9 +240,15 @@ def parser() -> argparse.ArgumentParser:
                         "money, and they go to that store (python -m loopy.book night). python -m loopy.book seed begins a book. Ask everybody at home first. It takes the place "
                         "of the notebook in the conversation")
     p.add_argument("--memory-folder", type=Path, help="Where that is. By default in ~/loopy-data/her-book")
+    p.add_argument("--history", choices=("off", "on"), default="off",
+                   help="When she thinks back she can also find what was said on other days, word for word, and tells it only to those who were there. All recordings of tools/robot/launch.sh are searchable then, on this "
+                        "computer, and this talk is written down for it. What she finds goes to OpenAI's voice, which says it. Ask everybody first. Needs loopy history setup and loopy history build once, and --her-memory")
+    p.add_argument("--history-folder", type=Path, help="Where that is. By default in ~/loopy-data/history")
     p.add_argument("--album", choices=("off", "on"), default="off",
                    help="Let Loopy take pictures for an album of her own, when somebody asks for one or says yes to her. They lie beside what she knows from before, on this computer (loopy album shows "
                         "them), and OpenAI's voice sees each as it sees her camera. In the night they also go to her own store, if she has a key for one, but for what was told in confidence. Ask everybody first. Needs --her-memory")
+    p.add_argument("--own-pictures", choices=("off", "on"), default="off",
+                   help="Loopy also takes a picture when she wants one herself, four in a session at most, and asks nobody. She says so just before, and any no ends it. Ask everybody first. For --album")
     p.add_argument("--places", choices=("off", "read", "on"), default="off",
                    help="What Loopy knows of her home: where things are and were, and which of her places she stands at. on keeps a few pictures of each visit on this computer, with "
                         "everybody painted over as far as two small networks find them. read uses those that are there, has this visit's only in memory, and writes nothing. When somebody asks her about it, and never for a wish of her own, "
@@ -353,8 +374,14 @@ def validate_args(args: argparse.Namespace, *, saved: bool = False) -> None:
         raise ValueError("--will needs GPT-Live, --body-motion stream and --character new")
     if args.her_memory != "off" and (args.live_model != GPT_LIVE_MODEL or args.body_motion != "stream" or args.talk_notes != "on" or args.keepsake == "off"):
         raise ValueError("--her-memory needs GPT-Live, --body-motion stream, --talk-notes on and a keepsake: they know who is there")
+    if args.history != "off" and args.her_memory == "off":
+        raise ValueError("--history needs --her-memory: it is asked by the same word, and her memory knows who may hear what")
+    if args.curious != "off" and (args.her_memory == "off" or args.web not in ("on", "auto")):
+        raise ValueError("--curious needs --her-memory, which is asked first, and --web on")
     if args.album != "off" and (args.her_memory == "off" or args.keepsake != "on" or args.no_camera):
         raise ValueError("--album needs --her-memory, --keepsake on and a camera: a picture is something that she remembers")
+    if args.own_pictures != "off" and args.album == "off":
+        raise ValueError("--own-pictures needs --album on, where they go")
     if args.places != "off" and (args.live_model != GPT_LIVE_MODEL or args.body_motion != "stream" or args.no_camera or args.keepsake != "on"):
         raise ValueError("--places needs GPT-Live, a camera, --body-motion stream and --keepsake on: the pictures are taken by what recognises the room")
     if args.quick_words is not None and args.body_motion != "stream":
@@ -369,12 +396,18 @@ def validate_args(args: argparse.Namespace, *, saved: bool = False) -> None:
         raise ValueError("--held needs --body-motion stream and a camera")
     if args.keeps_looking == "on" and args.body_motion != "stream":
         raise ValueError("--keeps-looking needs --body-motion stream")
+    if args.patience != "off" and (args.live_model != GPT_LIVE_MODEL or args.body_motion != "stream" or args.no_camera):
+        raise ValueError("--patience needs GPT-Live, a camera and --body-motion stream")
     if args.hats != "off" and args.body_motion != "stream":
         raise ValueError("--hats needs --body-motion stream")
     if args.hats == "replay" and (args.mode != "simulator" or args.hats_file is None):
         raise ValueError("--hats replay needs --mode simulator and --hats-file")
     if args.chest != "off" and (args.live_model != GPT_LIVE_MODEL or args.body_motion != "stream"):
         raise ValueError("--chest needs GPT-Live and --body-motion stream")
+    if args.deep_thought != "off" and (args.live_model != GPT_LIVE_MODEL or args.body_motion != "stream"):
+        raise ValueError("--deep-thought needs GPT-Live and --body-motion stream")
+    if args.draws != "off" and args.chest == "off":
+        raise ValueError("--draws needs --chest on, which she draws on")
     if args.body_camera_fps is not None and args.body_controller != "gemma":
         raise ValueError("--body-camera-fps requires --body-controller gemma")
     if not 0 <= args.body_camera_lag <= .6:

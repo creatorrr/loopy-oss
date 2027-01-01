@@ -1103,6 +1103,34 @@ async def test_what_comes_back_goes_to_the_voice_by_itself_and_forgetting_says_h
         assert peer.results[-1]["status"] == "forgotten" and ON_ITS_WAY.startswith(peer.results[-1]["result"]) and "M-ANCHOR01" in shelf.gone
 
 
+@pytest.mark.parametrize("words, stays", [("Loopy, forget me.", {"The fog has lifted."}), ("Forget that.", {"The fog has lifted.", "The tuba was good."}), ("Forget everything.", set()), ("Forget about the circus.", {"The tuba was good.", "The fog has lifted."})])
+def test_what_was_told_in_confidence_is_forgotten_like_anything_else(shelf, words, stays):
+    """The notes of the talk have given it away already by then, and can't take it back. So her memory has to, or it becomes a card in the night."""
+    from types import MethodType, SimpleNamespace
+
+    from loopy.runtime.host import LoopyHost
+    now = [1000.]
+    memory, talk = Memory(shelf, keeps=True, clock=lambda: now[0]), TalkNotes()
+    host = SimpleNamespace(talk=talk, memory=memory, errands=None, continuity=None, deep=None)
+    host.withdraw_talk = MethodType(LoopyHost.withdraw_talk, host)
+
+    def says(ident, who, text, after=5.):
+        now[0] += after
+        memory.saw(now[0], ["Ada", "Bruno"])
+        host.withdraw_talk(gone := talk.hear(now[0], ident, who, text))
+        if private := memory.hears(now[0], ident, who, text, gone=gone):
+            talk.withdraw(private)
+            host.withdraw_talk(private, kept=True)
+    says("1", "Bruno", "The fog has lifted.")
+    says("2", "Ada", "The tuba was good.")
+    says("3", "Ada", "Between us, I've left the circus.", after=60.)
+    assert memory.turns[-1]["secret"] and not memory.turns[1]["secret"]
+    says("4", "Ada", words)
+    left = {r["text"] for r in memory.turns}
+    assert "Between us, I've left the circus." not in left
+    assert left <= stays and (stays - left) <= {"The tuba was good."}  # which the notes may take for what was meant
+
+
 async def test_what_was_told_in_confidence_is_not_in_the_history_of_the_next_connection(tmp_path, shelf):
     """Before, whoever woke her after a nap got the last words of the talk, whatever they were."""
     from loopy.providers.gpt_live import GPTConfig, GPTLiveProvider
