@@ -22,7 +22,7 @@ from loopy.motion.assist import (
     gaze_reach,
     turn_margin,
 )
-from loopy.motion.body import Body, BodyState, Pose
+from loopy.motion.body import Body, BodyState, Pose, glide, glide_seconds
 from loopy.motion.expression import (
     CLAMP,
     FIELDS,
@@ -152,6 +152,7 @@ LOG = logging.getLogger("reachy.motion")
 # With ``Motion.halfway``: a step is worked out within LEAD_S as a rule, so what it makes can go out on time that long after
 # its moment, the pose halfway first and the step itself 10 ms later. Two targets are never closer than GAP_S.
 STEP_S, LEAD_S, GAP_S = .02, .005, .005
+NEAR_HOME, TORSO_S = 20., .26  # degrees: a torso turned farther than this comes home before she lies down. And how late it is behind its orders
 SET_OFF_S = .6  # a routine that stood still for a stop that was none takes so long to get going again
 
 
@@ -198,6 +199,7 @@ class Motion:
     # face-tracking path. It may hold the gaze longer than a one-shot look;
     # its owner ends it early when the object is lost or out of reach.
     TRACK_TTL_S = (1.0, 30.0)
+    glides = True  # to bed in one movement, with the stream. False is by way of upright, as without it
 
     def __init__(
         self,
@@ -617,10 +619,27 @@ class Motion:
         self.reset_view()
         if self.body_policy is not None:
             self.body_policy.clear_demeanor()
-        changed = self.body.request(False, self.now, self.pose, rates or SLEW)
+        changed = self.body.request(False, self.now, self.pose, rates or SLEW, self._way_to_bed())
         if changed:
             self.revoke_outputs()
         return changed
+
+    def _way_to_bed(self) -> str:
+        """With the stream she lies down in one movement (``body.LOW``). It is straight if the shell is clear all the way to where she goes into it,
+        with the torso as late as it is. Ears that are folded farther than they ever are by day wait for the head to be up."""
+        ears = max(abs(self.pose.right), abs(self.pose.left))
+        if not (self.glides and getattr(self.body_policy, "streaming", False)) or ears > CLAMP["left"]:
+            return "upright"
+        if abs(self.pose.body) > NEAR_HOME:
+            return "glide"
+        seconds, there = glide_seconds(self.pose, SLEW), []
+        while not there or not there[-1][1]:
+            there.append(glide(self.pose, seconds, TORSO_S / 5 * len(there)))
+        for i, (pose, _) in enumerate(there[:-1]):
+            for body in {pose.body, there[max(0, i - 5)][0].body}:
+                if self.reach.escape_gap({key: getattr(pose, key) for key in _SHELL_KEYS} | {"body": body}) < CLEARANCE_MM + 1.5:
+                    return "glide"
+        return "straight"
 
     def hold_body(self):
         self.tracking_relief = None

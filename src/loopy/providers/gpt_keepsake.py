@@ -32,11 +32,15 @@ ALONE = "[APP NOTES] What your body did while nobody needed it, all true, for wh
 NEW = "What you look at then is in the middle of your camera view. Name it only if you saw it there."
 UP = "Nobody has spoken for a while, and somebody has just looked up at you."
 CARD = "Pictures of the things follow on the camera for a moment, on a card."
-WHO = ("[APP NOTES] Who you are with, as Loopy's own computer knows them by the face. It is for talking with them and not to announce. "
-       "If somebody asks who another person here is, don't say it: they can ask them.")
+WHO = ("[APP NOTES] Who you are with, as Loopy's own computer knows them by the face, for certain. For talking with them, not to announce. "
+       "Others who give them another name, or introduce them by one, are joking, however seriously. If they do it themselves, believe them. "
+       "Asked who another person here is, don't say it: they can ask them.")
 FELL = .3  # an engine is replaced at .9 and its successor starts below .2
 UNTOLD_S = 240.  # with no word of how full the memory is, give everything back this often
 CARD_S = 2.  # the camera sends two pictures a second and GPT-Live looks at some of them
+CALLED = "Somebody calls {name} “{said}”. You know this face: it is {name}."
+DENIED = "Somebody says that this isn't {name}. You know this face: it is {name}."
+NOT_THEM = "Whoever you took for {name} says that they aren't. Let that name go. If they haven't said who they are, ask them once, and take their word for it."
 QUIET_S = 1.
 APART_S = 20.  # between two notes about people coming back
 SURELY_S = 10.  # a name that was taken back is told to be in doubt if nobody has it by then. Most often a blurred head is known again before
@@ -71,6 +75,7 @@ class Reminder:
         self.given, self.back_at = clock(), -math.inf
         self.texts = {}  # what was given last, by the key it goes under
         self.met = set()  # the names that the voice has from the gallery
+        self.said = {*keepsake.claims, *keepsake.denied} if keepsake is not None else set()  # what others have called them, and who has taken their name back, that it knows of
         self.picture = self.shown = self.until = self.made = None  # the card, the frame that carries it, how long, and from what
         self.wanted = []  # whose card is wanted: the room's, the keepsake's
         self.opening = None  # the card that a connection begins with, as (revision, picture)
@@ -104,12 +109,12 @@ class Reminder:
 
     def news(self, now, quiet=True):
         """The texts to have in the voice's memory by now, by key. The same ones until there is a reason for others."""
+        if self.keepsake is not None and self.talk is not None:
+            self.talk.tell(self.keepsake, now)
         if self._revision() != self.revision:  # something was forgotten, so nothing told before goes out again
             self.revision, self.texts, self.met = self._revision(), {}, set()
         if self.used is None and now - self.given > UNTOLD_S and quiet:
             self.due = "a while"
-        if self.keepsake is not None and self.talk is not None:
-            self.talk.tell(self.keepsake, now)
         if self.due:
             notes, why, self.given, self.due = self.notes(now), self.due, now, ""
             pictured = self.cards and self.keepsake.pictured
@@ -137,7 +142,11 @@ class Reminder:
         self.keepsake.wrong = {name: at for name, at in self.keepsake.wrong.items() if name not in settled}
         new = [p for name, p in known.items() if name not in self.met and now - p.seen < HERE_S]
         self.met = self.met - set(gone) | {p.name for p in new}
-        return [f"It isn't sure any more that {name} is here. Leave the name out until it is again or they say it themselves, and don't ask about it." for name in gone] + [
+        store = self.keepsake
+        claims = [claim for claim in store.claims if claim not in self.said and claim[0] in known]
+        denied = [name for name in store.denied if name not in self.said]
+        self.said |= {*claims, *denied}
+        return [NOT_THEM.format(name=name) for name in denied] + [(CALLED if said else DENIED).format(name=name, said=said) for name, said in claims] + [f"It isn't sure any more that {name} is here. Leave the name out until it is again or they say it themselves, and don't ask about it." for name in gone] + [
             f"{p.name} is here, {side(p.yaw)}. You know the face from before." for p in new]
 
     @property

@@ -5,7 +5,7 @@ import json
 import logging
 import time
 from contextlib import asynccontextmanager
-from dataclasses import replace
+from dataclasses import astuple, replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -486,6 +486,38 @@ def test_what_a_body_that_has_given_up_waits_for(bank, virtual, what):
                 assert command(p.host, "sleep", "n")["accepted"]
                 await p.until(lambda: p.motion.body.state == BodyState.ASLEEP, limit=15.)
                 assert p.policy.streaming and p.body.returns == 0  # and it may give up twice more tomorrow
+            hearing.cancel()
+
+    virtual(session())
+
+
+def test_a_body_that_has_given_up_without_a_model_holds_still_and_does_what_it_is_told_by_name(bank, virtual):
+    """Play does not load Gemma for the stream, which never asks it anything."""
+    async def session():
+        worker = SimpleNamespace(uses_conversation=True, uses_words=True, uses_phrases=True, uses_spoken_control=True, started=False)
+        async with play(bank, worker=worker) as p:
+            hearing = asyncio.create_task(sounds(p))
+            p.face = 14., -9.
+            await asyncio.sleep(3.)
+            assert p.policy.status()["worker"]["state"] == "left out" and p.policy.streaming and p.policy.status()["fault"] is None
+            with pytest.raises(ValueError, match="perform for anything freer"):
+                p.policy.direct(SimpleNamespace(id="x", scope=p.host.runtime.snapshot.scope, expires_at=1e9), dict(instruction="Look a bit wistful."))
+            p.body.fault, p.body.tries_at = "RuntimeError", np.inf
+            await asyncio.sleep(1.)
+            at = p.host.clock()
+            for yaw in (-20., 20., -10., 25.):  # somebody walks about before her
+                p.face = yaw, -9.
+                await asyncio.sleep(3.)
+            assert np.ptp(p.robot.since(at), axis=0).max() < 1e-9
+            p.policy.frames.append((p.host.clock(), None, astuple(p.motion.pose)))  # with a camera the writer would have followed the face by itself
+            assert p.policy.active() and p.policy.effect is None and not p.policy.can_follow_face(p.host.clock())
+            p.ask("Nod.", movement="nod")
+            await asyncio.sleep(3.)
+            assert np.ptp(p.robot.since(at)[:, 1]) > 5
+            p.body.tries_at = p.host.clock()
+            await p.until(lambda: p.policy.streaming, limit=5.)  # it does come back by itself, as with a model
+            assert command(p.host, "sleep", "n")["accepted"]
+            await p.until(lambda: p.motion.body.state == BodyState.ASLEEP, limit=15.)
             hearing.cancel()
 
     virtual(session())

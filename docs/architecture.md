@@ -81,17 +81,20 @@ or nobody can tell (`judgment/meant.py`). It adds up points from the words in
 English and Hindi, who looks at whom, who spoke before, a telephone and whether
 anybody else is there at all. Whatever somebody says after a pause of half a
 second is weighed for itself, since a remark to one and a question to Loopy often
-follow each other. The voice keeps back a reply to what people say
-to each other before anybody hears it, and tells the model so, without an order to be
-quiet, which it may obey for good. When nobody can tell, she rather answers: after
-one reply kept back from a line that may have been for her, or a long silence, or while
-somebody shows her to people (`Listener.shown`), fewer points are enough. While she is
-shown, voices out of a loudspeaker are company, and people who go back to talking with
+follow each other. When nobody can tell, she answers. Only while people talk with each
+other, two voices in turn or with their eyes elsewhere, does a line need something in its
+favour. Whoever has just been talking with her still is, until they turn to somebody else.
+The voice keeps back a reply to what people say to each other before anybody hears it, and
+tells the model which of its words that were, or it would wait for an answer to them. A
+sentence that has begun aloud is finished, unless somebody speaks to her or says stop.
+While she is shown to people (`Listener.shown`), voices out of a loudspeaker are company, and people who go back to talking with
 each other, or a "shh", end it. A voice is learnt as somebody's only from their side, so
 a call or a film beside the only one in view is not theirs. With one person there nothing waits. In company a reply waits for the last words, 1.2 s at the
 most. A question that was plainly for Loopy and has had no answer for 3.5 s is put
 to the voice once more. A request made by a line for somebody else is not carried
-out, and nobody else's "no" takes one back. A detected stop takes priority even if the speaker is unclear.
+out, and nobody else's "no" takes one back. A look is not put off because people talk on,
+and takes more than a "no" to be taken back (`gpt_tools.only_looks`). A detected stop takes
+priority even if the speaker is unclear.
 
 <p align="center">
   <a href="illustrations/README.md"><picture>
@@ -192,6 +195,18 @@ face the gallery knows, whoever is talking, or each in turn. The receipt
 says whom she is with, or who is in view when nobody fits. A quiet local
 update lists who is there from the left. The fixed plans do not offer it.
 
+Who says a line is settled by three clues, once the gallery of voices knows whose
+it is (`perception/voice.py`): the voice, lips that move, and where the microphones
+put it. None of them outvotes the two others (`Watcher._vote`). A voice whose owner is
+not in view belongs to somebody out of view, however long ago they were seen. If they
+call her, by name or with "over here", she turns to that side, where they were last if
+that is known, and looks on until she sees them. `follow_person` does the same for
+whoever asked, the other one or a name. The voice is told in one quiet line who is
+speaking, each time it is somebody else and more than one person is about. The votes on
+the last six lines stand in the status under `body_controller.stream.mind.votes`, and what
+the last turns scored under `diarization.voice_recognition.lately`. Without the gallery,
+or for a voice that is not in it, lines are given out by direction and lips as before.
+
 With the streaming body, `runtime/lookout.py` ties looking around together.
 `motion/look_around.py` plans the stops. `StreamBody` plays them as it plays
 a performance, so every stop, hold and lease ends them. `perception/views.py`
@@ -228,8 +243,10 @@ picture, for whoever draws them.
 those in the gallery, who have said yes. The eyes find the heads, YuNet the
 points of a face and SFace makes 128 numbers of it, in a thread of its own and at
 most four times a second for each head. Three clear views that agree give the
-eyes' track a name. The keepsake takes it over, tells the voice once in a quiet line
-and lets what people say count more. The keepsake has no picture of anybody.
+eyes' track a name. The keepsake takes it over and tells the voice once in a quiet line.
+What others say about that face changes nothing: it is kept as a claim, the voice hears of
+it once, and the name stays. Only whoever it is can take it back, and then she asks once. A
+face that the gallery does not know is called what people call it. The keepsake has no picture of anybody.
 
 Every direction is measured from Loopy's foot. `perception/footing.py`
 notices when somebody turns or lifts her. The motion sensor in the head only

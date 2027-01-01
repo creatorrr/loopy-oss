@@ -472,6 +472,37 @@ def speakers_class(air):
     return Speakers
 
 
+def gallery_of_voices(folder, names):
+    """A file as ``tools/dev/voices.py`` writes it, for the worker below."""
+    from loopy.perception.voice import MODEL_SHA
+
+    rows = [dict(name=name, consent="a made-up voice, 2026", embeddings=np.eye(256)[[i] * 3].tolist()) for i, name in enumerate(names.values())]
+    (path := Path(folder) / "voices.json").write_text(json.dumps(dict(version=2, model_sha256=MODEL_SHA, profiles=rows)))
+    return path
+
+
+def listener_class(air, names):
+    """Stands in for the worker that tells whose voice that is. It is surer after three seconds than after one."""
+    class Listener:
+        def __init__(self, *_):
+            pass
+
+        async def start(self):
+            pass
+
+        async def close(self):
+            pass
+
+        async def embed(self, pcm):
+            await asyncio.sleep(.08)
+            lately = [who for frame in list(air.heard)[-(len(pcm) // 640 + 40):] for who in frame]
+            who, sure = max(set(lately), key=lately.count, default=""), min(.6, .3 + .1 * len(pcm) / 32000)
+            out = np.zeros(256)
+            out[list(names).index(who) if who in names else 200], out[201] = sure, math.sqrt(1 - sure ** 2)
+            return out
+    return Listener
+
+
 class Policy:
     """The local body model's place. With ``--body-motion stream`` it only answers what the stream asks it, and this one never says anything."""
 

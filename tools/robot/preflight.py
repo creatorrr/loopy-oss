@@ -4,6 +4,8 @@
     launch.sh --dry-run [--seconds 120]     the whole of Play on this Mac against a stand-in robot, room and conversation. Needs no robot,
                                             no key and no optional model: what is not there is named and gone without
     launch.sh --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 [--minutes 10] [--plans] [--character new] [--place Lisbon] [--hats mac] [--partner scripted]
+              with --asleep everything is loaded and she stays in bed, motors off, until somebody says "Hey Loopy" to her or --wake is given
+    launch.sh --wake                        get up, from another terminal (with both robot flags, for it moves her)
     launch.sh --status | --end [--bare]     the run that is going on, from another terminal. --bare: you have looked, and she has no hat on
     launch.sh --put-away | --recover        tuck Loopy and take its motors off, after a tool that could not (with both robot flags)
 
@@ -22,6 +24,7 @@ import contextlib
 import fcntl
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -51,12 +54,12 @@ PINNED = {  # digest() of what was tried here on 25 December 2026
     "quick words' model": (LIVE / "words/models", "7345c2f00726eb95c1f7eaa994c96b91431e753870bfe21cf313c06d1b5789cd"),
     "Gemma's checkpoint": (CHECKPOINT, "49a69d28eaac33e3ed7ebdd3c9a5f86a8a1e1127c09051c37fb12cdefe0083a1")}
 GUEST = "~/loopy-gym/activate.sh"  # the gym's Python, rooms and people
-NEEDS_GB = 24.  # that macOS must call free before a start: Play takes about 16, and 8 remain free
+NEEDS_GB = dict(plans=24., stream=14.)  # that macOS must call free before a start: Play takes 17 with Gemma and 5 or 6 without, and 8 remain free
 HOURS = 10, 21  # default operating window for rehearsals
 SUPPLIED = dict(line_reader="line reader's model", quick_words="quick words' model")  # by hand and not by the downloads. A practice start does without
 NOWHERE = "/nowhere"  # as GIT_DIR it gives a rehearsal a lock of its own, which keeps nobody from the robot
 LATE_S, SOUND_LATE_S = .40, .37  # how late the robot's pictures and sound reach the Mac
-WORKERS = {  # one of each runs beside the app
+WORKERS = {  # one of each runs beside the app, Gemma and the wave reader only with --plans
     "gemma": "live_worker.py", "eyes": "watching_worker.py", "ears": "loopy.sound.room_worker", "namer": "loopy.sound.names", "line reader": "lines_worker.py",
     "quick words": "words_worker.py", "faces": "face_worker", "wave reader": "live_timed_wave.py", "speakers": "loopy_diarization_worker.py",
     "voices": "loopy_voice_worker.py", "wake word": "loopy.behavior.wake_worker", "notebook": "coordinator/dist/main.js"}
@@ -129,13 +132,14 @@ def copy_tree(tree: Path, place: Path, keep_s=6 * 3600.) -> Path:
 # The settings and one run -------------------------------------------------------------------------
 
 
-def choose(motion="stream", *, fake=False, character="classic", place="auto", reserve_ms=800, hats="off"):
+def choose(motion="stream", *, fake=False, character="classic", place="auto", reserve_ms=800, hats="off", asleep=False):
     """This tree's own defaults for the Mac with everything new switched on, never what the owner has saved."""
     from loopy.perception import faces
     from loopy.runtime.config import play_defaults, validate
 
     chosen = play_defaults() | dict(character=character, place=place, body_motion=motion if motion != "none" else "plans", host=ROBOT, hardware_id=HARDWARE, body_checkpoint=str(CHECKPOINT),
-                                    recording=True, laptop_mic=False, memstore=False, autonomy=False, cognition=False, er_budget_usd=5., playback_reserve_ms=reserve_ms)
+                                    recording=True, laptop_mic=False, memstore=False, autonomy=False, cognition=False, er_budget_usd=5., playback_reserve_ms=reserve_ms,
+                                    motors_on_wake=asleep)
     if motion == "stream":
         chosen.update(web="auto", hats=hats, line_reader=str(LIVE / "lines/m400"), line_reader_python=str(LIVE / "lines/env/bin/python"),
                       quick_words=str(LIVE / "words/env/bin/python"), quick_ears="auto", quick_pictures=False)  # nobody has measured the pictures yet
@@ -289,6 +293,29 @@ async def watch(run, seconds, stop, *, tell=say, each=2., patience=30.):
     return "time is up"
 
 
+async def from_bed(run, seconds, stop, *, tell=say, each=.5, patience=30.):
+    """She lies there with everything loaded until somebody wakes her, by voice or with --wake. From then on it is a visit like any other,
+    and the time counts. When the hours are over in which she may move, it ends."""
+    began, ill, left = time.monotonic(), None, math.inf
+    tell('She is in bed and listens for her name alone, motors off. "Hey Loopy" gets her up, or launch.sh --wake')
+    while not stop.is_set():
+        wrong, mends = trouble(state := await run.status())
+        ill = (ill or time.monotonic()) if wrong else None
+        if wrong and (not mends or time.monotonic() - ill > patience):
+            return wrong
+        if run.real:
+            now = time.localtime()
+            left = (HOURS[1] - now.tm_hour) * 3600 - now.tm_min * 60 - now.tm_sec
+        if state and state.get("desired_awake"):
+            tell(f"Somebody woke her after {time.monotonic() - began:.0f} s")
+            return await watch(run, min(seconds, left), stop, tell=tell)
+        if left <= 0:
+            return "nobody woke her, and it is late"
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(stop.wait(), each)
+    return "stopped"
+
+
 async def finish(run, *, tell=say, tries=8, pause=4., patience=300., another=True):
     """The production End. It is asked again, for minutes while the link is away, and never lets go of a head that is not tucked.
     If the app is gone before its End, ``another`` one asks for it."""
@@ -410,8 +437,8 @@ async def begin(manager, play, stop):
         raise
 
 
-async def session(run, stop, act, *, tell=say):
-    """Start, ``act``, and End whatever became of either."""
+async def session(run, stop, act, *, tell=say, asleep=False):
+    """Start, or load everything and leave her asleep, then ``act``, and End whatever became of either."""
     async def steps():
         told = "idle"
         while True:
@@ -423,7 +450,8 @@ async def session(run, stop, act, *, tell=say):
     result, telling = {}, asyncio.create_task(steps())
     try:
         began = time.monotonic()
-        result["play"] = await begin(run.manager, run.manager.play, stop)
+        started = await begin(run.manager, run.manager.load if asleep else run.manager.play, stop)
+        result["play"] = {k: started[k] for k in ("state", "connection_mode")} if asleep else started
         result["start_s"] = round(time.monotonic() - began, 1)
         telling.cancel()
         result["why"] = await act()
@@ -693,7 +721,8 @@ def local_rows(settings, *, fake=False, minutes=0., practice=False):
     if not practice:  # whoever has chosen the streaming body for good may practise too
         yield row("plans stays the default", bodies == {"plans"}, ", ".join(sorted(bodies)))
     free, load = free_gb(), os.getloadavg()[0]
-    yield row("memory", free > NEEDS_GB, f"{free:.0f} GB free, {NEEDS_GB:.0f} needed")
+    needed = NEEDS_GB[settings["body_motion"]]
+    yield row("memory", free > needed, f"{free:.0f} GB free, {needed:.0f} needed")
     yield row("load", load < os.cpu_count(), f"{load:.1f} on {os.cpu_count()} cores")
     disk = shutil.disk_usage(Path.home()).free / 1e9
     yield row("disk", disk > 20, f"{disk:.0f} GB free, a session takes about 1 GB in ten minutes")
@@ -800,7 +829,7 @@ async def answers(settings, tell=lambda *_: None):
         finally:
             await reading.close()
 
-    async def gemma():
+    async def gemma():  # with the stream nobody asks it anything
         worker = PolicyWorker(settings["body_checkpoint"])
         try:
             began = time.monotonic()
@@ -812,7 +841,8 @@ async def answers(settings, tell=lambda *_: None):
             await worker.close()
 
     try:
-        return await asyncio.gather(timed("eyes", eyes()), timed("ears, namer, quick words", hearing()), timed("line reader", reader()), timed("Gemma", gemma()),
+        return await asyncio.gather(timed("eyes", eyes()), timed("ears, namer, quick words", hearing()), timed("line reader", reader()),
+                                    *([timed("Gemma", gemma())] if settings["body_motion"] == "plans" else []),
                                     return_exceptions=True)  # or a stop would not wait until the slowest of them has ended its worker
     finally:
         scene.close()
@@ -984,7 +1014,9 @@ def app_part(argv):
     import reachy_mini
     import reachy_mini.media.media_manager as media
 
+    from loopy.behavior import wake
     from loopy.devices import sim_audio
+    from loopy.motion import stream_body
     from loopy.providers import gpt_media
     from loopy.runtime import app, senses
 
@@ -1062,6 +1094,23 @@ def app_part(argv):
         built(mini, *args, **options)
         film.mini = mini
 
+    feed, tick = wake.LivekitDetector.feed, stream_body.StreamBody._tick
+
+    def fed(detector, samples):
+        """Somebody says her name when the rehearsal asks for it."""
+        score = feed(detector, samples)
+        if not (sim / "hey-loopy").exists():
+            return score
+        (sim / "hey-loopy").unlink()
+        return 1.
+
+    def ticked(body, *args):
+        """And the new body fails until it gives up."""
+        if body.broken is None and body.fault is None and time.monotonic() >= body.rest_until and (sim / "body-gives-up").exists():
+            raise RuntimeError("as the rehearsal has asked")
+        return tick(body, *args)
+
+    wake.LivekitDetector.feed, stream_body.StreamBody._tick = fed, ticked
     media.MediaManager, sim_audio.SimAudio, gpt_media.LivePeer = Media, Room, Peer
     app.run_connected, senses.open_senses, reachy_mini.ReachyMini.__init__ = run_connected, open_senses, build
     sys.argv = argv
@@ -1227,6 +1276,47 @@ def robot_part(port):
     uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
 
 
+async def gets_up(run, *, tell=say):
+    """In a rehearsal: how long it takes from bed, once by voice and once by command. In between she goes back to it as after an End."""
+    async def until(ready, limit=60.):
+        at = time.monotonic()
+        while not ready(state := await run.status() or {}):
+            if time.monotonic() - at > limit:
+                raise RuntimeError(f"she did not get up, {state.get('state')}, body {(state.get('body') or {}).get('state')}, {trouble(state)[0] or state.get('notice')}")
+            await asyncio.sleep(.05)
+
+    took = {}
+    for how in ("by voice", "by command"):
+        at = time.monotonic()
+        if how == "by voice":
+            (run.root / "sim/hey-loopy").touch()
+        else:
+            await run.manager.hardware(dict(id=f"bed-{time.time():.0f}", action="release_all"))  # tucked, and the motors off
+            state, at = await run.status(), time.monotonic()
+            took["in bed again"] = dict(state=state["state"], motors_held=[m["name"] for m in state["hardware"]["motors"] if m["torque"]])
+            up = asyncio.create_task(get_up())  # as from another terminal
+        await until(lambda s: (s.get("body") or {}).get("state") == "waking")
+        rises = time.monotonic() - at
+        await until(lambda s: (s.get("body") or {}).get("state") == "awake" and s.get("state") == "engaged")
+        took[how] = dict(rises_after_s=round(rises, 1), up_and_talking_after_s=round(time.monotonic() - at, 1))
+    await up
+    tell(f"From bed: {took}")
+    return took
+
+
+async def get_up():
+    """``--wake``: Play's own way up for the run that lies in bed. If she cannot, that run's launcher sees to her End."""
+    root = current()
+    state = root and await (run := Run(root)).status()
+    if not state or state.get("desired_awake"):
+        say("No run of launch.sh lies in bed" if not state else "She is up already")
+        return 1
+    began = time.monotonic()
+    result = await run.manager.play()
+    say(f"{result} after {time.monotonic() - began:.1f} s")
+    return 0
+
+
 async def nap(run):
     """To sleep by command and awake again, which closes the conversation and opens another."""
     from loopy.runtime.session import basic_control
@@ -1316,11 +1406,12 @@ def arguments():
     p = argparse.ArgumentParser(prog="launch.sh", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                 allow_abbrev=False)  # launch.sh itself looks for the whole words
     do = p.add_mutually_exclusive_group()
-    for name in ("check", "dry-run", "status", "end", "put-away", "recover"):
+    for name in ("check", "dry-run", "status", "wake", "end", "put-away", "recover"):
         do.add_argument("--" + name, action="store_true")
     p.add_argument("--robot", help=f"has to be {ROBOT}")
     p.add_argument("--yes-the-robot-is-clear", type=just_now, metavar="HH:MM", dest="clear", help="when somebody looked, just now: nothing stands within reach of its head and ears")
     p.add_argument("--minutes", type=float, default=10., help="then it is put away. Every minute awake costs about 7 cents and more")
+    p.add_argument("--asleep", action="store_true", help='load everything and leave her in bed until "Hey Loopy" or --wake. --minutes count from then')
     p.add_argument("--plans", action="store_true", help="the owner's present body in this tree, to compare")
     p.add_argument("--character", choices=("classic", "new"), default="classic", help="who Loopy is, for comparison")
     p.add_argument("--place", default="auto", help="the town Loopy is in. auto: as people have said, else as the network's address has it. off: she doesn't know")
@@ -1330,7 +1421,8 @@ def arguments():
     p.add_argument("--partner", choices=("scripted", "explore", "objects", "interactive"), help="the Mac speaks, listens and, for objects, shows things itself")
     p.add_argument("--camera", action="store_true", help="with --partner: film Loopy with the MacBook")
     p.add_argument("--seconds", type=float, default=120., help="of the rehearsal before anything is taken away")
-    p.add_argument("--trouble", choices=("motors", "app", "hang"), help="in the rehearsal, at its end: motors that go off by themselves, an app that dies, or one that hangs")
+    p.add_argument("--trouble", choices=("motors", "app", "hang", "body"),
+                   help="in the rehearsal, at its end: motors that go off by themselves, an app that dies or hangs, or a new body that gives up")
     p.add_argument("--no-kills", action="store_true", help="in the rehearsal: leave every worker alone")
     p.add_argument("--skip-parts", action="store_true", help="do not start the workers in the check, when that has just been done")
     return p
@@ -1425,6 +1517,8 @@ async def main(args):
         return 2
     if args.status or args.end:
         return await look_or_end(args)
+    if args.wake:
+        return await get_up()
     with one_at_a_time() as alone:
         if not alone:
             say("Another launch.sh is at work on this Mac. launch.sh --status tells of it, launch.sh --end ends it")
@@ -1439,7 +1533,8 @@ async def main(args):
 
 async def launch(args):
     """The check, and after it the rehearsal or the run."""
-    settings = choose("plans" if args.plans else "stream", fake=args.dry_run, character=args.character, place=args.place, reserve_ms=args.reserve_ms, hats=args.hats)
+    settings = choose("plans" if args.plans else "stream", fake=args.dry_run, character=args.character, place=args.place, reserve_ms=args.reserve_ms, hats=args.hats,
+                      asleep=args.asleep)
     before, real = installed(), not (args.check or args.dry_run)
     stop, loop = asyncio.Event(), asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
@@ -1481,16 +1576,18 @@ async def launch(args):
         if args.dry_run:
             await stand_in(run)
             async def act():
+                if args.asleep:
+                    report["got_up"] = await gets_up(run, tell=tell)
                 why, spans, lost, use = await rehearse(run, args.seconds, stop, kills=not args.no_kills, tell=tell)
                 report.update(lost=lost, memory_gb=use, spans=spans)
                 return await go_wrong(run, args.trouble, stop, tell) if args.trouble else why
-            report |= await session(run, stop, act, tell=tell)
+            report |= await session(run, stop, act, tell=tell, asleep=args.asleep)
             if args.trouble == "motors":  # which takes somebody who looks, and --recover
                 report["end_then"], report["end"] = report["end"], await recover(run, tell=tell)
         elif args.partner:
             report |= await partner(run, args, stop, tell=tell)
         else:
-            report |= await session(run, stop, lambda: watch(run, 60 * args.minutes, stop, tell=tell), tell=tell)
+            report |= await session(run, stop, lambda: (from_bed if args.asleep else watch)(run, 60 * args.minutes, stop, tell=tell), tell=tell, asleep=args.asleep)
     except Exception as exc:
         report["why"] = f"{type(exc).__name__}: {exc}"
     if args.partner:  # the visit had a session of its own in here
@@ -1525,6 +1622,9 @@ async def go_wrong(run, trouble_, stop, tell):
     if trouble_ == "motors":
         import urllib.request
         urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000/api/motors/set_mode/disabled", method="POST"), timeout=3).read()
+    elif trouble_ == "body":
+        (run.root / "sim/body-gives-up").touch()
+        await asyncio.sleep(12)  # three failures, and then she has to hold still while somebody moves before her
     else:
         os.kill(int((run.folder / "app.pid").read_text()), signal.SIGKILL if trouble_ == "app" else signal.SIGSTOP)
     return await watch(run, 60, stop, tell=tell)

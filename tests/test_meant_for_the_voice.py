@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from loopy.providers.gpt_live import KEPT_BACK, KEPT_TOO, ON_SHOW, STOPPED
+from loopy.providers.gpt_live import ON_SHOW, UNHEARD
 from tests.test_gemini_runtime import until
 from tests.test_gpt_live import patient_rig
 
@@ -38,6 +38,11 @@ class Mind:
     def question(self, now):
         return self.wondered
 
+    speaks = ""
+
+    def speaker(self, now):
+        return self.speaks
+
 
 def told(peer, words):
     return [e["content"] for e in peer.sent if e["type"] == "session.instructions.append" and words in e["content"]]
@@ -57,7 +62,7 @@ async def test_a_reply_to_what_people_say_to_each_other_is_never_heard():
         peer.user("Can you pass the corner pieces?", 100, 700)
         await replies(peer)
         assert not outputs.spoken and "model" not in provider.captions and not any(kind == "assistant_text" and text for kind, text in seen[1:])
-        assert len(told(peer, "haven't heard that one")) == 1  # the voice believes it has said it
+        await until(lambda: told(peer, "Nobody heard you say this: “That one is a penguin.”"), timeout=3)  # the voice believes it has said it
         mind.may = True
         await asyncio.sleep(.7)  # the next one, after a pause
         await replies(peer, "Hello.", 3000)
@@ -71,14 +76,14 @@ async def test_the_voice_does_not_learn_to_be_silent():
         mind = Mind(floor=lambda kept: kept > 1)
         for n, line in enumerate((0., 0., 6., 12.)):  # to the first line it says something, and goes on after a pause
             mind.newest = provider._started_at + line, "unclear", 0., (), provider._started_at + line + 1
-            await replies(peer, "Purple is good.", 900 + 1000 * n, .1)
+            await replies(peer, "Purple hums nicely.", 900 + 1000 * n, .1)
             assert bool(outputs.spoken) == (n == 3) and mind.kept[-1] == max(0, n - 1)
             await asyncio.sleep(.65)
-        assert len(told(peer, "heard")) == 2 and len(told(peer, KEPT_BACK)) == len(told(peer, KEPT_TOO)) == 1  # in full only once
+        assert told(peer, "Nobody heard") == [UNHEARD.format("Purple hums nicely. Purple hums nicely. Purple hums nicely.")]  # all of it at once, before she speaks again
         mind.newest = provider._started_at + 20., "unclear", 0., (), provider._started_at + 21
         await replies(peer, "Is it?", 5000, .1)
         assert mind.kept[-1] == 0  # she has been heard
-    assert not any(re.search("quiet|silent|stay|until|wait", text) for text in (KEPT_BACK, KEPT_TOO, STOPPED))
+    assert not any(re.search("quiet|silent|stay|until|wait", text) for text in (UNHEARD, ON_SHOW))
 
 
 async def test_what_is_plainly_for_others_does_not_count_as_a_reply_too_many():
@@ -123,8 +128,19 @@ async def test_words_that_never_come_keep_nobody_waiting(monkeypatch, known):
         mind = Mind(floor=None)
         mind.known = known
         await replies(peer, seconds=.4)
-        await until(lambda: outputs.spoken or told(peer, "haven't heard"))
+        await until(lambda: outputs.spoken or told(peer, "Nobody heard"), timeout=3)
         assert bool(outputs.spoken) == known
+
+
+async def test_words_that_were_written_down_before_it_was_known_have_not_been_said():
+    async with patient_rig(judging=lambda: mind) as (provider, peer, outputs):
+        mind = Mind(floor=None)
+        await replies(peer, "In blue, with", seconds=.1)
+        assert provider.captions["model"].text == "In blue, with" and not outputs.spoken
+        mind.may = False
+        await replies(peer, " stripes.", 1300, .1)
+        assert "model" not in provider.captions and not outputs.spoken
+        await until(lambda: told(peer, "Nobody heard you say this: “In blue, with stripes.”"), timeout=3)
 
 
 @pytest.mark.parametrize("began", [1., 9.])
@@ -140,6 +156,8 @@ async def test_a_reply_that_was_kept_back_wrongly_is_asked_for_again(began):
         await until(lambda: told(peer, "after all"))
         await asyncio.sleep(.1)
         assert len(told(peer, "That was for you after all: “Is that true, Loopy?”")) == len(told(peer, "after all")) == 1
+        await asyncio.sleep(1.6)
+        assert not told(peer, "Nobody heard you say this")  # or she would give the answer twice
         await replies(peer, "It is.", 3000)
         assert outputs.spoken
 
@@ -173,8 +191,7 @@ async def test_what_the_app_has_asked_it_to_say_is_said_whoever_is_talking():
         await until(lambda: outputs.spoken)
 
 
-async def test_it_stops_for_who_means_it_and_leaves_a_long_sentence_when_others_talk(monkeypatch):
-    monkeypatch.setattr("loopy.providers.gpt_live.OVER_S", .2)
+async def test_it_stops_for_who_means_it():
     async with patient_rig(judging=lambda: mind) as (provider, peer, outputs):
         mind = Mind()
         peer.user("Nod twice.", 100, 300)
@@ -193,22 +210,43 @@ async def test_it_stops_for_who_means_it_and_leaves_a_long_sentence_when_others_
         mind.over = provider.clock() - 5  # it has yielded by itself since
         await asyncio.sleep(.1)
         assert len(told(peer, "Yield immediately")) == 1
-    async with patient_rig(judging=lambda: mind) as (provider, peer, outputs):
+    async with patient_rig(judging=lambda: mind) as (provider, peer, outputs):  # and what comes after is not the rest of the sentence that was stopped
         mind = Mind()
         await replies(peer, "Once upon a time", seconds=.1)
-        mind.may, before = False, outputs.revoked
-        await replies(peer, " there was a lighthouse", 1200, .1)
-        assert not told(peer, "stop there")
-        quiet = b"\x40\x00" * 480
-        for _ in range(60):
-            peer.pcm.put_nowait(LOUD)
-            await asyncio.sleep(.01)
-        assert outputs.revoked == before and len(told(peer, "stop there")) == 1  # what is on its way is still heard
+        peer.user("Loopy, stop.", 1500, 2000)
+        mind.over = provider.clock()
+        await until(lambda: told(peer, "Yield immediately"))
+        mind.may, spoken = False, len(outputs.spoken)
+        await asyncio.sleep(.7)
+        await replies(peer, "there was a lighthouse", 2400, .1)
+        assert len(outputs.spoken) == spoken
+
+
+async def test_a_sentence_that_people_have_heard_begin_is_finished(monkeypatch):
+    """She draws a breath in it, and meanwhile others have begun to talk. That must not cut her off. Only what comes after its end is kept back."""
+    async with patient_rig(judging=lambda: mind) as (provider, peer, outputs):
+        mind = Mind()
+        await replies(peer, "The cart with square wheels,", seconds=.1)
+        mind.may, heard = False, len(outputs.spoken)
+        await asyncio.sleep(.8)
+        await replies(peer, " since the parade is so slow.", 2100, .1)
+        await until(lambda: len(outputs.spoken) >= heard + 5)
+        assert provider.captions["model"].text.endswith("slow.") and not told(peer, "Nobody heard")
+        await asyncio.sleep(.8)
         heard = len(outputs.spoken)
-        for _ in range(10):
-            peer.pcm.put_nowait(quiet)
-            peer.pcm.put_nowait(LOUD)
+        await replies(peer, "And the round one", 4000, .1)
+        await replies(peer, " kept rolling off.", 4400, .1)
+        assert len(outputs.spoken) == heard
+        await until(lambda: told(peer, "Nobody heard you say this: “And the round one kept rolling off.”"), timeout=3)
         await asyncio.sleep(.1)
+        assert len(told(peer, "Nobody heard")) == 1
+    monkeypatch.setattr("loopy.providers.gpt_live.BREATH_S", .7)  # after longer than a breath nobody waits for the rest of it
+    async with patient_rig(judging=lambda: mind) as (provider, peer, outputs):
+        mind = Mind()
+        await replies(peer, "The cart with square wheels,", seconds=.1)
+        mind.may, heard = False, len(outputs.spoken)
+        await asyncio.sleep(.8)
+        await replies(peer, " since the parade is so slow.", 2100, .1)
         assert len(outputs.spoken) == heard
 
 
@@ -255,3 +293,30 @@ async def test_nothing_is_done_that_people_have_only_asked_of_each_other():
         peer.function("body_action", 2300, action="stop_tracking")
         await until(lambda: len(peer.results) == 3)
         assert "each other" not in str(peer.results[2])
+
+
+async def test_the_voice_is_told_who_speaks_when_that_is_somebody_else():
+    async with patient_rig(judging=lambda: mind) as (provider, peer, _):
+        mind = Mind()
+
+        def heard():
+            return [e["content"].removeprefix("[APP NOTES] ") for e in peer.sent if e["type"] == "session.thinking.append" and "speaking now" in e["content"]]
+        await asyncio.sleep(.2)
+        assert not heard()
+        for name in ("Ada", "Bea", "Ada"):
+            mind.speaks = f"That is {name} speaking now, by the voice."
+            await until(lambda name=name: heard() and name in heard()[-1])
+            peer.emit("thinking.appended", client_event_id=[e for e in peer.sent if "speaking now" in str(e.get("content"))][-1]["event_id"])
+            await asyncio.sleep(.1)
+            mind.speaks = f"That is {name} speaking now, by the voice, out of your view, to your left."
+            await asyncio.sleep(.1)
+        assert heard() == [f"That is {name} speaking now, by the voice." for name in ("Ada", "Bea", "Ada")]
+
+
+async def test_a_line_says_when_it_was_said_and_not_only_when_its_text_came():
+    from loopy.judgment.live import TOLD_LATE_S
+    seen = []
+    async with patient_rig(on_observation=lambda kind, **v: seen.append((v.get("said"), v["provisional"])) if kind == "user_text" else None) as (provider, peer, _):
+        peer.user("I'm Ada, by the way.", start=2000, end=3200)
+        await until(lambda: seen and not seen[-1][1])
+        assert seen[-1][0] == pytest.approx((provider._started_at + 2 - TOLD_LATE_S - .5, provider._started_at + 3.2 - TOLD_LATE_S + .3))

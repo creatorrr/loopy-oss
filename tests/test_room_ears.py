@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from loopy.judgment.live import CERTAIN
 from loopy.motion.motion_stream import Beat
 from loopy.paths import CHECKOUT_ROOT
 from loopy.sound.catalog import library_root
@@ -176,6 +177,8 @@ def test_the_beat_is_where_the_music_puts_it_and_outlives_lost_sound_and_a_bang(
             assert 0 <= build <= 1 and 0 <= sure <= 1 and drop < a["at"]
             bars += [bar - START] if bar else []
     assert len(bars) > 20 and max(np.abs(beats - bar).min() for bar in bars) < 0.1  # it hears that the song counts to three
+    music = [Hark(a["at"], *a["room"]).music for a in answers]
+    assert max(music[:HZ // 2]) < .5 and min(music[6 * HZ:8 * HZ]) > CERTAIN  # and the judgment is told how certain it is that this is one
 
 
 def thumps(seconds, every, fill, seed=0):

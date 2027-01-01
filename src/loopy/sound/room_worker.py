@@ -525,7 +525,7 @@ class Room:
         if dropped and dropped[-1] != self.dropped:
             self.dropped = dropped[-1]
             seen += [("drop", self.zero + self.dropped - self.late)] if self.music.on else []
-        return dict(at=t, new=self._new(t, 10 * row[COL["onset"]], 20 * row[COL["jump"]]), room=[round(level, 1), round(speech, 3), round(10 * float(row[COL["onset"]]), 2), round(mine, 1)], beat=self._beat(),
+        return dict(at=t, new=self._new(t, 10 * row[COL["onset"]], 20 * row[COL["jump"]]), room=[round(level, 1), round(speech, 3), round(10 * float(row[COL["onset"]]), 2), round(mine, 1), round(self.music.likely, 3)], beat=self._beat(),
                     voice=voice,
                     taps=list(self.taps), seen=seen, stop=round(stop, 2), **(dict(tune=tune) if tune else {}))
 

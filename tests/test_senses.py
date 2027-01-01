@@ -112,6 +112,27 @@ def test_the_app_names_the_lock_that_it_gives_back_last(run, opened):
     assert opened
 
 
+@pytest.mark.parametrize("enrolled", [True, False])
+def test_a_gallery_of_voices_is_used_as_soon_as_it_is_there_though_no_setting_names_it(run, opened, monkeypatch, tmp_path, enrolled):
+    """Nobody has to set ``voice_gallery`` after tools/dev/voices.py, or whoever it has put in would never be named."""
+    import json
+
+    from loopy.perception import voice
+
+    path = tmp_path / "voices.json"
+    if enrolled:
+        row = dict(name="Ada", consent="yes, 1 May 2026", embeddings=[[1., *[0.] * 255]] * 3)
+        path.write_text(json.dumps(dict(version=2, model_sha256=voice.MODEL_SHA, profiles=[row])))
+    monkeypatch.setattr(voice, "place", lambda: path)
+
+    async def serve(host):
+        names = host.diarization.voice
+        assert (list(names.gallery.profiles) if names else None) == (["Ada"] if enrolled else None)
+
+    run(serve, *"--mode network --host 127.0.0.2 --hardware-id nobody --diarization on --body-checkpoint".split(), str(tmp_path))
+    assert opened
+
+
 def test_quick_words_are_off_unless_asked_for_and_hear_what_the_ears_hear_while_loopy_is_awake(run, opened, monkeypatch, tmp_path):
     from loopy.sound.words import QuickWords
 

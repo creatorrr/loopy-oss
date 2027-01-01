@@ -751,6 +751,21 @@ def decision_client(args, consumer, credential):
     return ReadsClient(args.reads_url, timeout=timeout, lane=consumer)
 
 
+def own_voices(args):
+    """Whom she may know by the voice: from what tools/dev/voices.py made for this computer, or else from the older file of a saved setting.
+    None if neither is there or can be read. Then voices have no names, and that is no reason not to wake."""
+    from loopy.perception import voice
+    for path in (None if args.mode == "simulator" else voice.place(), args.voice_gallery):
+        try:
+            if path is not None and path.is_file():
+                gallery = voice.VoiceGallery.load(path)
+                LOG.info("Voices are matched on this computer, %s in the gallery", len(gallery.profiles))
+                return gallery
+        except Exception as wrong:
+            LOG.warning("The gallery of voices in %s cannot be read (%s: %s)", path.parent.name, type(wrong).__name__, str(wrong)[:120])
+    return None
+
+
 def own_faces(args, host, body_policy):
     """What matches faces on this computer, or None. She does without if anything of it is missing."""
     from loopy.perception import faces
@@ -798,17 +813,23 @@ async def run_connected(args: argparse.Namespace):
         worker = PolicyWorker(args.body_checkpoint or Path.home()/"loopy-body-gym/adapter")
         if args.speech_director:
             worker.speech_director = args.speech_director.expanduser()
+        # The stream never asks the model, which takes about 18 s and 12 GB to load. Only a checkpoint that answers in reactions is there for the stream.
+        asked = args.body_motion != "stream" or worker.uses_reactions
         try:
             try:
-                await worker.start()
+                if asked:
+                    await worker.start()
             except (OSError, RuntimeError, TimeoutError, ValueError) as exc:
                 LOG.error("Gemma startup failed (%s). Check the checkpoint at %s and "
                           "the worker installed by scripts/loopy-sim setup-body-policy.",
                           type(exc).__name__, worker.checkpoint)
                 raise
             if args.mode == "network" and not worker.uses_conversation:
+                LOG.error("There is no conversational checkpoint at %s. Check the path and the worker installed by "
+                          "scripts/loopy-sim setup-body-policy.", worker.checkpoint)
                 raise ValueError("Physical Gemma trials require a conversational checkpoint with path rehearsal")
-            LOG.info("Gemma body policy loaded from %s", worker.checkpoint)
+            folder = "%s only tells how she speaks" if worker.checkpoint.is_dir() else "There is no checkpoint at %s"
+            LOG.info("Gemma body policy loaded from %s" if asked else "Gemma is not loaded, since the stream moves the body. " + folder, worker.checkpoint)
             return await _run_connected(args, body_worker=worker)
         finally:
             await worker.close()
@@ -1106,6 +1127,8 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                                           workspace_briefing_configured=bool(workspace_token), text_reader=bool(text_reader),
                                           media_resolution=args.media_resolution)
             host.hardware = None if simulator else HardwareController(host, mini, args.host, args.hardware_id)
+            if host.hardware is not None:
+                host.hardware.on_wake = args.motors_on_wake and not args.no_motion
             sidechannel = Sidechannel(args.socket or default_socket(), host.handle)
             recovery = outage = None
             if not args.no_motion and not args.no_motion_recovery:
@@ -1140,17 +1163,14 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
             perception, faces = None, None if simulator else own_faces(args, host, body_policy)
             if faces is not None:
                 host.faces, services["faces"] = faces, faces.run
+            voice = None
             if args.diarization != 'off':
                 from loopy.perception.diarization import Diarization
-                voice = None
-                if args.voice_gallery:
-                    from loopy.perception.voice import (
-                        VoiceGallery,
-                        VoiceRecognition,
-                        VoiceWorker,
-                    )
-                    voice = VoiceRecognition(VoiceGallery.load(args.voice_gallery),
+                if (gallery := own_voices(args)) is not None:
+                    from loopy.perception.voice import VoiceRecognition, VoiceWorker
+                    voice = VoiceRecognition(gallery,
                         active=lambda: host.runtime.snapshot.state == 'engaged', clock=host.clock,
+                        hides=lambda name: name.casefold() in getattr(getattr(host, 'keepsake', None), 'unsaid', ()),
                         worker_factory=lambda: VoiceWorker(args.voice_python, args.voice_model))
                     services['voice-recognition'] = voice.run
                 host.diarization = Diarization.for_host(host, mode=args.diarization,
@@ -1224,6 +1244,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                     host.keepsake = Keepsake(gaze_through(lookout.calibration if lookout else attention.calibration, host.hub), forgotten)
                     host.keepsake.outside = getattr(host, "outside", None) or Saved(None if simulator else private_place())
                     host.keepsake.shows_a_face = face_finder()
+                    host.keepsake.voices = tuple(voice.gallery.profiles) if voice is not None else ()
                     if getattr(body_policy, "stream", None) is not None:
                         host.keepsake.nameless = body_policy.stream.forget_names
                     if lookout is not None:

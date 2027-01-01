@@ -53,6 +53,7 @@ class HardwareController:
         self.health_factory = health_factory or RobotHealth
         self.queue = asyncio.Queue(maxsize=1)
         self.busy = False
+        self.on_wake = False  # whether a wake word may switch the motors on
         self.wake_blocked = False
         self.antennas_released = False
         self.current = {'status': 'unknown', 'motors': [], 'measured_at': None}
@@ -82,6 +83,17 @@ class HardwareController:
         self.current = self.current | {'operation': ident, 'status': 'pending', 'reason': None}
         self.queue.put_nowait((ident, action))
         return self.host._reply(True, 'queued', operation=ident)
+
+    async def motors_on(self, limit=20.):
+        """Switches the motors on for a wake word that finds them off, in the way that Play does it. Why not, or None."""
+        ident = f'wake-{time.monotonic():.3f}'
+        reply = self.submit(ident, 'enable_motors')
+        deadline = time.monotonic() + limit
+        while reply['accepted'] and time.monotonic() < deadline:
+            if self.current.get('operation') == ident and self.current['status'] in ('completed', 'failed'):
+                return self.current['reason']
+            await asyncio.sleep(.02)
+        return 'the motors did not answer in time' if reply['accepted'] else reply['reason']
 
     def set_target(self, **target):
         # The existing Motion.run is still the only target producer. During

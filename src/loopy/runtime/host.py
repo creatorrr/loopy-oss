@@ -9,6 +9,7 @@ import asyncio
 import hashlib
 import http.client
 import json
+import logging
 import math
 import secrets
 import time
@@ -25,6 +26,8 @@ from loopy.prompts import SessionCaps
 from loopy.prompts.body import gemini_tools
 from loopy.runtime.runtime import Channel, Effect, Source, State, Supervisor
 from loopy.runtime.tools import runtime_tools as runtime_tools
+
+LOG = logging.getLogger("loopy.host")
 
 
 def _text(value, limit=128):
@@ -513,7 +516,8 @@ class LoopyHost:
 
     def _write_talk(self, own, utterance, at, values):
         from loopy.providers.talk_notes import LOOPY, speaker
-        voices = None if own or self.hub.diarization is None else self.hub.diarization.recent()
+        voices, said = None if own else self.hub.diarization, values.get("said")
+        voices = voices and (voices.between(*said) if said else voices.recent())
         self.withdraw_talk(self.talk.hear(at, utterance, LOOPY if own else speaker(voices), values.get("text", ""),
                                           cut=own and values.get("status") != "complete"))
 
@@ -881,6 +885,15 @@ class LoopyHost:
                 or self.robot_unavailable is not None):
             self.wake.take_audio()
             return
+        hardware = getattr(self, 'hardware', None)
+        if getattr(hardware, 'on_wake', False) and not (self.motion.enabled or hardware.wake_blocked):  # started in bed, with the motors off
+            why = await hardware.motors_on()
+            if why or self.runtime.snapshot.state != State.ASLEEP:
+                if why:
+                    LOG.warning("Hey Loopy was heard, but the motors stay off: %s", why)
+                    self.last_notice = "motors_stay_off"
+                    self.wake.set_listening(True)
+                return
         self._request_wake(retained=True)
 
     def _request_wake(self, *, retained=False, continuation=None):

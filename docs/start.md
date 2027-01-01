@@ -4,7 +4,7 @@ Start from the [checkout](../README.md). The tested development setup was an App
 
 ## First install
 
-Use a native Mac terminal. You need Git, [uv](https://docs.astral.sh/uv/), Node 24 or later and pnpm. The media libraries (GStreamer, WebRTC) come with the setup, and no account is needed for any download. **It takes about 5 minutes on a fast line and 28 GB of disk**, 15 of them for Gemma and Whisper. Awake, Loopy uses about 14 GB of memory, 12 of them for Gemma. We tried her on a Mac with 36 GB.
+Use a native Mac terminal. You need Git, [uv](https://docs.astral.sh/uv/), Node 24 or later and pnpm. The media libraries (GStreamer, WebRTC) come with the setup, and no account is needed for any download. **It takes about 5 minutes on a fast line and 28 GB of disk**, 15 of them for Gemma and Whisper. Awake, Loopy uses about 14 GB of memory, 12 of them for Gemma, which the streaming body does not load. We tried her on a Mac with 36 GB.
 
 Clone the repository with its submodules as in the [README](../README.md) and run these from its root.
 
@@ -65,7 +65,7 @@ This starts the whole app on your Mac against a pretended robot, a drawn room wi
 
 It takes five to six minutes. The end should say `time is up`, `Motors off: True` and `Left running: {}`, and names the folder with the recording and `report.json`. Her OpenAI key is made up, so about once a minute the notes of the talk are refused and `app.log` says `401 Unauthorized`. That is expected and costs nothing.
 
-Without options this is the streaming body. `--plans` tries the default one, which nods but refuses the dance of this script. `--character new` is the other character, and `--no-kills` leaves the helpers alone. It wants 24 GB of free memory, 20 GB of free disk, mains power and a Mac that is not busy, and says which of them is missing. Whether your robot, your network and your OpenAI account work, only `scripts/loopy doctor` and a first conversation can tell.
+Without options this is the streaming body. `--plans` tries the default one, which nods but refuses the dance of this script. `--character new` is the other character, and `--no-kills` leaves the helpers alone. It wants 14 GB of free memory (24 with `--plans`), 20 GB of free disk, mains power and a Mac that is not busy, and says which of them is missing. Whether your robot, your network and your OpenAI account work, only `scripts/loopy doctor` and a first conversation can tell.
 
 ## One conversation
 

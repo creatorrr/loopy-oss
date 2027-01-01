@@ -335,7 +335,7 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
 
     from loopy.devices import devices, health, sim_audio, sim_room
     from loopy.motion import motion
-    from loopy.perception import diarization, keepsake, puppy_tilt, watching
+    from loopy.perception import diarization, keepsake, puppy_tilt, voice, watching
     from loopy.providers import gpt_media, gpt_tools, outside
     from loopy.runtime import app
     from loopy.runtime.arguments import parser, validate_args
@@ -389,7 +389,8 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
         return told
 
     args = parser().parse_args(options(folder, sockets, character, talk.clock, talk.place, talk.web)
-                               + (["--room-file", str(folder.parent / f"{talk.memory}.npz")] if talk.memory else []))
+                               + (["--room-file", str(folder.parent / f"{talk.memory}.npz")] if talk.memory else [])
+                               + (["--voice-gallery", str(world.gallery_of_voices(sockets, talk.hears))] if talk.hears else []))
     validate_args(args)
     args.coordination, args.live_history_mode = "off", "native"  # no notebook, and nothing of an earlier talk
     telling, log = Told(notes), logging.getLogger("loopy")
@@ -402,7 +403,7 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
                 (reachy_mini, "ReachyMini", world.mini_class(motors)), (health, "RobotHealth", world.health_class(motors)), (app, "ROOT", folder),
                 (devices, "owner_lock_path", lambda *_: sockets / "lock"), (sim_room, "SimRoomCamera", lambda *_, **__: room),
                 (sim_audio, "SimAudio", lambda _: air), (watching, "Watching", world.eyes_class(room)), (puppy_tilt, "SDKFaceDetector", faces),
-                (motion, "FaceDetector", faces), (diarization, "Worker", world.speakers_class(air)), (names, "fetched", lambda: None),
+                (motion, "FaceDetector", faces), (diarization, "Worker", world.speakers_class(air)), (voice, "VoiceWorker", world.listener_class(air, talk.hears)), (names, "fetched", lambda: None),
                 (gpt_media, "LivePeer", peer), (keepsake, "gallery_names", world.gallery(room, talk.known) if talk.known else keepsake.gallery_names),
                 (outside, "Outside", functools.partial(outside.Outside, transport=world.Pages(talk.pages)) if talk.pages else outside.Outside), (gpt_tools, "delegation", cheaper), (app, "serve", serve), (LoopyHost, "observe_provider", observed)):
             await app._run_connected(args, body_worker=world.Policy())

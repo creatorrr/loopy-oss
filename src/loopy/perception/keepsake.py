@@ -15,8 +15,9 @@ It has no picture of anybody: none with a name to it may go to OpenAI, which doe
     keepsake.place("cup")                  the thing that is meant, if anybody knows where it is
     keepsake.marks(now, pose, calibration) names of people and things, and where they are in or beside a picture taken from this pose
 
-It recognises nobody. A name is here because somebody said it, which counts most, or the enrolled gallery knows the face
-(``perception/faces.py``). It stays with whoever was in view without a break, or came back within ``AWAY_S`` to the same place
+It recognises nobody. A name is here because somebody said it, or because the enrolled gallery knows the face (``perception/faces.py``),
+which counts more than whatever somebody else says about that face: people joke, and Loopy has eyes. Only whoever it is can take that
+name away, and what the others say is kept as a claim that the voice hears of. A name stays with whoever was in view without a break, or came back within ``AWAY_S`` to the same place
 in the same clothes. Whoever comes back later is somebody new, dressed like somebody known, unless the gallery knows better. All of it is in memory only, and gone two minutes after
 Loopy fell asleep or as soon as Play ends.
 
@@ -136,6 +137,7 @@ class Person:
     sightings: int = 1
     name: str = ""
     by: str = ""  # who the name is from: said, or the gallery
+    own: bool = False  # it was said, and by themselves
     faced: bool = False  # it was said, and the gallery has agreed
     known_at: float = 0.  # when that was, or when they last came back
     given_at: float = 0.  # when it was given, however often they came back since
@@ -236,6 +238,9 @@ class Keepsake:
         self.back = []  # (person, seconds gone) of whoever returned and was not told of yet
         self.wrong = {}  # {name: when the gallery took it back}, for the same
         self.gave = {}  # {name: when somebody in view last had it from the gallery}
+        self.claims = {}  # {(name by the gallery, what somebody else called them or ""): when they said so last}
+        self.denied = {}  # {name by the gallery: when they themselves said that this is not who they are}
+        self.voices = ()  # whose voices are known as well (``perception.voice``). One without a name is hardly theirs
         self.stays = -math.inf  # when somebody was last to be forgotten whose face is still in the gallery, which is not forgotten here
         self.mind = None  # a ``judgment.mind.LiveMind``, which knows what Loopy has been up to by itself
         self.room = None  # a ``perception.room.Room``, the pictures of where she stands. They outlast a sleep and the end of Play
@@ -251,7 +256,7 @@ class Keepsake:
     def clear(self):
         if self.people or self.things:
             self.revision += 1
-        self.people, self.things, self.back, self.wrong, self.gave, self.frame = [], [], [], {}, {}, None
+        self.people, self.things, self.back, self.wrong, self.gave, self.claims, self.denied, self.frame = [], [], [], {}, {}, {}, {}, None
         self.unwanted.clear()
         self.unsaid.clear()
 
@@ -300,8 +305,8 @@ class Keepsake:
                 p.number = self.serial = self.serial + 1
 
     def _recognise(self, now, p, name):
-        """The gallery is sure of somebody who is in the newest picture. What was said counts more."""
-        if p.unkept or p.by == "said" and name.casefold() != p.name.casefold():  # so that is who they are, and nobody else either is to be told
+        """The gallery is sure of somebody who is in the newest picture. That counts more than what others have called them until now."""
+        if p.unkept or p.by == "said" and p.own and name.casefold() != p.name.casefold():  # so that is who they are, and nobody else either is to be told
             self.unsaid |= {name.casefold()} - {""}
         p.faced = p.by == "said" and name.casefold() == p.name.casefold()
         if not name or name.casefold() in self.unsaid or name == p.name:
@@ -311,7 +316,9 @@ class Keepsake:
             return
         if old is not None:  # nobody is in two places, so whoever is not here now was them, however they sat and were dressed
             self._was(p, old, now)
-        p.name, p.by, p.known_at, p.given_at = name, "gallery", now, now
+        if p.by == "said":
+            self.claims[name, p.name] = now
+        p.name, p.by, p.own, p.known_at, p.given_at = name, "gallery", False, now, now
 
     def _was(self, p, old, now):
         """It is one person, met before and now taken for somebody new."""
@@ -417,9 +424,11 @@ class Keepsake:
 
     # What is said.
 
-    def name(self, now, name, x=None, heard=True):
+    def name(self, now, name, x=None, heard=True, own=None):
         """Somebody said who that is. Returns what became of it. ``heard`` is False where only the voice says so. It may have that from the tag
-        in its picture, and what the gallery thinks does not become what somebody said by coming back."""
+        in its picture, and what the gallery thinks does not become what somebody said by coming back. ``own`` is who has said it of
+        themselves, as ``TalkNotes.their_own`` tells it. Whatever anybody else says, a face that the gallery knows keeps its name. Somebody who says
+        "I'm Sam" from beside is no reason to call whoever is in view so."""
         name = plain(name, 40)
         if not name:
             return "invalid_name"
@@ -428,16 +437,27 @@ class Keepsake:
         if known is not None and known.by == "gallery" and known in self.here(now):  # the voice points roughly, and the face says who is meant
             return "kept"
         if p is None:
-            return why
-        if not heard and p.by == "gallery" and p.name.casefold() == name.casefold():
+            here = self.here(now) if why == "which_person" else ()
+            return "known_face" if here and all(q.by == "gallery" for q in here) else why
+        own = own is not None and (own.casefold() == p.name.casefold() or p.name not in self.voices and (not own or own.startswith("voice ")))
+        if p.by == "gallery" and p.name.casefold() == name.casefold() and not (heard and own):
             return "kept"
+        if p.by == "gallery" and not own:
+            self.claims[p.name, name] = now
+            return "known_face"
         if known is not None:  # who was just named has the name, and whoever is not here now was them before
             self._was(p, known, now)
-        if p.by == "gallery" and p.name.casefold() != name.casefold():
-            self.unsaid.add(p.name.casefold())
-        p.name, p.by, p.faced, p.known_at, p.given_at, p.unkept = name, "said", False, now, now, False
+        self.takes(now, p, name, own)
+        p.unkept = False
         self.unsaid.discard(name.casefold())
         return "kept"
+
+    def takes(self, now, p, name, own):
+        """They have the name that somebody said. If they said it themselves, it holds against whoever the gallery takes them for."""
+        if p.by == "gallery" and p.name.casefold() != name.casefold():
+            self.unsaid.add(p.name.casefold())
+            self.denied[p.name] = now
+        p.name, p.by, p.own, p.faced, p.known_at, p.given_at = name, "said", own, False, now, now
 
     def take_back(self, now, name):
         """The gallery was wrong about whoever it has given that name, and does not wait for the next look to say so."""
@@ -454,6 +474,8 @@ class Keepsake:
             if p.by == "gallery" and p.name in wrong:
                 p.name = p.by = ""
         if wrong:
+            self.denied |= dict.fromkeys(wrong, self.looked_at)
+            self.claims = {k: at for k, at in self.claims.items() if k[0] not in wrong}
             self.unsaid |= {n.casefold() for n in wrong}
             self.revision += 1
             self.nameless()
@@ -543,6 +565,7 @@ class Keepsake:
             return "not_found"
         if (self.unsaid - before) & {n.casefold() for n in self.gave}:
             self.stays = now
+        self.claims = {k: at for k, at in self.claims.items() if k[0].casefold() not in self.unsaid}
         self.unwanted |= {t.name.casefold() for t in gone}
         self.revision += 1
         self.forgotten()

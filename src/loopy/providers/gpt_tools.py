@@ -384,6 +384,7 @@ OUTSIDE = frozenset({"look_up", "weather", "news", "whereabouts"})  # what comes
 OUTLASTS = frozenset({"follow_person", "keep_in_mind"})  # still wanted when people have talked on meanwhile, and more than once in a turn
 MOVES = frozenset({"direct_body", "find_object", "face_tilt", "set_body_state"})  # and these, if nobody takes them back and nothing newer is asked for
 READS = OUTSIDE | {"recall_memory", "read_text", "memstore_recall", "memstore_personal_briefing", "memstore_workspace_briefing"}  # nor does it do any harm to look something up
+GLANCES = frozenset({"look", "glance", "inspect", "follow", "scan", "check_in", "peek", "side_eye", "double_take"})  # steps of a performance that only turn her eyes somewhere
 BODY = frozenset({"move", "look_around", "body_action", "set_body_state", "dance", "perform", "find_object", "follow_person"})  # their names for the backend
 WORDS_LATE_S = 1.  # the words of a request can arrive after the delegation that they led to
 TALKS_ON_S = .8  # so long a movement waits for somebody to finish speaking, who may still take it back
@@ -399,6 +400,10 @@ TAKES_BACK = re.compile(
     r"|रुको|रुक|नहीं|मत|बस|छोड़ो|छोड़|बंद|रहने दो|जाने दो|ruko|ruk|nahi|nahin|mat|bas|chhodo|chhod|band|rehne do|jaane do)(?!\w)", re.I)
 
 
+# A look needs more than a "no" to be taken back: "No, no, higher up" and "not that, up!" ask for it once more.
+CALLED_OFF = re.compile(
+    r"(?<!\w)(?:stop|wait|not (?:now|any ?more)|no\W+(?:need|thanks|thank you)|actually\W+no(?=\W*$)|forget (?:it|about|the|that)|don['’]?t(?=\W*$|\W*[.!?,;]| (?:look|turn|move|bother|do (?:it|that)))|never ?mind|cancel|hold (?:on|still|it)|freeze|enough|leave (?:it|\w+ alone)|let it go|drop it|skip it|too late|doesn['’]?t matter|be quiet|shut up"
+    r"|रुको|रुक|मत|बस|छोड़ो|रहने दो|जाने दो|ruko|ruk|mat|bas|chhodo|rehne do|jaane do)(?!\w)", re.I)
 STOPS = re.compile(r"(?<!\w)(?:stop|freeze|hold still|don['’]?t move|enough|रुको|रुक|बस|ruko|ruk|bas)(?!\w)", re.I)  # obeyed whoever says them to whomever
 _DO = r"(?:look|turn|nod|shake|dance|wave|tilt|bow|follow|find|come|face|wiggle|jump|laugh|sigh|sneeze|yawn|peek|point|lean|show me)(?!\w)"
 # Words that ask a body for something, where a wish has them. "The point is, it's my turn to cook" is none. GPT-Live often begins a sentence with
@@ -415,16 +420,26 @@ def spoken(text):
     return re.sub(r"\[\w+ ?\]?", lambda sound: " " * len(sound[0]), text)
 
 
-def takes_back(before, words):
+def takes_back(before, words, how=TAKES_BACK):
     """Whether these words may take back what was asked for before them. "Dance until I say stop" does not."""
     both = before + words
     stops = lambda text: sum(order in ("stop", "hold") for order in found(text)[0])  # what the body itself obeys, such as "keep still"  # noqa: E731
-    return stops(both) > stops(before) or any(m.start() >= len(before) and not LATER.search(both[max(0, m.start() - 60):m.start()]) for m in TAKES_BACK.finditer(both))
+    return stops(both) > stops(before) or any(m.start() >= len(before) and not LATER.search(both[max(0, m.start() - 60):m.start()]) for m in how.finditer(both))
 
 
 def holds_still(request):
     """Whether a call is a stop, which waits for nothing and nobody."""
     return request[0] == "direct_body" and request[1].get("hold_across_interruptions", False) and "movement" not in request[1]
+
+
+def only_looks(request):
+    """Whether a call only turns her eyes to somebody or something, silently. A wrong look does no harm, and one that is asked about again because
+    people have talked on comes too late. A search takes her all round the room, and "no, the wooden canoe" or "no, it floats over there"
+    changes what she looks for. So it is asked about as before."""
+    name, args = request
+    steps = args["perform"].get("steps") or () if "perform" in args else ()
+    return "with_sound" not in args and (name in ("follow_person", "face_tilt") or "look_around" in args or args.get("focus") == "speaker"
+                                         or args.get("movement", "").startswith("look_") or bool(steps) and all(step["skill"] in GLANCES for step in steps))
 
 
 def lets_go(request):
@@ -507,20 +522,21 @@ class Functions:
         words = spoken("".join(w for at, w in cap.pieces if a.offset <= at < b.offset)) if a and a is not b else ""
         return bool(ASKS.search(words) or not same and re.search(r"\w", words))
 
-    def _why_not(self, request, cap, name, now, waited):
+    def _why_not(self, request, cap, parsed, now, waited):
         """What speaks against carrying out a call. Nothing if it is "", and None as long as nobody can tell."""
+        name, looks = parsed[0], only_looks(parsed)
         moves = name in MOVES | READS | OUTLASTS
         before, new, later = self.news(cap, request, 0 if moves else SAME_BREATH_MS)
         speaks = self.voiced > max(c.at for c in (cap, *later)) - WRITTEN_S or not all(c.settled.is_set() for c in (cap, *later))
-        if speaks and waited < (TALKS_ON_S if moves else OVER_S):
+        if speaks and waited < (TALKS_ON_S if moves else OVER_S):  # a look, too, since what is not written down yet may be a stop
             return None
         if name not in OUTLASTS and not self.ours(max(cap.start, request.offset - HEARD_MS), request.offset):
             return "Not done, because people here said that to each other and not to Loopy. Nothing is open. Stay quiet."
         newer = {c.ident for c in later}
         if name in MOVES and (request.created < self.moved_for or any(r.pending and r.utterance in newer for r in self.requests.values())):
             return "Not done, because something else was asked for later."
-        gone_on = bool(new.strip()) and now - request.created > GONE_ON_S
-        doubtful = gone_on or takes_back(before, new) if moves else bool(new.strip())
+        gone_on = bool(new.strip()) and not looks and now - request.created > GONE_ON_S
+        doubtful = gone_on or takes_back(before, new, CALLED_OFF if looks else TAKES_BACK) if moves else bool(new.strip())
         if doubtful and request.asked < 2:  # somebody who never stops talking says "no" all the time
             request.told, request.asked = request.told + new, request.asked + 1
             return (f"Not done yet, because more was said meanwhile. All of it: “{(before + new).strip()[-300:]}”. If they still want it, "
@@ -549,7 +565,7 @@ class Functions:
                 elif parsed is None or at_once or lets_go(parsed):
                     why = ""
                 else:
-                    why = self._why_not(request, cap, parsed[0], now, waited)
+                    why = self._why_not(request, cap, parsed, now, waited)
                 if why is None:
                     break
                 request.pending.pop(0)

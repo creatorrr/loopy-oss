@@ -187,6 +187,34 @@ def test_a_sound_is_as_loud_as_it_stands_out_and_gets_its_name_later(scene):
     assert scene.at(109.2, AHEAD, MODES).sounds[-1].loud == "loud"  # without a level to go by
 
 
+def test_she_gets_used_to_the_bangs_of_a_machine_but_not_to_a_louder_one(scene):
+    """It may bang every few minutes, and she need not jump each time."""
+    def bang(at, level):
+        for t in np.arange(at - 1., at + .6, .02):
+            scene.room([Hark(t, level if at <= t < at + .1 else -45., 0., 0.)], False)
+        scene.hear(Seen("bang", at))
+        return scene.at(at + .5, AHEAD, MODES).sounds[-1].like_before
+
+    assert [bang(at, -18.) for at in (200., 260., 420., 600.)] == [0, 0, 0, 3]
+    assert bang(700., -30.) == 4 and bang(800., -8.) == 0
+    assert bang(820., -20.) == 5
+    scene.name(820., "alarm", .9)  # which was none, then
+    assert scene.at(820.6, AHEAD, MODES).sounds[-1].what == "alarm" and bang(900., -20.) == 5
+    assert bang(2000., -20.) == 0  # and an hour later it is news again
+
+
+def test_a_row_of_bangs_counts_once(scene):
+    """A machine bangs every few minutes. Bangs close together are one event, so the next single ones are still news."""
+    def bang(at, level):
+        for t in np.arange(at - 1., at + .6, .02):
+            scene.room([Hark(t, level if at <= t < at + .1 else -45., 0., 0.)], False)
+        scene.hear(Seen("bang", at))
+        return scene.at(at + .5, AHEAD, MODES).sounds[-1].like_before
+
+    assert [bang(at, -5.) for at in (150., 153., 156., 159.)] == [0, 1, 2, 3]
+    assert [bang(at, -6.) for at in (300., 330., 390.)] == [0, 0, 3]  # and the third one is not
+
+
 def sounds(scene, begin, until, level, speech=0., voice=math.inf, mine=-math.inf):
     """Something stands out from the quiet at ``begin``. When that was first told, or None. ``voice`` is when the ears are sure that somebody speaks."""
     first = None
@@ -429,6 +457,55 @@ def test_what_only_seemed_to_have_a_beat_is_no_music_for_long_and_a_song_goes_on
     scene.hear(Seen("music_start", 132.))  # it was music after all
     scene.pulse(150., None)
     assert scene.at(150., AHEAD, MODES).music[0].going
+
+
+def test_a_machine_that_passes_for_music_has_no_beat_to_dance_to(scene):
+    """To the ear a steady noise can be music for a long time, with a beat of which it is never sure."""
+    def goes(begin, until, sure):
+        for now in np.arange(begin, until, .02):
+            scene.pulse(now, Beat(now, .43, sure=sure))
+        (tune,) = scene.at(until, AHEAD, MODES).music
+        return tune.going, tune.bpm
+
+    scene.hear(Seen("music_start", 101.))
+    assert goes(101., 119., .46) == (True, None)
+    assert goes(119., 119.23, .85) == goes(119.23, 128., .46) == (True, None)  # a single look may be as sure as that of a machine, too
+    assert goes(128., 128.2, .5) == (True, None) and goes(128.2, 128.3, .5) == (True, 140)  # a song that is sure of itself late gets its dance at once
+    assert goes(128.3, 130., .1) == (True, 140)  # and keeps it
+    scene.hear(Seen("music_stop", 130.))
+    scene.hear(Seen("music_start", 138.))
+    assert goes(138., 138.3, .1) == (True, 140)
+    scene.hear(Seen("music_stop", 139.))
+    scene.hear(Seen("music_start", 200.))  # a minute later it may be anything
+    assert goes(200., 203., .4) == (True, None)
+
+
+def test_a_machine_that_pauses_and_goes_on_is_still_no_song(scene):
+    """It may stop and turn the other way every half minute. Nothing of that proves a beat."""
+    def goes(begin, until):
+        for now in np.arange(begin, until, .02):
+            scene.pulse(now, Beat(now, .43, sure=.46))
+        return [t.bpm for t in scene.at(until, AHEAD, MODES).music]
+
+    for begin in (101., 125., 149.):
+        scene.hear(Seen("music_start", begin))
+        assert goes(begin, begin + 12) == [None]
+        scene.hear(Seen("music_stop", begin + 12))
+        assert goes(begin + 12, begin + 18) == [None]  # the beat is still there, and is no thin music either
+
+
+def test_a_song_whose_beat_nobody_can_count_is_danced_to_all_the_same(scene):
+    """A voice or one instrument alone, or a big band: the ears are certain of the music, and hardly ever of the beat."""
+    def goes(begin, until, music):
+        for now in np.arange(begin, until, .02):
+            scene.room([Hark(now, -25., 0., 0., -90., music)], False)
+            scene.pulse(now, Beat(now, .43, sure=.2))
+        return scene.at(until, AHEAD, MODES).music[0].bpm
+
+    scene.hear(Seen("music_start", 101.))
+    assert goes(101., 110., .95) is None  # a machine may come so far
+    assert goes(110., 110.9, 1.) is None and goes(110.9, 111.1, 1.) == 140
+    assert goes(111.1, 120., .5) == 140  # and she does not think better of it
 
 
 def test_a_beat_that_nobody_is_sure_of_is_no_music(scene):

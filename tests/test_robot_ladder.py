@@ -107,6 +107,28 @@ def test_motors_that_somebody_has_switched_off_are_never_switched_on_again(tmp_p
     assert code == 4 and "not tucked" in text and "by hand" in text
 
 
+def test_two_ways_to_bed_are_tried_in_turn_and_measured_alike(tmp_path):
+    report, puppet = climb(tmp_path, rungs=[ladder.BEDS])
+    (rung, end), beds = report["rungs"], report["rungs"][0]["beds"]
+    assert rung["passed"] and end["passed"] and ladder.ended_safely(report, puppet) is None and [mode for _, mode in puppet.modes] == ["enabled", "disabled"]
+    assert [b["way"] for b in beds] == ["by way of upright", "in one glide"] * 3 and all(b["tucked"] for b in beds)
+    assert rung["upright"]["seconds"] == pytest.approx(4.5, abs=.2) and rung["glide"]["seconds"] == pytest.approx(2.3, abs=.1)
+    assert puppet.sent[-1][0] - puppet.sent[0][0] < 110  # with the start and the End less than two minutes
+
+
+def test_what_trembles_is_told_from_what_was_asked_for():
+    t = np.arange(0., 6., .02)
+    sent = np.zeros((len(t), 10))
+    sent[:, 0], sent[:, 6] = t, 40 * np.clip(t - 2, 0, 2)
+    read, turns = sent.copy(), np.zeros((len(t), 4))
+    read[:, 6] += .5 * np.sin(2 * np.pi * 6 * t)
+    turns[:, 0], turns[:, 2] = t, np.radians(8 * np.sin(2 * np.pi * 7 * t) * (t < 3) + 20 * np.clip(2 - 2 * abs(t - 3), 0, 1))  # it shakes for a second, and turns on purpose
+    found = ladder.trembling(sent, read, turns, 2., 4.)
+    assert found["left_ear"] == pytest.approx(.5 / 2 ** .5, abs=.03) and found["right_ear"] < .01
+    assert found["head"] == pytest.approx(8 / 2 ** .5 * (1 / 2.3) ** .5, abs=.6) and found["seconds"] == 2 and found["head_energy"] == pytest.approx(32, abs=10)
+    assert "head" not in ladder.trembling(sent, read, [], 2., 4.)
+
+
 def test_the_end_alone_does_not_switch_on_a_body_that_lies_there_without_motors(tmp_path, monkeypatch):
     class Lying(up()):
         def __init__(self, seed):
@@ -279,7 +301,7 @@ def test_it_looks_at_the_robot_again_before_the_motors_come_on(tmp_path, monkeyp
 def test_a_head_that_leaves_its_rest_without_motors_is_not_called_tucked(tmp_path):
     async def meddle(climbing, puppet):
         while "disabled" not in [mode for _, mode in puppet.modes]:
-            await asyncio.sleep(.01)
+            await asyncio.sleep(.001)  # or it has looked already
         puppet.last = np.array([0., 5., 0., 0., -170., 170., 0., 0., -.02])
 
     report, puppet = climb(tmp_path, rungs=[2], meddle=meddle)
@@ -301,7 +323,7 @@ def test_a_target_too_close_to_the_shell_is_never_sent(tmp_path):
 
     report, puppet = climb(tmp_path, rungs=[4], meddle=meddle)
     assert report["trouble"]["kind"] == "clearance" and report["end"]["done"] and not puppet.on
-    assert np.ptp(np.array(seen["after"]), axis=0).max() < .1  # it stands where it was sent last, and only then begins to go home
+    assert np.ptp(np.array(seen["after"]), axis=0).max() < .4  # it goes home from where it was sent last, an ear of it first
 
 
 def test_the_clearance_is_the_writers_own_with_a_torso_that_is_late(tmp_path):
@@ -492,7 +514,7 @@ def test_a_rung_needs_the_one_before_it(alone, tmp_path, monkeypatch):
     (done / "report.json").write_text(json.dumps(dict(rungs=[dict(rung=0, passed=True), dict(rung=1, passed=False)])))
     monkeypatch.setattr(ladder.Robot, "meet", lambda self: (dict(control_mode="disabled"), ["somebody"]))
     assert "Somebody else" in refused(*alone, "--rung", 1)
-    assert "Rung 1 has not passed" in refused(*alone, "--rung", 2)
+    assert "Rung 1 has not passed" in refused(*alone, "--rung", 2) and "Rung 1 has not passed" in refused(*alone, "--beds")
     assert "Somebody else" in refused(*alone, "--rung", 2, "--out-of-order")
     assert "Somebody else" in refused(*alone, "--rung", 8)
 

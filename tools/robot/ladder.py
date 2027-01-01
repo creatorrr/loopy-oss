@@ -4,6 +4,7 @@
     python tools/robot/ladder.py --dry-run                    the whole way with the gym's motors, then again with every trouble
     python tools/robot/ladder.py --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 --rung 0
     python tools/robot/ladder.py --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 --rung 1-4
+    python tools/robot/ladder.py --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 --beds      two ways to bed, three times each in turn, two minutes
 
 Each rung is climbed only after the one before has passed, in this run or in an earlier one of the last day. Rung 8 is the
 End and always comes last. No camera, no sound, no model and no cloud: the host, the body policy, StreamBody, the motion
@@ -49,6 +50,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT), str(ROOT / "research/body-gym")]
 
 from body_gym.v70.plant import SERVO, Plant, Servo, joints, shake, world  # noqa: E402
+from scipy.signal import butter, sosfiltfilt  # noqa: E402
 
 from loopy.contracts.performance import read_performance  # noqa: E402
 from loopy.devices.devices import (  # noqa: E402
@@ -109,7 +111,8 @@ TRIPS = 5  # of the writer within ten seconds. Then it cannot be helped
 END_S = 240.  # how long to go on trying to put it away
 FRESH_PASS_S = 24 * 3600.
 
-NAMES = ("read everything", "wake and hold", "the known nod", "looks", "gestures", "stops", "dance", "company", "the End")
+NAMES = ("read everything", "wake and hold", "the known nod", "looks", "gestures", "stops", "dance", "company", "the End", "two ways to bed")
+BEDS = 9  # beside the ladder, for ``--beds``
 POINTS = [(0, -9), (28, -9), (28, -18), (0, -18), (-28, -18), (-28, -9), (-28, 0), (0, 0), (28, 0)]  # yaw, pitch
 GESTURES = dict(nod="pitch", shake="yaw", tilt="roll", laugh="pitch", startle="right", droop="pitch", listen="roll", greet="")
 MOMENTS = dict(shake=(.4, .62, .85, 1.1), look=(.25, .35, .5, .7), groove=(1.6, 2.15, 2.6, 3.3))  # seconds after it was asked for
@@ -601,6 +604,26 @@ def compare(sent, read, gym, start, end):
                          gym_overshoot=past_the_end(rows[2]),
                          off_at_rest=round(unit * float(np.median(rows[1][-20:]) - np.median(rows[0][-20:])), 1),
                          gym_off_at_rest=round(unit * float(np.median(rows[2][-20:]) - np.median(rows[0][-20:])), 1))
+    return out
+
+
+def trembling(sent, read, turns, start, end):
+    """What the body adds to smooth orders between two moments, 4 to 14 times a second: the head by its gyroscope, in degrees a second, and each
+    ear by its encoder, in degrees. The energy is what somebody sees of it in all, since a way that is over sooner has less time to tremble."""
+    t = np.arange(start - 1., end + .5, .02)
+    band = butter(4, (4., 14.), "band", fs=50, output="sos")
+    during = (t >= start) & (t <= end + .3)
+
+    def fast(rows, columns):
+        rows = np.array(rows)
+        return sosfiltfilt(band, np.stack([np.interp(t, rows[:, 0], rows[:, i]) for i in columns], axis=1), axis=0)
+
+    ears = np.sqrt(((fast(read, (5, 6)) - fast(sent, (5, 6)))[during] ** 2).mean(axis=0))
+    out = dict(seconds=round(end - start, 2), right_ear=round(float(ears[0]), 3), left_ear=round(float(ears[1]), 3))
+    near = [r for r in turns if start - 1.5 < r[0] < end + 1.]
+    if len(near) > 50:  # a dry run has no gyroscope
+        head = np.sqrt((np.degrees(fast(near, (1, 2, 3)))[during] ** 2).sum(axis=1))
+        out |= dict(head=round(float(np.sqrt((head ** 2).mean())), 2), head_most=round(float(head.max()), 1), head_energy=round(float((head ** 2).sum() * .02), 1))
     return out
 
 
@@ -1316,6 +1339,42 @@ class Ladder:
         bad = [name for name in ("tilts", "nods") if facts["followed"][name]["alike"] < .5]
         return f"the body does not go along with their {' and '.join(bad)}" if bad else None
 
+    async def _rung9(self):
+        """To bed by way of upright, as ever, and in one glide, three times each in turn, and up again. The motors stay on in between."""
+        beds = []
+        for i in range(6):
+            self.motion.glides = bool(i % 2)
+            way = "in one glide" if self.motion.glides else "by way of upright"
+            with self.piece(f"to bed {way}", "pitch"):
+                if why := await self.maintain("park"):
+                    self.alarm("no answer", f"she did not lie down, {why}")
+                    raise Trouble
+            state = await self.hardware.verified_state()
+            down = [t for t, *row in self.record.sent if t > self.pieces[-1]["start"] and row[Z] <= SLEEP.z + 1e-6]
+            begun = [t for (t, *a), (_, *b) in zip(self.record.sent[1:], self.record.sent, strict=False) if t > self.pieces[-1]["start"] and a != b]
+            await self.rest(1.)
+            sent, read, _ = self.record.between(begun[0], down[0])
+            bed = dict(way=way, tucked=is_tucked(state), **trembling(sent, read, self.record.turns, begun[0], down[0]))
+            beds.append(bed)
+            say(f"  {i + 1}. {way:18s} {bed['seconds']:.1f} s  head {bed.get('head', math.nan):5.2f} deg/s, at most {bed.get('head_most', math.nan):4.1f}, in all {bed.get('head_energy', math.nan):5.1f}"
+                f"  ears right {bed['right_ear']:.2f} left {bed['left_ear']:.2f} deg")
+            if i < 5:
+                reply = self.host.command(dict(id=f"ladder-up{i}", command="wake", expected_epoch=self.host.runtime.snapshot.scope.epoch))
+                if not reply["accepted"]:
+                    self.alarm("wake", reply["reason"])
+                    raise Trouble
+                await self.until(lambda: self.motion.body.state == BodyState.AWAKE and self.policy.active(), 25, "getting up")
+                await self.rest(2.)
+        self.motion.glides = True
+        old, new = ({k: round(float(np.median([b[k] for b in beds[first::2]])), 2) for k in beds[0] if k not in ("way", "tucked")} for first in (0, 1))
+        for k in old:
+            say(f"  {k:12s} upright {old[k]:7.2f}   glide {new[k]:7.2f}   {new[k] / max(old[k], 1e-9):.2f} of it")
+        return dict(beds=beds, upright=old, glide=new)
+
+    def _judge9(self, _, facts):
+        bad = [b["way"] for b in facts["beds"] if not b["tucked"]]
+        return f"she did not lie where she should after going {', '.join(bad)}" if bad else None
+
     # What came of it.
 
     def telemetry(self):
@@ -1393,8 +1452,9 @@ def passed_lately(root):
 
 def real(args, rungs):
     first, root = rungs[0], args.sessions
-    if 0 < first < 8 and not args.out_of_order and first - 1 not in passed_lately(root):
-        raise SystemExit(f"Rung {first - 1} has not passed in the last day. Climb it first, or add --out-of-order")
+    before = 1 if first == BEDS else first - 1
+    if first not in (0, 8) and not args.out_of_order and before not in passed_lately(root):
+        raise SystemExit(f"Rung {before} has not passed in the last day. Climb it first, or add --out-of-order")
     robot, ladder = Robot(args.robot), None
     awake = subprocess.Popen(["caffeinate", "-dims", "-w", str(os.getpid())], start_new_session=True) if sys.platform == "darwin" else None
     try:
@@ -1529,6 +1589,7 @@ def rehearse(args, rungs):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--rung", default="0-8", help="one, as 3, or several, as 1-4 (default 0-8)")
+    p.add_argument("--beds", action="store_true", help="no rung: to bed by way of upright and in one glide, three times each in turn, with what trembles")
     p.add_argument("--dry-run", action="store_true", help="the gym's motors in place of the robot. Nothing is connected")
     p.add_argument("--trouble", choices=TROUBLES, help="only this one, in a dry run")
     p.add_argument("--robot", metavar="ADDRESS")
@@ -1539,7 +1600,7 @@ def main(argv=None):
     low, _, high = args.rung.partition("-")
     if not (low.isdigit() and (high or low).isdigit() and 0 <= int(low) <= int(high or low) <= 8):
         p.error("--rung takes a number from 0 to 8, or two with a hyphen")
-    rungs = list(range(int(low), int(high or low) + 1))
+    rungs = [BEDS] if args.beds else list(range(int(low), int(high or low) + 1))
     logging.basicConfig(level=logging.WARNING, format="  %(name)s: %(message)s")
     warnings.filterwarnings("ignore", message=".* encountered in matmul", category=RuntimeWarning)  # numpy on a Mac says so about sound numbers
     reach.use_model("refined")

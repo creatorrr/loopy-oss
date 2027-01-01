@@ -8,7 +8,7 @@ if [[ $(uname -s) != Darwin ]]; then
     copies="${LOOPY_COPIES:-$HOME/.local/share/loopy/rehearsals/copies}"
     main="$(dirname "$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)")"
     case " $* " in
-        *" --status "* | *" --end "*) copy="$copies/latest" ;;
+        *" --status "* | *" --end "* | *" --wake "*) copy="$copies/latest" ;;
         *)
             copy="$("$main/.venv/bin/python" -P "$here/preflight.py" _copy "$copies")"
             (cd "$copy/coordinator" && node node_modules/typescript/bin/tsc -p tsconfig.json)

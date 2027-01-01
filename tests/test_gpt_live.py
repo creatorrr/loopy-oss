@@ -22,6 +22,7 @@ from loopy.providers.gpt_media import (
     MicrophoneTrack,
     playback_pcm,
 )
+from loopy.providers.gpt_tools import Functions, catalog, only_looks
 from loopy.runtime import app
 from loopy.runtime.arguments import GPT_LIVE_MODEL, parser, validate_args
 from loopy.runtime.runtime import State, Supervisor
@@ -430,6 +431,65 @@ async def test_a_movement_is_still_wanted_when_people_cough_or_talk_on(later, pa
         peer.function("move", 300, ident="slow", movement="nod")
         await until(lambda: peer.results)
         assert [r["status"] for r in peer.results] == [status] and bool(outputs.effects) == (status == "queued")
+
+
+@pytest.mark.parametrize("name, args", [("look_around", dict(part="right", correction=True)), ("follow_person", dict(who="other")), ("move", dict(movement="look_right")),
+                                        ("perform", dict(steps=[dict(skill="look", target="direction", name="right")]))], ids=lambda x: x if isinstance(x, str) else "")
+@pytest.mark.parametrize("later, done", [(" Not that mast", True), (" No, no, higher up, by the sail", True), (" Up there, on the mast. Thanks, captain.", True), (" Never mind.", False), (" No wait, don't.", False), (" Stop!", False),
+                                         (" Actually, no.", False), (" No, thank you.", False), (" Not now.", False)])
+async def test_a_look_is_not_put_off_because_people_talk_on(name, args, later, done):
+    """People talk on after they have asked for a look. One that is asked about again each time is never done."""
+    looked = []
+    async with patient_rig(people_tool=lambda: lambda **who: looked.append(who) or dict(accepted=True, status="set")) as (provider, peer, outputs):
+        catalogue = Functions(catalog(GPTConfig(gemma_body=True, conversational_body=True, recorded_moves=True, er_looks=True), set(), objects=True, composes=True, people=True, looks=True))
+        provider.functions.validators |= {key: catalogue.validators[key] for key in ("look_around", "follow_person", "perform")}
+        peer.user("Look over there.", 100, 900)
+        peer.delegate("one", 900)
+        await until(lambda: provider._decided_user)
+        peer.user(later, 2000, 9900)
+        await until(lambda: provider._user_number == 2)
+        provider.functions.requests["one"].created -= 12  # and the backend has thought for long
+        late_call(peer, "one", name, **args)
+        await until(lambda: peer.results, timeout=2.5)
+        assert (peer.results[0]["status"] != "superseded") is done, peer.results
+        assert bool(looked or outputs.effects) is done or name == "perform"  # which the body of this test can't do
+
+
+@pytest.mark.parametrize("later", [" No wait, don't.", " Not now.", " No."])
+async def test_a_dance_is_taken_back_by_less_than_a_look(later):
+    async with patient_rig() as (provider, peer, outputs):
+        peer.user("Dance!", 100, 900)
+        peer.delegate("one", 900)
+        await until(lambda: provider._decided_user)
+        peer.user(later, 2000, 2900)
+        await until(lambda: provider._user_number == 2)
+        late_call(peer, "one", "move", movement="wiggle", cycles=4)
+        await until(lambda: peer.results, timeout=2.5)
+        assert not peer.results[0]["accepted"] and not outputs.effects
+
+
+@pytest.mark.parametrize("later", [" No, the wooden canoe.", " No no, it floats over there."])
+async def test_a_search_is_asked_about_again_when_somebody_says_no(later):
+    """It takes her all round the room, and may be for the wrong thing by then."""
+    async with patient_rig() as (provider, peer, outputs):
+        catalogue = Functions(catalog(GPTConfig(gemma_body=True, conversational_body=True, recorded_moves=True, er_looks=True), set(), objects=True, composes=True, people=True, looks=True))
+        provider.functions.validators |= {"find_object": catalogue.validators["find_object"]}
+        peer.user("Find my canoe.", 100, 900)
+        peer.delegate("one", 900)
+        await until(lambda: provider._decided_user)
+        peer.user(later, 2000, 2900)
+        await until(lambda: provider._user_number == 2)
+        late_call(peer, "one", "find_object", subject="canoe")
+        await until(lambda: peer.results, timeout=2.5)
+        assert peer.results[0]["status"] == "superseded"
+
+
+def test_only_a_silent_look_is_done_at_once():
+    look, nod = dict(skill="look", target="direction", name="right"), dict(skill="nod")
+    assert only_looks(("direct_body", dict(look_around="all"))) and only_looks(("direct_body", dict(perform=dict(steps=[look]))))
+    assert only_looks(("direct_body", dict(focus="speaker"))) and only_looks(("follow_person", dict(who="other")))
+    assert not only_looks(("direct_body", dict(look_around="all", with_sound="laugh"))) and not only_looks(("direct_body", dict(perform=dict(steps=[look, nod]))))
+    assert not only_looks(("direct_body", dict(perform=dict(steps=[])))) and not only_looks(("direct_body", dict(movement="wiggle")))
 
 
 async def test_the_newer_request_wins_and_an_old_one_is_used_once():

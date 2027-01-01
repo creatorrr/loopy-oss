@@ -697,26 +697,65 @@ async def test_the_card_gives_way_to_the_pictures_of_a_look_around(monkeypatch):
         await until(lambda: provider.reminder.picture is not None)  # and comes afterwards
 
 
-def test_what_people_say_counts_more_than_their_face():
-    from loopy.providers.talk_notes import TalkNotes
-    k = Keepsake()
-    now = watch(k, 0., (.5, GREEN), names=["Ada"])
-    assert k.name(now, "Eve") == "kept"
-    now = watch(k, now, (.5, GREEN), names=["Ada"])
-    assert [p.name for p in k.here(now)] == ["Eve"] and "ada" in k.unsaid
+def test_only_they_themselves_count_more_than_their_face():
+    from loopy.providers.talk_notes import LOOPY, TalkNotes
+    for own, name in ((None, "Ada"), ("", "Eve"), ("voice 1.0", "Eve"), ("Ada", "Eve"), ("Bea", "Ada")):  # who has said "I'm Eve", if they were known
+        k = Keepsake()
+        now = watch(k, 0., (.5, GREEN), names=["Ada"])
+        assert k.name(now, "Eve", own=own) == ("kept" if name == "Eve" else "known_face")
+        now = watch(k, now, (.5, GREEN), names=["Ada"])
+        assert [p.name for p in k.here(now)] == [name] and ("ada" in k.unsaid) == (name == "Eve"), own
     for words, stays in (("I'm not sure.", True), ("I'm not ticklish, Loopy.", True), ("That's not me.", False), ("I am not Ada!", False),
                          ("My name is not Ada", False), ("ये मैं नहीं हूँ", False), ("You have the wrong person", False),
-                         ("I'm not Aida.", False), ("No, not Ada.", False), ("Don't call me Ada.", False), ("Stop calling me that!", False), ("This isn't Ada.", False),
+                         ("I'm not Aida.", False), ("No, not Ada.", False), ("Don't call me Ada.", False), ("Stop calling me that!", False), ("This isn't Ada.", True), ("That was not Ada. Meet Hugo, my tailor", True), ("She's not Ada.", True),
                          ("I'm her cousin, actually.", False), ("You're mixing me up with a lighthouse keeper.", False), ("I'm not really Ada", False),
                          ("मेरा नाम अदा नहीं है", False), ("मैं अदा नहीं हूँ", False), ("main Ada nahi hoon", False),
                          ("That's not bad.", True), ("I'm not sad", True), ("This map confuses me, captain.", True), ("Not now.", True), ("I'm not that musical.", True), ("I'm not the sailor here.", True), ("You can call me that.", True), ("मैं थका नहीं हूँ", True), ("Don't call me late for dinner", True), ("It's not mine.", True)):
         k, talk = Keepsake(), TalkNotes()
         now = watch(k, 0., (.5, GREEN), names=["Ada"])
+        talk.hear(now, "0", LOOPY, "Hi, Ada.")
         talk.hear(now, "1", "voice 1.0", words)
         talk.tell(k, now)
         assert bool(k.named(now)) == stays, words
         now = watch(k, now, (.5, GREEN), names=["Ada"])
         assert [p.name for p in k.here(now)] == ["Ada" if stays else ""], words  # and for the whole visit
+
+
+@pytest.mark.parametrize("turns, left", [
+    ([("Loopy", "What was that?"), ("Ada", "That's not me.")], ["Ada", "Bea"]),
+    ([("Loopy", "Morning, Ada."), ("Bea", "The geese are back."), ("Ada", "No, that's not me.")], ["Bea"]),
+    ([("Loopy", "Ada. Bea. You brought me geese."), ("", "Who hums? This is not me, I blame the accordion.")], ["Ada", "Bea"]),
+    ([("Loopy", "Morning, Ada."), ("Bea", "That's not me.")], ["Ada", "Bea"]),  # nobody has said that she was
+    ([("Loopy", "Morning, Ada."), ("", "That's not me.")], ["Bea"]),
+    ([("Loopy", "Morning, Ada."), ("Loopy", "Is the boat dry?"), ("", "Stop calling me that, will you, it is somebody else's name.")], ["Bea"])])
+def test_that_is_not_me_is_about_a_name_only_if_she_has_just_said_one(turns, left):
+    """It may as well be about a noise or a picture, and then nobody loses their name."""
+    from loopy.providers.talk_notes import TalkNotes
+    k, talk = Keepsake(), TalkNotes()
+    k.voices = ("Ada", "Bea")
+    now = watch(k, 0., (.3, GREEN), (.7, SAND), names=["Ada", "Bea"])
+    for i, (who, words) in enumerate(turns):
+        talk.hear(now, str(i), who, words)
+    talk.tell(k, now)
+    assert [n for n, *_ in k.named(now)] == left and list(k.denied) == [n for n in ("Ada", "Bea") if n not in left]
+
+
+def test_a_guest_who_says_their_own_name_does_not_take_that_of_whoever_is_in_view():
+    """With their voice known as well, a voice without a name is somebody else's, unless it says that this very name is wrong."""
+    from loopy.providers.talk_notes import LOOPY, TalkNotes
+    for who, voices, name in ("voice 1.3", ("Ada",), "Ada"), ("", ("Ada",), "Ada"), ("voice 1.3", (), "Sam"), ("Ada", ("Ada",), "Sam"):
+        k = Keepsake()
+        k.voices = voices
+        now = watch(k, 0., (.5, GREEN), names=["Ada"])
+        assert k.name(now, "Sam", own=who) == ("known_face" if name == "Ada" else "kept") and [p.name for p in k.here(now)] == [name]
+    for words, name in ("No, not Ada.", "Ada"), ("I'm not Ada.", ""):
+        k, talk = Keepsake(), TalkNotes()
+        k.voices = ("Ada",)
+        now = watch(k, 0., (.5, GREEN), names=["Ada"])
+        talk.hear(now, "0", LOOPY, "Hi, Ada.")
+        talk.hear(now, "1", "voice 1.3", words)
+        talk.tell(k, now)
+        assert [p.name for p in k.here(now)] == [name] and bool(k.claims) == bool(name)
 
 
 def test_a_name_that_was_refused_is_gone_everywhere_and_also_if_it_had_just_been_taken_back():
@@ -745,6 +784,34 @@ def test_who_asks_to_be_forgotten_while_the_gallery_was_in_doubt_stays_forgotten
     assert not k.named(now) and k.hides(now, (0., 0., .1, .1), "Ada")
 
 
+async def test_a_name_that_the_voice_wants_kept_goes_by_who_has_said_it():
+    from loopy.providers.talk_notes import TalkNotes
+    for who, status in ("Ada", "kept"), ("Bea", "known_face"):
+        k, talk = Keepsake(), TalkNotes()
+        async with rig(keepsake=k, talk=talk) as (provider, _, _):
+            now = provider.clock()
+            watch(k, now - 3, (.3, GREEN), names=["Ada"])
+            talk.hear(now, "a", who, "I'm Eve, by the way.")
+            result = provider._keep_in_mind("person", "Eve")
+            assert result["accepted"] and result["status"] == status and [n for n, *_ in k.named(now)] == (["Eve"] if who == "Ada" else ["Ada"])
+
+
+def test_a_claim_is_told_once_and_gone_with_the_name():
+    k = Keepsake()
+    now = watch(k, 0., (.3, GREEN), names=["Ada"])
+    r = Reminder(k, lambda: now)
+    r.news(now)
+    assert k.name(now, "Hugo") == "known_face" and "Somebody calls Ada" in r.news(now)["keepsake-who0"]
+    now = watch(k, now, (.3, GREEN), (.7, SAND), names=["Ada", "Bea"])
+    text = r.news(now)["keepsake-who0"]
+    assert "Bea is here" in text and "Somebody calls" not in text
+    k.mistaken("Ada")
+    assert not k.claims and list(k.denied) == ["Ada"]
+    k.name(now, "Hugo", x=.7)
+    k.clear()
+    assert not k.claims and not k.denied
+
+
 async def test_who_is_forgotten_hears_that_the_gallery_still_has_their_face():
     from loopy.providers.talk_notes import TalkNotes
     for names, by_words in ((["Ada"], False), (["Ada"], True), ([""], False), (["Ada", ""], True), (["Ada", "Bea"], True)):  # and one of two, whom nobody can tell apart
@@ -770,7 +837,7 @@ def test_what_the_voice_reads_off_its_picture_is_not_what_somebody_has_said():
     now = watch(k, now, (.5, GREEN), names=[None])  # so another face still takes it away
     assert not k.named(now)
     talk.hear(now, "3", "voice 1.0", "I am Ada, really.")
-    assert was_said(talk, "Ada") and k.name(now, "Ada", heard=was_said(talk, "Ada")) == "kept"
+    assert was_said(talk, "Ada") and talk.their_own("Ada") == "voice 1.0" and k.name(now, "Ada", heard=was_said(talk, "Ada"), own=talk.their_own("Ada")) == "kept"
     now = watch(k, now, (.5, GREEN), names=[None])
     assert [n for n, *_ in k.named(now)] == ["Ada"]
 
@@ -785,9 +852,64 @@ def test_two_who_said_their_names_get_them_back_after_changing_places_in_the_sam
     assert [n for n, *_ in k.named(now)] == ["Bea", "Ada"] and not k.unsaid
     k = Keepsake()  # but whoever says that they are called otherwise than the gallery thinks is believed
     now = watch(k, 0., (.3, NAVY), names=["Ada"])
-    k.name(now, "Eve")
+    k.name(now, "Eve", own="voice 1.0")
     now = watch(k, now, (.3, NAVY), names=["Ada"])
     assert [n for n, *_ in k.named(now)] == ["Eve"]
+
+
+@pytest.mark.parametrize("speaker, words, name, told", [
+    ("Bea", "That was not Ada. Meet Hugo, my tailor", "Ada", ["Somebody says that this isn't Ada. You know this face: it is Ada."]),
+    ("voice 1.3", "That was not Ada. Meet Hugo, my tailor", "Ada", ["Somebody says that this isn't Ada. You know this face: it is Ada."]),
+    ("Bea", "I'm not Ada.", "Ada", []),  # and nobody had said so
+    ("Bea", "That's not me.", "Ada", []),
+    ("Ada", "I'm not Ada.", "", ["Whoever you took for Ada says that they aren't. Let that name go. If they haven't said who they are, ask them once, and take their word for it."]),
+    ("voice 1.3", "No, not Ada.", "", ["Whoever you took for Ada says that they aren't. Let that name go. If they haven't said who they are, ask them once, and take their word for it."]),
+    ("Bea", "No, not Ada.", "Ada", ["Somebody says that this isn't Ada. You know this face: it is Ada."])])
+def test_what_somebody_else_says_about_a_face_is_told_and_changes_nothing(speaker, words, name, told):
+    """People joke about each other's names. A face that is known keeps the one it has all the same."""
+    from loopy.providers.talk_notes import TalkNotes
+    k, talk, now = Keepsake(), TalkNotes(), 0.
+    r = Reminder(k, lambda: now, talk=talk)
+    now = watch(k, now, (.3, GREEN), names=["Ada"])
+    before = r.news(now)["keepsake-who0"]
+    talk.hear(now, "1", speaker, words)
+    for _ in range(3):
+        now = watch(k, now, (.3, GREEN), names=["Ada"])
+        text = r.news(now)["keepsake-who0"]
+    assert [p.name for p in k.here(now)] == [name]
+    assert text.splitlines()[1:] == told if told else text == before
+
+
+def test_a_correction_that_is_a_joke_leaves_the_face_its_name_and_the_notes_know_it(monkeypatch):
+    from loopy.providers.talk_notes import LOOPY, TalkNotes
+    from tests.test_talk_notes import read, say
+    k, talk = Keepsake(), TalkNotes()
+    now = watch(k, 0., (.3, GREEN), names=["Ada"])
+    r = Reminder(k, lambda: now, talk=talk)
+    r.news(now)
+    say(talk, (LOOPY, "Hi, Ada."), ("Bea", "Oh, meet Hugo, my tailor."), (LOOPY, "Sorry, Hugo."), at=now)
+    read(talk, now, names=[(2, "Hugo", False, "Ada")])
+    now = watch(k, now, (.3, GREEN), names=["Ada"])
+    assert "Somebody calls Ada “Hugo”. You know this face: it is Ada." in r.news(now)["keepsake-who0"] and [n for n, *_ in k.named(now)] == ["Ada"]
+    r.due = "compacted"
+    notes = "\n".join(r.news(now).values())
+    assert "Bea called Ada “Hugo” just now. That is Ada, whose face you know." in notes and "Person: Hugo" not in notes and "Hi, Ada" in notes
+    say(talk, ("Ada", "I'm really Hugo, you know."), (LOOPY, "Are you?"), at=now)  # and if she says so herself, that is that
+    read(talk, now, names=[(4, "Hugo", True, "Ada")])
+    r.news(now)
+    now = watch(k, now, (.3, GREEN), names=["Ada"])
+    assert [n for n, *_ in k.named(now)] == ["Hugo"] and "Whoever you took for Ada" in r.news(now)["keepsake-who0"]
+
+
+def test_a_name_that_was_told_of_a_stranger_gives_way_to_the_gallery_once_that_knows_the_face():
+    k = Keepsake()
+    now = watch(k, 0., (.3, GREEN), names=[""])
+    r = Reminder(k, lambda: now)
+    assert k.name(now, "Hugo") == "kept" and [n for n, *_ in k.named(now)] == ["Hugo"]
+    now = watch(k, now, (.3, GREEN), names=["Ada"])
+    assert [n for n, *_ in k.named(now)] == ["Ada"] and "Somebody calls Ada “Hugo”" in r.news(now)["keepsake-who0"]
+    now = watch(k, now, (.3, GREEN), (.7, SAND), names=["Ada", "Bea"])
+    assert k.name(now, "Eve") == "known_face"  # of two whom it knows nobody is called otherwise, whomever the voice means
 
 
 def test_who_is_introduced_and_known_by_the_face_keeps_the_name_wherever_the_voice_points():

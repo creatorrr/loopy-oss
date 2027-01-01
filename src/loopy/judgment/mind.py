@@ -23,16 +23,18 @@ from loopy.judgment.live import LiveScene
 from loopy.judgment.log import Log
 from loopy.judgment.looks import spoken
 from loopy.judgment.meaning import SILENT_S, Meanings, Reading, told
+from loopy.judgment.meant import LOOPY, NOT_OURS
 from loopy.judgment.reaction import Reaction
 from loopy.judgment.reflexes import Reflexes
-from loopy.judgment.watch import Judge
-from loopy.judgment.whom import from_left, pick
+from loopy.judgment.watch import VOICED_S, Judge
+from loopy.judgment.whom import ABOUT_S, from_left, pick
 from loopy.judgment.with_whom import Company, Diary
 
 SOUND_LATE_S = .45  # a sound is this old before anything here can know of it. The gym has the same in ``contract.DELAYS``
 QUICK_SOUND_LATE_S = .24  # and by the quick way (``devices.quick_media``), as in its set there
 GLANCES_S = 8.  # between two glances at people on a screen at the least
 KEPT = 400  # rows of the log, about half a minute
+TALKS_S = 120.  # whoever was seen or heard so lately is still in the talk
 ASK_S = 4.  # what a line meant that ended longer ago than this nobody needs to know, and an answer would pass for news
 
 
@@ -180,6 +182,14 @@ class LiveMind:
         """Whether anything that was said between two moments may have been meant for Loopy."""
         return self.judge.read.watcher.listener.ours(begin - self.began, end - self.began)
 
+    def nameless(self):
+        """Nobody has a name any more until it is told again, neither by their face nor by their voice."""
+        watcher = self.judge.read.watcher
+        watcher.names.nameless()
+        watcher.ballots, watcher.unseen = {}, {}
+        for line in self.scene.lines:
+            line.name = ""
+
     def know(self, track, face):
         """The face of somebody in view has been met before."""
         self.judge.read.watcher.names.recognise(track, face)
@@ -271,9 +281,42 @@ class LiveMind:
             log.admissions = [a for a in log.admissions if a["t"] >= oldest]
 
     def unseen(self, now):
-        """(when, where) somebody whom Loopy does not see has just spoken to it, or None."""
-        line = self.judge.read.watcher.listener.unseen(now - self.began)
-        return line and (round(self.began + line[0], 1), line[1])
+        """(when, where, who by their voice, whether that was a call) of the newest line, if somebody whom Loopy does not see said it to her,
+        or None. Whoever says "over here" calls her as much as whoever says her name."""
+        watcher, t = self.judge.read.watcher, now - self.began
+        line = next(iter(reversed(watcher.listener.lately(t))), None)
+        call = line is not None and ("called" in line.meant.why or line.act == "call" and line.meant.kind not in NOT_OURS)
+        here = [s for s in watcher.here() if s.ago < 1.]
+        if line is None or not line.hidden or line.bearing is None or line.meant.kind != LOOPY and not call:
+            return None
+        ballot = next((v for k, v in watcher.ballots.items() if abs(k - line.began) < .05), None)
+        if ballot is None and watcher.enrolled and t - line.ended < VOICED_S or ballot is not None and ballot["by"] != "out of view":
+            return None  # whose voice that was is about to be known, or she sees them and they have only said that they are somewhere
+        there = line.bearing if ballot is not None or not here else watcher.beyond(line.bearing)
+        return round(self.began + line.began, 1), there, ballot and ballot["voice"] or "", call
+
+    def speaker(self, now):
+        """Who says the newest line, in words for the voice, or "" while only one person is about or nobody knows. The voice hears no difference
+        between two people, and takes whoever is in its picture for whoever speaks. What they say to each other needs no word of it."""
+        watcher, t = self.judge.read.watcher, now - self.began
+        line = next(reversed(watcher.ballots.values()), None)
+        about = {watcher.names.called(who) or who for who in {*watcher.seen, *watcher.unseen} if (at := watcher.lost(who)) and t - at[0] < TALKS_S and (watcher.names.called(who) or who in watcher.unseen)}
+        if line is None or not line["voice"] or t - line["at"] > TALKS_S or len(about | {line["voice"]}) < 2:
+            return ""
+        if any(x.meant.kind in NOT_OURS for k, x in watcher.listener.lines.items() if abs(k - line["at"]) < .05):
+            return ""
+        return f"That is {line['voice']} speaking now, by the voice{line['side'] and ', out of your view, to your ' + line['side']}."
+
+    def out_of_view(self, now, kind, name=""):
+        """(when, where, name) of the one who is meant by ``whom.PICKS`` and is not to be seen: whoever has just asked, "the other one" while only
+        one is here, or somebody by name. None if nobody like that is known to be about."""
+        watcher, t, here = self.judge.read.watcher, now - self.began, {who for who, *_ in self.here()}
+        about = {who: at for who in {*watcher.seen, *watcher.unseen} - here if (at := watcher.lost(who)) and t - at[0] < ABOUT_S}
+        if kind == "other" and len(here) == 1 and about:
+            who = max(about, key=lambda w: about[w][0])
+        else:
+            who = self.judge.whom.asker(t) if kind == "speaker" else watcher.names.goes_by(name) or name if kind == "named" else ""
+        return (round(self.began + about[who][0], 1), about[who][1], watcher.names.called(who) or (who if who in watcher.unseen else "")) if who in about else None
 
     def comes_in(self, now, yaw, known):
         """Whether somebody beside those who are ``known`` is to be seen near this direction now. Then it is with them."""
@@ -292,5 +335,5 @@ class LiveMind:
     def status(self):
         feel = self.judge.read.watcher.feel
         return dict(persona=self.persona, mood=[round(float(m), 2) for m in feel.mood], partner=self.company.who, meant=self.meant(),
-                    people=len(self.here()), tracks=len(self.scene.people), pastime=self.pastime.kind or "rest", room=getattr(self.room, "curios", None) and self.room.curios.status(), reader=self.reader and self.reader.status(), looks=self.looks and self.looks.status(),
+                    votes=[dict(row, at=round(self.began + row["at"], 2), toward=row["toward"] and round(row["toward"])) for row in [*self.judge.read.watcher.ballots.values()][-6:]], people=len(self.here()), tracks=len(self.scene.people), pastime=self.pastime.kind or "rest", room=getattr(self.room, "curios", None) and self.room.curios.status(), reader=self.reader and self.reader.status(), looks=self.looks and self.looks.status(),
                     heard=[dict(what=h.what, ago=h.ago, bearing=h.bearing and float(h.bearing), loud=h.loud, like_before=h.like_before) for h in self.scene.told])

@@ -53,7 +53,7 @@ class Heard:
     bearing: float | None
     loud: str
     going: bool  # still audible
-    like_before: int  # similar sounds in the last fifteen seconds
+    like_before: int  # similar sounds in the last fifteen seconds, and of bangs in the last quarter of an hour once she is used to them
     known: float | None = None  # since it turned out to be a laugh or applause, while that still goes on or has only just ended
     other: float | None = None  # where it may be as well: behind Loopy, or in front of it, while the microphones cannot tell
 
@@ -74,6 +74,9 @@ class Voice:
     told: str = ""  # the same line in the conversation's transcript, which comes a second later and knows more languages. "" while there is none
     silent: float | None = None  # since its sound ended, if somebody listens. A word of the transcript may still come after that
     parts: tuple = ()  # the same line as several of these, one after the other, if whoever speaks has paused in it. They may have turned to somebody else
+    name: str | None = ""  # who that is by the gallery of voices, "" while that is not sure, or None for somebody who is not in it
+    ears: float | None = None  # where the microphones alone put it, whoever is in view
+    ahead: bool = False  # and whether they only said "straight ahead" of the head as it was then, which they do time and again
 
 
 @dataclass

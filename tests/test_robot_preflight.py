@@ -278,6 +278,70 @@ async def test_a_run_ends_by_time_by_order_and_by_what_does_not_mend():
     assert "hat unknown (Bluetooth is not allowed)" in lines[0]
 
 
+async def test_a_loopy_in_bed_waits_for_her_name_and_not_into_the_night(monkeypatch):
+    bed, dead = dict(ENGAGED, state="asleep", desired_awake=False), ENGAGED | dict(motion_fault="motor_control_changed")
+    up, lines, watched = ENGAGED | dict(desired_awake=True), [], []
+
+    async def watch(run, seconds, stop, **_):
+        watched.append(seconds)
+        return "time is up"
+
+    def clock(hour, minute):
+        monkeypatch.setattr(day.time, "localtime", lambda *_: time.struct_time((2026, 12, 28, hour, minute, 0, 0, 362, 0)))
+
+    async def lies(states, real=True, stop=None):
+        run = fake_run(states=states)
+        run.real = real
+        return await day.from_bed(run, 600, stop or asyncio.Event(), tell=lines.append, each=.001)
+
+    monkeypatch.setattr(day, "watch", watch)
+    clock(14, 0)
+    assert await lies([bed, bed, up]) == "time is up" and watched == [600] and "motors off" in lines[0] and "woke her" in lines[1]
+    clock(day.HOURS[1] - 1, 58)
+    assert await lies([bed, up]) == "time is up" and watched[-1] == 120  # she is to be in bed again by then
+    clock(day.HOURS[1], 0)
+    assert await lies([bed]) == "nobody woke her, and it is late" and len(watched) == 2
+    assert await lies([bed, up], real=False) == "time is up" and watched[-1] == 600  # a rehearsal has no hours
+    assert await lies([bed, dead], real=False) == "motor_control_changed" and await lies([bed, None], real=False) == "the app is gone"
+    stop = asyncio.Event()
+    stop.set()
+    assert await lies([bed], stop=stop) == "stopped" and len(watched) == 3
+
+
+async def test_it_starts_asleep_without_asking_for_a_motor(monkeypatch):
+    class Loads(Manager):
+        async def load(self):
+            self.calls.append("load")
+            return dict(state="asleep", connection_mode="wireless", hardware={})
+
+        async def play(self):
+            self.calls.append("play")
+            return dict(awake=True)
+
+    async def act():
+        return "time is up"
+
+    for asleep, first in ((True, "load"), (False, "play")):
+        run = fake_run(Loads(["ok"]))
+        report = await day.session(run, asyncio.Event(), act, tell=lambda *_: None, asleep=asleep)
+        assert run.manager.calls == [first, "end"] and report["why"] == "time is up"
+    assert day.choose(asleep=True)["motors_on_wake"] and not day.choose()["motors_on_wake"]
+
+
+@pytest.mark.parametrize("state, code, calls", [(dict(desired_awake=False), 0, ["play"]), (dict(desired_awake=True), 1, []), (None, 1, [])])
+async def test_she_is_got_up_from_another_terminal(monkeypatch, tmp_path, state, code, calls):
+    class Plays(Manager):
+        async def play(self):
+            self.calls.append("play")
+            return dict(awake=True)
+
+    run = fake_run(Plays(), [state])
+    monkeypatch.setattr(day, "current", lambda: tmp_path)
+    monkeypatch.setattr(day, "Run", lambda root: run)
+    assert await day.get_up() == code and run.manager.calls == calls
+    assert day.refused(args("--wake")) and not day.refused(args("--wake", "--robot", day.ROBOT, "--yes-the-robot-is-clear", NOW))  # for it moves her
+
+
 async def test_the_end_is_asked_again_while_the_link_mends_and_never_forced():
     lost = ENGAGED | dict(motion_fault="sdk_connection_lost")
     manager = Manager(["Cannot tuck with motion unavailable", "Cannot tuck with motion unavailable", "ok"])
@@ -847,7 +911,8 @@ async def test_a_check_that_could_not_look_is_not_ready(monkeypatch, free, robot
     assert ("eyes" in [r["name"] for r in found["rows"]]) is (free == 30)
 
 
-async def test_a_stop_during_the_check_waits_until_every_worker_is_gone(monkeypatch):
+@pytest.mark.parametrize("motion, last, many", [("plans", "Gemma", 6), ("stream", "a quick one", 5)])
+async def test_a_stop_during_the_check_waits_until_every_worker_is_gone(monkeypatch, motion, last, many):
     """Gemma takes two seconds to be ended and 12 GB while it loads. The others are gone at once."""
     from loopy.judgment import lines
     from loopy.motion import body_policy
@@ -891,8 +956,8 @@ async def test_a_stop_during_the_check_waits_until_every_worker_is_gone(monkeypa
     stop = asyncio.Event()
     asyncio.get_running_loop().call_later(.2, stop.set)
     with pytest.raises(day.Stopped):
-        await day.unless(stop, day.answers(dict(quick_words="", line_reader="", line_reader_python="", body_checkpoint="")))
-    assert gone[-2:] == ["Gemma", "the scene"] and len(gone) == 6
+        await day.unless(stop, day.answers(dict(quick_words="", line_reader="", line_reader_python="", body_checkpoint="", body_motion=motion)))
+    assert gone[-2:] == [last, "the scene"] and len(gone) == many  # nobody loads Gemma for a stream that never asks it
 
 
 def test_it_starts_with_the_environment_of_scripts_loopy():

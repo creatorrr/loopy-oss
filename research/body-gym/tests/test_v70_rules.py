@@ -537,9 +537,18 @@ def test_its_own_words_get_one_clear_gesture_and_none_on_top_of_another():
     assert says("agree", recent=(("greet", "p1", 0.5),)) == {"still"} and says("agree", doing=Doing("greet", 1.5, 1.0, "p1")) == {"greet"}
     assert "nod" in says("agree", recent=(("listen", "p1", 0.5), ("ear_flick", "", 0.2)))  # that was no gesture
     assert "wiggle" in says("delight", recent=(("greet", "p1", 0.5),))  # joy may follow on anything
-    assert "sulk" in says("sulky") and says("sulky", sure=0.65) == {"still"} != says("agree", sure=0.65)
+    assert "sulk" in says("sulky", hurt=9.0) and says("sulky", sure=0.65) == {"still"} != says("agree", sure=0.65)
     after = Context((Cue("own_speech", 0.1, "p1", detail="agree"),), hush=True)
     assert skills(after) == {"still"} and "check_in" in skills(replace(after, cues=(Cue("own_speech", 0.1, "p1", detail="punchline"),)))
+
+
+def test_a_dry_line_of_hers_is_no_sulk_unless_something_has_hurt_her():
+    """The line reader takes her dry lines for sulks, as surely as real ones. Her ears must not hang under a line that she enjoys."""
+    def says(**more):
+        return react(Context((Cue("own_speech", 0.1, "p1", 0.0, detail="sulky", sure=0.95),), **dict(dict(speaking=True, company=("p1", 0.0), ease=0.8), **more))).reactions
+    assert {r.mood for r in says()} == {"playful"} and not {r.skill for r in says()} & {"sulk", "grumble", "droop"}
+    assert {r.skill for r in says(hurt=9.0)} == {"sulk", "grumble"}
+    assert not {r.mood for r in says(sorrow=9.0)} & {"playful", "sulky"}  # and nobody sad is winked at
 
 
 def test_its_question_is_an_open_look_held_for_the_answer_and_never_a_suspicion():

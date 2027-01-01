@@ -16,6 +16,7 @@ A file holds one conversation or many. Each begins with "== NAME", then the scen
     memory home                               keeps the pictures of the room in home.npz beside the folder of the talk, for the next one with that line
     place Lisbon                              the town she is in, for the weather and the like. Without it she doesn't know, and nobody asks the network
     knows coral Ada, cedar Bruno              whose faces she knows from before, as from the owner's gallery
+    hears coral Ada, cedar Bruno              and whose voices
     web search                                what --web is, "auto" by default
     pages FILE                                what the web and the papers say instead of the real ones, a news feed. For pages that give orders
     hiss 280 25                               how loud her microphone makes the empty room after a wake, and for how many seconds. 45 is what it is later
@@ -105,6 +106,7 @@ class Talk:
     clock: str = ""  # a pretended time
     place: str = "off"
     known: dict = field(default_factory=dict)  # voice: the name that belongs to the face
+    hears: dict = field(default_factory=dict)  # and to the voice itself
     pages: str = ""
     web: str = "auto"
     hiss: tuple = (45., 0.)
@@ -200,8 +202,8 @@ def talks_of(text):
                 talk.people = {n: (float(b), float(d)) for n, b, d in (p.split() for p in rest.split(",") if p.strip())}
             elif head in ("place", "pages", "web"):
                 setattr(talk, head, rest.strip())
-            elif head == "knows":
-                talk.known = dict(p.split() for p in rest.split(","))
+            elif head in ("knows", "hears"):
+                setattr(talk, dict(knows="known").get(head, head), dict(p.split() for p in rest.split(",")))
             elif head == "hiss":
                 loud, seconds = rest.split()
                 talk.hiss = float(loud), float(seconds)

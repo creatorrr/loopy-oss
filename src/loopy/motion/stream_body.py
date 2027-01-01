@@ -369,7 +369,7 @@ class StreamBody:
         self.spoke, self.talking, self.quiet_due, self.quiet_at = [], False, False, -math.inf
         self.last_beat, self.beat, self.music = -math.inf, None, False  # and the ears. ``music`` is somebody else's, still playing
         self.thought, self.thought_at, self.think_in = None, -math.inf, 0  # what its own judgment last said, when that was, and ticks until it is asked again
-        self.sought, self.seeking, self.seen_then = None, None, ()  # which call of somebody unseen it has turned to, the turn itself, and who was in view before it
+        self.sought, self.seeking, self.seen_then, self.turned_up, self.aside = None, None, (), False, ""  # which call of somebody unseen it has turned to, the turn itself, who was in view before it, whether it has found them, and on which side
         self.look_by = None  # awake, let go or seeing again, it first looks at whoever is there. By then, if nobody is found
         self.called = False  # somebody has asked it to look at them
         self.back_to = self.with_then = ""  # whom it was with then. After a search or a look around it looks at them first, whoever else is in view
@@ -615,31 +615,40 @@ class StreamBody:
         Its gaze goes there at once, or when it has finished what it was asked to perform."""
         if self.mind is None or self.thought is None:
             return False, "Loopy cannot see who is there"
-        if who == "speaker" and (side := self.seek(self.policy.host.clock())):
+        now = self.policy.host.clock()
+        if who == "speaker" and (side := self.seek(now, asked=True)):
             return True, f"Nobody is in view there, so Loopy turns towards the voice, {side}. Say where you're looking, and not only that you can't see them"
+        if who in ("speaker", "other", "named") and (lost := self.mind.out_of_view(now, who, name)) and (side := self.seek(now, lost, asked=True)):
+            return True, f"{lost[2] or 'That one'} is out of view, so Loopy turns to where they were heard or seen last, {side}. Say where you're looking"
         chosen, words = self.mind.choose(self.policy.host.clock(), who, name, for_s, self._person(name) if who == "named" else None)
         if chosen and who != "by_itself":
             self.call()
         return chosen, words
 
-    def seek(self, now):
-        """Somebody whom it does not see has spoken to it. It turns to where the voice comes from, and on to that side if there is no face,
-        because the array takes what is behind for what is before. Returns the side in words, or "" when there is no such call."""
-        call = self.mind.unseen(now) if self.mind is not None and self.thought is not None else None
+    def seek(self, now, call=None, asked=False):
+        """Somebody whom it does not see has spoken to it, or is wanted: (when, where, who). It turns there, and on to that side if there is no
+        face, because the array takes what is behind for what is before, and what is far aside for less. By itself it does so
+        once for a call, and again whenever it is ``asked`` to and has not found them. Returns the side in words, or "" when there is no such call."""
+        call = call or (self.mind.unseen(now) if self.mind is not None and self.thought is not None else None)
         lookout = self.policy.lookout
         if call is None or lookout is None or self._held(now):
             return ""
-        at, bearing = call
-        side = "to her left" if bearing > 0 else "to her right"
-        if self.sought == at or self.run is not None or self.policy.effect is not None:
-            return side if self.sought == at else ""
-        self.sought, self.seen_then = at, {name for name, *_ in self.mind.here()}
-        there, edge = (lookout.within(b, LEVEL) for b in (bearing, math.copysign(90., bearing)))
-        where = [there, *([edge] if abs(edge[0] - there[0]) > 12. else [])]
+        at, bearing, who = call[:3]
+        way = bearing - self.motion.pose.yaw
+        side = "to her left" if way > 0 else "to her right"
+        if self.run is not None or self.policy.effect is not None:
+            return self.aside if self.sought == at and self.run is self.seeking else ""  # it is on its way
+        if self.sought == at and (self.turned_up or not asked):
+            return self.aside
+        self.turned_up, self.aside, self.sought, self.seen_then = False, side, at, {name for name, called, *_ in self.mind.here() if not who or called != who}
+        edge, where = math.copysign(90., way), []
+        for b in (bearing, *([(bearing + edge) / 2] if abs(edge - bearing) > 60. else []), edge):
+            stop = lookout.within(b, LEVEL)
+            where += [stop] if not where or abs(stop[0] - where[-1][0]) > 12. else []
         self.seeking = Sweep(where, lookout.take, lookout.there, pace="slow")
         self.perform(self.seeking.plan, None, now, by_rule=True)
         self.run, self.been_away = self.seeking, True
-        lookout.tell(dict(kind="called_by_somebody_out_of_view", doing=f"turning towards the voice, {side}"), self.policy.host.runtime.snapshot.scope, response=False)
+        lookout.tell(dict(kind="called_by_somebody_out_of_view", **(dict(who=f"{who}, by the voice") if who else {}), doing=f"turning towards the voice, {side}"), self.policy.host.runtime.snapshot.scope, response=False)
         return side
 
     @property
@@ -1179,7 +1188,7 @@ class StreamBody:
         with self._or_without("mind"):
             if self.thought is None:
                 self.mind.sees_again(now)
-            self.mind.scene.speaks(self._voices(now))
+            self.mind.scene.speaks(*self._voices(now))
             self.mind.judge.read.watcher.answers = self.motion.expression.env.is_speaking(now + SOON_S)
             said = self.mind.step(now, self.stream, facing=(self.motion.pose.yaw, self.motion.pose.pitch),
                                   modes=self.policy.conversational_state(now)[2], held=held, asked=asked, about=self.about)
@@ -1193,7 +1202,8 @@ class StreamBody:
         if self.seeking is not None and self.run is self.seeking:
             if self.mind.comes_in(now, self.motion.pose.yaw, self.seen_then):
                 self.run.stop(now, "there they are")
-        elif not asked and not held and (call := self.mind.unseen(now)) and call[0] != self.sought and "called" in (self.mind.meant() or ((),) * 4)[3]:
+                self.turned_up = True
+        elif not asked and not held and (call := self.mind.unseen(now)) and call[0] != self.sought and call[3]:
             self.seek(now)
         meant = max((began for (own, began), line in self.mind.meanings.lines.items() if not own and line["act"] == "stop" and line["p"] >= SURE), default=-math.inf)
         if meant > self.meant:  # "chill out", which ``orders`` does not know
@@ -1263,10 +1273,13 @@ class StreamBody:
         return self._spot(near[0], -near[1], now) if self.mind.sees_on_screen(now, len(faces)) else ""
 
     def _voices(self, now):
-        """(voice, from, until) of whoever has been speaking, as far as voices can be told apart. It is about half a second behind."""
+        """(voice, from, until) of whoever has been speaking, as far as voices can be told apart, and the turns of those with whose they were by
+        the gallery. It is about half a second behind, and the name one."""
         diarizer = getattr(getattr(self.policy.host, "hub", None), "diarization", None)
         heard = diarizer.recent(now) if diarizer is not None and diarizer.mode == "on" else None
-        return [(s.speaker, s.start, s.end) for s in heard.spans] if heard else ()
+        names = getattr(diarizer, "voice", None)
+        self.mind.judge.read.watcher.enrolled = names.gallery.profiles if names is not None else ()
+        return [(s.speaker, s.start, s.end) for s in heard.spans] if heard else (), names.says(now) if names is not None and heard else ()
 
     # Attention, when nothing else is asked.
 
@@ -1584,7 +1597,7 @@ class StreamBody:
         """Somebody does not want to be known any more. Whoever may still be is told of again at the next look."""
         self.met = {}
         if self.mind is not None:
-            self.mind.judge.read.watcher.names.nameless()
+            self.mind.nameless()
 
     def _show_mirror(self, looks, now):
         """The mirror knows people by the names the judgment has for them. A track that is new to it waits for the next picture,

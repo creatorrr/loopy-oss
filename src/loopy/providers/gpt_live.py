@@ -46,6 +46,7 @@ SAID = dict(forgotten="The app has dropped it. Do not use it again.",
                      "can take it out there. Tell them that in a few words.",
             which_person="Several people are in view. Give x, or ask who it is.",
             nobody_in_view="No face is in view. Ask them to come into view.",
+            known_face="Not kept. Loopy knows that face, and so the name that it has stays, whatever somebody else calls them. Nothing is open.",
             still_on_disk="The app has dropped it, but its file on this computer could not be deleted. Say so.")
 HEARSAY = "Kept as something that somebody has spoken of. Loopy has not seen it."
 SHOWN = re.compile(r"\b(?:this|these|here['’]s|here (?:is|are)|look at my)\b|(?<!\w)(?:ये|यह|इसे|इसको|इस)(?!\w)", re.I)  # words for what somebody holds up or stands beside
@@ -66,13 +67,13 @@ MISSED_S = 3.5  # and 98 of 100 answers to a question begin sooner after it than
 CLOCK_S, TALK_CLOCK_S = 300., 60.  # the time is told again so long after the last one, in the quiet and when somebody speaks
 HELLO_S = 10.  # the first time not before she has said hello, or every hello is a good morning
 LINE_S = 5.  # a line that led to a reply has ended so long before it at the most
-OVER_S, SOFT = 2.5, 900  # it talks on for so long when others begin to talk with each other, and then stops where its voice is this low
-# Repeating an instruction to be quiet can suppress even the next direct answer. Describe only the missed turn.
-KEPT_BACK = ("The people here haven't heard that one: the app wasn't sure that you were meant, and it is often wrong about this. You did nothing wrong, and you're still part of the talk. "
-             "Answer the next thing that may be for you, just as you would have. Don't mention this.")
-KEPT_TOO = "They haven't heard that one either. You're still part of the talk. Don't mention this."
-STOPPED = "Somebody else began to talk, so the app let you stop there. Leave the rest of it. You're still part of the talk, so answer the next thing that may be for you."
-KEPT_S = 60.  # and it is told in full only so often
+BREATH_S = 3.  # but within a sentence it may pause for so long
+UNHEARD_S = 1.5  # what nobody hears is over when nothing more of it has come for so long
+# A model that is told to be quiet can stay so, also for the next direct question. One that is not told which of its words nobody has heard believes
+# that it has answered, and waits for them. So this says what happened and no more. Nor does it ask for the words again, or they come at once, into a
+# talk of others, where nobody hears them either.
+UNHEARD = ("Nobody heard you say this: “{}” Your voice didn't come through, which is no fault of yours. To them you have said nothing, so nobody is about to answer it. "
+           "Let it go for now. If the next words to you still ask for it, say it then as if for the first time. You're still part of the talk.")
 ON_SHOW = ("You're being shown to people now. Some may be on a call: then their voices come out of a loudspeaker, whoever shows you looks at a screen, and they're company like anybody at the desk. "
          "Take part. Answer whoever greets you, asks you or talks about you to your face, also without your name. When they explain something to each other, let them.")
 # What comes back before a question of hers can have been heard is no answer to it. She is heard 1.2 to 1.9 s after the caption of her words, and their
@@ -83,6 +84,7 @@ ANSWER = re.compile(r"(?:yes|yeah|yep|yup|no|nope|nah|not|sure|definitely|absolu
 # A question of hers, and one that she has broken off after at least four words, which she takes for asked as well
 POSED = re.compile(r"\w\W+\w.*\?|\b(?:is|are|was|were|do|does|did|can|could|would|will|has|have)(?: [\w'’]+){3,} ?(?:—|…|\.\.\.)$", re.I)
 SENTENCE = re.compile(r"(?<=[!?…—])|(?<=\.)(?!\.)")
+SAID_OUT = re.compile(r"[.!?…—।][\"'”’)\]]*\s*$|^\s*$")  # and where one of hers ends, or she has broken it off
 _FADE = np.linspace(0, 1, 320, dtype=np.float32)
 
 
@@ -242,10 +244,10 @@ class GPTLiveProvider(GeminiProvider):
         self._moved_at = self._due = -float("inf")  # when a movement last began, and until when the app has asked for words
         self._kept_at = None  # when a reply was last kept back, until it is known that this was right
         self._kept = self._kept_was = 0  # to how many lines that may have been for her nobody has heard its reply since one was heard, and how many that were before the newest
-        self._kept_line = self._told_kept = -float("inf")  # when the last line began to which its reply was kept back, and when the voice was last told of that in full
+        self._kept_line = -float("inf")  # when the last line began to which its reply was kept back
+        self._reply, self._unheard = "", None  # the words of its reply so far, and those that nobody has heard, until it is told so
         self._told_shown = -float("inf")  # when it was last told that people are being shown Loopy
         self._broke_in = None  # the last line that has cut its voice short
-        self._talked_over = float("inf")  # since when others have been talking with each other while it speaks
         self.face, self.mark = face, mark
         self.task_status = task_status
         self.body_context = body_context
@@ -548,9 +550,10 @@ class GPTLiveProvider(GeminiProvider):
                     self.metrics["audio_received_bytes"] += len(pcm)
 
     def _begins(self, now):
-        """A reply begins, or goes on after a pause. May it be heard?"""
-        if now - self._replied_at > PAUSE_S:
-            self._began_at = now
+        """A reply begins, or goes on after a pause. May it be heard? A sentence that people have heard the beginning of is finished, whoever talks."""
+        paused = now - self._replied_at
+        if paused > PAUSE_S and not (self._floor and paused < BREATH_S and not SAID_OUT.search(self._reply)):
+            self._began_at, self._reply = now, ""
             self._floor, self._asked_at, self._stash = self._may_speak(now), now, []
             if self._floor is False:
                 self._keep_back()
@@ -563,13 +566,12 @@ class GPTLiveProvider(GeminiProvider):
             return True
         return mind.ours(*(self._started_at + ms / 1000 - TOLD_LATE_S for ms in (begin, end)))
 
-    def _may_speak(self, now, waited=False, kept=None):
-        """``kept`` is how many of its replies in a row nobody has heard. The more, the plainer it has to be that others were meant."""
+    def _may_speak(self, now, waited=False):
+        """The more of its replies in a row nobody has heard, the plainer it has to be that others were meant."""
         mind = self.judging()
         if mind is None or now < self._due:
             return True
-        kept = (self._kept_was if self._goes_on(mind) else self._kept) if kept is None else kept
-        return mind.floor(now, self._moved_at, waited, kept)
+        return mind.floor(now, self._moved_at, waited, self._kept_was if self._goes_on(mind) else self._kept)
 
     def _goes_on(self, mind):
         """Whether what it says now is still about the line to which its last reply was kept back, and not the next one."""
@@ -601,7 +603,7 @@ class GPTLiveProvider(GeminiProvider):
             self._last_remote_voice = now
             self._queue_pcm(waiting, self.supervisor.snapshot.scope)
         self._stash = []
-        return not (peak > 16 and self._gives_way(now, peak))
+        return True
 
     def _hush(self, now):
         """Somebody who means Loopy speaks over it, and GPT-Live, which mostly yields by itself, goes on. Then the app stops it in the
@@ -638,7 +640,8 @@ class GPTLiveProvider(GeminiProvider):
         elif self._called_until(self._kept_at - LINE_S) and self._may_speak(now) and self._floor is False and now - self._replied_at > PAUSE_S:
             self._kept_at, cap = None, self.captions.get("user") or self.functions.turn
             if cap is not None:
-                self._append("instructions", f"That was for you after all: “{cap.text.strip()[-200:]}” Answer what was said to you now.")
+                self._unheard = None  # or it would give its answer once more when it is told of that, too
+                self._append("instructions", f"That was for you after all: “{cap.text.strip()[-200:]}” Nobody has heard your answer. Answer what was said to you now.")
 
     def _is_shown(self, now):
         """The voice takes most of what people say near it for theirs. While somebody shows her to others that is wrong, and it is told so once."""
@@ -666,21 +669,14 @@ class GPTLiveProvider(GeminiProvider):
             self._append("instructions", f"Somebody turned to you with this, and you have said nothing: “{cap.text.strip()[-200:]}” If the end of it was for you, "
                                          "answer that now. If it was for somebody else, stay quiet.")
 
-    def _gives_way(self, now, peak):
-        """Others have begun to talk with each other while it speaks. A short sentence it finishes, and a long one it leaves at a quiet spot."""
-        if self._may_speak(now, kept=2) is not False:  # what may be for it does not end what it says
-            self._talked_over = float("inf")
-        else:
-            self._talked_over = min(self._talked_over, now)
-        if now - self._talked_over < OVER_S or peak > SOFT and now - self._talked_over < 2 * OVER_S:
-            return False
-        self._floor, self._asked_at, self._talked_over = False, now, float("inf")
-        LOG.info("Others are talking, so the voice stops there")
-        self._append("instructions", STOPPED)
-        return True
+    def _tell_unheard(self, now):
+        """The model believes that it has said what was kept back. So it is told which words nobody has heard, once, when it has come to their end."""
+        if self._unheard is not None and (self._floor is not False or now - self._replied_at > UNHEARD_S):
+            self._append("instructions", UNHEARD.format(" ".join(self._unheard.split())[-300:] or "…"))
+            self._unheard = None
 
     def _keep_back(self):
-        """What it says now is for nobody. The model believes it has said it, so it has to be told."""
+        """What it says now is for nobody."""
         now, mind = self.clock(), self.judging()
         again, self._stash, self._kept_at = self._goes_on(mind), [], now
         began, kind, *_ = mind.meant() or (now, "")
@@ -690,14 +686,10 @@ class GPTLiveProvider(GeminiProvider):
         self.metrics["kept_back"] = self.metrics.get("kept_back", 0) + 1
         self.media_status["kept_back"] = self.metrics["kept_back"]
         LOG.info("That was not meant for Loopy, so the voice stays silent")
+        self._unheard = f"{self._unheard or ''} {self._reply}"
         if reply := self.captions.pop("model", None):
             self._source("transcript_final", role="model", utterance=reply.ident, status="interrupted")
             self._utterance_number += 1
-        if now - self._told_kept > KEPT_S:
-            self._told_kept = now
-            self._append("instructions", KEPT_BACK)
-        elif not again:
-            self._append("instructions", KEPT_TOO)
 
     async def _admit_pcm(self, packet):
         # A simultaneous request can receive the whole word before the input
@@ -771,12 +763,13 @@ class GPTLiveProvider(GeminiProvider):
                 self._orientation_result(ident, False)
         if self.functions.patient:
             self._tell_time(now)
+            speaks, before = (mind.speaker(now) if (mind := self.judging()) is not None else ""), self._orientation_sent.get("speaker", ("",))[0]
+            if speaks and speaks.partition(" speaking")[0] not in before:  # that the same one has gone out of her view meanwhile is no news
+                self._orient("speaker", f"[APP NOTES] {speaks}", now)
         if self.body_context and now >= self._next_sensors:
             self._next_sensors = now + .75
             diarization = self.observations.diarization
-            voices = diarization.recent() if diarization and not getattr(self.outputs, "speech_audible", False) else None
-            if self.functions.patient and voices and not voices.identities:
-                voices = None  # that somebody without a name has spoken is no news either
+            voices = diarization.recent() if diarization and not self.functions.patient and not getattr(self.outputs, "speech_audible", False) else None
             controls = self.body_context(now)
             text = sensor_report(controls, voices)
             previous = self._orientation_sent.get("sensors")
@@ -868,8 +861,11 @@ class GPTLiveProvider(GeminiProvider):
             self._correction_end_ms = None
         if role == "model" and value["delta"].strip():
             self._begins(self.clock())
-        if role == "model" and self._floor is False:
-            return  # nobody hears it, so it has not been said
+        if role == "model":
+            self._reply += value["delta"]
+            if self._floor is False:
+                self._unheard = f"{self._unheard or ''}{value['delta']}"
+                return  # nobody hears it, so it has not been said
         cap = self.captions.get(role)
         if cap is None and role == "user" and self.functions.patient and not value["delta"].strip():
             return  # a space that comes after a sentence is no new one, and takes nothing back
@@ -970,8 +966,9 @@ class GPTLiveProvider(GeminiProvider):
                       start_ms=cap.start, end_ms=cap.end,
                       status="truncated" if cap.truncated else status)
         if role == "user":
+            said = None if self._started_at is None else tuple(self._started_at + ms / 1000 - TOLD_LATE_S + wider for ms, wider in ((cap.start, -.5), (cap.end, .3)))
             self._observe("user_text", user_id=self._user_number, user_utterance=cap.ident,
-                          body_claimed=claimed, tool_routed=True, **fields)
+                          body_claimed=claimed, tool_routed=True, said=said, **fields)
         else:
             self._observe("assistant_text", holding=False, **fields)
 
@@ -1171,7 +1168,7 @@ class GPTLiveProvider(GeminiProvider):
 
     def _drop_reply(self, cap):
         """Nothing more of what the voice was saying when this turn began. What comes after it is heard."""
-        self.interaction_status = "IDLE"
+        self.interaction_status, self._reply = "IDLE", ""
         self._last_remote_voice = -float("inf")
         self._correction_end_ms = cap.end
         old_reply = self.captions.pop("model", None)
@@ -1262,13 +1259,14 @@ class GPTLiveProvider(GeminiProvider):
                 then = [frame for at, frame in self._given if at <= asked + PICKED_S]
                 self.lookout.chosen(called, list({frame.sequence: frame for frame in (*then[-1:], self._given[-1][1])}.values()))
         else:
-            status = keepsake.name(now, called, x, heard=was_said(self.reminder.talk, called)) if action == "person" else keepsake.forget(now, called, x)
+            status = (keepsake.name(now, called, x, heard=was_said(self.reminder.talk, called), own=None if self.reminder.talk is None else self.reminder.talk.their_own(called)) if action == "person"
+                      else keepsake.forget(now, called, x))
             if action == "forget" and self.reminder.talk is not None:
                 self._source("forgotten", utterances=self.reminder.talk.forget_called(called))
                 status = "forgotten" if self.reminder.talk.just_forgot and status != "still_on_disk" else status
         hearsay = action == "thing" and status == "kept" and keepsake.things[-1].told
         said = "enrolled" if action == "forget" and status == "forgotten" and now - keepsake.stays < ENROLLED_S else status
-        return dict(accepted=status in ("kept", "forgotten"), status=status, result=HEARSAY if hearsay else SAID.get(said, status))
+        return dict(accepted=status in ("kept", "forgotten", "known_face"), status=status, result=HEARSAY if hearsay else SAID.get(said, status))
 
     def _errand(self, work):
         """Something that may take seconds and that nothing here waits for."""
@@ -1437,6 +1435,7 @@ class GPTLiveProvider(GeminiProvider):
                 self._source("interaction_idle")
             if self._current():
                 self._hush(now)
+                self._tell_unheard(now)
                 self._was_for_it(now)
                 self._is_shown(now)
                 self._was_missed(now)

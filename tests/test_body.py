@@ -7,9 +7,10 @@ import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
 
-from loopy.motion.body import AWAKE, SLEEP, BodyState, Pose
+from loopy.motion.body import AWAKE, LOW, SLEEP, BodyState, Pose
 from loopy.motion.expression import CLAMP, FIELDS, SLEW
 from loopy.motion.motion import Face, Motion
+from loopy.motion.reach import refined
 
 
 def advance(motion, seconds):
@@ -74,6 +75,53 @@ def test_wake_reverses_wind_down_from_current_command_without_jump(elapsed):
     assert motion.body.generation == generation
     advance(motion, 7)
     assert motion.body.state == BodyState.AWAKE
+
+
+def to_bed(pose, streaming=True):
+    """[(phase, pose)] of every tick from there until she sleeps."""
+    motion = Motion(pose, track=False, sway=False, reach_model="refined")
+    motion.step(10., 0.)
+    motion.body_policy = SimpleNamespace(streaming=streaming, clear_demeanor=lambda: None, reset=lambda **_: None, in_doubt=False)
+    motion.pose, path = pose, []
+    assert motion.wind_down()
+    while motion.body.state != BodyState.ASLEEP:
+        assert len(path) < 600
+        path.append((None, advance(motion, .02)[0]))
+        path[-1] = motion.body.phase, path[-1][1]
+    assert motion.pose == SLEEP
+    return path
+
+
+def phases(path):
+    return [phase for i, (phase, _) in enumerate(path) if i == 0 or path[i - 1][0] != phase]
+
+
+def test_with_the_stream_she_lies_down_in_one_movement_that_never_creeps():
+    """Every start from rest breaks the sticking motors loose one by one, and that is what trembles."""
+    start = Pose(pitch=-9.4, right=-21.5, left=21.5)
+    path = to_bed(start)
+    assert phases(path) == ["glide", "tuck", "asleep"] and len(path) * .02 < 2.4
+    rows = np.array([[getattr(p, f) for f in ("pitch", "z", "x", "left", "right")] for p in [start, *(p for _, p in path)]])
+    speed = np.diff(rows, axis=0) / .02 * [1, -1, -1, 1, -1]
+    assert (speed > -1e-9).all()  # no axis ever turns back
+    assert (speed[5:-15, 0] > 5).all() and (speed[8:-15, 3] > 30).all()  # and none stands or creeps before the last quarter of a second
+    old = to_bed(start, streaming=False)
+    assert phases(old) == ["center", "goodnight_hold", "tuck", "asleep"] and 4.4 < len(old) * .02 < 4.7  # as ever
+
+
+@pytest.mark.parametrize("pose, way", [
+    (Pose(pitch=-9.4, yaw=12., body=12., right=-8., left=8.), ["glide", "tuck", "asleep"]),
+    (Pose(yaw=35., body=30., right=-20., left=20.), ["center", "home", "tuck", "asleep"]),  # a turned torso comes home first
+    (Pose(pitch=-9.4, yaw=40., body=25., right=-20., left=20.), ["center", "home", "tuck", "asleep"]),  # also where the shell alone would let her
+    (Pose(pitch=14., yaw=-20., roll=6., z=-.006), ["center", "tuck", "asleep"]),  # a low head first comes away from the shell
+    (Pose(pitch=12., z=-.022, x=-.01, right=-120., left=120.), ["center", "goodnight_hold", "tuck", "asleep"])])  # half up, with folded ears
+def test_she_lies_down_straight_only_where_the_shell_is_clear(pose, way):
+    path = to_bed(pose)
+    assert phases(path) == way
+    if way[0] == "glide":
+        out = [p for phase, p in path if phase == "glide"]
+        assert all(refined().static_clear(p.roll, p.pitch, p.yaw, p.body, p.x, p.y, p.z) for p in out)
+        assert abs(out[-1].z - LOW.z) < .002 and len(out) > 20  # and the writer watches the shell until she goes into it
 
 
 def test_sleep_can_preempt_wake_and_deferred_sleep_cue_cannot_cross_generations():

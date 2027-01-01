@@ -764,7 +764,9 @@ def own_speech(c, x):
     guessed, late = c.detail in FELT and c.sure < (SURE if c.detail == "sing" else SURE - 0.1), x.hush and not x.speaking
     if guessed or c.detail not in SPIRITED and (late or gestured(x) < POINT_S):  # one clear gesture for a line, and none on top of another
         return MINE["question"][:1] if c.detail == "question" and gestured(x) else [_r("still", 1.0, phase="wait")], (), ""
-    return MINE.get(c.detail, MINE["plain"]), {"sad": ("bounce", "nod"), "disagree": ("nod",), "agree": ("shake",)}.get(c.detail, ()), ""
+    # Her dry lines read as sulks, as surely as the real ones. She only sulks when something has hurt her, and otherwise she's pleased with the line.
+    act = c.detail if c.detail != "sulky" or x.hurt else "plain" if x.sorrow else "quote"
+    return MINE.get(act, MINE["plain"]), {"sad": ("bounce", "nod"), "disagree": ("nod",), "agree": ("shake",)}.get(c.detail, ()), ""
 
 
 # --- coming back from a private world -------------------------------------------------------

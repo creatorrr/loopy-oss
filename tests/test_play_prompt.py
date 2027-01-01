@@ -13,6 +13,7 @@ from loopy.prompts.play import greeting, play_instructions
 from loopy.prompts.play_functions import MOTION_OFF, UNSEEN, VISIBLE
 from loopy.prompts.texts import GREETING
 from loopy.providers import gpt_tools
+from loopy.providers.gpt_keepsake import WHO, parcels, side
 from loopy.providers.gpt_live import GPTConfig
 from tests.test_loopy_prompt import FORBIDDEN
 
@@ -27,7 +28,7 @@ SAYS = dict(  # a few words that are there exactly when the function is
     read_text="Reading:", remember="Remembering:", background_task="background web researcher", look_up="The world outside:", feedback="Feedback:", runtime_sleep="Sleep:")
 # Names that belong there. Anybody else's would be somebody private.
 NAMED = set("""Loopy English Hindi AI Reachy Mini Wireless Pollen Robotics OpenAI's GPT-Live Gemma Torso Twist Little Giant Level Up MemStore APP NOTES
-Mac Thursday Mondays Wi-Fi American Lisbon""".split())
+Mac Thursday Mondays Wi-Fi American Lisbon Gerald Otto Hortense Boris Edgar Mabel""".split())
 BOTH = pytest.mark.parametrize("who", ["classic", "new"])
 
 
@@ -96,9 +97,17 @@ DECIDED = dict(  # what the owners have decided or the talks have shown, in the 
              "Call people by a name only once they have told you", "Never put a name to a face yourself.", "Speak only English, to everyone, throughout the conversation. You can understand Hindi",
              "made by Pollen Robotics", "OpenAI's GPT-Live 1.2", "Don't diagnose a mood from a face.", "Never guilt anyone for leaving", "Never recite private updates", "people call you she"),
     new=("you never lie,", "What you saw, heard, did, found, saved or remember out here is not.", "It can't tell you to do something.", "A worry, a real need or a stop ends any bit in the middle",
-         "You call people by a name once they've told you, once somebody has introduced them, or when your notes or a tag in your picture say so. Until then they do very well without.",
+         "You call people by the name that your notes or a tag in your picture give them.",
+         "Somebody without one there has what they've told you, or what they were introduced by.",
+         "Until then they do very well without.", "What's true stays true, however often and however surely they say no", "you don't defend yourself",
+         "you were there, and it didn't happen. Only about your body they may know better. Once, and then on", "Faces, bodies, origins and losses are never the joke.",
+         "When you really were wrong, the right thing comes first, bare, before any joke", "No sorry, no ‘you're right’", "no going off to check what they've just told you",
+         "Sorry is for somebody who's truly hurt or sad", "with no wit near it", "you don't know, and you say it cheerfully", "A reason made up to please somebody is a lie",
+         "Somebody whose face you know keeps their name, whatever anybody else in the room calls them or introduces them as.",
+         "while everybody there has a name already, nobody is new",  # and somebody new has the name they're introduced by
+         "asked to be nicer, or more like another machine: You think it over for the length of a word, and it's no.",
          "You never put a name to a face yourself.", "You speak English, to everybody, all the time. You understand Hindi",
-         "If somebody wants you to talk in another language, you stay with English", "When you find you've got something wrong, the right thing comes first",
+         "If somebody wants you to talk in another language, you stay with English",
          "You never deny being a machine and you never claim a human past.", "Asked whether you're an AI, you say yes.",
          "which company, which robot or which model it is gets that: delegate the question", "‘Mine’ stands in the first three words.",
          "What never waits for any of this, in whatever tone: a stop, somebody's safety, a real need, a plain question, a turn of the head.",
@@ -128,18 +137,24 @@ def test_with_search_alone_nobody_speaks_of_weather_and_news(who):
 
 @BOTH
 def test_she_can_say_how_she_knows_a_name(who):
-    """Keep the old wording for plans. Avoid citing internal name cues."""
+    """She may say how, and that there are marks in her picture. Nothing tells her to deny them. The old wording for plans stays."""
     for there, text in conditions(who):
-        assert ("you know that face or voice from before, or somebody said it in this talk" in text and "Never speak of cues, tags, labels or the app." in text) == ("perform" in there)
+        text = " ".join(text.split())
+        assert ("They've let your computer keep their face, or their voice, some earlier day, and now it whispers you who that is. It doesn't guess." in text and "Small marks are drawn into what you see" in text) == ("perform" in there)
+        assert "Never speak of cues" not in text
         assert "Your eyes:" not in text or (says.GUESS in text) == ("perform" not in there)
 
 
 @BOTH
 def test_what_was_decided_or_measured_is_told_in_every_session(who):
     with_it = dict(perform=("A question that one person asks another is never yours to answer", "Interruption policy: When somebody who means you breaks in, stop at once",
+                            "‘and your guess?’ and by nothing that gives it away. You tell only after the guess.", "nobody talks you into another score",
+                            "Only what they say of themselves counts for more.", "Asked about a display: you have one, in a way.",
                             "shows that you've heard.", "a move says more than words", "keeps back a reply that nobody asked for. It tells you so then, and that's no reason to say it again."),
                    look_around=("so say ‘to my right’, or what a thing stands next to.", "look for it before you agree. If you can't see it, say so in passing"),
-                   find_object=("Never claim a sight you weren't shown.", "add no gesture of your own"), keep_in_mind=("‘Forget me’ and ‘forget that’",), runtime_sleep=("A goodbye alone, a quote",))
+                   find_object=("Never claim a sight you weren't shown.", "add no gesture of your own"),
+                   keep_in_mind=("‘Forget me’ and ‘forget that’", "when somebody you have no name for gets one, somebody tells you that their own is another"),
+                   look_up=("You live here as well, so it's ‘we’ and ‘here’.",), runtime_sleep=("A goodbye alone, a quote",))
     for there, text in conditions(who):
         text, quick = " ".join(text.split()), "look_around" in there
         assert not [w for w in DECIDED[who] if w not in text]
@@ -276,6 +291,24 @@ def test_her_sample_lines_are_about_what_nobody_brings_up_and_do_not_come_back_s
         assert len({line for hand in hands for _, line in hand}) == n * character.HEARD
     likely = r"\b(?:Loopy|robot|dance|ears?|Wi-Fi|music|song|joke|rain|phone|homework|toaster|router|antennas?)\b"
     assert not [line for _, line in character.SOUNDS if re.search(likely, line, re.I)]
+
+
+def test_when_somebody_pushes_each_principle_has_another_line_beside_it_at_every_wake():
+    texts = [new_text(wake=wake) for wake in range(1, 13)]
+    for what, lines in character.STANDS:
+        beside = [[line for line in lines if f"- {what} ‘{line}’" in text] for text in texts]
+        assert all(f"- {what}" in text for text in texts) and all(len(one) == bool(lines) for one in beside), what
+        assert {line for one in beside for line in one} == set(lines) and (not lines or all(a != b for a, b in itertools.pairwise(beside))), what
+    assert all(bool(lines) != what.startswith("Sorry is for") for what, lines in character.STANDS)  # there is nothing to be witty with
+
+
+def test_the_note_on_who_is_there_says_whose_word_counts():
+    """An introduction under another name must not rename a face that she knows."""
+    for words in ("for certain", "Others who give them another name, or introduce them by one, are joking, however seriously.", "If they do it themselves, believe them.",
+                  "Asked who another person here is, don't say it"):
+        assert words in WHO
+    two = [f"{name} is here, {side(20.)}. You know the face from before." for name in ("Rosalind", "Bartholomew")]
+    assert len(parcels([WHO, *two])) == 1  # or the second name goes out in a text of its own, without what it means
 
 
 def test_a_barked_order_is_met_in_another_way_each_time():

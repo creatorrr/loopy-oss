@@ -184,10 +184,13 @@ class WorkerFailed(RuntimeError):
 
 
 class PolicyWorker:
-    """One inference in flight over private pipes. The SDK process never imports Torch."""
+    """One inference in flight over private pipes. The SDK process never imports Torch.
+
+    With the stream nobody asks the model anything, so it is not started then, and this only tells what its folder holds."""
 
     def __init__(self, checkpoint):
         self.checkpoint = Path(checkpoint).expanduser()
+        self.started = False
         self.speech_director = None
         self.process = None
         self._request_id = 0
@@ -267,6 +270,7 @@ class PolicyWorker:
             except BaseException:
                 await self.close()
                 raise
+        self.started = True
 
     async def predict(self, observation):
         stamp = None
@@ -407,7 +411,7 @@ class BodyPolicy:
         self.discard_reasons = Counter()
         self.inference_s = deque(maxlen=240)
         self.error = None  # The host withdraws all motion when this is set. A lost worker does not set it.
-        self.worker_state = "running"  # or restarting, failed
+        self.worker_state = "running" if getattr(worker, "started", True) else "left out"  # or restarting, failed
         self.worker_fault = self.last_decision_fault = self._restarting = None
         self.worker_restarts = self.decision_faults = 0
         self.worker_ready_at = float("-inf")
@@ -520,8 +524,13 @@ class BodyPolicy:
 
     @property
     def streaming(self):
-        """The stream drives the body. After repeated faults the plans below take over again."""
+        """The stream drives the body. After repeated faults the plans below take over again, if there is a model to make them."""
         return self.stream is not None and self.stream.fault is None
+
+    @property
+    def stands_by(self):
+        """The stream has given up and no model is there to take over. She holds still until it is back, but for what somebody asks for by name."""
+        return self.stream is not None and not self.streaming and self.worker_state == "left out"
 
     @property
     def stops_itself(self):
@@ -724,10 +733,10 @@ class BodyPolicy:
         phrase = args["instruction"].strip().casefold().rstrip(".!")
         named = (phrase in SPOKEN_WAVES or args.get("movement") or args.get("hold_across_interruptions")
                  or plan is not None or around is not None)
-        if self.worker_state != "running" and not named:
-            raise ValueError("Only named movements, looks and holds work while Gemma is unavailable")
         if self.streaming and not named and not getattr(self.worker, "uses_reactions", False):
             raise ValueError("This body needs a named movement, or perform for anything freer")
+        if self.worker_state != "running" and not named:
+            raise ValueError("Only named movements, looks and holds work while Gemma is unavailable")
         if self.stream is not None and args.get("hold_across_interruptions") and not args.get("movement"):
             self.stream.rule((), None, self.host.clock())  # told to stop
             self.host.motion._pending_head = None  # nor does a routine begin that waits for the body to come to rest
@@ -1527,7 +1536,7 @@ class BodyPolicy:
 
     def can_follow_face(self, now):
         """Yield idle gaze only after the active learned trajectory and any directed hold."""
-        return (not self.streaming and self.active() and self.effect is None and now >= self.hold_until
+        return (not self.streaming and not self.stands_by and self.active() and self.effect is None and now >= self.hold_until
                 and bool(self.frames) and now - self.frames[-1][0] <= self.max_camera_age
                 and (not self.samples or self.ear_plan or now >= self.started + (len(self.samples) - 1) / 50))
 
@@ -1796,6 +1805,8 @@ class BodyPolicy:
             return
         if self.streaming:
             await self._judge(now)
+            return
+        if self.stands_by:
             return
         if self.single_gesture:
             if self.samples:

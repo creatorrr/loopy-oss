@@ -404,6 +404,18 @@ class SessionManager:
             raise RuntimeError('This manager does not own the backend')
         return backend
 
+    async def load(self):
+        """Everything that Play needs, loaded and asleep. No motor is asked for. Gives the status of the app."""
+        if self.config['revision'] == 0:  # .env may have been corrected since this manager started
+            self.config = load_config(self.paths)
+            atomic_json(self.paths.config, self.config)
+        if self.config['settings']['mode'] == 'network':
+            self.progress = 'checking Reachy'
+            verify_fold(await asyncio.to_thread(find_robot, self.config))
+        await self.start_backend()
+        self.owned_backend()
+        return await runtime_status(self.config)
+
     async def play(self):
         status = await runtime_status(self.config)
         if status:
@@ -419,15 +431,7 @@ class SessionManager:
             if status['state'] != 'asleep':
                 raise RuntimeError('Wait for the current transition to finish')
         else:
-            if self.config['revision'] == 0:  # .env may have been corrected since this manager started
-                self.config = load_config(self.paths)
-                atomic_json(self.paths.config, self.config)
-            if self.config['settings']['mode'] == 'network':
-                self.progress = 'checking Reachy'
-                verify_fold(await asyncio.to_thread(find_robot, self.config))
-            await self.start_backend()
-            self.owned_backend()
-            status = await runtime_status(self.config)
+            status = await self.load()
         if not status or status['state'] != 'asleep':
             raise RuntimeError('Expected a sleeping backend, inspect status')
         try:

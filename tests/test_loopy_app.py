@@ -776,3 +776,40 @@ def test_physical_run_requires_a_configured_address():
     args = loopy_app.parser().parse_args(["--run", "--mode", "network", "--behavior", "off"])
     with pytest.raises(ValueError, match="--host"):
         loopy_app.validate_args(args)
+
+
+@pytest.mark.parametrize("motion, reactions, loads", [("plans", False, True), ("stream", False, False), ("stream", True, True)])
+async def test_gemma_is_loaded_only_for_a_body_that_asks_it(monkeypatch, tmp_path, motion, reactions, loads):
+    from loopy.motion import body_policy
+    did = []
+
+    class Worker(body_policy.PolicyWorker):
+        async def start(self):
+            did.append("loaded")
+            self.started = True
+
+        async def close(self):
+            did.append("closed")
+
+    async def goes_on(args, gesture_worker=None, body_worker=None):
+        did.append(body_worker.started)
+
+    (tmp_path / "backbone.json").write_text(json.dumps(dict(conversation=True, reactions=reactions)))
+    monkeypatch.setattr(body_policy, "PolicyWorker", Worker)
+    monkeypatch.setattr(loopy_app, "_run_connected", goes_on)
+    args = loopy_app.parser().parse_args(["--mode", "network", "--host", "127.0.0.2", "--body-controller", "gemma", "--body-checkpoint", str(tmp_path), "--body-motion", motion])
+    await loopy_app.run_connected(args)
+    assert did == ["loaded"] * loads + [loads, "closed"]
+
+
+@pytest.mark.parametrize("mode", ["network", "simulator"])
+async def test_a_missing_checkpoint_is_named_though_the_stream_never_loads_it(monkeypatch, tmp_path, caplog, mode):
+    async def goes_on(args, gesture_worker=None, body_worker=None):
+        pass
+
+    monkeypatch.setattr(loopy_app, "_run_connected", goes_on)
+    args = loopy_app.parser().parse_args(["--mode", mode, "--body-controller", "gemma", "--body-checkpoint", str(tmp_path / "nothing"), "--body-motion", "stream"])
+    with caplog.at_level("INFO"), pytest.raises(ValueError, match="conversational") if mode == "network" else contextlib.nullcontext():
+        await loopy_app.run_connected(args)
+    assert f"no {'conversational ' * (mode == 'network')}checkpoint at {tmp_path / 'nothing'}" in caplog.text
+    assert ("setup-body-policy" in caplog.text) == (mode == "network") and "tells how she speaks" not in caplog.text

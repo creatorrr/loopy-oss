@@ -124,6 +124,10 @@ class Names(dict):
         """What this person is called, or "" when nobody has met them."""
         return self.said.get(name) or next((face for face, n in self.faces.items() if n == name), "")
 
+    def goes_by(self, word):
+        """Who is called that, whether they are here or not, or ""."""
+        return self.faces.get(word) or next((name for name, w in self.said.items() if w == word), "") if word else ""
+
     def nameless(self):
         """Nobody is called anything any more, until it is told again."""
         self.faces, self.said = {}, {}

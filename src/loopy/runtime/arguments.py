@@ -65,6 +65,8 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--head-tracking-watchdog", choices=("stop", "monitor"), default="stop",
                    help="Action on sustained commanded-to-measured head error")
     p.add_argument("--body-checkpoint", type=Path, help="Extracted Gemma body adapter directory")
+    p.add_argument("--motors-on-wake", action="store_true",
+                   help="A Hey Loopy to an app that was started with the motors off switches them on, as play does, and gets her up")
     p.add_argument("--speech-director", type=Path,
                    help="Optional local NPZ readout for acting out a line in the Gemma speech pass")
     p.add_argument("--speech-gestures", choices=("auto", "playful", "checkpoint"), default="auto",

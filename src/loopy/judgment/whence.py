@@ -23,8 +23,11 @@ HEIGHT = math.radians(10.)  # people sit and stand a little above it
 SIZE, SPREAD, WIDER = .9, 3.5, .15  # an angle comes out this much too small, so many degrees wrong, and more to the sides
 AHEAD, AHEAD_DEG = .25, 2.  # so often it says "straight ahead"
 ANYTHING = .1
-PHANTOMS = (27., 2.), (58., 3.5)  # degrees left that it says for no reason, wherever the head is turned, and their spread
-FAINT_DB, LOUD_DB, MANY, FEW = -36., -20., .5, .1  # below the first level so many answers are such, and above the second so few
+# Degrees left that it says for no reason, wherever the head is turned, and their spread. The one to the right does not come every day, and on some
+# days it is every fifth answer. Without it here a voice would be put beside whoever speaks. -57 is none, though it mirrors the second: a voice
+# from far to the right does come out as that.
+PHANTOMS = (27., 2.), (58., 3.5), (-25., 2.)
+FAINT_DB, LOUD_DB, MANY, FEW = -36., -20., .55, .15  # below the first level so many answers are such, and above the second so few
 ENOUGH = 1.5  # however often it says one of them, it is no better a reason than this many answers
 AGAIN = .4  # ten times a second it says much the same thing again, and that counts for so much of a new answer
 AWHILE_S = 15.  # after so long an answer counts for a third

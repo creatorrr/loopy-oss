@@ -7,6 +7,7 @@ import json
 import math
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -180,6 +181,18 @@ def test_lifecycle_paths_from_the_extremes_never_cross_the_rim_mesh():
         report = head_reach.lifecycle_check(scenarios[name](), model, every=8)
         assert report["verdict"] == head_reach.PASS, (name, report)
         assert report["phases"]["tuck"][0] <= head_reach.CONTACT_MM if "tuck" in report["phases"] else True
+
+
+@pytest.mark.parametrize("pose", [Pose(pitch=-9.4, right=-21.5, left=21.5), Pose(pitch=-12., yaw=20., body=8., roll=5.), Pose(pitch=4., yaw=-18., z=-.004), Pose(yaw=40., body=33.)])
+def test_the_way_to_bed_in_one_movement_goes_into_the_shell_as_the_old_one_does(pose):
+    motion = Motion(pose, sway=False, track=False, reach_model="refined")
+    motion.step(10, 0.)
+    motion.pose, motion.body_policy = pose, SimpleNamespace(streaming=True, clear_demeanor=lambda: None, reset=lambda **_: None, in_doubt=False)
+    assert motion.wind_down()
+    path = run(motion, 900, lambda m: m.body.state == BodyState.ASLEEP)
+    report = head_reach.lifecycle_check(path, head_reach.MeshClearance(), every=4)
+    assert report["verdict"] == head_reach.PASS, report
+    assert motion.pose == SLEEP and "goodnight_hold" not in report["phases"]
 
 
 class _Gaps:

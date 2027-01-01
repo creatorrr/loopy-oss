@@ -14,10 +14,10 @@ from loopy.judgment.meant import (
     ABOUT,
     LOOPY,
     MAYBE,
+    NEARLY,
     NOT_OURS,
     OTHERS,
     PLAINLY,
-    SHOWN,
     SHOWN_S,
     UNCLEAR,
     Around,
@@ -53,8 +53,8 @@ def test_some_words_say_by_themselves_whom_they_are_for(words, kind):
 
 @pytest.mark.parametrize("around,kind", [
     (Around(alone=True), LOOPY), (Around(own=1., asked=True), LOOPY), (Around(before=LOOPY, gap=1., same=True), LOOPY),
-    (Around(looks=0., before=OTHERS, gap=1., same=True), OTHERS), (Around(before=OTHERS, gap=1., same=False), OTHERS), (Around(act="phone"), OTHERS),
-    (Around(looks=1.), UNCLEAR), (Around(own=1., own_to=False), UNCLEAR)])
+    (Around(looks=0., before=OTHERS, gap=1., same=True), OTHERS), (Around(before=OTHERS, gap=1., same=False), OTHERS), (Around(turns=True), UNCLEAR),
+    (Around(looks=1.), UNCLEAR), *((Around(act=act), UNCLEAR) for act in ("argue", "quoted_command", "count_in", "phone")), (Around(own=1., own_to=False), UNCLEAR)])
 def test_the_same_words_are_for_different_people_at_different_moments(around, kind):
     assert weigh("The tide was late again.", around).kind == kind, weigh("The tide was late again.", around)
 
@@ -125,23 +125,83 @@ def test_a_wish_in_the_middle_of_a_talk_is_heard_and_the_talk_is_left_alone():
     assert ears.floor(t, done=t) is None and ears.floor(t, done=t, waited=True) is False  # they talk on, and what is known has to do
 
 
+def may_answer(*lines, kept=0):
+    """Whether she may speak after the last of these (voice, words, looks), said one after the other. Of whom nobody sees ``looks`` is None."""
+    ears, t = Listener(), 0.
+    for k, (voice, words, looks) in enumerate(lines):
+        end = t + .4 * len(words.split())
+        if voice == "loopy":
+            ears.says(t, end, words)
+        else:
+            ears.hear(k, t, end, words, voice=voice, looks=looks, others=True, seen=True, hidden=looks is None)
+        t = end + .6
+    return ears.floor(end + 2., kept=kept)
+
+
+def test_when_nobody_can_tell_whom_it_was_for_she_speaks():
+    """An answer that is kept back from somebody who waits for it is worse than one too many."""
+    before = ("a", "Loopy, do you see the lighthouse?", 1.), ("loopy", "I do. A trombone sits on top.", None)
+    for words in ("Is that also the walrus", "Okay. Which goose sang louder, this goose or the first", "Yeah. Ada rows for the other team, and she's always seasick",
+                  "That was not Ada. Meet Hugo, my tailor", "Up, up, the walrus waves back", "Oh, you are a silent buoy today, bro", "Nod, nod, nod for the walrus"):
+        for looks in (None, .5, 0.):
+            assert may_answer(*before, ("a", words, looks)) is True, (words, looks)
+        assert may_answer(("b", words, None)) is True, words
+    assert may_answer(*before, ("b", "I painted the whale all alone, by the way", 0.), ("a", "If I hoist a flag up here, can you still read it?", .5)) is True
+
+
+@pytest.mark.parametrize("words", ["Are you the quiet lamp today", "You're not answering, and the drummer needs a number", "Why are you silent whenever the tuba plays?", "You've gone silent over one goose, dude", "Did you hear me over the drums?"])
+def test_whoever_wonders_why_somebody_is_quiet_means_her(words):
+    assert may_answer(("a", words, 0.)) is True and weigh(words, Around(looks=1.)).kind == LOOPY
+
+
+def test_a_question_with_her_name_and_a_you_in_it_is_no_talk_about_her():
+    for words in ("Why did they name you Loopy after all", "So you really are this Loopy", "Did you know that Loopy sank my boat?"):
+        assert may_answer(("a", words, None)) is True and may_answer(("a", words, 1.)) is True, words
+    assert may_answer(("a", "Loopy knocked the honey over.", None)) is False
+
+
+def test_who_has_just_been_talking_with_her_still_is():
+    """Somebody else says a word to them in between, or she has said nothing yet."""
+    begin = ("a", "Loopy, look at this.", 1.), ("loopy", "I see it.", None), ("b", "The sail is inside out, Ada.", 0.)
+    assert may_answer(*begin, ("a", "Two more knots in these, please.", None)) is True and may_answer(*begin, ("a", "And now the rusty oar", .5)) is True
+    for looks in (None, 0.):  # until they turn to somebody else
+        assert may_answer(*begin, ("a", "Bruno, tune the harp yourself.", 0.), ("a", "The striped end sinks first", looks)) is False
+    assert may_answer(*begin, ("b", "The striped end sinks first", 0.)) is False
+
+
+def test_nobody_is_with_her_for_good():
+    def then(after, words="It's under the boat behind the harp", looks=None, first="Loopy, look at this."):
+        ears = Listener()
+        ears.hear(0, 0., 1.5, first, voice="a", looks=1., others=True, seen=True)
+        ears.says(2., 3., "I see it.")
+        ears.hear(1, after, after + 1.5, "Can you pass me the glue?", voice="b", looks=None, others=True, seen=True, hidden=True)
+        ears.hear(2, after + 2., after + 4., words, voice="a", looks=looks, others=True, seen=True, hidden=looks is None)
+        return ears.floor(after + 6.)
+    assert then(15.) is True and then(40.) is False
+    assert then(15., looks=.7) is True and then(15., looks=.7, first="Loopy, be quiet!") is False  # that was no talk with her
+
+
+def test_two_who_take_turns_talk_with_each_other():
+    first = "a", "Where does the striped oar belong?", None
+    assert may_answer(first) is True and may_answer(first, ("b", "Under the boat, behind the harp.", None)) is False
+    assert may_answer(first, ("a", "The oar with feathers on it.", None)) is True  # the same voice goes on, and nobody has answered
+    assert may_answer(first, ("b", "Under the boat, behind the harp.", .5), ("b", "Do you see it", .65)) is True  # whoever looks at her may mean her
+    assert weigh("Under the boat", Around(turns=True)).points < NEARLY  # and what they say next is said among them
+    assert may_answer(first, ("b", "Under the boat, behind the harp.", None), ("a", "Not there.", None)) is False
+    assert may_answer(first, ("loopy", "Which one?", None), ("b", "The oar with feathers on it.", None)) is True  # she has asked
+    assert may_answer(("a", "Loopy, look at this.", 1.), ("b", "Under the boat, behind the harp.", None)) is True  # what was for her is no turn of theirs
+    ears = Listener()
+    for k, (voice, words, at) in enumerate((("a", first[1], 0.), ("b", "Under the boat, behind the harp.", 8.))):  # nor is an answer so late
+        ears.hear(k, at, at + 2., words, voice=voice, others=True, seen=True, hidden=True)
+    assert ears.floor(12.) is True
+    assert "rather" not in weigh("I mean, the varnish is probably wet.").why  # which is no correction of anything asked of her
+
+
 def test_after_a_reply_that_nobody_has_heard_the_next_line_has_to_be_plainly_for_others():
-    def then(words, kept, looks=None):
-        ears = Listener()
-        ears.hear(0, 0., 1., words, voice="a", looks=looks, others=True)
-        return ears.floor(3., kept=kept)
-    assert [then("It is so small and so white", kept) for kept in (0, 1, 2)] == [False, True, True]
-    assert [then("It is so small and so white", kept, looks=0.) for kept in (0, 1, 2)] == [False, False, True]  # said to somebody else, it seems, but that is all
-    assert not any(then(words, 5) for words in ("Bruno, hold the ladder.", "Can you pass me the glue?", "Loopy knocked the honey over.", "Hi, yes, this is Petra."))
-
-
-def test_whoever_turns_to_it_after_a_long_silence_is_answered_sooner():
-    def now(silent, looks):
-        ears = Listener()
-        ears.says(0., 1., "Good morning.")
-        ears.hear(0, silent, silent + 1., "I never sold that boat", voice="a", looks=looks, act="argue", others=True)
-        return ears.floor(silent + 3.)
-    assert now(60., 1.) is True and now(20., 1.) is now(60., None) is False
+    small = "It is so small and so white"
+    assert [may_answer(("a", small, 0.), kept=kept) for kept in (0, 1, 2)] == [False, False, True]  # said to somebody else, it seems, but that is all
+    assert [may_answer(("a", "Do you think so?", 0.), kept=kept) for kept in (0, 1)] == [False, True]  # after one a "you" is enough
+    assert not any(may_answer(("a", words, None), kept=5) for words in ("Bruno, hold the ladder.", "Can you pass me the glue?", "Loopy knocked the honey over.", "Hi, yes, this is Petra."))
 
 
 def test_one_person_alone_is_answered_at_once_whatever_they_say():
@@ -273,8 +333,8 @@ def test_whoever_turns_to_it_after_a_remark_to_somebody_else_means_it():
         ears.hear(2, 5., 6., words, voice=voice, who=who, looks=looks, others=True)
         return ears.floor(8.)
     assert then("So where were we") is then("Did you though") is True
-    assert then("So where were we", looks=0.) is then("Did you though", looks=0.) is then("So where were we", before=1.) is False
-    assert then("Where is the anchor", voice="b", who="p2") is False  # who has been talking to the other one all along, and gives an answer
+    assert then("So where were we", looks=0.) is then("Did you though", looks=0.) is False
+    assert then("Where is the anchor", looks=0., voice="b", who="p2") is False  # who has been talking to the other one all along, and gives an answer
 
 
 def test_whoever_goes_on_after_an_unclear_word_to_somebody_else_does_not_answer_them_again():
@@ -347,7 +407,7 @@ def test_a_voice_out_of_a_laptop_passes_for_whoever_sits_in_front_of_it():
 
 
 def test_whoever_shows_it_looks_at_the_screen():
-    assert weigh("You are quite a small one", Around(looks=0.)).points < SHOWN < weigh("You are quite a small one", Around(looks=0., shown=True)).points
+    assert weigh("You are quite a small one", Around(looks=0.)).points < NEARLY < weigh("You are quite a small one", Around(looks=0., shown=True)).points
     explained = "The way a lock works is this: the water comes in from the upper gate and the boat rises with it until both sides are level, which is why nothing moves when the lower gate is open"
     assert shown(("a", explained, 0.), ("a", "And that is the whole secret of a canal", 0.))[0] == [False, False]
 
@@ -436,9 +496,9 @@ def test_it_remembers_that_it_has_been_shown_and_that_it_was_hushed():
         ears.hear(50, after, after + 2., "It is foggier than yesterday", voice="c", others=True, seen=True)
         return ears.floor(after + 4., kept=kept)
     assert later("Loopy, look at me.", "Loopy, say hi.") is True  # the lines from then are forgotten, and that it was shown is not
-    assert later("Loopy, look at me.", "Loopy, look left.") is later("Shh!", "Loopy, say hi.") is False
+    assert later("Loopy, look at me.", "Loopy, look left.") is True and later("Shh!", "Loopy, say hi.", after=40.) is False
     assert later("Loopy, look at me.", "Loopy, look left.", kept=2, after=30.) is True and later("Shh!", "Loopy, look left.", kept=2, after=30.) is False  # it was told to be quiet
-    assert later("Shh!", "Loopy, look left.", kept=2, after=55.) is True and later("Shh!", "Loopy, look left.", after=55.) is False  # but not for good
+    assert later("Shh!", "Loopy, look left.", after=55.) is True  # but not for good
 
 
 def test_a_question_that_may_be_for_it_is_put_to_it_while_it_is_shown():
@@ -555,7 +615,7 @@ def test_whoever_comes_back_to_the_talk_with_it_is_answered():
         ears.hear(1, 9., 10., "Did you bring the puzzle piece?", voice="b", who="p2", others=True)
         ears.hear(2, 10.5, 12., "It's in the box.", voice="a", who="p1", others=True)
         return ears.hear(3, 14., 15., words, voice="a", who="p1", others=True).points
-    assert back("So where were we?") == pytest.approx(back("So where is it?") + 1.) == pytest.approx(back("So where were we?", spoke=False) + 1.)
+    assert back("So where were we?") == pytest.approx(back("So where is it?") + 1.) and back("So where were we?", spoke=False) == back("So where is it?", spoke=False)
 
 
 def test_quick_ears_hear_the_pieces_as_well():
@@ -672,7 +732,7 @@ def test_a_stop_ends_the_turn_to_a_voice_as_it_ends_everything(bank, virtual):  
 
 @pytest.mark.parametrize("first,voice,theirs", [("Loopy, how are you?", "D1-S2", False), ("Loopy, how are you?", "D1-S1", True), ("Loopy, say hi to my friends.", "D1-S2", False)])
 def test_another_voice_from_another_side_is_not_whoever_is_in_view(bank, virtual, first, voice, theirs):  # noqa: F811
-    """Speech from a different direction cannot borrow the gaze of the only visible face."""
+    """Speech from a different direction cannot borrow the gaze of the only visible face. She may answer it, since it may be somebody whom she does not see."""
     async def run():
         async with visit(bank, Crowd(p1=14.), reader=Knows()) as (p, v):
             await says(p, v, first, 14., "D1-S1", late=LATE)
@@ -682,7 +742,7 @@ def test_another_voice_from_another_side_is_not_whoever_is_in_view(bank, virtual
             await says(p, v, "You seem so purple.", -22., voice, late=LATE)
             await asyncio.sleep(LATE + 1.8)
             line = [*v.mind.judge.read.watcher.listener.lines.values()][-1]
-            assert (line.who != "") is theirs and v.mind.floor(p.host.clock()) is (theirs or "friends" in first)
+            assert (line.who != "") is theirs and v.mind.floor(p.host.clock()) is True
 
     virtual(run())
 
@@ -705,11 +765,13 @@ def test_a_voice_is_known_by_its_side():
 def test_two_who_talk_to_each_other_are_looked_at_and_not_answered(bank, virtual):  # noqa: F811
     """What is said between them is no news for Loopy, nor whom it is with, and what is said to it is."""
     async def run():
-        async with visit(bank, Crowd(p1=20., p2=-20.), reader=Knows()) as (p, v):
+        away = [math.inf, -math.inf]
+        async with visit(bank, Crowd(p1=lambda at: dict(bearing=20., facing=not away[0] < at < away[1]), p2=-20.), reader=Knows()) as (p, v):
             await says(p, v, "Loopy, look at me!", 20., "D1-S1", late=LATE)
             await asyncio.sleep(2.)
             v.mind.scene.say(p.host.clock(), "a", "Here I am.")
             await asyncio.sleep(2.)
+            away[:] = time.monotonic(), math.inf
             for words, where, voice in (("Bruno, did you lock the boathouse?", 20., "D1-S1"), ("Yes, and I fed the goat.", -20., "D1-S2"), ("Can you pass me the glue?", 20., "D1-S1")):
                 await says(p, v, words, where, voice, late=LATE)
                 await asyncio.sleep(.5)
