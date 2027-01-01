@@ -452,6 +452,19 @@ remains a simulator option. See the [physical results](../research/measurements/
 
 With GPT-Live, `--character new` (or `--set character=new`) selects the alternative voice prompt. The default is `classic`. See [the v70 comparison](v70.md) for setup.
 
+With GPT-Live and the streaming body, a quick decision can be asked for about every line that is said near Loopy and about every sentence of her own: whom it is for, and which look or small
+movement it asks for. `--decide shadow` (or `--set decide=shadow`) only writes the answer into the log (`loopy.decide`, without the words), beside what the rules made of the line, and changes nothing.
+`--decide on` lets it decide where it is sure. Looks to a side, nods and the like then begin sooner. In talks with the real voice a plain look began about 1.7 s after the last word, and 3.6 s with the
+backend. The backend gets a list of what has been done instead of those tools. If there is no answer, the rules and the backend do it all as before. `--decide off` is the default.
+
+**This sends words from your room to Google, and something about the people in it.** The model is Gemini Decision 2. With each line that Loopy hears, and not only those for her, it gets up to eight
+lines of the talk before it, hers as well, with a number for whoever spoke. About the people it gets how many are in view, where the voice comes from, whether she sees anybody there and whether
+whoever speaks looks at her. It also gets whether music plays, where she looks, when she last spoke, and what she is doing and has just done, such as taking a picture. With each sentence of her own it
+gets the lines before it. It gets no sound and no picture. A name is replaced by a letter if Loopy has seen that person since she woke up and can call them by it. Every other name goes along as it was
+heard, also that of somebody she knows who is not there or whom she only hears. Ask everybody in the room first. It uses the key of Robotics ER (`GEMINI_API_KEY`) and needs a Google project with paid
+billing, because on a free tier Google may use what it is sent. If `er_paid_tier` is not set, Loopy says so and does not start: put `LOOPY_ER_PAID_TIER=1` into `.env` before the first start, or use
+`--set er_paid_tier=true`. It costs about 30 cents an hour and stops at 2 dollars until the app starts again.
+
 ### A hat with a sensor
 
 Loopy can feel her hat. A Shelly BLU Door/Window ZB lies in it, a magnet on her head, and the Mac listens
@@ -1412,8 +1425,10 @@ is not installed or enabled.
 
 A direct `loopy-app` run saves no recordings; the managed `loopy` command
 records every session under `~/loopy-data/sessions/` (user decision, 2026-09-27).
-Audio and enabled camera frames go to Google while awake. Optional background
-work is explicit.
+With a Gemini voice, audio and enabled camera frames go to Google while awake. With
+GPT-Live, `--decide` sends it the last lines of the talk, and in words how many
+people are there, where they speak from and whether they look at her. It is off by
+default. Optional background work is explicit.
 
 ## Diagnostics and acceptance
 

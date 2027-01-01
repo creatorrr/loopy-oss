@@ -92,7 +92,7 @@ SORRY = frozenset({"tender", "sad"})  # moods in which a fright is only a wince
 SHARP = frozenset({"bang", "clap"})  # the ears tell these from Loopy's own voice
 LATE_S, STUCK_S = .02, .1  # a refresh over one tick, and one the eye can see
 REST_S, STRIKES = 1., 3  # pause after a failure, and failures in a minute that end the stream
-BACK_S, QUICK_S, RETURNS = 20., .01, 2  # then it tries again after so long, wants its plans this quick, and does that so often until the next wake
+BACK_S, QUICK_S, RETURNS, WELL_S = 20., .01, 2, 600.  # then it tries again after so long, wants its plans this quick, and does that so often in ten minutes or until the next wake
 ECHO_S = .5      # Loopy's own sound stays in the room this long
 STILL_S, SAG_S, SAG_MOST = .5, 2., 6.  # a head that has not moved for so long stands where it will, how slowly that is believed, and the most of it in degrees
 SERVO_S = .2     # the head is this far behind what it was sent, measured on the robot on 25 December 2026
@@ -333,6 +333,7 @@ class StreamBody:
         self.due = self.late = self.total_failures = 0
         self.failures, self.broken, self.fault, self.outcome = [], None, None, None
         self.trial, self.quick, self.tries_at, self.returns = None, 0, math.inf, 0  # how it finds out whether it can take the body back
+        self.back_at = -math.inf  # when it last did
         self.stream = self.hat = self.wardrobe = None  # and the hat that she may be wearing, a ``perception.hat.Hat``
         self.stream = self._new()
         self._notice_anew(-math.inf)
@@ -431,7 +432,7 @@ class StreamBody:
             first = plan.steps[0]  # "Freeze! Hold that for ten seconds": it froze at the word, and System 2 asks for the ten seconds later
             first = replace(first, for_s=first.for_s and max(.2, first.for_s - gone), hold_s=first.hold_s and max(.2, first.hold_s - gone))
             plan = replace(plan, steps=(first, *plan.steps[1:]))
-        if self.hatted(now):
+        if self.hatted(now) and isinstance(plan, Performance):  # a look around has views and no steps to soften
             plan = replace(plan, steps=tuple(soften(step) for step in plan.steps))
         if self.mind is not None:
             self.mind.scene.order(now, "perform", "", plan.steps)
@@ -878,10 +879,14 @@ class StreamBody:
         with suppress(Exception):
             self.stream.stop(now)
 
+    def _has_had_enough(self, now):
+        """Whether it has come back so often lately that somebody should look at the computer. But an evening is long, and has more than two moments in which that is busy."""
+        return self.returns >= RETURNS and now - self.back_at < WELL_S
+
     def _try_again(self, now):
         """It has given up, as a rule because the computer was too busy. After a pause it plans for nobody, and once three plans in a row were quick
         it takes the body back, from where that stands."""
-        if now < self.tries_at or self.returns >= RETURNS or not self.policy.ready() or self.policy.hold_until > now or self.policy.effect is not None:
+        if now < self.tries_at or self._has_had_enough(now) or not self.policy.ready() or self.policy.hold_until > now or self.policy.effect is not None:
             return
         self.trial, began, took = self.trial or self._new(), self.clock(), math.inf
         with suppress(Exception):
@@ -890,8 +895,9 @@ class StreamBody:
         self.quick = self.quick + 1 if took < QUICK_S else 0
         self.tries_at = now + (EVERY / HZ if self.quick else BACK_S)
         if self.quick == STRIKES:
-            self.stream, self.trial, self.failures, self.fault, self.quick, self.returns = self._new(), None, [], None, 0, self.returns + 1
-            LOG.info("Motion stream on again, %d of %d times until the next wake", self.returns, RETURNS)
+            self.stream, self.trial, self.failures, self.fault, self.quick, self.returns = self._new(), None, [], None, 0, self.returns + 1 if now - self.back_at < WELL_S else 1
+            self.back_at = now
+            LOG.info("Motion stream on again, %d of %d times in ten minutes", self.returns, RETURNS)
             self._tell_back(now)
 
     def _tell_back(self, now):
@@ -922,7 +928,7 @@ class StreamBody:
             self.stream, self.broken = self._new(), None  # the old plan may be half written
             if self.fault:
                 self.tries_at = now + BACK_S
-                LOG.error("Motion stream off" + (" until the next wake" if self.returns >= RETURNS else ""))
+                LOG.error("Motion stream off" + (" for ten minutes, or until the next wake" if self._has_had_enough(now) else ""))
                 return pose
         if away:
             # Something else moved the body, or nothing did for a while. Start from there, and not with what went on before.
@@ -1171,6 +1177,17 @@ class StreamBody:
 
     # Its own judgment, when nothing else is asked.
 
+    def goes_on_judging(self, now):
+        """While an exact movement or the pose it ended in has the body, which may be for twenty seconds. Without this nobody could tell in that time whom
+        a line is for, nor what it asks. None of this moves her, since somebody else holds her. Only the quick decision needs it so far."""
+        if self.mind is None or self.mind.quick is None or self.mind.quick.mode != "on" or self.broken is not None:
+            return
+        try:
+            self._notice(now)
+            self._think(now)
+        except Exception as exc:
+            self._fail(now, exc)
+
     def _think(self, now):
         """Ask every 80 ms what Loopy would do of its own accord. It needs to see, so without the live eyes it only attends."""
         if self.mind is None or not self.watching:
@@ -1242,6 +1259,8 @@ class StreamBody:
             reaction, why = glance(spot), "people on a screen"
         if reaction is not None and self.hatted(now):
             reaction = soften(reaction)  # which is also what she remembers having done
+            if reaction.phase == "start" and reaction.skill == self._plays(now):  # she had wanted a wilder dance than this sway, and would begin it anew every other second
+                reaction = None if reaction.about == self.mind.company.about else replace(reaction, phase="revise")
         if reaction is not None and not asked:
             # Sympathy stays with the face it is for, whatever the clip would do with the head.
             keep = ("yaw", "body") if reaction.about and reaction.mood in SORRY else ()

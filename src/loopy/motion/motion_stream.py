@@ -57,6 +57,7 @@ HEAD = ("roll", "pitch", "yaw", "body", "x", "y", "z")
 LIMIT = np.array([CLAMP[f] for f in FIELDS])
 LIMIT[YAW] = GAZE_YAW_MAX  # with the torso turned as well. Only a look around goes there, see ``MotionStream.far``
 SPEED = np.array([SLEW[f] for f in FIELDS])
+GENTLY = np.array([gentle.PACE[f] for f in FIELDS])  # with a hat on
 # The writer limits speed only. These stop a change of mind from snapping the head: degrees or
 # metres per second squared, about what a person's hand gives a recorded nod. The ears match the
 # writer's own antenna acceleration.
@@ -1659,7 +1660,8 @@ class MotionStream:
             tried = rows * np.array([rest, nod, rest, rest, 1., 1., nod, rest, rest])
             path[k + 1:k + n] = under[2:] + tried[1:n]
             free = self.shell.rehearse(path[k + 1:last], lagged, self._time(k + 1)) >= np.minimum(gap, CLEARANCE_MM + JUMP_MM) - _EPS
-            if (free & self._reachable(path[k + 1:last])).all():
+            low = path[k + 1:last, PITCH] <= np.maximum(under[2:last - k + 1, PITCH], PITCH_DOWN_MAX) + _EPS
+            if (free & low & self._reachable(path[k + 1:last])).all():
                 break
         self._tame_ears(path, k)
         plan.y, self.flash = path, (self._time(k), tried)
@@ -2107,7 +2109,7 @@ class MotionStream:
         speed, ahead = np.gradient(base, DT, axis=0), base * np.sign(offsets)
         ahead[:, X] = np.minimum(ahead[:, X], 0.)
         share = np.minimum.reduce([(top - a) / np.maximum(abs(b), _EPS) for top, a, b in (
-            (.97 * self._ends(plan, k), ahead, offsets), (.9 * SPEED, abs(speed), self._offsets(parts, 1)),
+            (.97 * self._ends(plan, k), ahead, offsets), (.9 * self._speed, abs(speed), self._offsets(parts, 1)),
             (CLIP * ACCEL, abs(np.gradient(speed, DT, axis=0)), self._offsets(parts, 2)))])
         share = np.clip(share, 0., 1.)
         if self.queued is not None and not (self.put_off and self.put_off[2] and self.put_off[1] is self.queued.clip):
@@ -2150,7 +2152,7 @@ class MotionStream:
                 left[EARS] = np.maximum(EAR_S, abs(d[EARS]) / EAR_PACE)
             gap, brake, pace = (.9, .9, .9) if plan.acts[c + 1].landing == "cut" else (BLEND, BRAKE, .5)
             seconds = np.maximum.reduce([np.maximum(left, DT), np.sqrt(5.8 * abs(d) / (gap * ACCEL)),
-                                         1.875 * abs(d) / (pace * SPEED), 4 * abs(v) / (brake * ACCEL)])
+                                         1.875 * abs(d) / (pace * self._speed), 4 * abs(v) / (brake * ACCEL)])
             if d[PITCH] * d[X] < 0 and abs(d[PITCH]) > 3:  # a chin that is down needs the head drawn back, so they leave together
                 seconds[[PITCH, X]] = seconds[[PITCH, X]].max()
             t = DT * np.arange(1, end - c + 1)
@@ -2189,15 +2191,21 @@ class MotionStream:
             for axis, most in gentle.AXES.items():
                 axis = FIELDS.index(axis)
                 ends[:, axis] = max(most, abs(plan.y[k, axis]))
+        ends[:, self._held()] = np.inf  # a stop goes its own way, whose end she stands at when it is over
         return ends
 
-    @staticmethod
-    def _catch_up(y, c, end, axis):
+    @property
+    def _speed(self):
+        """What the writer lets her do. With a hat on it is less, and a plan that went faster would end with a jolt once the head has caught up."""
+        return GENTLY if self.gentle else SPEED
+
+    def _catch_up(self, y, c, end, axis):
         """Where what is left of an old turn and a new one add up to too much speed: as fast as allowed, and the rest once
         the new one has slowed down."""
-        top, push = .98 * SPEED[axis], .9 * ACCEL[axis] * DT
+        most = self._speed[axis]
+        top, push = .98 * most, .9 * ACCEL[axis] * DT
         goals = y[c:end + 1, axis].copy()
-        if (abs(np.diff(goals)) <= SPEED[axis] * DT).all():
+        if (abs(np.diff(goals)) <= most * DT).all():
             return
         at, speed = goals[0], (goals[0] - y[c - 1, axis]) / DT
         for i, (last, goal) in enumerate(itertools.pairwise(goals.tolist()), c + 1):
@@ -2215,15 +2223,15 @@ class MotionStream:
                 y[i, axis] = at
 
     @staticmethod
-    def _hasty(y, k):
+    def _hasty(y, k, speed=SPEED):
         """(n, 9): where a tick after k breaks the speed or acceleration limit."""
-        return ((abs(np.diff(y[k:END], axis=0)) > SPEED * DT * (1 + _EPS))  # a share, since some are metres
+        return ((abs(np.diff(y[k:END], axis=0)) > speed * DT * (1 + _EPS))  # a share, since some are metres
                 | (abs(np.diff(y[k - 1:END], 2, axis=0)) > ACCEL * DT**2 + _EPS))
 
     def _faults(self, y, k):
         """(n,): ticks after k that break a limit of the head's, the shell's clearance or the kinematics."""
         rows, need = y[PAST:END], CLEARANCE_MM + (JUMP_MM if self.flash is not None else WOBBLE_MM)
-        bad = self._hasty(y, k)[:, SHELL].any(axis=1) | (y[k + 1:END, PITCH] > PITCH_DOWN_MAX + _EPS)
+        bad = self._hasty(y, k, self._speed)[:, SHELL].any(axis=1) | (y[k + 1:END, PITCH] > PITCH_DOWN_MAX + _EPS)
         gaps = self.shell.rehearse(rows, self._late(y, PAST, END), self.t0)[k + 1 - PAST:]
         if (gaps < need - _EPS).any():
             stay = y.copy()

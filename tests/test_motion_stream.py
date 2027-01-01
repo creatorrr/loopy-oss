@@ -800,6 +800,22 @@ def test_a_reflex_near_the_shell_leaves_nothing_for_the_writer_to_cut(skill):
     assert (abs(np.diff(rows, 2, axis=0))[:, SHELL] <= ACCEL[SHELL] * DT**2 + 1e-6).all()
 
 
+@pytest.mark.parametrize("kind", ["start", "catch", "wince"])
+def test_a_reflex_while_her_chin_hangs_leaves_nothing_for_the_writer_to_cut(kind):
+    """A bang may come in the middle of a droop. The reflex has to know how far down her chin may go, and not the shell alone."""
+    robot, asked = Robot(StarterBank(STARTER), start=Pose(8.5, 16.2, -13., 0., -40., 40., -.009, 0., .0057)), []
+    robot.motion.body_policy.sample = lambda now, hold: asked.append(robot.sample(now, hold)) or asked[-1]
+    robot.stream.stop(0.)
+    robot.run(.4)
+    robot.stream.release()
+    robot.stream.react(robot.now, reaction("droop", intensity=.8))
+    assert robot.stream.reflex(robot.now, kind)
+    rows = robot.run(1.2)
+    want = np.array([astuple(pose) for pose in asked])
+    assert abs(want - rows[-len(want):])[:, SHELL].max() < 1e-6
+    assert (abs(np.diff(rows, 2, axis=0))[:, SHELL] <= ACCEL[SHELL] * DT**2 + 1e-6).all()
+
+
 def test_a_head_that_is_too_close_does_not_turn_on_ahead_of_its_late_torso():
     """The neck stays as it is, so at rest that is no closer. But the torso follows a quarter of a second late."""
     pose = Pose(pitch=-10., yaw=-40., right=-10., left=10.)

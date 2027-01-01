@@ -241,7 +241,7 @@ class RuntimeOutputs:
             if not message.startswith('Queued'):
                 raise ValueError(message)
             if body.stream is not None:
-                body.let_go()  # like any other request, a new dance ends a hold that somebody asked for aloud
+                body.hold_until, body.spoken_hold = 0., False  # like any other request, a new dance ends a hold, whoever asked for that
             body.resume_attention()
             if isinstance(body.pending_cue, WaitingMove):
                 body.pending_cue = None  # an older request that still waits for its sound gives way

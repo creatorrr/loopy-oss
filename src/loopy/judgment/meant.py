@@ -502,6 +502,7 @@ class Listener:
         self.lines: dict = {}
         self.own = []  # [began, ended, words] of what Loopy has said, one entry for all that it said in one go
         self.names = ()  # what the people here are called
+        self.second = None  # what else has a word in this, as ``decide.Quick.meant``: from a line and what was made of it to what counts
 
     def says(self, began, ended, words):
         """Loopy's own words, again as it goes on."""
@@ -526,6 +527,8 @@ class Listener:
         line.looks = looks = None if line.hidden else looks
         line.loud = nobody or line.who != "" and any(x.who == line.who and line.by(x) is False for x in self.lines.values() if x.began < began)
         line.meant = weigh(words, self._around(key, line, looks, others, seen, nobody, whom), self.names)
+        if self.second is not None:
+            line.meant = self.second(line, line.meant)
         return line.meant
 
     def lately(self, t, back=LATELY_S):

@@ -61,6 +61,8 @@ FOLLOWS_S = 45.  # the longest a movement waits for the one before it
 PICKED_S = .5  # the backend gets the pictures up to about so long after the last word
 REACTS_S = 4.  # after a turn is over the voice has answered or passed it on by then. Ordinarily it takes one or two
 DUE_S = 8.  # so long after the app has asked it to say something it may, whoever is talking
+GONE_S = 3.  # so long without the body's judgment, and the backend has to do everything by itself again
+LOG_S = .5  # the backend gets what has happened in one go, and no line by itself
 PAUSE_S = .6  # a voice that comes back after longer than this begins something new
 WORDS_S = 1.2  # the longest the beginning of a reply is kept back until the words it answers are known. In company only
 MISSED_S = 3.5  # and 98 of 100 answers to a question begin sooner after it than this
@@ -132,6 +134,7 @@ class GPTConfig:
     recorded_moves: bool = False
     cards: bool = True  # show the voice the pictures the app keeps, in the camera's place for a moment
     character: str = "classic"  # or "new", see prompts/character.py
+    decide: str = "off"  # "on" if looks and small movements are begun by the quick decision, see judgment/decide.py
     talk: tuple = (None, 0)  # this run of the app and which wake of it, so that a new connection finds her with the same things on her mind
     voice = "marin"
     search = er_gestures = False
@@ -229,6 +232,31 @@ def was_said(talk, name):
     return talk is None or any(says(t.text, name) for t in talk.turns[-HEARD:] if t.who != LOOPY)
 
 
+def gpt_calls(deed, facing):
+    """A ``judgment.decide.Deed`` as a call of the functions that the backend has for it, or ("", None) if there is nothing left to turn."""
+    if deed.verb == "move":
+        return ("body_action", dict(action="wave")) if deed.what == "wave" else ("move", dict(movement=dict(tilt="tilt_left").get(deed.what, deed.what)))
+    if deed.what == "around":
+        return "look_around", dict(part="all")
+    if deed.what == "voice":
+        return "follow_person", dict(who="speaker")
+    by = deed.to - facing
+    return ("move", dict(movement="look_left" if by > 0 else "look_right", degrees=float(min(90, max(1, round(abs(by))))), endpoint="hold")) if abs(by) > 2 or deed.again else ("", None)
+
+
+def quick_deed(request):
+    """What a call of the backend is in the words of the quick decision, or None if that does nothing of the kind."""
+    name, args = request
+    if name != "direct_body":
+        return None
+    if "look_around" in args:
+        return "look", "around"
+    movement = args.get("movement", "")
+    if (steps := args.get("perform", {}).get("steps")) and len([s for s in steps if s.get("skill") not in ("hold", "still")]) == 1:  # one thing, however it is put
+        movement = f"look_{steps[0].get('name')}" if steps[0].get("skill") == "look" and steps[0].get("target") == "direction" else steps[0].get("skill", "")
+    return ("look", movement[5:]) if movement in ("look_left", "look_right") else ("move", movement) if movement in ("nod", "shake") else None
+
+
 class GPTLiveProvider(GeminiProvider):
     """Share host admission, PCM drain and continuity contracts with the Live adapters."""
     history_images = False
@@ -295,6 +323,9 @@ class GPTLiveProvider(GeminiProvider):
         self.last_task = None
         self.camera_live = None
         self._next_stats = 0.0
+        self._lent, self._instructions = True, ""  # whether the backend has all its tools. While the quick decision is on, some of them are not needed there
+        self._judged_at = -float("inf")  # when the quick decision was last there
+        self._told_helper = -float("inf")  # when it last got news of what has happened
         self._started_at = None
         self._last_remote_voice = -float("inf")
         self._last_sent_voice = -float("inf")
@@ -373,6 +404,7 @@ class GPTLiveProvider(GeminiProvider):
         if self.view:
             instructions += self.view.legend()
             delegation["responses"]["instructions"] += self.view.legend()
+        self._lent, self._instructions = True, delegation["responses"]["instructions"]  # its judgment may still be waking up
         session = dict(model=self.config.model, audio={"output": {"voice": "marin"}},
                        speech_eagerness=self.config.eagerness, store=False,
                        delegation=delegation,
@@ -405,6 +437,55 @@ class GPTLiveProvider(GeminiProvider):
         self._ready = True
         if self.outside is not None:
             self._errand(self.outside.woke(self.config.talk[1]))
+
+    @property
+    def _quick(self):
+        """The quick decision of the body's judgment, if it is on. In its shadow nobody here knows of it."""
+        quick = getattr(self.judging(), "quick", None)
+        return quick if quick is not None and quick.mode == "on" else None
+
+    def _decided(self, now):
+        """What the quick decision has the body do, in the way of any other movement that was asked for. The backend reads what has happened,
+        and has its own tools for this back whenever the decision cannot be relied on."""
+        if (quick := self._quick) is None:
+            if not self._lent and now - self._judged_at > GONE_S:
+                self._lend(True)
+            return
+        self._judged_at = now
+        cap, t = self.captions.get("user") or self.functions.turn or self.captions.get("model"), now - self.judging().began
+        for deed in quick.deeds(t) if cap is not None else ():
+            name, args = gpt_calls(deed, quick.facing)
+            item = dict(call_id=f"quick-{uuid4().hex}", name=name, arguments=json.dumps(args), answered=name)
+            done = self._dispatch(cap, gpt_tools.normalize(name, args), item) if name else True
+            self._waiting = None if done else self._waiting  # something has come of what they asked for
+            if not done:
+                quick.happened.undone((deed.verb, deed.what))
+            quick.happened.note("body", f"{'begins to' if done else 'could not'} {deed.verb} {deed.what}" + (f", {round(abs(deed.to))} degrees to her {'left' if deed.to > 0 else 'right'}" if deed.to else "")
+                                + (", as she said" if deed.line[0] == "hers" else ", as they asked"), t)
+        if quick.up == self._lent:
+            self._lend(not quick.up)
+        if now - self._told_helper > LOG_S and (lines := quick.happened.stamped("helper", among=("body", "eyes", "ears", "helper", "book"))):
+            self._told_helper = now
+            self._ws.send_event(dict(type="response.item.create", event_id=self._log_event(), item=dict(type="message", role="user", content=[dict(type="input_text", text="[LOG]\n" + "\n".join(lines[-12:]))])))
+
+    def _lend(self, everything):
+        """Give the backend all its tools, or those that the quick decision leaves to it. What it is told goes with them: a backend that
+        only has its tools back, when nobody decides any more, still says that a look is not its business."""
+        self._lent, instructions = everything, self._instructions + ("" if everything else gpt_tools.QUICK)
+        tools = self.functions.tools if everything else gpt_tools.without_quick(self.functions.tools)
+        self._ws.send_event(dict(type="session.update", event_id=self._log_event(), session=dict(delegation=dict(type="responses", responses=dict(tools=tools, instructions=instructions)))))
+        LOG.info("The backend has %s", "all its tools" if everything else "only the tools that the quick decision does not do")
+
+    def _log_event(self):
+        ident = uuid4().hex
+        self._result_events.append(ident)  # if it is refused nobody has to do anything about it
+        return ident
+
+    def _note(self, who, what, picture=None):
+        """For the list of what has happened. The quick decision reads it in its shadow as well, and nobody else does then."""
+        mind = self.judging()
+        if (quick := getattr(mind, "quick", None)) is not None:
+            quick.happened.note(who, what, self.clock() - mind.began, picture=picture)
 
     def _tell_time(self, now):
         """The voice and its backend have no clock. They get the time every five minutes while nobody speaks, and when somebody does and the last one is
@@ -442,6 +523,7 @@ class GPTLiveProvider(GeminiProvider):
             self.lookout.shown(frame)
             if frame.context and frame.sequence != self._captioned and not getattr(self._ws, "congested", False):
                 self._append("thinking", encode({"camera": "The picture you have now was taken " + frame.context}))
+                self._note("eyes", "take a picture " + frame.context, picture=frame.sequence)
                 self._captioned = frame.sequence
         self.media_status["camera_source_size"] = frame.source_size
         self.metrics["video_frames"] += 1
@@ -721,6 +803,8 @@ class GPTLiveProvider(GeminiProvider):
 
     def offer_movement(self, event, expiry):
         """Silent, correlated writer events. No synthesized speech or gesture callback."""
+        if event.get("source") != "autonomous":  # what an ear does by itself carries out nothing
+            self._note("body", " ".join(str(x) for x in (dict(start="begins", end="has done").get(event.get("phase"), "broke off"), event.get("movement"), event.get("observation"), event.get("reason")) if x))
         if self.functions.patient and event["source"] == "autonomous" and event["phase"] == "end":
             return True  # that an ear came back is no news, and the backend reads every update again with each request
         return self.enqueue_context(encode(event), response=False, expires_at=expiry,
@@ -1031,6 +1115,9 @@ class GPTLiveProvider(GeminiProvider):
         if self._waiting is None or now < self._waiting[1] or not self.silent:
             return
         cap, _, heard = self._waiting
+        if self._quick is not None and self._moved_at > cap.at - REACTS_S:
+            self._waiting = None  # the body has done it, and nobody had to bring it up
+            return
         passed = [r for r in self.functions.requests.values() if r.offset > heard]
         if any(not r.called and not r.finished for r in passed):
             return  # the backend is still thinking
@@ -1107,6 +1194,9 @@ class GPTLiveProvider(GeminiProvider):
             self._moved = []
             self._give_up("Something else was asked for before its turn came.")
         still = gpt_tools.holds_still(request)
+        if self._quick is not None and (deed := quick_deed(request)) and not self._quick.happened.claim(deed, "helper", now - self.judging().began):
+            self._reply_function(item, accepted=False, status="already_handled", reason="The body has done this by itself.")
+            return
         if still:
             self._give_up("Loopy was told to stop.")
         waits = self._moved and not still and not request[1].get("correction") and (self._next or self._busy(now))
@@ -1219,6 +1309,7 @@ class GPTLiveProvider(GeminiProvider):
             result = follow(**args) if follow else dict(accepted=False, status="unavailable")
         elif name == "keep_in_mind":
             result = self._keep_in_mind(**args)
+            self._note("book", f"{args['action']} {args['called']}: {result['status']}")
         elif name in gpt_tools.OUTSIDE:
             result = self._go_outside(cap, name, args)
         else:
@@ -1307,6 +1398,7 @@ class GPTLiveProvider(GeminiProvider):
         finally:
             company.cancel()
         self.media_status[name] = found["status"]
+        self._note("helper", f"has the answer to {name}: {found.get('text', found['status'])}")
         if called_off():
             return
         self.enqueue_context(message(name, found), provenance=f"outside:{uuid4().hex}", response=True,
@@ -1439,6 +1531,7 @@ class GPTLiveProvider(GeminiProvider):
                 self._was_for_it(now)
                 self._is_shown(now)
                 self._was_missed(now)
+                self._decided(now)
                 self._run_functions(now)
                 self._go_on(now)
                 self._remind(now)

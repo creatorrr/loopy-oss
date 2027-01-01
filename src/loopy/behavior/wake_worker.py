@@ -1,6 +1,7 @@
 """Score complete windows in the accepted Linux environment on this Mac."""
 from __future__ import annotations
 
+import contextlib
 import select
 import subprocess
 import sys
@@ -16,16 +17,31 @@ class LocalWakeModel:
     """Fixed-size private pipe, called only from the wake executor."""
     def __init__(self, guest, model, manifest, evaluation):
         paths = [str(Path(p).resolve().relative_to(CHECKOUT_ROOT)) for p in (model, manifest)]
-        self.proc = subprocess.Popen(
-            ['orb', '-m', guest, 'env', 'PYTHONPATH=src', '.venv/bin/python', '-m',
-             'loopy.behavior.wake_worker', *paths, str(int(evaluation))],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=CHECKOUT_ROOT)
+        self.command = ['orb', '-m', guest, 'env', 'PYTHONPATH=src', '.venv/bin/python', '-m',
+                        'loopy.behavior.wake_worker', *paths, str(int(evaluation))]
+        self.given_up = False
+        self._start()
+
+    def _start(self):
+        self.proc = subprocess.Popen(self.command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=CHECKOUT_ROOT)
+        if self.given_up:
+            self.proc.kill()
         try:
             if self.read(10) != b'READY\n':
                 raise RuntimeError('Local wake worker failed to start')
         except BaseException:
             self.close()
             raise
+
+    def revive(self):
+        """A new worker for one that died or answered too late, whose late answer would pass for the next one."""
+        self.close(wait=0)
+        self._start()
+
+    def give_up(self):
+        """From another thread, at the end of the app: nobody waits any longer for a worker that is being started."""
+        self.given_up = True
+        self.proc.kill()
 
     def read(self, timeout):
         if not select.select([self.proc.stdout], [], [], timeout)[0]:
@@ -37,12 +53,15 @@ class LocalWakeModel:
             raise ValueError('Expected a full wake window')
         self.proc.stdin.write(samples.astype('<f4', copy=False).tobytes())
         self.proc.stdin.flush()
-        return {'hey_loopy': float(self.read(2))}
+        if not (line := self.read(2)):
+            raise EOFError('Local wake worker ended')
+        return {'hey_loopy': float(line)}
 
-    def close(self):
-        self.proc.stdin.close()
+    def close(self, wait=2):
+        with contextlib.suppress(OSError):  # what was written last may still lie there, and nobody reads it any more
+            self.proc.stdin.close()
         try:
-            self.proc.wait(2)
+            self.proc.wait(wait)
         except subprocess.TimeoutExpired:
             self.proc.kill()
             self.proc.wait()

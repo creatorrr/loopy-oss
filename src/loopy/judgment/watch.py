@@ -1246,6 +1246,7 @@ class Judge:
             chosen = self._choose(answer)
             if len(answer.reactions) > 1 or chosen.phase not in ("wait", "continue"):  # there was a choice
                 whom = self._name(chosen.about) if chosen.phase in ("start", "revise") else ""
+                self.decided = {k: v for k, v in self.decided.items() if v[1] > t}  # what has run its time decides nothing any more
                 self.decided[matter] = self._began(answer, t), t + answer.expires, context.doing.skill if chosen.phase == "continue" else "", whom
         if due(answer, chosen):
             return chosen

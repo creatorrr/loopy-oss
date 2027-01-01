@@ -325,6 +325,30 @@ def test_a_face_that_is_there_for_a_moment_is_nobody():
         assert not {"company", "miss"} & {d.kind for d in mind(judge).did}
 
 
+def test_two_faces_that_were_never_there_do_not_end_her_thoughts():
+    """Somebody beside her, whom she cannot see, strokes her head now and then, and the eyes take a lamp for a face for a second. She takes that one for
+    busy and wants to look aside from somebody, and there has never been anybody. An error there would leave her without any judgment until the next wake."""
+    def see(t, yaw):
+        k = t % 50.0
+        lamp = replace(person(0.0, yaw + 5.0, f"P{int(t // 50)}", round(k, 2)), ago=max(0.1, k - 1.2))
+        return replace(view(t, *([lamp] if 0.2 < k < 3.0 else []), facing=yaw), noticed={"pet": 0.9} if 41.0 < k < 45.0 else {})
+    for seed in range(4):
+        _, judge = live(see, 400.0, seed)
+        assert mind(judge).somebody is None and {d.kind for d in mind(judge).did} & {"dream", "wonder", "walk"}
+
+
+@pytest.mark.parametrize("bearing", [-88.0, -80.0, 80.0, 88.0])
+def test_it_daydreams_also_when_somebody_was_last_seen_at_the_very_edge(bearing):
+    """Nowhere that it can turn to keeps somebody at 85 degrees in the corner of its eye. An error in the search for such a place would leave her
+    without any judgment until the next wake."""
+    dreams = 0
+    for seed in range(8):
+        log, judge = live(lambda t, yaw: view(t, *([person(bearing=bearing)] if t < 4 else []), facing=yaw), 170.0, seed)
+        dreams += sum(r["skill"] == "daydream" for r in began(log))
+        assert mind(judge).somebody[1] == bearing
+    assert dreams >= 3
+
+
 def test_somebody_who_has_left_is_looked_for_once_and_not_for_minutes():
     looked, told = [], set()
     for seed in range(16):

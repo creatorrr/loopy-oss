@@ -238,6 +238,14 @@ Phases mean:
 
 [EXPRESSIVITY.md](EXPRESSIVITY.md) explains how to check whether a change makes a gesture easier to read.
 
+## Evenings that nobody had
+
+`dream.py` makes up evenings of 20 minutes to two hours and plays them through the whole of Loopy on virtual time, about six times as fast as they last: the host, the writer, the policy, the stream, the judgment and the fitted motors are real, and in a fifth of them the ears. People come and go, tease, quarrel, cry and work for two hours without a word, a machine is slow, a link is lost, a hat is put on, and half of all requests are overtaken by another. `dream_checks.py` watches every tick for what must never happen, and `tests/test_v70_dream.py` plants each of those faults and asks whether it is found. An evening depends on its number alone, so whatever was found there can be looked at again. What it cannot tell: whether anything was fun, and how well she sees and hears, because eyes and words are made up.
+
+An evening needs a book of lines, which `dream_book.py` makes. It starts from the lines that `lines.py write` has written by paid models, and none of them are in the repository. Two more things aren't there either, and it says so and goes on without them. Without a trained line reader she takes every line for plain talk, so the rules for jokes and bad news are hardly tried. Without the recorded sounds and voices no evening has real ears, and they are told what there is to hear.
+
+`dream_wild.py` takes only her judgment, without a body, through half hours that are wilder than any evening, at about fifty times real time on one core. An error there leaves her dull until the next wake. Run it after every change of her rules or pastimes: a hundred scenes take a few minutes. Each scene has its own mixture with some things missing altogether, because with everything at once it did not find in 60 hours a fault that needs an almost empty room, and so it takes 34.
+
 ## Splits
 
 `split_of(name)` assigns every asset and template. People, voices, sound classes, songs, objects, one room and instruction templates are each split independently. A situation is `sealed` only if every asset in it is sealed or neutral, and `train` only if every asset is train. The sealed set is generated once, hashed, and scored once per release candidate. Use `dev` for all iteration.

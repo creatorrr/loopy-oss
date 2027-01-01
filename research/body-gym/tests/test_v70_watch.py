@@ -690,6 +690,15 @@ def test_an_invitation_that_was_taken_up_gets_a_pause_and_then_one_plain_movemen
     assert 5.5 <= begun[0][0] < 6.5 and begun[0][1] in ("nod", "tilt") and len([t for t, _ in begun if t < 8.5]) == 1, begun
 
 
+def test_what_was_decided_long_ago_is_kept_no_longer():
+    """After an hour of a made-up party there were 370 decisions, each of which had run its time."""
+    judge, x = judged.Judge(), Context(())
+    judge.reset(scene())
+    for i in range(200):
+        judge._decide(Answer([Reaction("start", "tilt", "P1", 20.0)], matter=("pastime", i)), x, float(i))
+    assert 0 < len(judge.decided) < 5 and ("pastime", 199) in judge.decided
+
+
 def in_company(s, seed=0, bearing=20.0, sights=None):
     """The script beside one person who stands there throughout, or beside whoever ``sights(t)`` says."""
     see = Perception(s, Blind(s))

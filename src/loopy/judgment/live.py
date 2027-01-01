@@ -406,10 +406,14 @@ class LiveScene:
                 self._breaks_in(x := _Line(max(self.began, began), over_me=self._speaking(began)))
                 self.lines.sort(key=lambda x: x.began)
             elif x.key is not None:
-                self.used[x.key] = x.skip + len(x.words)
+                self._has_used(x.key, x.skip + len(x.words))
             x.key, x.quick, x.skip = line, True, 0
         if len(text) >= x.skip:
             x.words, x.worded = text[x.skip:].strip(), ended
+
+    def _has_used(self, line, characters):
+        """Only of the last lines, since nobody goes on with an older one."""
+        self.used = {k: v for k, v in [*self.used.items()][-31:] if k != line} | {line: characters}
 
     def words(self, now, line, text, spare=False):
         """``spare`` is for a transcript that comes while quicker ears listen. It tells nothing, and goes on from there if they fail."""
@@ -421,14 +425,14 @@ class LiveScene:
                 piece = begun[0] + piece
             self.pieces.append((now - TOLD_LATE_S, piece))
         if spare:
-            self.used[line] = len(text)
-            return
+            return self._has_used(line, len(text))
         mine, used = [x for x in self.lines if x.key == line and not x.quick], self.used.get(line, 0)
         if used and text[used - 1:used].isalnum():  # it had come to the middle of a word
             used += re.match(r"\w*[^\w\s]*", text[used:]).end()
         before = max(used, *(x.skip + len(x.words) for x in mine), 0)
         if n := written(text[before:], " ".join(x.words for x in self.lines if x.quick and now - x.last < 8)):
-            self.used[line] = used = before = before + n
+            used = before = before + n
+            self._has_used(line, used)
         if mine and used > mine[-1].skip:  # quicker ears wrote down what came after it
             mine = []
         if not re.search(r"\w", text[before:]) and (not mine or self.lines and self.lines[-1].key is None):

@@ -438,7 +438,7 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
                       gemma_body=getattr(args, "body_controller", "classic") == "gemma",
                       conversational_body=getattr(getattr(host, "body_policy", None), "conversation", False))
         if gpt:
-            config = config_class(**shared, eagerness=args.speech_eagerness, character=args.character,
+            config = config_class(**shared, eagerness=args.speech_eagerness, character=args.character, decide=args.decide,
                                   talk=(run, host.wakes),
                                   er_looks=args.er == "on" and args.er_track == "on", cards=getattr(args, "keepsake", "on") == "on",
                                   recorded_moves=bool(getattr(getattr(host, 'motion', None), 'libraries', None)))
@@ -1101,7 +1101,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                         lines=args.line_reader and (args.line_reader.expanduser(), args.line_reader_python.expanduser()),
                         words=args.quick_words and args.quick_words.expanduser(),
                         looks=args.look_reader and (args.look_reader.expanduser(), args.look_reader_python.expanduser()),
-                        sound=audio.body_sound))
+                        sound=audio.body_sound, decide=(args.decide, er_key) if args.decide != "off" else None))
                     body_policy.stream = StreamBody(body_policy, motion, await asyncio.to_thread(Bank, bank.expanduser()), **senses,
                                                       wants_a_please=args.character == "new")
                     if not args.no_camera:
@@ -1348,6 +1348,10 @@ def provider_credentials(args, credential):
             raise RuntimeError("OPENAI_API_KEY is required for GPT-Live")
     else:
         voice = google
+    if args.decide != "off" and not google:
+        # main prints only the type and the place of an error, so the sentence is said here
+        LOG.error("--decide needs GEMINI_API_KEY or GOOGLE_API_KEY. Set it in .env, or leave --decide off")
+        raise RuntimeError("GEMINI_API_KEY or GOOGLE_API_KEY is required for --decide")
     if args.er != "off" and not google:
         raise RuntimeError("GEMINI_API_KEY or GOOGLE_API_KEY is required for Robotics ER")
     if not voice and not args.body_stub:

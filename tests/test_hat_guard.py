@@ -22,7 +22,8 @@ from loopy.runtime.hats import wear as give
 from loopy.runtime.runtime import Channel, Effect, Source, State
 from tests.test_live_mind import Reader
 from tests.test_live_play import Ears, Eyes
-from tests.test_lost_link import Link
+from tests.test_look_around import Room, around, room_play
+from tests.test_lost_link import Link, film
 from tests.test_stops import Song, set_off, tell
 from tests.test_stream_body import (  # noqa: F401
     PITCH,
@@ -102,6 +103,81 @@ def test_with_it_on_nothing_is_fast_or_deep_and_a_dance_is_a_sway(bank, virtual,
             assert slow[HEAD].max() <= gentle.SPEED + 1e-6 and less <= gentle.TILT + 1e-6 and push[HEAD].max() < .75 * ACCEL[0], (slow, push, less)
             assert slow[HEAD].max() < .8 * speed[HEAD].max() or tilt > less + 2., (speed, tilt)
             assert abs(p.robot.since(since)[:, 6:]).max() <= gentle.SHIFT + 1e-3 and p.body.total_failures == 0
+
+    virtual(session())
+
+
+def test_with_it_on_a_song_is_one_sway(bank, virtual):  # noqa: F811
+    """Her judgment wanted a groove, saw a sway and began anew every two and a half seconds, and System 2 heard of each."""
+    async def session():
+        eyes = Eyes(8.)
+        async with play(bank, eyes=eyes, ears=Song(), mind=LiveMind(Reader(), seed=1)) as p:
+            filming = asyncio.create_task(film(p, eyes))
+            wears(p)(True)
+            await p.until(lambda: p.doing == "sway", 30.)
+            since = p.host.clock()
+            await asyncio.sleep(30.)
+            begun = [r for r in p.body.mind.log.issued if r["phase"] == "start" and r["skill"] == "sway" and r["t"] + p.body.mind.began > since]
+            assert p.doing == "sway" and len(begun) <= 1 and np.ptp(p.robot.since(since + 20.), axis=0)[ROLL] > 4, begun
+            filming.cancel()
+
+    virtual(session())
+
+
+def test_with_it_on_a_quick_look_ends_without_a_jolt(bank, virtual):  # noqa: F811
+    """The writer let her go no faster than 60 degrees a second, the engine did not know that, and the head stopped within a tick once it had caught up."""
+    async def session():
+        eyes = Eyes(30.)
+        async with play(bank, eyes=eyes, ears=Ears(), mind=LiveMind(Reader(), seed=2)) as p:
+            filming = asyncio.create_task(film(p, eyes))
+            eyes.path = lambda t: dict(roll=14 * math.sin(2.2 * t), pitch=8 * math.sin(3 * t))
+            wears(p)(True)
+            await asyncio.sleep(HANDS_S + 3.)
+            since = p.host.clock()
+            for i in range(24):
+                eyes.bearing = (-1) ** i * -22.
+                p.perform(dict(skill=("tilt", "look", "nod")[i % 3], target="speaker", size="maximum", speed="fast"))
+                await asyncio.sleep(1.3 + .1 * (i % 5))
+            speed, push, _ = rates(p.robot.since(since))
+            filming.cancel()
+        assert speed[YAW] > 45 and (push[HEAD] <= ACCEL[HEAD] * 1.05).all(), (speed, push)
+
+    virtual(session())
+
+
+@pytest.mark.parametrize("way", ["tilt_left", "tilt_right"])
+def test_a_hat_put_on_in_the_middle_of_a_tilt_leaves_no_jolt_for_when_the_hands_have_gone(bank, virtual, way):  # noqa: F811
+    async def session():
+        async with play(bank) as p:
+            switch = wears(p)
+            await asyncio.sleep(1.)
+            since = p.host.clock()
+            assert p.ask(movement=way, size="large", speed="fast")["status"] == "accepted"
+            while abs(p.motion.pose.roll) < 6.:
+                await asyncio.sleep(.02)
+            switch(True)
+            await asyncio.sleep(1.)
+            assert abs(p.motion.pose.roll) > gentle.AXES["roll"] + .3  # the brake has brought her a little beyond what the hat allows
+            await asyncio.sleep(HANDS_S + 4.)
+            assert (rates(p.robot.since(since))[1][SHELL] <= 1.06 * ACCEL[SHELL]).all() and p.body.total_failures == 0
+
+    virtual(session())
+
+
+@pytest.mark.parametrize("why", ["asked", "called"])
+def test_with_it_on_she_looks_around_as_well(bank, virtual, why):  # noqa: F811
+    """A look around has views and no steps to soften. Three calls by somebody whom she does not see must not make her body give up while she has it on."""
+    async def session():
+        async with room_play(bank, Room(drum=(-60, 8)), awake=5.) as s:
+            wears(s.p)(True)
+            await asyncio.sleep(HANDS_S + 1.)
+            if why == "asked":
+                run = around(s)
+            else:
+                assert s.p.body.seek(s.p.host.clock(), (s.p.host.clock(), -70., ""), asked=True) == "to her right"
+                run = s.p.body.run
+            await s.p.until(lambda: s.p.body.run is None, 40.)
+            assert run.outcome == "finished" and s.p.body.total_failures == 0
 
     virtual(session())
 

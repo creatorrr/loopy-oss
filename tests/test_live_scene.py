@@ -371,6 +371,12 @@ def lines(scene, now):
     return [v.words for v in scene.at(now, AHEAD, MODES).voices]
 
 
+def test_nothing_is_kept_of_every_line_of_a_long_evening(scene):
+    for i in range(500):
+        scene.words(101. + i, f"u{i}", "So I went there and then", spare=True)
+    assert len(scene.used) <= 32 and scene.used["u499"] == 24
+
+
 def test_while_quick_ears_listen_the_transcript_tells_nothing(scene):
     end = talk(scene, 101., 1.)
     scene.write(("quick", 7), 101., "Loopy, guess", 101.6)

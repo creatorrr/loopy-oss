@@ -109,6 +109,11 @@ def parser() -> argparse.ArgumentParser:
                    help="GPT-Live reply timing (default high)")
     p.add_argument("--character", choices=("classic", "new"), default="classic",
                    help="Who Loopy is with GPT-Live, for comparison")
+    p.add_argument("--decide", choices=("off", "shadow", "on"), default="off",
+                   help="A quick decision of Gemini Decision 2 about every line near Loopy: whom it is for, and which look or small movement it asks "
+                        "for. shadow only writes it down beside the rules. The words of the last lines go to Google for it, with how many people are "
+                        "in view, where the voice comes from and whether whoever speaks looks at her. Only the names of people she has seen and can name "
+                        "are taken out, so it is off unless you choose it. Needs --er-paid-tier and GEMINI_API_KEY")
     p.add_argument("--live-model", choices=(*LIVE_MODELS, GPT_LIVE_MODEL), default=MODEL,
                    help="Live voice model used for the conversation")
     p.add_argument("--thinking-level", choices=("LOW", "MEDIUM", "HIGH"), default="LOW",
@@ -271,6 +276,13 @@ def validate_args(args: argparse.Namespace) -> None:
         raise ValueError("--line-reader needs --body-motion stream and --line-reader-python")
     if args.look_reader is not None and (args.body_motion != "stream" or args.look_reader_python is None):
         raise ValueError("--look-reader needs --body-motion stream and --look-reader-python")
+    if args.decide != "off":
+        missing = [name for name, there in ((f"--live-model {GPT_LIVE_MODEL}", args.live_model == GPT_LIVE_MODEL), ("a camera", not args.no_camera),
+                                            ("--body-motion stream", args.body_motion == "stream"), ("--er-paid-tier", args.er_paid_tier)) if not there]
+        if missing:
+            raise ValueError(f"--decide needs {' and '.join(missing)}." + (
+                "" if args.er_paid_tier else " It sends the last lines of the talk and a few words about the people there to Google, which may use them on a free tier. If your Google "
+                "project has paid billing, say so with LOOPY_ER_PAID_TIER=1 in .env or the environment before the first start, or with --set er_paid_tier=true in a saved profile"))
     if args.quick_words is not None and args.body_motion != "stream":
         raise ValueError("--quick-words needs --body-motion stream")
     if args.quick_pictures and args.body_motion != "stream":

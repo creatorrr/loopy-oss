@@ -1,0 +1,405 @@
+"""One quick decision about every line that is said near Loopy, and about every sentence of her own: for whom it is, what is to be done at once, how it was meant.
+
+    state = moment(talk, words, ..)     all that is known when a word has come, and nothing that comes later
+    QUESTIONS, HER_QUESTIONS, ABOUT     what a small model on the net is asked about it, everything in one go
+    read(answers), read_hers(answers)   a ``Decision``, or None if they are not whole
+    quick = Quick(decider, "shadow")    keeps up with the lines of a ``meant.Listener`` and writes down what it would have made of them
+    Quick(decider, "on")                also answers ``meant``, and has ``deeds``: looks and small movements for the body, at once
+
+It says what a line means and never moves anything itself. ``providers.decide.Decider`` does the asking. Where no answer comes in time, or
+none that is sure enough, ``meant`` and the voice's own helper judge as before.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from collections import deque
+from dataclasses import dataclass, replace
+
+from loopy.judgment.happened import Happened
+from loopy.judgment.meant import ABOUT as ABOUT_HER
+from loopy.judgment.meant import ENOUGH, LOOPY, OTHERS, UNCLEAR, Meant, answered
+
+LOG = logging.getLogger("loopy.decide")
+LINES = 8  # of the talk before it go along
+SIDE_DEG = 12.  # a voice nearer to the middle of her view than this comes from in front
+
+ABOUT = """Loopy is a small desk robot with a voice, a head and body that turn, and two antennas for ears. She cannot walk, and she has no arms.
+People talk with her, with each other, on the telephone and to themselves, and a television may be on. "talk" is what was said before, the oldest
+line first, "last_line" is what has just been said, and "now" is what her senses tell. Judge only the last line. The words were
+written down by a machine as they were spoken, so some are wrong, and a line that is not finished may break off anywhere."""
+
+VERBS = {
+    "none": "only listen, or answer in words. So it is for most lines, and always if the line is not for her or only speaks of an action",
+    "look": "turn head or body somewhere, further, back or the other way, or look for somebody or something in the room",
+    "move": "another movement they ask for: dance, nod, wave, bow, laugh, shiver, a sad face, ears up or down, do it again",
+    "think": "look something up on the internet, such as weather, news and facts that change, or work out something longer, such as a dance or a game of her own",
+    "memory": "keep something in mind for another day, or say what was said or seen on another day",
+    "myself": "go to sleep or to bed, wake up, be quiet, speak louder or softer, leave them alone for a while",
+    "stop": "stop, freeze, hold still, or be free to move again",
+}
+WAYS = {
+    "voice": "to whoever says this: they call her from where she does not look, or say look at me, over here, look for me",
+    "other": "to another person or thing that the speaker points to or names",
+    "left": "to her own left",
+    "right": "to her own right",
+    "around": "round the room, behind her, turn around, search everywhere",
+    "back": "back to where she looked before",
+    "ahead": "straight ahead, or she stays as she is",
+}
+FAR = (  # in even steps. What they are in degrees stands in ``DEGREES``
+    "a hair, a touch, a tiny bit",
+    "a bit, a little, slightly, a bit more",
+    "no word for how far, or halfway",
+    "a quarter turn, to the side, a lot, much further",
+    "as far as she can: all the way, half a turn, a full turn, turn around",
+)
+DEGREES = (6., 14., 30., 60., 120.)
+MOVEMENTS = {"nod": "", "shake": "shake her head", "wave": "wave, greet with an ear", "dance": "", "look_up": "look or tilt up", "look_down": "look down",
+             "tilt": "tilt or cock her head", "other": "anything else, several movements, or none"}
+TONE = {"neutral": "", "teasing": "joking, sarcastic or playful, whatever the words say", "correcting": "puts right what she said, did or understood, without being cross. A plain order is neutral",
+        "scolding": "really cross with her", "praise": "means it kindly: praise, thanks, affection", "sad": "tells of something sad or bad that happened to them"}
+
+QUESTIONS = {
+    # Every word about looks and who goes first, that was put here, made the answers worse (147 made-up lines: 18 wrong with it, 3 without)
+    "for_whom": dict(type="choice", instructions="For whom is the last line?", criteria={
+        "loopy": "said to Loopy, with or without her name: an answer to what she said, a question or an order for her, a remark that goes on with their talk with her",
+        "about_her": "about Loopy, but said to somebody else",
+        "others": "for somebody else in the room, into a telephone, to oneself, read or sung aloud, or out of a television"}),
+    "verb": dict(type="choice", instructions="What does the last line ask of Loopy, beyond an answer in words? Only what is asked of her in it, or what goes on from an order just before.", criteria=VERBS),
+    "way": dict(type="choice", instructions="If the last line asks Loopy to turn or to look somewhere, which way? Left and right are her own, unless the speaker says my left or my right: "
+                "that is the other side for her. 'No, the other way' is the opposite of what she has just done.", criteria=WAYS),
+    "far": dict(type="score", instructions="If the last line asks Loopy to turn or look to a side, how far?", criteria=FAR),
+    "mended": dict(type="choice", instructions="Does the last line put right the turn that Loopy has just made?", criteria={
+        "no": "no: a new wish, or she is to go on further the same way, or back to where she was",
+        "wrong_side": "she has turned to the wrong side: no, the other way, I said right",
+        "too_far": "she has turned too far: too much, less, not that far, half of that, back a little"}),
+    "movement": dict(type="choice", instructions="If the last line asks Loopy for a movement that is no turn and no look to a side, which one?", criteria=MOVEMENTS),
+    "plain": dict(type="noul", instructions="The last line asks for one plain thing that needs no planning: no story, no manner such as slowly or like a cat, no 'when' or 'until', and no second thing after it."),
+    "tone": dict(type="choice", instructions="How is the last line meant?", criteria=TONE),
+    "takes_back": dict(type="noul", instructions="With the last line the speaker cancels, ends, corrects or replaces something that they have asked Loopy to do: never mind, "
+                       "forget it, no, the other way, the red one I mean."),
+    "wrong_name": dict(type="noul", instructions="The speaker says that Loopy has called somebody by a wrong name or taken them for somebody else. "
+                       "'Not me' or 'not her' about where she should look is not that, nor is a thing she took for another."),
+}
+HER_QUESTIONS = {
+    "verb": dict(type="choice", instructions="The last line is Loopy's own. Does she say in it that she does something now, or will at once, that needs more than words? A manner of speaking, "
+                 "a joke, what she did before, what she cannot do and an offer that waits for a yes are none.", criteria=VERBS | {
+        "none": "only words: an answer, a joke, a figure of speech, something past, or an offer",
+        "think": "look something up on the internet, check a fact, see what the weather is. 'Let me look' after such a question is this, and not look"}),
+    "way": dict(QUESTIONS["way"], instructions="If Loopy says in the last line that she turns or looks somewhere now, which way? Take from the talk before what was asked of her."),
+}
+
+
+@dataclass(frozen=True)
+class Decision:
+    kind: str = UNCLEAR  # as ``meant.Meant.kind``
+    loopy: float = 0.  # how likely it is for her
+    verb: str = "none"
+    sure: float = 0.  # and that this is what is asked
+    way: str = "ahead"
+    way_sure: float = 0.
+    degrees: float = 30.
+    tone: str = "neutral"
+    takes_back: bool = False
+    wrong_name: bool = False
+    movement: str = "other"
+    move_sure: float = 0.  # that it is this one, and that it is a plain wish
+    mended: str = "no"
+
+
+KINDS = {"loopy": LOOPY, "about_her": ABOUT_HER, "others": OTHERS}
+_NUMBERS = {w: n for n, w in enumerate("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(), 1)}
+_TENS = {w: 10 * n for n, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), 2)}
+_DEGREES = re.compile(r"(\d+(?:\.\d+)?|[a-z]+(?:[- ][a-z]+)?)[- ]*(?:degrees?\b|°)", re.I)
+
+
+def said_degrees(words):
+    """A number of degrees that somebody says, or None. Nobody has to guess at it, so no model is asked."""
+    if not (m := _DEGREES.search(words)):
+        return None
+    if m[1][0].isdigit():
+        return float(m[1])
+    parts = re.split(r"[- ]", m[1].lower())
+    if "hundred" in parts:
+        return 100.
+    known = [_TENS.get(w) or _NUMBERS.get(w) for w in parts]
+    return float(sum(n for n in known if n)) if known[-1] else None
+
+
+def far(probabilities):
+    """Degrees for how likely each step of ``FAR`` is. The mean goes by degrees, not by steps, and only over the likeliest step and its neighbours."""
+    p = [probabilities.get(str(i), 0.) for i in range(len(FAR))]
+    best = max(range(len(p)), key=p.__getitem__)
+    near = range(max(0, best - 1), min(len(p), best + 2))
+    return sum(p[i] * DEGREES[i] for i in near) / max(1e-9, sum(p[i] for i in near))
+
+
+def where(way, degrees, mended, now, before, *, said=None, limit=66., voice=0.):
+    """Where her head should come to rest, left positive, or "other" if that needs eyes. ``now`` and ``before`` are where it is and where it was before its
+    last turn, ``voice`` where the voice comes from, and ``said`` a number of degrees that they said themselves. All of it is counted here and not by a model."""
+    if way in ("other", "around"):
+        return way
+    if way in ("back", "ahead", "voice"):
+        return dict(back=before, ahead=0., voice=voice)[way] if mended != "too_far" or way != "back" else (now + before) / 2
+    side, turned = 1 if way == "left" else -1, now - before
+    if mended == "too_far" and turned and said is None:  # less than that, but never past where she came from
+        return now - (turned / 2 if degrees > 20 else max(-abs(turned) / 2, min(abs(turned) / 2, degrees * (1 if turned > 0 else -1))))
+    start = before if mended == "wrong_side" and side * turned < 0 else now
+    return max(-limit, min(limit, start + side * (degrees if said is None else said)))
+
+
+def read(answers, words=""):
+    """A Decision from the answers to ``QUESTIONS``, as ``providers.decide`` gives them, or None if they are not whole."""
+    if not answers or answers.keys() != QUESTIONS.keys():
+        return None
+    whom, verb, way = (answers[k]["probabilities"] for k in ("for_whom", "verb", "way"))
+    kind, v, w = (max(p, key=p.get) for p in (whom, verb, way))
+    said = said_degrees(words)
+    return Decision(KINDS[kind], whom["loopy"], v, verb[v], w, way[w], far(answers["far"]["probabilities"]) if said is None else said, answers["tone"]["choice"],
+                    *(answers[k]["noul"] >= .5 for k in ("takes_back", "wrong_name")), answers["movement"]["choice"],
+                    min(answers["movement"]["probabilities"][answers["movement"]["choice"]], answers["plain"]["noul"] + .2), answers["mended"]["choice"])
+
+
+def read_hers(answers):
+    """The same for a line of her own: what she says that she does now."""
+    if not answers or answers.keys() != HER_QUESTIONS.keys():
+        return None
+    verb, way = (answers[k]["probabilities"] for k in ("verb", "way"))
+    v, w = max(verb, key=verb.get), max(way, key=way.get)
+    return Decision(LOOPY, 1., v, verb[v], w, way[w])
+
+
+def place(bearing):
+    """A direction in words, as she sees it. Her left is positive."""
+    return "in front of her" if abs(bearing) < SIDE_DEG else f"{abs(bearing):.0f} degrees to her {'left' if bearing > 0 else 'right'}"
+
+
+def moment(talk, words, *, who="", over=True, looks=None, bearing=None, hidden=False, people=None, doing="", ago=None, facing=None, turned=None, lately=()):
+    """What the model is told. ``talk`` is [(who, words)], ``who`` whatever the speaker is called, ``looks`` how much of the time they
+    looked at her, ``bearing`` where the voice comes from, ``hidden`` whether nobody is to be seen there, ``people`` how many are in view,
+    ``facing`` where she looks, ``turned`` where she looked before her last turn, and ``lately`` what has just happened, by ``happened.Happened``."""
+    now = {}
+    if people is not None:
+        now["people_in_view"] = people
+    if bearing is not None:
+        now["voice_comes_from"] = place(bearing) + (", where she sees nobody" if hidden else "")
+    elif hidden:
+        now["voice_comes_from"] = "somebody she does not see"
+    if looks is not None and not hidden:
+        now["speaker_looks"] = "at Loopy" if looks > .6 else "elsewhere" if looks < .35 else "now at Loopy, now elsewhere"
+    if doing:
+        now["loopy_is"] = doing
+    if ago is not None:
+        now["loopy_last_spoke"] = f"{ago:.0f} seconds ago" if ago < 90 else "minutes ago"
+    if facing is not None:
+        now["loopy_looks"] = "straight ahead" if abs(facing) < 3 else f"{abs(facing):.0f} degrees to her {'left' if facing > 0 else 'right'}"
+        if turned is not None and abs(facing - turned) > 5:
+            now["loopy_has_just"] = f"turned {'left' if facing > turned else 'right'}"
+    if lately:
+        now["just_happened"] = [f"{who} {what}" for who, what in lately]
+    return dict(talk=[f"{name}: {said}" for name, said in talk[-LINES:]], last_line=dict(who=who or "somebody", words=words, finished=over), now=now)
+
+
+SURE, SURE_HERS = .6, .8  # from which something is done. What she says of herself is mostly a manner of speaking
+HERS, THEIRS = .7, .3  # a line for her, and one for others. Between them the rules go on judging
+AGAIN_S = .25  # a line that grows is not asked about more often
+OLD_S = 5.  # nobody needs to know any more what a line was that ended longer ago
+OVER_S = .55  # without a voice for so long a line is over, as far as a look goes. What comes after that may still turn it round. While somebody speaks the listener
+# is .42 s behind already: at .4 it takes nearly every unfinished line for a finished one, at .55 about one in three, and last words wait .05 s longer
+LOST_S = .9  # an answer that has not come by then never will. The last words of a line are asked about once more
+SETTLES_S = .7  # and a line that breaks off, or does not say which side, has to stay as it is for so long. Its words come in a second after they were said
+SIDED = re.compile(r"(?<!\w)(?:left|right|(?:other|wrong) (?:way|side|one)|more|further|farther|again|back|same|बाएँ|बाएं|बायें|दाएँ|दाएं|दायें|लेफ्ट|राइट|दूसरी|और"
+                   r"|ba+ye?i?n?|da+ye?i?n?|dusri|aur)(?!\w)", re.I)
+OPEN = re.compile(r"(?:(?<!\w)(?:to|the|your|my|a|an|of|and|or|at|in|on|for|with|you|can|could|will|look|turn|over|that|this|मेरी|अपने|की|के|को)|[,–—-])\W*$", re.I)
+LATE_S = 3.5  # and for a look or a nod it is too late after this
+FURTHER_DEG, FURTHER_S = 8., 2.  # "turn left", and then "ten degrees": from such a difference on, and for so long, a look that has begun is put right
+TURNED_S = 15.  # a turn is there to be put right for so long
+STILL_S, SWAYS_DEG = .3, 6.  # so long she looks at one place before that is where she looks, and so much she sways there
+AT_ONCE = {"look": {"left", "right", "around", "voice", "back", "ahead"}, "move": {"nod", "shake", "wave", "look_up", "look_down", "tilt"}}
+
+
+@dataclass(frozen=True)
+class Deed:
+    """Something for the body to do at once."""
+    verb: str
+    what: str  # a way or a movement
+    to: float | None  # where her head should come to rest, left positive, for a turn by degrees
+    line: tuple  # whose line it follows, theirs or hers, and when that began
+    late: float  # seconds since its last word
+    at: float = 0.  # when it was made
+    again: bool = False  # the same look as before, but not so far or further, now that the rest of the line is there
+
+
+@dataclass
+class _Asked:
+    words: str
+    over: bool
+    at: float
+    twice: bool = False
+
+
+class Quick:
+    """The quick decision beside the rules (``shadow``), or before them (``on``). In the shadow nothing but the log knows that it is there."""
+
+    def __init__(self, decider, mode="shadow"):
+        self.decider, self.mode = decider, mode
+        self.wake()
+
+    def wake(self):
+        self.asked, self.known, self.told, self.done, self.since, self.waiting, self.names = {}, {}, {}, {}, {}, deque(maxlen=8), []
+        self.happened, self.counts = Happened(), dict(lines=0, same=0, hers=0, deeds=0)
+        self.held = False  # whether somebody wants her to stay as she is
+        self.facing, self.rest, self.turned, self.turned_at, self.moved_at = 0., 0., 0., -1e9, -1e9  # where she looks, where she last kept still, and where before that
+
+    @property
+    def up(self):
+        """Whether it can be relied upon now. If not, the helper has all its tools."""
+        return self.mode == "on" and self.decider.up
+
+    def _look(self, t, facing):
+        if abs(facing - self.facing) > .5:
+            self.moved_at = t
+        self.facing = facing
+        if t - self.moved_at > STILL_S and abs(facing - self.rest) > SWAYS_DEG:
+            self.turned, self.rest, self.turned_at = self.rest, facing, t
+
+    def _before(self, t):
+        """Where she looked before the turn that she is at or has just made, or where she looks now if there is none."""
+        return self.rest if abs(self.facing - self.rest) > SWAYS_DEG else self.turned if t - self.turned_at < TURNED_S else self.facing
+
+    def step(self, t, listener, own, *, facing=0., people=0, doing="", held=False):
+        """Take in what has been answered and ask about what is new. ``t`` and the lines are on the clock of the ``listener``. While she is ``held``, by a
+        "freeze" or in a look that was asked for, nothing that she says herself moves her: "I'm looking left now" would turn her further each time."""
+        self._look(t, facing)
+        self.held = held
+        for key, words, answers, ms in self.decider.answers():
+            if (asked := self.asked.get(key)) is not None:
+                decision = read(answers, words) if key[0] == "room" else read_hers(answers)
+                if decision is not None:
+                    self.known[key] = decision, words, ms, t, asked.over
+        for began, line in listener.lines.items():
+            if t - line.ended < OLD_S and re.search(r"\w", line.words):
+                self._line(t, ("room", began), line, listener, people, doing)
+        for o in own:
+            if (whole := o.get("whole")) and re.search(r"\w", whole) and o["ended"] < OLD_S:
+                self._ask(t, self._hers(t - o["ago"]), whole, True, lambda whole=whole, at=t - o["ago"]: moment(self._talk(listener, at), self._bare(whole, listener), who="Loopy"), HER_QUESTIONS)
+        for old in (self.asked, self.known, self.told, self.done, self.since):
+            for key in [k for k in old if t - k[1] > 60.]:
+                del old[key]
+        for key in tuple(self.known):
+            self._made_of(t, key, listener)
+
+    def _line(self, t, key, line, listener, people, doing):
+        over = t - line.ended > OVER_S
+        who = line.who or line.voice.rpartition("-")[2]
+        ago = next((max(0., line.began - ended) for _, ended, _ in reversed(listener.own) if ended < line.began + .3), None)
+        self._ask(t, key, line.words, over, lambda: moment(
+            self._talk(listener, line.began), self._bare(line.words, listener), who=self._name(who), over=over, looks=line.looks, bearing=None if line.bearing is None else line.bearing - self.facing,
+            hidden=line.hidden, people=people, doing=doing, ago=ago, facing=self.facing, turned=self._before(t), lately=[(who, self._bare(what, listener)) for who, what in self.happened.lately(t)]), QUESTIONS)
+
+    def _hers(self, began):
+        """The key of a sentence of hers. When it began is told in hundredths of a second, and not quite the same each time."""
+        return next((k for k in self.since if k[0] == "hers" and abs(k[1] - began) < .06), ("hers", round(began, 2)))
+
+    def _ask(self, t, key, words, over, state, questions):
+        if self.since.get(key, ("",))[0] != words:
+            self.since[key] = words, t
+        was = self.asked.get(key)
+        same, known = was is not None and (was.words, was.over) == (words, over), self.known.get(key)
+        lost = same and over and not was.twice and t - was.at > LOST_S and (known is None or known[1] != words or not known[4])
+        if same and not lost or was is not None and not over and t - was.at < AGAIN_S:
+            return
+        if self.decider.ask(key, words, state(), questions):
+            self.asked[key] = _Asked(words, over, t, lost)
+
+    def _name(self, who):
+        """One letter for each of them, in the order in which they were first heard."""
+        if who and who not in self.names:
+            self.names.append(who)
+        return f"person {self.names.index(who) + 1}" if who else ""
+
+    @staticmethod
+    def _bare(words, listener):
+        """Without the names of people whom she has seen since she woke up and can name. Every other name goes along with the words."""
+        for n, name in enumerate(sorted({n for n in listener.names if n})):
+            words = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", chr(65 + n % 26), words, flags=re.I)
+        return words
+
+    def _talk(self, listener, before):
+        rows = [(x.began, self._name(x.who or x.voice.rpartition("-")[2]) or "somebody", x.words) for x in listener.lines.values() if x.began < before - .05 and x.words]
+        rows += [(began, "Loopy", words) for began, _, words in listener.own if began < before - .05 and words]
+        return [(who, self._bare(words, listener)) for _, who, words in sorted(rows)]
+
+    def meant(self, line, meant):
+        """What a line counts as, for ``meant.Listener``. The decision has the word where it is sure, and the rules everywhere else."""
+        known = self.known.get(("room", line.began)) if self.mode == "on" else None
+        half = max(1, len(line.words) // 2)
+        if known is None or len(known[1]) < half or not line.words.startswith(known[1][:half]):  # "Can" says nothing about what came after it
+            return meant
+        p = known[0].loopy
+        if p >= HERS and meant.kind != LOOPY:
+            return Meant(LOOPY, max(meant.points, ENOUGH), (*meant.why, "decided"))
+        if p <= THEIRS and meant.kind not in (OTHERS, ABOUT_HER):
+            return Meant(known[0].kind if known[0].kind != LOOPY else OTHERS, min(meant.points, -ENOUGH), (*meant.why, "decided"))
+        return meant
+
+    def _made_of(self, t, key, listener):
+        """Once for every line that is over: write down what was made of it, and hand on what is to be done."""
+        decision, words, ms, at, over = self.known[key]
+        hers, line = key[0] == "hers", listener.lines.get(key[1])
+        if not over or self.told.get(key) == words or not hers and (line is None or line.words != words):
+            return
+        if not hers and t - self.since[key][1] < SETTLES_S and (OPEN.search(words) or decision.verb == "look" and decision.way in ("left", "right") and not SIDED.search(words)):
+            return  # "look to your": it would have to guess, and in made-up talks it guessed the wrong side three times of eight
+        self.told[key] = words
+        late = t - (line.ended if line else key[1])
+        sure = decision.sure >= (SURE_HERS if hers else SURE) and decision.loopy >= .5
+        deed = self._deed(key, decision, line, t, late) if sure else None
+        rules = "" if hers else f"{line.meant.kind} {line.meant.points:.1f}"
+        self.counts["hers" if hers else "lines"] += 1
+        if not hers:
+            self.counts["same"] += answered(line) == (decision.loopy >= .5)
+        LOG.info("%s at %.1f: %s%s %.2f%s%s, %.0f ms, %.1f s after the last word%s", "Her own words" if hers else "A line", key[1], "" if hers else f"for her {decision.loopy:.2f} (rules {rules}), ",
+                 decision.verb, decision.sure, f" {decision.way} {decision.way_sure:.2f}" if decision.verb == "look" else f" {decision.movement} {decision.move_sure:.2f}" if decision.verb == "move" else "",
+                 "" if decision.tone == "neutral" else f", {decision.tone}", ms, late, f". Would {deed.verb} {deed.what}" + (f" to {deed.to:.0f}" if deed.to is not None else "") if deed else "")
+        if deed is not None and self.mode == "on":
+            self.waiting.append(deed)
+
+    def _deed(self, key, d, line, t, late):
+        what = d.way if d.verb == "look" else d.movement
+        if what not in AT_ONCE.get(d.verb, ()) or d.verb == "move" and d.move_sure < .8 or key[0] == "hers" and (self.held or what not in ("left", "right", "around", "voice")):
+            return None  # which needs the helper, or was no wish for a movement
+        if late > LATE_S or d.verb == "look" and d.way_sure < SURE:  # "look to your": the word that counts is still on its way
+            return None
+        to = None
+        if d.verb == "look" and what in ("left", "right", "back", "ahead"):
+            before = self._before(t)
+            now = before if key in self.done else self.facing  # they have gone on in the same breath: "left, I mean the right side"
+            to = where(what, 30. if key[0] == "hers" else d.degrees, d.mended, now, before)
+        return Deed(d.verb, what, to, key, late, t)
+
+    def deeds(self, t):
+        """What the body should do now. Theirs goes before hers, and what one of the two has set going the other does not do again."""
+        out = []
+        while self.waiting:
+            deed = self.waiting.popleft()
+            if deed.late + t - deed.at > LATE_S:
+                continue  # nobody was there to do it, as when the line to the voice was gone
+            before = self.done.get(deed.line)
+            if before is not None and before[:2] == (deed.verb, deed.what):  # the same line with one more word
+                if deed.to is None or before[3] is None or abs(deed.to - before[3]) < FURTHER_DEG or t - before[2] > FURTHER_S:
+                    continue
+                deed = replace(deed, again=True)
+            if deed.line[0] == "hers" and any(t - at < 8. and verb == deed.verb for verb, _, at, _ in self.done.values()):
+                continue
+            if not self.happened.claim((deed.verb, deed.what), deed.line[0], t):
+                continue
+            self.done[deed.line] = deed.verb, deed.what, before[2] if deed.again else t, deed.to
+            self.counts["deeds"] += 1
+            out.append(deed)
+        return out
+
+    def status(self):
+        return dict(mode=self.mode, **self.counts, **self.decider.status())

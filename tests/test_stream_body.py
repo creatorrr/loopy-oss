@@ -456,6 +456,27 @@ def test_a_body_that_has_given_up_comes_back_by_itself_twice(bank, virtual, monk
     virtual(session())
 
 
+@pytest.mark.parametrize("well_s", [600., 40.])
+def test_it_comes_back_twice_in_ten_minutes_and_not_twice_in_an_evening(bank, virtual, monkeypatch, well_s):
+    """A computer may be busy three times in a long evening. She must not stand about like furniture for all that is left of it."""
+    monkeypatch.setattr("loopy.motion.stream_body.WELL_S", well_s)
+
+    async def session():
+        async with play(bank) as p:
+            hearing = asyncio.create_task(sounds(p))
+            for time_of_it in range(3):
+                await asyncio.sleep(2.)
+                p.body.failures, p.body.broken = [p.host.clock()] * 3, "Overrun"
+                await p.until(lambda: p.body.fault, limit=1.)
+                await asyncio.sleep(25.)
+                assert p.policy.streaming == (time_of_it < 2)
+            await asyncio.sleep(20.)
+            assert p.policy.streaming == (well_s == 40.)
+            hearing.cancel()
+
+    virtual(session())
+
+
 async def sounds(p):
     while True:
         p.policy.offer_audio(SimpleNamespace(pcm=b"", sequence=0, captured_at=p.host.clock()))
@@ -468,7 +489,7 @@ def test_what_a_body_that_has_given_up_waits_for(bank, virtual, what):
         async with play(bank) as p:
             hearing = asyncio.create_task(sounds(p))
             await asyncio.sleep(2.)
-            p.body.fault, p.body.tries_at, p.body.returns = "RuntimeError", p.host.clock() + .3, 2 * (what == "a night")
+            p.body.fault, p.body.tries_at, p.body.returns, p.body.back_at = "RuntimeError", p.host.clock() + .3, 2 * (what == "a night"), p.host.clock()
             if what == "a hold":
                 p.policy.keep_still(p.host.clock())
                 until = p.policy.hold_until

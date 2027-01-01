@@ -525,6 +525,26 @@ def rests(p, since, still=3.):
     return int(moved[-1]) + 1 if len(moved) else 0
 
 
+@pytest.mark.parametrize("who", ["somebody", "system 2"])
+def test_a_routine_that_is_asked_for_after_a_stop_ends_the_stop(bank, virtual, who):  # noqa: F811
+    """One of System 2's own ends with it as well. Else she would dance the routine and then stand still for what is left of the 20 seconds."""
+    async def session():
+        async with play(bank, eyes=Eyes(np.random.default_rng(2)), mind=LiveMind()) as p:
+            p.motion.libraries["pollen_dance"] = bundled_dances()
+            await asyncio.sleep(2.)
+            p.stop() if who == "system 2" else tell(p, "Hold still.")
+            await asyncio.sleep(5.)
+            assert p.policy.hold_until > p.host.clock()
+            assert p.ask(performance="torso_twist")["status"] == "accepted" and not p.policy.hold_until
+            await p.until(lambda: p.motion.take is not None, 2.)
+            await p.until(lambda: p.motion.take is None)
+            over = p.host.clock()
+            await asyncio.sleep(4.)
+            assert np.ptp(p.robot.since(over + 1.), axis=0).max() > .3  # and she lives
+
+    virtual(session())
+
+
 @pytest.mark.parametrize("quick", [True, False])
 @pytest.mark.parametrize("busy", ["groove", "listen", "just asked", "standing rule", "named", "look and hold", "robotics", "routine", "routine asked",
                                   "own", "nothing"])

@@ -1548,6 +1548,8 @@ class BodyPolicy:
         self._await_sound(now)
         if self.stream is not None and self.samples and self.ready():
             self.stream.listen(now)
+            if self.precise_request is not None:
+                self.stream.goes_on_judging(now)
         if self.streaming and not (self.active() and self.samples):
             return self.stream.target(now, hold)
         if not self.active() or not self.samples:

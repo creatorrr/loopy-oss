@@ -132,7 +132,7 @@ def copy_tree(tree: Path, place: Path, keep_s=6 * 3600.) -> Path:
 # The settings and one run -------------------------------------------------------------------------
 
 
-def choose(motion="stream", *, fake=False, character="classic", place="auto", reserve_ms=800, hats="off", asleep=False):
+def choose(motion="stream", *, fake=False, character="classic", place="auto", reserve_ms=800, hats="off", asleep=False, decide="off"):
     """This tree's own defaults for the Mac with everything new switched on, never what the owner has saved."""
     from loopy.perception import faces
     from loopy.runtime.config import play_defaults, validate
@@ -141,7 +141,7 @@ def choose(motion="stream", *, fake=False, character="classic", place="auto", re
                                     recording=True, laptop_mic=False, memstore=False, autonomy=False, cognition=False, er_budget_usd=5., playback_reserve_ms=reserve_ms,
                                     motors_on_wake=asleep)
     if motion == "stream":
-        chosen.update(web="auto", hats=hats, line_reader=str(LIVE / "lines/m400"), line_reader_python=str(LIVE / "lines/env/bin/python"),
+        chosen.update(web="auto", hats=hats, decide=decide, line_reader=str(LIVE / "lines/m400"), line_reader_python=str(LIVE / "lines/env/bin/python"),
                       quick_words=str(LIVE / "words/env/bin/python"), quick_ears="auto", quick_pictures=False)  # nobody has measured the pictures yet
     if fake:
         for key, name in SUPPLIED.items():
@@ -155,7 +155,7 @@ def choose(motion="stream", *, fake=False, character="classic", place="auto", re
                       body_mirror_tilt=None, body_mirror_distance=False, body_hud=False, body_camera_fps=None, recorded_moves=False, sounds=False, hud="off",
                       face_tracking=False, camera=False, diarization="off", voice_gallery=None, identity_gallery=None, er="off", er_track="off", wake="off")
     if fake:  # nothing that asks a paid service
-        chosen.update(host="127.0.0.1", web="off", er="off", er_track="off", identity_gallery=None)
+        chosen.update(host="127.0.0.1", web="off", decide="off", er="off", er_track="off", identity_gallery=None)
     return validate(chosen)
 
 
@@ -1417,6 +1417,9 @@ def arguments():
     p.add_argument("--place", default="auto", help="the town Loopy is in. auto: as people have said, else as the network's address has it. off: she doesn't know")
     p.add_argument("--reserve-ms", type=int, default=800, help="how much of her voice is kept ahead against gaps (200 to 2000). Every answer is heard so much later. After a gap in a word it grows by itself, up to 800")
     p.add_argument("--hats", choices=("off", "mac"), default="off", help="listen for the sensor in her hat over this Mac's Bluetooth. loopy hats learns it before")
+    p.add_argument("--decide", choices=("off", "shadow"), default="off", help="shadow: a quick decision about every line is asked for and only written down. "
+                   "The last lines of the talk go to Google, with how many people are in view, where the voice comes from and whether whoever speaks looks at her. "
+                   "Only the names of people she has seen and can name are taken out. It needs LOOPY_ER_PAID_TIER=1 and GEMINI_API_KEY. Ask everybody in the room first")
     p.add_argument("--bare", action="store_true", help="with --end: you have looked and she has no hat on, whatever the sensor in it says")
     p.add_argument("--partner", choices=("scripted", "explore", "objects", "interactive"), help="the Mac speaks, listens and, for objects, shows things itself")
     p.add_argument("--camera", action="store_true", help="with --partner: film Loopy with the MacBook")
@@ -1533,8 +1536,12 @@ async def main(args):
 
 async def launch(args):
     """The check, and after it the rehearsal or the run."""
-    settings = choose("plans" if args.plans else "stream", fake=args.dry_run, character=args.character, place=args.place, reserve_ms=args.reserve_ms, hats=args.hats,
-                      asleep=args.asleep)
+    try:
+        settings = choose("plans" if args.plans else "stream", fake=args.dry_run, character=args.character, place=args.place, reserve_ms=args.reserve_ms, hats=args.hats,
+                          asleep=args.asleep, decide=args.decide)
+    except ValueError as why:  # such as --decide without LOOPY_ER_PAID_TIER=1, which needs a sentence and no traceback
+        say(f"Nothing was started. {why}")
+        return 2
     before, real = installed(), not (args.check or args.dry_run)
     stop, loop = asyncio.Event(), asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
@@ -1562,7 +1569,7 @@ async def launch(args):
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     awake = subprocess.Popen(["caffeinate", "-ims", "-w", str(guard.pid)], start_new_session=True)
     census.start()
-    report = dict(tree=run.facts["copy"], settings={k: settings[k] for k in ("body_motion", "live_model", "er", "line_reader", "quick_words", "quick_ears", "quick_pictures", "host")}, check=ready)
+    report = dict(tree=run.facts["copy"], settings={k: settings[k] for k in ("body_motion", "live_model", "decide", "er", "line_reader", "quick_words", "quick_ears", "quick_pictures", "host")}, check=ready)
 
     def settled():
         for helper in (guard, awake):

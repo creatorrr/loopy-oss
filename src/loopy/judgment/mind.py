@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import NamedTuple
@@ -30,9 +31,11 @@ from loopy.judgment.watch import VOICED_S, Judge
 from loopy.judgment.whom import ABOUT_S, from_left, pick
 from loopy.judgment.with_whom import Company, Diary
 
+LOG = logging.getLogger("loopy.mind")
 SOUND_LATE_S = .45  # a sound is this old before anything here can know of it. The gym has the same in ``contract.DELAYS``
 QUICK_SOUND_LATE_S = .24  # and by the quick way (``devices.quick_media``), as in its set there
 GLANCES_S = 8.  # between two glances at people on a screen at the least
+DANCING = frozenset({"groove", "headbang", "sway", "antenna_dance", "copy_rhythm", "bounce", "wiggle"})
 KEPT = 400  # rows of the log, about half a minute
 TALKS_S = 120.  # whoever was seen or heard so lately is still in the talk
 ASK_S = 4.  # what a line meant that ended longer ago than this nobody needs to know, and an answer would pass for news
@@ -51,9 +54,9 @@ class Said(NamedTuple):
 
 
 class LiveMind:
-    def __init__(self, reader=None, looks=None, *, room=None, persona="at_home", picks=None, seed=0):
-        """``room`` is whoever has ``curios``, what there is to look at in it, as ``perception.watching.Watching``."""
-        self.reader, self.looks, self.persona, self.picks, self.seed = reader, looks, persona, picks, seed
+    def __init__(self, reader=None, looks=None, *, room=None, persona="at_home", picks=None, seed=0, quick=None):
+        """``room`` is whoever has ``curios``, what there is to look at in it, as ``perception.watching.Watching``, and ``quick`` a ``decide.Quick``."""
+        self.reader, self.looks, self.persona, self.picks, self.seed, self.quick = reader, looks, persona, picks, seed, quick
         self.room, self.thing_at = room, lambda yaw, pitch: ""  # and what a thing in that direction is called, for whoever has heard
         self.scene, self.late_s = LiveScene(persona), SOUND_LATE_S
         self.wake(0.)
@@ -72,6 +75,9 @@ class LiveMind:
             self.reader.forget()
         if self.looks is not None:
             self.looks.forget(now)
+        if self.quick is not None:
+            self.quick.wake()
+            self.judge.read.watcher.listener.second = self.quick.meant if self.quick.mode == "on" else None
 
     def step(self, now, stream, *, facing, modes, held=False, asked=False, about="") -> Said:
         """``facing`` is the head's yaw and pitch, ``held`` whether it must keep still, ``asked`` whether a request has the body,
@@ -88,6 +94,8 @@ class LiveMind:
             self.looks.know(*spoken(scene))
         self._read(scene, now)
         decided = self.judge.decide(SimpleNamespace(quick=SimpleNamespace(seen_at=t, scene=scene), log=self.log, mirror=stream.mirror, now=t))
+        if self.quick is not None:
+            self._ask_quickly(t, scene, held)
         reflex = self.reflexes(t, None, scene)
         partner = self.company.partner(scene, self.judge.read.watcher.names, self.judge.whom)
         share = 0. if held or asked else self.judge.mirror
@@ -95,6 +103,20 @@ class LiveMind:
         self._trim()
         return Said(decided[0][1] if decided else None, reflex, partner, share, self.company.at_ease(share, self.mood),
                     None if held or asked else self.judge.carriage, tracks, scene, self.judge.hush and not (held or asked))
+
+    def _ask_quickly(self, t, scene, held=False):
+        """Beside the rules, which know nothing of it unless it is on. Whatever goes wrong there ends it and nothing else."""
+        listener, doing = self.judge.read.watcher.listener, self.log.doing[-1]["skill"] if self.log.doing else ""
+        try:
+            song = "music plays" if any(m.kind == "music" and m.going for m in scene.music) else "no music any more" if self.quick.happened.state.get("ears", ("",))[-1] else ""
+            view = {0: "nobody is in view", 1: "one person is in view"}.get(n := len(self.here()), f"{n} people are in view")
+            self.quick.happened.now("ears", song, t)
+            self.quick.happened.now("eyes", view, t)
+            self.quick.step(t, listener, scene.own, facing=scene.facing[0], people=len(self.here()), held=held,
+                            doing="holding still" if doing in ("freeze", "still") else "dancing" if doing in DANCING else "looking around" if doing in ("scan", "look_around") else "resting")
+        except Exception as wrong:
+            LOG.error("The quick decision failed (%s). The rules go on without it", type(wrong).__name__)
+            self.quick = listener.second = None
 
     def hears_after(self, late_s):
         """The ears get their sound another way, and it is so old by now when anything here can know of it."""
@@ -335,5 +357,5 @@ class LiveMind:
     def status(self):
         feel = self.judge.read.watcher.feel
         return dict(persona=self.persona, mood=[round(float(m), 2) for m in feel.mood], partner=self.company.who, meant=self.meant(),
-                    votes=[dict(row, at=round(self.began + row["at"], 2), toward=row["toward"] and round(row["toward"])) for row in [*self.judge.read.watcher.ballots.values()][-6:]], people=len(self.here()), tracks=len(self.scene.people), pastime=self.pastime.kind or "rest", room=getattr(self.room, "curios", None) and self.room.curios.status(), reader=self.reader and self.reader.status(), looks=self.looks and self.looks.status(),
+                    votes=[dict(row, at=round(self.began + row["at"], 2), toward=row["toward"] and round(row["toward"])) for row in [*self.judge.read.watcher.ballots.values()][-6:]], people=len(self.here()), tracks=len(self.scene.people), pastime=self.pastime.kind or "rest", room=getattr(self.room, "curios", None) and self.room.curios.status(), reader=self.reader and self.reader.status(), looks=self.looks and self.looks.status(), **(dict(quick=self.quick.status()) if self.quick is not None else {}),
                     heard=[dict(what=h.what, ago=h.ago, bearing=h.bearing and float(h.bearing), loud=h.loud, like_before=h.like_before) for h in self.scene.told])

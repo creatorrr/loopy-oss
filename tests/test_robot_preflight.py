@@ -84,8 +84,23 @@ def test_the_run_has_everything_new_and_nothing_that_the_owner_saved(monkeypatch
     assert (chosen["web"], chosen["place"], day.choose(place="Lisbon")["place"], day.choose(fake=True)["web"], day.choose("plans")["web"]) == ("auto", "auto", "Lisbon", "off", "auto")  # a rehearsal asks nobody
     assert chosen["playback_reserve_ms"] == 800 and day.choose(reserve_ms=400)["playback_reserve_ms"] == 400
     assert (chosen["hats"], day.choose(hats="mac")["hats"], day.choose("plans", hats="mac")["hats"], day.choose("none", hats="mac")["hats"]) == ("off", "mac", "off", "off")
+    # What is said near her goes to Google only when asked for and with paid billing, and never from a rehearsal or with the old body
+    monkeypatch.setenv("LOOPY_ER_PAID_TIER", "0")
+    with pytest.raises(ValueError, match="LOOPY_ER_PAID_TIER=1"):
+        day.choose(decide="shadow")
+    monkeypatch.setenv("LOOPY_ER_PAID_TIER", "1")
+    assert (chosen["decide"], day.choose(decide="shadow")["decide"], day.choose(decide="shadow", fake=True)["decide"]) == ("off", "shadow", "off")
+    assert (day.choose("plans", decide="shadow")["decide"], day.choose("none", decide="shadow")["decide"]) == ("off", "off")
     fake = day.choose(fake=True)
     assert fake["host"] == "127.0.0.1" and fake["er"] == "off" and fake["identity_gallery"] is None and fake["body_motion"] == "stream"
+
+
+def test_a_quick_decision_without_paid_billing_is_refused_in_one_sentence(monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("LOOPY_ER_PAID_TIER", "0")
+    assert asyncio.run(day.launch(args("--check", "--decide", "shadow"))) == 2
+    told = capsys.readouterr().out
+    assert told.startswith("Nothing was started. --decide needs --er-paid-tier.") and "LOOPY_ER_PAID_TIER=1" in told and "Traceback" not in told
 
 
 def test_a_practice_goes_without_what_nobody_supplied_and_says_so_in_one_line(monkeypatch, tmp_path):

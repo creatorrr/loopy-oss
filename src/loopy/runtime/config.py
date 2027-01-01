@@ -27,7 +27,7 @@ LABELS = {'motion': 'Motion commands', 'camera': 'Cloud camera', 'face_tracking'
           'recording': 'Session recording', 'laptop_mic': 'Record laptop microphone',
           'reach_model': 'Head clearance model', 'coordination': 'Coordination mode'}
 LABELS.update({'memstore': 'Personal MemStore', 'media_resolution': 'Live video detail', 'include_thoughts': 'Live thinking summaries',
-               'live_model': 'Live voice model', 'character': 'Character', 'web': 'Web, weather and news', 'web_budget_usd': 'Web spending limit a day', 'place': 'Town',
+               'live_model': 'Live voice model', 'character': 'Character', 'decide': 'Quick decision about every line', 'web': 'Web, weather and news', 'web_budget_usd': 'Web spending limit a day', 'place': 'Town',
                'live_history_mode': 'Live conversation history',
                'hud_sound_direction': 'HUD sound direction (experimental)',
                'behavior_provider': 'Behavior inference', 'identity_provider': 'Face matching inference',
@@ -85,6 +85,7 @@ DESCRIPTIONS = {
     'allow_image_contention': 'Allow experimental local vision features to share the decision service. This can increase latency; it does not enable a camera or upload images by itself.',
     'er_arm': 'Auto sends Gemini Live transcripts during conversation and microphone speech in ER-only mode. Select transcript in ER-only mode for typed prompts only.',
     'er_paid_tier': 'Confirm the Google project used by Robotics ER already has paid billing. This switch does not enable billing or change your Google account.',
+    'decide': 'A quick decision by Gemini Decision 2 about each line that somebody says near Loopy. The last lines of the talk go to Google for it, with how many people are in view, where the voice comes from and whether whoever speaks looks at her. Only the names of people she has seen and can name are taken out, so it is off until you choose it. It needs the streaming body, GPT-Live, a camera, GEMINI_API_KEY and confirmed paid billing (er_paid_tier). Shadow writes down what it would do and changes nothing. On lets it judge whom a line is for and start looks and small movements sooner than the backend would.',
     'er_calibration': 'Convert image positions into gaze directions using camera calibration: sdk uses supplied values; measured uses local measurements; measured-pitch changes only vertical aim.',
     'pointer': 'Ask Perceptron to locate an object named by Robotics ER in the camera image. ER and local object tracking work with this off.',
     'pointer_mode': 'Choose whether visual pointing only compares and logs results (shadow), or can refine approved gaze targets (on). Requires Visual pointing and Robotics ER.',
@@ -325,6 +326,8 @@ def readiness(settings: dict) -> dict[str, dict]:
             block('session', 'credentials_missing', 'Set OPENAI_API_KEY in the project .env for GPT-Live')
         if settings['er'] != 'off' and not (keys['GEMINI_API_KEY'] or keys['GOOGLE_API_KEY']):
             block('er', 'credentials_missing', 'Set GEMINI_API_KEY or GOOGLE_API_KEY for Robotics ER')
+        if settings.get('decide', 'off') != 'off' and not (keys['GEMINI_API_KEY'] or keys['GOOGLE_API_KEY']):
+            block('decide', 'credentials_missing', 'Set GEMINI_API_KEY or GOOGLE_API_KEY for the quick decision, or set decide=off. Until then the rules judge alone')
     elif not (keys['GEMINI_API_KEY'] or keys['GOOGLE_API_KEY']):
         block('session', 'credentials_missing', 'Set GEMINI_API_KEY or GOOGLE_API_KEY in the project .env')
     if settings.get('body_controller') == 'gemma':
@@ -429,7 +432,7 @@ def effective(settings: dict, blocked: dict) -> dict:
             result['cognition'] = result['autonomy'] = False
         elif key == 'er':
             result.update(er='off', er_track='off', er_calibration='sdk', pointer='off')
-        elif key in ('pointer', 'diarization'):
+        elif key in ('pointer', 'diarization', 'decide'):
             result[key] = 'off'
             if key == 'diarization':
                 result['voice_gallery'] = None

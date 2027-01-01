@@ -65,6 +65,28 @@ def delegation(tools):
         instructions=BACKEND + (WITH_SOUND + IN_TURN + CLOSES) * waits, tools=tools, parallel_tool_calls=False, tool_choice="auto"))
 
 
+QUICK = """
+Plain looks and turns to a side, looking round, a nod and a shake are not yours. The body does them by itself the moment they are said. A message
+that begins with [LOG] is no request. It tells what has been done already, with the time of day. Never do again what stands there, and never give
+Loopy the times. What needs more than that is yours as before: several movements, a manner, a person by name, a thing to find. If nothing is
+left to do, say only: Nothing is open. Stay quiet."""
+QUICK_MOVES = ("look_left", "look_right", "nod", "shake")
+
+
+def without_quick(tools):
+    """The same without what the quick decision does at once, see ``judgment.decide``."""
+    out = []
+    for tool in tools:
+        if tool["name"] == "look_around":
+            continue
+        if tool["name"] == "move":
+            fields = tool["parameters"]["properties"]
+            rest = [m for m in fields["movement"]["enum"] if m not in QUICK_MOVES]
+            tool = dict(tool, parameters=dict(tool["parameters"], properties={k: v for k, v in fields.items() if k != "degrees"} | dict(movement=dict(fields["movement"], enum=rest))))
+        out.append(tool)
+    return out
+
+
 def choice(*options):
     return dict(type="string", enum=list(options))
 
