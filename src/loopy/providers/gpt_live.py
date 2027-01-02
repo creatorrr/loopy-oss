@@ -1,4 +1,4 @@
-"""GPT-Live voice and vision for Play. Only completed function calls request actions."""
+"""Shared companion behavior and the GPT-Live WebRTC implementation for Play."""
 import asyncio
 import itertools
 import json
@@ -146,7 +146,7 @@ def memory_receipt(outcome, zone=UTC):
 
 
 @dataclass(frozen=True)
-class GPTConfig:
+class PlayConfig:
     model: str = "gpt-live-1.2"
     eagerness: str = "high"
     camera_enabled: bool = True
@@ -171,6 +171,9 @@ class GPTConfig:
     voice: LiveVoice = LiveVoice()
     patience: str = "off"  # "some" or "on" if the beginning of a reply waits until whoever speaks has finished, see first_words.py
     reserve_s: float = .4  # so long before it is heard the loudspeaker gets it
+    thinking_level: str = "MINIMAL"
+    proactive_video: bool = False
+    vad_silence_ms: int | None = 600
     search = er_gestures = False
     setup_timeout = 30
     max_tools = 8
@@ -182,6 +185,10 @@ class GPTConfig:
     # The observation hub can publish at 1 Hz. Scheduling jitter on one
     # capture must not repeatedly interrupt speech with a vision withdrawal.
     camera_max_age = 3
+
+
+# Existing GPT callers construct the same Play settings.
+GPTConfig = PlayConfig
 
 
 def history_messages(manifest, situation=None, *, include_memory=False, zone=UTC):
@@ -294,8 +301,14 @@ def quick_look(request):
     return movement[5:] if movement in ("look_left", "look_right") else None
 
 
-class GPTLiveProvider(GeminiProvider):
+class PlayProvider(GeminiProvider):
     """Share host admission, PCM drain and continuity contracts with the Live adapters."""
+    mind_vendor = "OpenAI"
+    transport_name = "gpt"
+    # GPT offsets describe caption arrival. A transport with microphone offsets
+    # can use those directly for listeners, tool ownership and photo cancellation.
+    caption_lag_s = TOLD_LATE_S
+    other_days = OTHER_DAYS
     history_images = False
     history_budget_tokens = 10 ** 9  # none: it takes the newest exchanges that fit by itself, see ``history_messages``, and says that others were left out
     movement_updates = True
@@ -384,7 +397,7 @@ class GPTLiveProvider(GeminiProvider):
 
     @property
     def capabilities(self):
-        return replace(super().capabilities, search=False, sounds=False, mind_vendor="OpenAI")
+        return replace(super().capabilities, search=False, sounds=False, mind_vendor=self.mind_vendor)
 
     @property
     def _zone(self):
@@ -406,7 +419,7 @@ class GPTLiveProvider(GeminiProvider):
             stage = getattr(self._ws, "stage", "opening")
             reason = str(exc) if isinstance(exc, ProviderFault) else type(exc).__name__
             self.transport_diagnostics.append(dict(stage=stage, reason=reason))
-            self.recoverable_fault = f"gpt_open_failed:{stage}:{reason}"
+            self.recoverable_fault = f"{self.transport_name}_open_failed:{stage}:{reason}"
             self.supervisor.fail(self.supervisor.snapshot.scope, self.recoverable_fault)
             raise
 
@@ -450,25 +463,17 @@ class GPTLiveProvider(GeminiProvider):
                                          notes=self.reminder is not None and self.reminder.talk is not None,
                                          memory="" if self.memory is None else "on" if self.memory.keeps else "read")
         if getattr(self.memory, "talks", None) is not None:
-            instructions += "\n\n" + OTHER_DAYS
+            instructions += "\n\n" + self.other_days
         if self.reminder:
             self.reminder.replayed = self._history is not None and bool(self._history.blocks)
         if self.config.voice.sound:
             instructions += f"\n\nHow you sound, always: {self.config.voice.sound}\n"
         if omitted:
             instructions += " Earlier exchanges were omitted from the available history."
-        delegation = gpt_tools.delegation(self.functions.tools, self.config.will, " and ".join(["a picture she wants"] * (self.config.own_pictures and self.album is not None) + ["a drawing"] * (self.config.draws and self.chest is not None)), self.config.helper)
-        if self.config.character == "new":
-            delegation["responses"]["instructions"] += MADE
         self.view = self.observations.voice_view if self.functions.patient and self.config.camera_enabled else None
-        LOG.info("GPT-Live camera: %s", self.view.mode if self.view else "clean" if self.config.camera_enabled else "disabled")
+        LOG.info("%s camera: %s", self.config.model, self.view.mode if self.view else "clean" if self.config.camera_enabled else "disabled")
         if self.view:
             instructions += self.view.legend()
-            delegation["responses"]["instructions"] += self.view.legend()
-        session = dict(model=self.config.model, audio={"output": {"voice": self.config.voice.asked}},
-                       speech_eagerness=self.config.eagerness, store=False,
-                       delegation=delegation,
-                       input=history, instructions=instructions)
         if self.reminder:
             await asyncio.to_thread(self.reminder.opens)
         self._ws = await self._open_transport()
@@ -477,22 +482,7 @@ class GPTLiveProvider(GeminiProvider):
         self._ws.level = Level(self.config.voice.gain_db, self.config.voice.tone) if self.config.voice.id else None  # anew each time, for no two sessions are equally loud
         self._check_history()
         self.history_timings["hydration_started_at"] = self.clock()
-        active = await self._ws.start(session, self._pull,
-                                      self._snapshot if self.config.camera_enabled else None, self._frame)
-        self.history_timings["setup_complete_at"] = self.clock()
-        expected = delegation["responses"]
-        delegation = active.get("delegation") or {}
-        observed = delegation.get("responses") or {}
-        if (active.get("model") != session["model"] or active.get("speech_eagerness") != self.config.eagerness
-                or not self.config.voice.is_it(active.get("audio", {}).get("output", {}).get("voice"))
-                or delegation.get("type") != "responses" or delegation.get("acknowledgement_delay_ms", 800) != 800
-                or any(observed.get(k) != expected[k] for k in ("model", "service_tier"))
-                or (observed.get("reasoning") or {}).get("effort") != expected["reasoning"]["effort"]
-                or active.get("store") is True):
-            raise ProviderFault("gpt_session_settings_mismatch")
-        self.media_status.update(delegation=delegation["type"], tool_model=observed["model"],
-                                 tool_reasoning=observed["reasoning"]["effort"],
-                                 tool_service_tier=observed["service_tier"], tools=list(self.functions.validators))
+        await self._start_session(instructions, history)
         self._check_history()
         self._started_at = self.clock()
         self._ready = True
@@ -523,8 +513,7 @@ class GPTLiveProvider(GeminiProvider):
             where = "at whoever speaks" if deed.what == "voice" else deed.what + (f", {round(abs(deed.to))} degrees to her {'left' if deed.to > 0 else 'right'}" if deed.to else "")
             if done:
                 self._waiting = None  # something has come of what they asked for
-                self._result_events.append(ident := uuid4().hex)  # if it is refused nobody has to do anything about it
-                self._ws.send_event(dict(type="response.item.create", event_id=ident, item=dict(type="message", role="user", content=[dict(type="input_text", text=LOOKED.format(where))])))
+                self._quick_result(LOOKED.format(where))
             else:
                 quick.came_to_nothing(deed)
             quick.happened.note("body", f"{'begins to' if done else 'could not'} look {where}, as they asked", t)
@@ -585,7 +574,7 @@ class GPTLiveProvider(GeminiProvider):
         """Whether the quick decision has already done the look that the backend calls for now."""
         if (quick := self._quick) is None or self._started_at is None or not (gpt_tools.only_looks(request) or request[0] == "find_object"):
             return False
-        passed_on = self._started_at + self.functions.requests[item["of"]].offset / 1000 - TOLD_LATE_S - self.judging().began
+        passed_on = self._started_at + self.functions.requests[item["of"]].offset / 1000 - self.caption_lag_s - self.judging().began
         return not quick.helper_looks(quick_look(request), passed_on)
 
     def _note(self, who, what, picture=None):
@@ -609,7 +598,7 @@ class GPTLiveProvider(GeminiProvider):
 
     def _check_history(self):
         if self._context_refresh_requested or (self._history_valid and not self._history_valid()):
-            raise ProviderFault("gpt_history_invalidated")
+            raise ProviderFault(f"{self.transport_name}_history_invalidated")
 
     def _current(self):
         return (self.ready and self._history_activation.is_set() and not self.rollover_requested
@@ -718,8 +707,8 @@ class GPTLiveProvider(GeminiProvider):
             self.interrupt()
 
     def _workers(self):
-        return (("gpt-events", self._events), ("gpt-incoming-media", self._audio),
-                ("gpt-playback", self._drain_pcm), ("gpt-local-updates", self._updates))
+        return ((f"{self.transport_name}-events", self._events), (f"{self.transport_name}-incoming-media", self._audio),
+                (f"{self.transport_name}-playback", self._drain_pcm), (f"{self.transport_name}-local-updates", self._updates))
 
     async def run(self):
         try:
@@ -762,11 +751,11 @@ class GPTLiveProvider(GeminiProvider):
         mind = self.judging()
         if mind is None or self._started_at is None:
             return True
-        return mind.ours(*(self._started_at + ms / 1000 - TOLD_LATE_S for ms in (begin, end)))
+        return mind.ours(*(self._started_at + ms / 1000 - self.caption_lag_s for ms in (begin, end)))
 
     def _for_her(self, begin, end):
         """How much speaks for it, in points, that anything said between two moments of the connection's clock was for Loopy."""
-        return self.judging().most(*(self._started_at + ms / 1000 - TOLD_LATE_S for ms in (begin, end)))
+        return self.judging().most(*(self._started_at + ms / 1000 - self.caption_lag_s for ms in (begin, end)))
 
     def _may_speak(self, now, waited=False):
         """The more of its replies in a row nobody has heard, the plainer it has to be that others were meant."""
@@ -881,17 +870,20 @@ class GPTLiveProvider(GeminiProvider):
             self._bring_up(f"Somebody turned to you with this, and you have said nothing: “{cap.text.strip()[-200:]}” If the end of it was for you, "
                            "answer that now. If it was for somebody else, stay quiet.")
 
+    def _unheard_note(self, content):
+        self.correct(content)
+
     def _tell_unheard(self, now):
         """The model believes that it has said what was kept back. So it is told which words nobody has heard, once, when it has come to their end."""
         if self._unheard is not None and (self._floor is not False or now - self._replied_at > UNHEARD_S):
-            self._append("instructions", UNHEARD.format(" ".join(self._unheard.split())[-300:] or "…"))
+            self._unheard_note(UNHEARD.format(" ".join(self._unheard.split())[-300:] or "…"))
             self._unheard = None
 
     def _keep_back(self):
         """What it says now is for nobody."""
         now, mind = self.clock(), self.judging()
-        again, self._stash, self._kept_at = self._goes_on(mind), [], now
-        began, kind, *_ = mind.meant() or (now, "")
+        again, self._stash, self._kept_at = mind is not None and self._goes_on(mind), [], now
+        began, kind, *_ = (mind and mind.meant()) or (now, "")
         if not again:
             self._kept_was, self._kept_line = self._kept, began
         self._kept = self._kept_was + (kind not in NOT_OURS)  # or beside a call that is plainly for others she would cut in every third time
@@ -921,21 +913,28 @@ class GPTLiveProvider(GeminiProvider):
                 return False
         return await super()._admit_pcm(packet)
 
-    def _append(self, kind, content, delegation=None, provenance=None):
-        if provenance and len(self.acks) >= self.config.max_task_contexts:
-            raise ProviderFault("gpt_ack_capacity")
-        ident = uuid4().hex
-        self._ws.send_event(dict(type=f"session.{kind}.append", event_id=ident,
-                                 delegation_id=delegation, content=content))
-        if provenance:
-            self.acks[ident] = provenance
-        return ident
+    # Semantic operations shared by both transports. Delivery and actor admission
+    # remain separate. In particular the speaker need not accept an invitation.
+    def tell(self, text, *, provenance=None):
+        return self._append("thinking", text, provenance=provenance)
+
+    def invite(self, text, *, provenance=None):
+        return self._append("commentary", text, provenance=provenance)
+
+    def correct(self, text):
+        return self._append("instructions", text)
+
+    def retract(self, prefix):
+        self.invalidate_context_prefix(prefix)
+
+    def refresh(self):
+        self.request_context_refresh()
 
     def _bring_up(self, content):
         """Tell the voice of something that somebody waits for."""
         if self.will is not None:
             self.will.brought_up(self.clock())
-        self._append("instructions", content)
+        self.correct(content)
 
     def offer_movement(self, event, expiry):
         """Silent, correlated writer events. No synthesized speech or gesture callback."""
@@ -954,25 +953,26 @@ class GPTLiveProvider(GeminiProvider):
             return
         if any(item[0] == key for item in self._orientation_pending.values()):
             return
-        ident = self._append("thinking", text)
+        ident = self.tell(text)
         self._orientation_pending[ident] = (key, stamp, baseline, now)
         self.media_status["orientation_sent"] = self.media_status.get("orientation_sent", 0) + 1
 
-    def _orientation_result(self, ident, acknowledged):
+    def _orientation_result(self, ident, acknowledged, *, written=False):
         pending = self._orientation_pending.pop(ident, None)
         if pending is None:
             return False
         key, stamp, baseline, sent_at = pending
-        field = "orientation_acknowledged" if acknowledged else "orientation_failed"
+        field = "orientation_written" if written else "orientation_acknowledged" if acknowledged else "orientation_failed"
         self.media_status[field] = self.media_status.get(field, 0) + 1
-        if acknowledged and not self._context_refresh_requested:
+        if (acknowledged or written) and not self._context_refresh_requested:
             self._orientation_sent[key] = stamp
             if key == "memory":
                 self._known_reports.extend(json.loads(stamp[0])["newly_available_saved_reports"])
                 self._known_reports = self._known_reports[-12:]
             if baseline is not None:
                 self._orientation_baseline = baseline
-            self._observe("context_ack", provenance="orientation:" + key)
+            if acknowledged:
+                self._observe("context_ack", provenance="orientation:" + key)
         elif key.startswith(("keepsake", "room", "memory")):
             self._next_notes = self.clock() + 10  # and then once more
         return True
@@ -1021,61 +1021,6 @@ class GPTLiveProvider(GeminiProvider):
             for key, text in self.reminder.news(now, self.silent).items():
                 if not key.startswith(("room", "memory")) or self._told_time is not None:  # one is full of times of day, and she would greet people by them, and by what they did last with the other
                     self._orient(key, text, now)
-
-    async def _events(self):
-        while self.ready:
-            value = await self._ws.recv()
-            if not self._current():
-                continue
-            kind = value["type"]
-            if kind == "session.closed":
-                self._abort("gpt_session_closed", recoverable=True)
-            if kind == "error":
-                event = value.get("error", {}).get("client_event_id")
-                if event in self._result_events:
-                    self.metrics["tool_reply_errors"] = self.metrics.get("tool_reply_errors", 0) + 1
-                    LOG.warning("The result of a function was not taken: %s", value["error"].get("code") or value["error"].get("type"))
-                    continue
-                if self._orientation_result(event, False):
-                    continue
-                provenance = self.acks.pop(event, None)
-                if not provenance:
-                    raise ProviderFault("gpt_session_event_rejected")
-                self.context_deliveries[provenance] = "rejected"
-            elif kind.endswith(".appended"):
-                if self._orientation_result(value.get("client_event_id"), True):
-                    continue
-                provenance = self.acks.pop(value.get("client_event_id"), None)
-                if provenance:
-                    self.context_deliveries[provenance] = "acknowledged"
-                    if provenance.startswith("movement:"):
-                        self.media_status["movement_acks"] = self.media_status.get("movement_acks", 0) + 1
-                    self._observe("context_ack", provenance=provenance)
-            elif kind == "session.usage.updated":
-                if self.reminder and self.reminder.usage(value):
-                    # The body's state and the notebook were told to an engine that is gone.
-                    self._orientation_sent.clear()
-                    self._told_time, self._told_shown = None, False
-            elif kind == "response.event":
-                if (spent := gpt_tools.spent(value, self.media_status.get("helper"), self.media_status.get("tool_model"), self.media_status.get("tool_service_tier"))) is not None:
-                    self.media_status["helper"] = spent
-                request = self.functions.receive(value)
-                if request:
-                    self._reserve_accent(self.functions.turn, request)
-                if len(self.functions.calls) >= self.config.max_call_ids:
-                    self._rollover("gpt_tool_ledger_full")
-            elif kind in ("session.input_transcript.delta", "session.output_transcript.delta",
-                          "session.delegation.created"):
-                ident = value["event_id"]
-                if ident in self.seen:
-                    continue
-                if len(self.seen) >= 16384:
-                    self._rollover("gpt_session_ledger_full")
-                self.seen.add(ident)
-                if kind == "session.delegation.created":
-                    self.functions.created(value, self.supervisor.snapshot.scope, self.clock())
-                else:
-                    self._delta("user" if ".input_" in kind else "model", value)
 
     def _delta(self, role, value):
         scope = self.supervisor.snapshot.scope
@@ -1197,7 +1142,9 @@ class GPTLiveProvider(GeminiProvider):
                       start_ms=cap.start, end_ms=cap.end,
                       status="truncated" if cap.truncated else status)
         if role == "user":
-            said = None if self._started_at is None else tuple(self._started_at + ms / 1000 - TOLD_LATE_S + wider for ms, wider in ((cap.start, -.5), (cap.end, .3)))
+            said = None if self._started_at is None else tuple(self._started_at + ms / 1000 - self.caption_lag_s + wider for ms, wider in ((cap.start, -.5), (cap.end, .3)))
+            if not self.caption_lag_s and self._started_at is not None and cap.intervals:
+                fields["mic_interval"] = tuple(self._started_at + ms / 1000 for ms in cap.intervals[-1])
             self._observe("user_text", user_id=self._user_number, user_utterance=cap.ident,
                           body_claimed=claimed, tool_routed=True, said=said, **fields)
         else:
@@ -1319,7 +1266,7 @@ class GPTLiveProvider(GeminiProvider):
             return
         if how != "named":
             mind, night = self.judging(), how == "night" or any(says_good_night(c.text) for c in self.functions.turns if now - c.at < NIGHT_S)
-            if not night or mind is None or self._started_at is None or not mind.alone(*(self._started_at + ms / 1000 - TOLD_LATE_S for ms in (cap.start - 300, cap.end + 300))):
+            if not night or mind is None or self._started_at is None or not mind.alone(*(self._started_at + ms / 1000 - self.caption_lag_s for ms in (cap.start - 300, cap.end + 300))):
                 return
         self._bed, self._bed_said = cap, len(cap.text)
         self.functions.used.add("runtime_sleep")
@@ -1335,12 +1282,7 @@ class GPTLiveProvider(GeminiProvider):
             if not result.get("accepted") and "own" not in item:
                 self._append("thinking", encode(dict(kind="not_done", asked=item["answered"], **result)))
             return
-        # The Live data channel routes results by call ID, not delegation ID.
-        output = dict(type="function_call_output", call_id=item["call_id"], output=encode(result))
-        for event in (dict(type="response.item.create", item=output), dict(type="response.create")):
-            ident = uuid4().hex
-            self._result_events.append(ident)
-            self._ws.send_event(dict(event, event_id=ident))
+        self._function_result(item, result)
         self.media_status.update(last_tool=item.get("name"), last_tool_status=result.get("status"), last_tool_reason=result.get("reason"),
                                  function_calls=len(self.functions.calls))
 
@@ -1438,7 +1380,7 @@ class GPTLiveProvider(GeminiProvider):
                 self.hers.begins(now, "a wish")
             LOG.info("A quiet moment is left to Loopy")
             self._due = max(self._due, now + DUE_S)
-            self._append("commentary", offer)
+            self.invite(offer)
 
     def _give_up(self, why):
         while self._next:
@@ -1494,7 +1436,7 @@ class GPTLiveProvider(GeminiProvider):
             self._source("transcript_final", role="model", utterance=old_reply.ident, status="interrupted")
             self._publish("model", old_reply, provisional=False, status="interrupted")
             self._utterance_number += 1
-        self._append("instructions", "Yield immediately to the correction. Do not finish the superseded reply.")
+        self.correct("Yield immediately to the correction. Do not finish the superseded reply.")
 
     def _dispatch(self, cap, request, item):
         if request[0] == "runtime_sleep":
@@ -1559,11 +1501,13 @@ class GPTLiveProvider(GeminiProvider):
             until = cap.end
 
             def called_off(by=None):
-                span = cap, until, float("inf") if by is None or self._started_at is None else (by - self._started_at + TOLD_LATE_S) * 1000
+                span = cap, until, float("inf") if by is None or self._started_at is None else (by - self._started_at + self.caption_lag_s) * 1000
                 return gpt_tools.no_picture(*self.functions.since(*span)[:2], self.functions.everything(*span))
             result = self.album.wish(args["what"], args["of"], body=lambda how, request: self._tool_result(_Call(f"{item['call_id']}-{how}", *request, cap.scope)), called_off=called_off)
         elif name in gpt_tools.LOOKS_UP:
-            result = self._go_outside(cap, name, args)
+            result = self._go_outside(cap, name, args, item)
+            if result is None:  # a native function is waiting for the actual answer
+                return True
         else:
             result = self._tool_result(_Call(item["call_id"], name, args, cap.scope,
                                              playback_turn=cap.reserved_turn if paired else "", paired=paired))
@@ -1603,7 +1547,7 @@ class GPTLiveProvider(GeminiProvider):
             return dict(accepted=False, status="not_now", result=why or "She is interrupted.")
 
         def called_off(by=None):
-            until = float("inf") if by is None or self._started_at is None else (by - self._started_at + TOLD_LATE_S) * 1000
+            until = float("inf") if by is None or self._started_at is None else (by - self._started_at + self.caption_lag_s) * 1000
             words = " ".join("".join(w for c in tuple(self.functions.turns) for at, w in c.pieces if since <= at < until).split())
             return gpt_tools.no_picture("", words, words) or "wait" * self.album.snaps.refused(words)
         ident = ident or f"own-picture-{uuid4().hex}"
@@ -1659,7 +1603,11 @@ class GPTLiveProvider(GeminiProvider):
         before = [c.text for c in self.functions.turns if c is not cap and 0 <= cap.start - c.end < POINTS_MS and self.functions.ours(c.start - 300, c.end + 300)] if POINTS.search(cap.text) else []
         return " ".join([*before, cap.text])
 
-    def _go_outside(self, cap, name, args):
+    def _lookup_reply(self, cap, name, item):
+        """By default, deliver the answer as an invitation after the pending receipt."""
+        return None
+
+    def _go_outside(self, cap, name, args, item=None):
         """Asked of the world outside. The answer goes to the voice by itself, also if people have said more meanwhile, since most of what
         they say then is "okay" or "take your time"."""
         if name in gpt_tools.OUTSIDE and self.outside.private_in(args, self._asks(cap)):  # and which words those are stays out of the log
@@ -1668,7 +1616,10 @@ class GPTLiveProvider(GeminiProvider):
         if len(self._errands) >= 4 or now - self._sent_out.get(same, -float("inf")) < OUTSIDE_S:
             return dict(accepted=False, status="already_handled", result="She is looking for that already, or for enough other things.")
         self._sent_out = {k: at for k, at in self._sent_out.items() if now - at < OUTSIDE_S} | {same: now}
-        self._errand(self._bring(cap, name, args, cap.end, self._sets_out(cap, name, args)))
+        reply = self._lookup_reply(cap, name, item) if item is not None else None
+        self._errand(self._bring(cap, name, args, cap.end, self._sets_out(cap, name, args), reply=reply))
+        if reply is not None:
+            return None
         return dict(accepted=True, status="pending", result="She gets the answer herself in a moment. Nothing is open." if name in gpt_tools.OUTSIDE else LOOKS if name == "where_is" else FEELS if name == "own_body" else THINKS)
 
     def _sets_out(self, cap, name, args):
@@ -1695,14 +1646,18 @@ class GPTLiveProvider(GeminiProvider):
         """Who knows the answer to it."""
         return self.outside if name in gpt_tools.OUTSIDE else self.places if name == "where_is" else self.own_body if name == "own_body" else self.album or self.memory
 
-    async def _bring(self, cap, name, args, until, errand=None):
+    def _lookup_permission(self, name):
+        return lambda: True
+
+    async def _bring(self, cap, name, args, until, errand=None, *, reply=None):
         source = self._knows_it(name)
         era = source.era
+        valid = self._lookup_permission(name)
 
         def called_off():
             """All was to be forgotten, or they have said "never mind"."""
-            return source.era != era or CALLED_OFF.search(self.functions.since(cap, until)[1])
-        company = asyncio.create_task(self._still_at_it(cap, name, called_off))
+            return not valid() or source.era != era or CALLED_OFF.search(self.functions.since(cap, until)[1])
+        company = asyncio.create_task(self._still_at_it(cap, name, called_off)) if reply is None else None
         try:
             async with asyncio.timeout(OUTSIDE_S):
                 found = await source.run(name, args)
@@ -1710,11 +1665,14 @@ class GPTLiveProvider(GeminiProvider):
             LOG.warning("No answer from outside (%s)", type(wrong).__name__)
             found = dict(status="no_answer", text=NOBODY)
         finally:
-            company.cancel()
+            if company is not None:
+                company.cancel()
         self.media_status[name] = found["status"]
         self._note("helper", f"has the answer to {name}: {found.get('text', found['status'])}")
         if errand is not None and (cap.hers is None or found["status"] == "found" or called_off()):
             self.errands.over(errand)
+        if reply is not None:
+            return reply(None if called_off() else found)
         if called_off():
             return
         if cap.hers is not None:
@@ -1724,7 +1682,7 @@ class GPTLiveProvider(GeminiProvider):
                 return  # nobody has asked, so nobody hears of it now. She may try once more, or let it go, in a moment of her own
             found["tell"] = FOR_HERSELF
         self.enqueue_context(message(name, found), provenance=f"outside:{uuid4().hex}", response=True,
-                             applicable=lambda: self.supervisor.is_current(cap.scope) and (name != "where_is" or source.era == era), expires_at=self.clock() + 20)
+                             applicable=lambda: valid() and self.supervisor.is_current(cap.scope) and (name != "where_is" or source.era == era), expires_at=self.clock() + 20)
 
     async def _still_at_it(self, cap, name, called_off):
         """One word from her when an answer takes long, or people think that she has forgotten them."""
@@ -1820,7 +1778,7 @@ class GPTLiveProvider(GeminiProvider):
     async def _updates(self):
         while self.ready:
             if self.rollover_requested:
-                raise SessionRollover("gpt_peer_revoked")
+                raise SessionRollover(f"{self.transport_name}_peer_revoked")
             now = self.clock()
             if (self.interaction_status == "IN_PROGRESS" and now - self._last_remote_voice >= .6
                     and not self.queued_audio_seconds and not self.outputs.speech_pending):
@@ -1899,7 +1857,7 @@ class GPTLiveProvider(GeminiProvider):
             store = self.reminder.wanted[0]
             revision, picture = store.revision, await asyncio.to_thread(store.card, now)
             self.reminder.show(picture, revision, self.clock(), store)
-            LOG.info("GPT-Live is shown a card by the %s", type(store).__name__.lower())
+            LOG.info("%s is shown a card by the %s", self.config.model, type(store).__name__.lower())
 
     def _deliver_updates(self, now):
         if self.config.camera_enabled:
@@ -1921,7 +1879,7 @@ class GPTLiveProvider(GeminiProvider):
                 self.enqueue_context(text, provenance="behavior", response=False, expires_at=expires)
         if self._greeting and self._greeting[1] <= now:
             if not self._input_voiced and now < self._greeting[2]:
-                self._append("commentary", greeting(self.config))
+                self.invite(greeting(self.config))
             self._greeting = None
         while self._contexts:
             if getattr(self._ws, "congested", False):
@@ -1930,19 +1888,7 @@ class GPTLiveProvider(GeminiProvider):
             item = self._contexts.popleft()
             if not self._context_current(item):
                 continue
-            parts = evidence_parts(item.text)
-            if not parts:
-                self.context_deliveries[item.provenance] = "rejected"
-                continue
-            # Recheck expiry and revision once for the whole item, then send
-            # without yielding. Only the final part can invite a spoken reply.
-            for part in parts[:-1]:
-                self._append("thinking", part)
-            self._append("commentary" if item.response else "thinking", parts[-1], provenance=item.provenance)
-            if not item.provenance.startswith("task_receipt:"):
-                self._external_context_sent.add(item.provenance)
-            self.context_deliveries[item.provenance] = "sent"
-            self._observe("context_delivery", provenance=item.provenance, activity_id=item.activity_id, status="sent")
+            self._send_context(item)
         self._sync_orientation(now)
 
     async def close(self):
@@ -1959,8 +1905,134 @@ class GPTLiveProvider(GeminiProvider):
         if self._started_at is not None:
             elapsed = self.clock() - self._started_at
             self.media_status.update(session_seconds=round(elapsed, 2),
-                                     estimated_session_usd=round(elapsed / 60 * (.07 if self.config.camera_enabled else .05), 4))
+                                     estimated_session_usd=round(self._session_cost(elapsed), 4))
             self._started_at = None
             helper = self.media_status.get("helper") or dict(requests=0, usd=0.)
             LOG.info("This session has cost some $%.2f for %.0f s of her voice and $%.2f for %d requests of the helper", self.media_status["estimated_session_usd"], elapsed, helper["usd"], helper["requests"])
         await super().close()
+
+
+class GPTLiveProvider(PlayProvider):
+    """Play with GPT-Live WebRTC and Responses delegation."""
+
+    def _session_cost(self, elapsed):
+        return elapsed / 60 * (.07 if self.config.camera_enabled else .05)
+
+    async def _start_session(self, instructions, history):
+        delegation = gpt_tools.delegation(self.functions.tools, self.config.will, " and ".join(["a picture she wants"] * (self.config.own_pictures and self.album is not None) + ["a drawing"] * (self.config.draws and self.chest is not None)), self.config.helper)
+        if self.config.character == "new":
+            delegation["responses"]["instructions"] += MADE
+        if self.view:
+            delegation["responses"]["instructions"] += self.view.legend()
+        session = dict(model=self.config.model, audio={"output": {"voice": self.config.voice.asked}},
+                       speech_eagerness=self.config.eagerness, store=False,
+                       delegation=delegation,
+                       input=history, instructions=instructions)
+        active = await self._ws.start(session, self._pull,
+                                      self._snapshot if self.config.camera_enabled else None, self._frame)
+        self.history_timings["setup_complete_at"] = self.clock()
+        expected = delegation["responses"]
+        delegation = active.get("delegation") or {}
+        observed = delegation.get("responses") or {}
+        if (active.get("model") != session["model"] or active.get("speech_eagerness") != self.config.eagerness
+                or not self.config.voice.is_it(active.get("audio", {}).get("output", {}).get("voice"))
+                or delegation.get("type") != "responses" or delegation.get("acknowledgement_delay_ms", 800) != 800
+                or any(observed.get(k) != expected[k] for k in ("model", "service_tier"))
+                or (observed.get("reasoning") or {}).get("effort") != expected["reasoning"]["effort"]
+                or active.get("store") is True):
+            raise ProviderFault("gpt_session_settings_mismatch")
+        self.media_status.update(delegation=delegation["type"], tool_model=observed["model"],
+                                 tool_reasoning=observed["reasoning"]["effort"],
+                                 tool_service_tier=observed["service_tier"], tools=list(self.functions.validators))
+
+    def _quick_result(self, text):
+        self._result_events.append(ident := uuid4().hex)
+        self._ws.send_event(dict(type="response.item.create", event_id=ident, item=dict(type="message", role="user", content=[dict(type="input_text", text=text)])))
+
+    def _append(self, kind, content, delegation=None, provenance=None):
+        if provenance and len(self.acks) >= self.config.max_task_contexts:
+            raise ProviderFault("gpt_ack_capacity")
+        ident = uuid4().hex
+        self._ws.send_event(dict(type=f"session.{kind}.append", event_id=ident,
+                                 delegation_id=delegation, content=content))
+        if provenance:
+            self.acks[ident] = provenance
+        return ident
+
+    async def _events(self):
+        while self.ready:
+            value = await self._ws.recv()
+            if not self._current():
+                continue
+            kind = value["type"]
+            if kind == "session.closed":
+                self._abort("gpt_session_closed", recoverable=True)
+            if kind == "error":
+                event = value.get("error", {}).get("client_event_id")
+                if event in self._result_events:
+                    self.metrics["tool_reply_errors"] = self.metrics.get("tool_reply_errors", 0) + 1
+                    LOG.warning("The result of a function was not taken: %s", value["error"].get("code") or value["error"].get("type"))
+                    continue
+                if self._orientation_result(event, False):
+                    continue
+                provenance = self.acks.pop(event, None)
+                if not provenance:
+                    raise ProviderFault("gpt_session_event_rejected")
+                self.context_deliveries[provenance] = "rejected"
+            elif kind.endswith(".appended"):
+                if self._orientation_result(value.get("client_event_id"), True):
+                    continue
+                provenance = self.acks.pop(value.get("client_event_id"), None)
+                if provenance:
+                    self.context_deliveries[provenance] = "acknowledged"
+                    if provenance.startswith("movement:"):
+                        self.media_status["movement_acks"] = self.media_status.get("movement_acks", 0) + 1
+                    self._observe("context_ack", provenance=provenance)
+            elif kind == "session.usage.updated":
+                if self.reminder and self.reminder.usage(value):
+                    # The body's state and the notebook were told to an engine that is gone.
+                    self._orientation_sent.clear()
+                    self._told_time, self._told_shown = None, False
+            elif kind == "response.event":
+                if (spent := gpt_tools.spent(value, self.media_status.get("helper"), self.media_status.get("tool_model"), self.media_status.get("tool_service_tier"))) is not None:
+                    self.media_status["helper"] = spent
+                request = self.functions.receive(value)
+                if request:
+                    self._reserve_accent(self.functions.turn, request)
+                if len(self.functions.calls) >= self.config.max_call_ids:
+                    self._rollover("gpt_tool_ledger_full")
+            elif kind in ("session.input_transcript.delta", "session.output_transcript.delta",
+                          "session.delegation.created"):
+                ident = value["event_id"]
+                if ident in self.seen:
+                    continue
+                if len(self.seen) >= 16384:
+                    self._rollover("gpt_session_ledger_full")
+                self.seen.add(ident)
+                if kind == "session.delegation.created":
+                    self.functions.created(value, self.supervisor.snapshot.scope, self.clock())
+                else:
+                    self._delta("user" if ".input_" in kind else "model", value)
+
+    def _function_result(self, item, result):
+        # The Live data channel routes results by call ID, not delegation ID.
+        output = dict(type="function_call_output", call_id=item["call_id"], output=encode(result))
+        for event in (dict(type="response.item.create", item=output), dict(type="response.create")):
+            ident = uuid4().hex
+            self._result_events.append(ident)
+            self._ws.send_event(dict(event, event_id=ident))
+
+    def _send_context(self, item):
+        parts = evidence_parts(item.text)
+        if not parts:
+            self.context_deliveries[item.provenance] = "rejected"
+            return
+        # Recheck expiry and revision once for the whole item, then send
+        # without yielding. Only the final part can invite a spoken reply.
+        for part in parts[:-1]:
+            self.tell(part)
+        (self.invite if item.response else self.tell)(parts[-1], provenance=item.provenance)
+        if not item.provenance.startswith("task_receipt:"):
+            self._external_context_sent.add(item.provenance)
+        self.context_deliveries[item.provenance] = "sent"
+        self._observe("context_delivery", provenance=item.provenance, activity_id=item.activity_id, status="sent")

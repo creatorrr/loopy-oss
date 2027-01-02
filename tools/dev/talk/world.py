@@ -324,6 +324,23 @@ def store_class(memories, notes, slow=(3., 6.)):
     return Store
 
 
+def pages(path):
+    """A town fixture stands in for the whole network, including address geolocation."""
+    if not str(path).endswith(".towns.json"):
+        return Pages(path)
+    from loopy.providers.outside import PLACES
+
+    towns = json.loads(Path(path).read_text())
+
+    def locate(request):
+        if str(request.url.copy_with(query=None)) != PLACES or request.method != "GET":
+            return httpx.Response(404)
+        asked = request.url.params.get("name", "").casefold()
+        return httpx.Response(200, json=dict(results=[row for row in towns if row["name"].casefold() == asked]))
+
+    return httpx.MockTransport(locate)
+
+
 class Pages(httpx.AsyncBaseTransport):
     """The web as it is in a file: a news feed that the papers have, and that every search finds. The small model that reads it is the real one."""
 
@@ -592,6 +609,13 @@ def instead(*places):
             setattr(owner, name, thing)
 
 
+def spoken_words(text):
+    """Keep combining marks with their letters, e.g. लूपी, रुको and हाँ."""
+    import unicodedata
+
+    return "".join(c if c.isalnum() or c in "'’" or unicodedata.category(c).startswith("M") else " " for c in text).split()
+
+
 def words_class(air, late=.3):
     """The body's own ears for words, which need a Mac. They know every word so long after its end, as the real ones do, and hear while Loopy speaks as well."""
     from loopy.sound.words import Line
@@ -619,7 +643,7 @@ def words_class(air, late=.3):
         def lines(self):
             now, out = air.clock(), []
             for begin, end, words in air.words:
-                said = [w for w in re.sub(r"[^\w' ]+", " ", words).split()]
+                said = spoken_words(words)
                 ends = begin + (end - begin) * np.cumsum([len(w) + 1 for w in said]) / max(1, sum(len(w) + 1 for w in said))
                 n = int(np.searchsorted(ends, now - late))
                 if n and begin > self.since:

@@ -771,6 +771,16 @@ class Functions:
             if one.scope == before:
                 one.scope = after
 
+    def native_call(self, call, scope, now, offset):
+        """One completed native tool call, using the same validation and turn ownership as Responses."""
+        ident = call["id"]
+        if ident in self.calls:
+            return
+        self.scope = scope
+        request = self.requests[ident] = Delegation(offset, now, scope, ident, finished=True)
+        item = dict(type="function_call", call_id=ident, name=call["name"], arguments=json.dumps(call.get("args", {})))
+        return self._called(request, {"item": item})
+
     def created(self, value, scope, now):
         d, self.scope = value["delegation"], scope
         if d.get("target") == "responses" and d.get("id") and d.get("response_id"):

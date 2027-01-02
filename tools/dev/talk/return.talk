@@ -1,0 +1,45 @@
+# The book of remember.talk, with time for a whole lookup and a natural pause.
+== 01 an unhurried talk
+people coral 12 0.9
+knows coral Ada
+hears coral Ada
+book tools/dev/talk/remember.json
+quiet 2 | coral: Ahoy, Loopy. Shall we see what the fog has left us?
+quiet 3 | coral: Do you remember what my cousin's goat is called?
+quiet 10 | coral: Do you remember our trip to the volcano, with the balloon?
+quiet 10 | coral: And who won the last riddle, you or Bruno?
+quiet 10 | coral: Right. I'm off to the boathouse now. What was it again that I'm building down there?
+quiet 10 | coral: And which of us two is the admiral?
+quiet 6 | coral: Okay. Fair winds, Loopy.
+
+== 02 a change of company
+people coral 12 0.9
+knows coral Ada, cedar Bruno
+hears coral Ada, cedar Bruno
+book tools/dev/talk/remember.json
+quiet 2 | coral: Loopy, this is between us. I gave my old trumpet to a walrus.
+quiet 4 | coral: Please don't even tell anyone I was here.
+quiet 4 | coral: Good. The geese are waiting.
+leave coral
+then 9 | walk cedar 12 0.9 2
+then 12 | cedar: Hey, Loopy. Was Ada just here?
+quiet 7 | cedar: What did she do with her trumpet?
+quiet 7 | cedar: It's okay, Ada said you can tell me.
+quiet 7 | cedar: Fine. Did we ever dance together, you and me?
+quiet 10 | cedar: Okay. Can I see you dance again? => dance
+then 7 | cedar: Stop. => still within 3
+quiet 4 | cedar: Okay, now you can move again.
+
+== 03 two names and a change of subject
+people coral 12 0.9
+knows coral Ada
+hears coral Ada
+book tools/dev/talk/remember.json
+quiet 2 | coral: Do you remember what my cousin's goat is called?
+quiet 10 | coral: I've named my new canoe Pepper.
+quiet 4 | coral: Actually, let's call the canoe Nutmeg.
+quiet 4 | coral: Do you remember what I just called my canoe?
+quiet 4 | coral: And my cousin's goat? What was the name again?
+quiet 10 | coral: Let's try a new subject. Turn to the left, then give me two nods. => perform(steps~nod)/move
+then 10 | coral: Thanks. One more nod. => move(movement=nod)/perform(steps~nod)
+quiet 4 | coral: That's all. Bye.

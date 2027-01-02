@@ -44,6 +44,26 @@ def nobodys_day(monkeypatch, tmp_path):
     for name in ("LOOPY_CONFIG_HOME", "LOOPY_RUNTIME_DIR", "LOOPY_SESSION_ROOT", "LOOPY_PLAY_DATABASE"):
         monkeypatch.setenv(name, str(tmp_path / "x"))
     monkeypatch.setenv("GIT_OPTIONAL_LOCKS", "0")
+    monkeypatch.setenv("LOOPY_ER_PAID_TIER", "")  # whatever the .env of this computer says
+
+
+def test_a_run_with_kore_is_found_by_status_and_end_but_never_by_history(monkeypatch, tmp_path):
+    from loopy.history.visits import folders
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    day.DAY.mkdir()
+    options = "--live-model", "gemini-live-1", "--memory", "read"
+    kore = day.visit_root(args(*options))
+    ordinary = day.visit_root(args())
+    assert kore.parent == ordinary.parent == tmp_path / "loopy-data/sessions"
+    for root in (kore, ordinary):
+        root.mkdir(parents=True)
+        (root / "run.json").write_text("{}")
+    day.claim(kore)
+    assert day.current() == kore
+    assert folders(kore.parent) == [ordinary]
+    rehearsal = day.visit_root(args(*options, "--dry-run"))
+    assert rehearsal.parent == day.DAY and rehearsal.name.endswith("-v70-rehearsal")
 
 
 @pytest.mark.parametrize("words", [
@@ -255,6 +275,27 @@ def test_a_quick_decision_without_paid_billing_is_refused_in_one_sentence(monkey
     assert asyncio.run(day.launch(args("--check", "--decide", "shadow"))) == 2
     told = capsys.readouterr().out
     assert told.startswith("Nothing was started. --decide needs --er-paid-tier.") and "LOOPY_ER_PAID_TIER=1" in told and "Traceback" not in told
+
+
+def test_paid_billing_is_read_beside_the_keys_before_anything_is_refused(monkeypatch, tmp_path):
+    """The copy that launch.sh starts has no .env of its own."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr("loopy.devices.devices.owner_lock_path", lambda *_: tmp_path / "lock")
+    monkeypatch.setattr(day, "ROOT", tmp_path / "copy")
+    monkeypatch.setattr(day, "lend_keys", lambda **_: [])
+    day.DAY.mkdir()
+    seen = []
+
+    async def check(settings, **_):
+        seen.append(settings["live_model"])
+        return dict(ready=False)
+
+    monkeypatch.setattr(day, "check", check)
+    for written, ended in (("0", 2), ("1", 1)):  # refused in a sentence, or looked at and not ready
+        (tmp_path / ".env").write_text(f"LOOPY_ER_PAID_TIER={written}\n")
+        monkeypatch.delenv("LOOPY_ER_PAID_TIER")
+        assert asyncio.run(day.launch(args("--check", "--live-model", "gemini-live-1"))) == ended
+    assert seen == ["gemini-live-1"]
 
 
 def test_a_practice_goes_without_what_nobody_supplied_and_says_so_in_one_line(monkeypatch, tmp_path):

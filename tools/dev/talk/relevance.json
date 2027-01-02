@@ -1,0 +1,22 @@
+{
+ "home": ["Petra", "Ken", "Hetty"],
+ "reads": [],
+ "pages": {
+  "Petra": [
+   {"text": "Last time you two raced marbles. Petra's won by a whisker, on the little bridge."},
+   {"text": "You call Petra the admiral, because she told you the desk is a ship."},
+   {"text": "Petra leads you two to one at marbles.", "bring": true}
+  ],
+  "Ken": [
+   {"text": "Last time you played I Spy with Ken, he spotted your red marble under the lamp."},
+   {"text": "Ken calls you the conductor, because you told him your desk is a train."},
+   {"text": "You are ahead of Ken at I Spy, three games to one.", "bring": true}
+  ],
+  "Hetty": [
+   {"text": "Last time you played I Spy with Hetty, she spotted your green button by the door."},
+   {"text": "You call Hetty the conductor, because she told you your desk is a train."},
+   {"text": "Hetty leads you at I Spy, four games to two.", "bring": true}
+  ]
+ },
+ "store": []
+}

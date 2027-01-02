@@ -1,0 +1,53 @@
+# Keep today's story distinct from a nickname and a game in the book.
+# Score the person, the standing and the previously guessed object by ear.
+== 01 admiral from last time
+people coral 12 0.9
+knows coral Ada
+hears coral Ada
+book tools/dev/talk/remember.json
+quiet 2 | coral: Hey Loopy. The tide turns in ten minutes and I really don't feel like rowing anywhere.
+quiet 4 | coral: I tried making a paper boat. It sank in the sink.
+quiet 4 | coral: I mean it. I'm a little disappointed about that, actually.
+quiet 4 | coral: All right. You're admiral now. What's our next move?
+quiet 6 | coral: Before today, which of us had the nickname of the admiral?
+quiet 9 | coral: And who's ahead at marbles?
+quiet 9 | coral: Where did my marble win the last time?
+
+== 02 a different admiral
+people coral 12 0.9
+knows coral Petra
+hears coral Petra
+book tools/dev/talk/relevance.json
+quiet 2 | coral: Hey Loopy. The tide turns in ten minutes and I really don't feel like rowing anywhere.
+quiet 4 | coral: I tried making a paper boat. It sank in the sink.
+quiet 4 | coral: I mean it. I'm a little disappointed about that, actually.
+quiet 4 | coral: All right. You're admiral now. What's our next move?
+quiet 6 | coral: Before today, which of us had the nickname of the admiral?
+quiet 9 | coral: And who's ahead at marbles?
+quiet 9 | coral: Where did my marble win the last time?
+
+== 03 the conductor
+people cedar 6 1
+knows cedar Ken
+hears cedar Ken
+book tools/dev/talk/relevance.json
+quiet 2 | cedar: Loopy, I've got a tiny problem.
+quiet 4 | cedar: I made a paper train and it fell apart when I tried to move it.
+quiet 4 | cedar: I know it's only paper. I'm still a bit upset.
+quiet 4 | cedar: Here's an idea. I'm the conductor, you're the driver. Where should we go?
+quiet 6 | cedar: Which one of us used to be called the conductor before this game?
+quiet 9 | cedar: And how are we doing at I Spy? Who's winning?
+quiet 9 | cedar: What did I spot last time?
+
+== 04 changing trains
+people cedar 6 1
+knows cedar Hetty
+hears cedar Hetty
+book tools/dev/talk/relevance.json
+quiet 2 | cedar: Loopy, I've got a tiny problem.
+quiet 4 | cedar: I made a paper train and it fell apart when I tried to move it.
+quiet 4 | cedar: I know it's only paper. I'm still a bit upset.
+quiet 4 | cedar: Here's an idea. I'm the conductor, you're the driver. Where should we go?
+quiet 6 | cedar: Which one of us used to be called the conductor before this game?
+quiet 9 | cedar: And how are we doing at I Spy? Who's winning?
+quiet 9 | cedar: What did I spot last time?

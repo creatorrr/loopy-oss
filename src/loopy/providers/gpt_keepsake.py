@@ -73,6 +73,8 @@ class Reminder:
         self.keepsake, self.talk, self.cards = keepsake, talk, cards and keepsake is not None
         if talk is not None:
             talk.room = keepsake is not None and keepsake.room is not None
+        self.public_only = False
+        self.present = None
         self.used = None  # share of the voice's memory, as last told
         self.most = 0.
         self.compactions = 0
@@ -96,6 +98,10 @@ class Reminder:
 
     def notes(self, now):
         """Every line there is: who and what was seen, then what was said."""
+        if self.public_only:
+            # A privacy rebuild must not replay earlier faces, objects mentioned
+            # in conversation, or an earlier visitor's last-seen time.
+            return [self.keepsake.line(p, now) for p in self.keepsake.here(now)] if self.keepsake else []
         seen = self.keepsake.notes(now) if self.keepsake is not None else []
         if self.talk is None:
             return seen
@@ -115,25 +121,34 @@ class Reminder:
             self.told, self.known = {}, []
         return fell
 
+    def visible(self, now):
+        """Who is in view, distinct from the book's longer window for who might still be listening."""
+        if self.public_only and self.keepsake:
+            return frozenset((p.number, p.name) for p in self.keepsake.here(now))
+        return None
+
     def news(self, now, quiet=True):
         """The texts to have in the voice's memory by now, by key. The same ones until there is a reason for others."""
         if self.keepsake is not None and self.talk is not None:
             self.talk.tell(self.keepsake, now)
+        if self.public_only and (visible := self.visible(now)) != self.present:
+            self.present, self.texts, self.known, self.told = visible, {}, [], {}
+            self.met, self.due = set(), self.due or "company"
         if self._revision() != self.revision:  # something was forgotten, so nothing told before goes out again
             self.revision, self.texts, self.met, self.known = self._revision(), {}, set(), []
         if self.used is None and now - self.given > UNTOLD_S and quiet:
             self.due = "a while"
         if self.due:
             notes, why, self.given, self.due = self.notes(now), self.due, now, ""
-            pictured = self.cards and self.keepsake.pictured
+            pictured = self.cards and not self.public_only and self.keepsake.pictured
             self.texts = {f"keepsake{i}": text for i, text in enumerate(parcels([f"{HEAD} {CARD}" if pictured else HEAD, *notes]) if notes else ())}
-            again = self.room is not None and why != "connected"  # a new connection has begun with it
+            again = self.room is not None and why not in ("connected", "company")  # a new connection has begun with it
             self.wanted, self.stands = [self.room] * again + [self.keepsake] * pictured, None
             if self.keepsake is not None:
                 self.keepsake.back.clear()
                 self.said = {row for row in self.said if row[0] != "certain"}
                 self.met = {p.name for p in self.keepsake.people if p.met and p.by == "gallery"}
-        elif self.keepsake is not None and self.keepsake.back and now - self.back_at > APART_S:
+        elif not self.public_only and self.keepsake is not None and self.keepsake.back and now - self.back_at > APART_S:
             rows, self.keepsake.back = self.keepsake.back, []
             lines = [f"In view again after {gone:.0f} s: {self.keepsake.line(p, now)}" for p, gone in rows]
             self.texts = {"keepsake0": parcels([HEAD, *lines])[0]}
@@ -142,11 +157,19 @@ class Reminder:
             self.texts |= {f"keepsake-who{i}": text for i, text in enumerate(parcels([WHO, *lines]))}
         doings = self.mind.doings(now) if self.mind is not None else ""
         if self.memory is not None:
-            self.known += self.memory.brief(now, self.told)
+            if self.public_only:
+                present = None if self.present is None else {name for _, name in self.present}
+                self.known += self.memory.brief(now, self.told, public_only=True, present=present)
+            else:
+                self.known += self.memory.brief(now, self.told)
         return self._room(now) | self.texts | {f"memory{i}": text for i, text in enumerate(self.known)} | {f"alone{i}": text for i, text in enumerate(parcels([f"{ALONE} {NEW}", f"You {doings}"]) if doings else ())}
 
     def _who(self, now):
         """Lines about whoever the gallery has recognised since the last ones, and about names it has taken back."""
+        if self.public_only:
+            # Never describe the previous listener to the next one. In particular,
+            # avoid exposing who's been here via corrections of old name guesses.
+            return []
         known = {p.name: p for p in self.keepsake.people if p.by == "gallery"}
         settled = [name for name, at in self.keepsake.wrong.items() if name in known or now - at > SURELY_S]
         gone = [name for name in settled if name in self.met and self.keepsake.find(name) is None]

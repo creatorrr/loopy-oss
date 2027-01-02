@@ -488,7 +488,8 @@ class LoopyHost:
         if self.talk is not None and kind in ("user_text", "assistant_text") and not values.get("provisional"):
             self._write_talk(kind == "assistant_text", utterance, at, values)
         if kind == "user_text" and (words := getattr(self.body_policy, "offer_words", None)) is not None:
-            words(values.get("user_utterance"), values.get("text"), at)
+            timing = {"mic_interval": values["mic_interval"]} if values.get("mic_interval") else {}
+            words(values.get("user_utterance"), values.get("text"), at, **timing)
         if (kind == "user_text" and self.body_policy is not None
                 and not values.get("body_claimed") and not values.get("tool_routed")
                 and values.get("provisional") is False and values.get("status") == "complete"):

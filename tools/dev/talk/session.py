@@ -8,7 +8,6 @@ import functools
 import json
 import logging
 import math
-import os
 import re
 import shutil
 import tempfile
@@ -20,7 +19,7 @@ from body_gym.v70 import ledger
 
 from loopy.paths import CHECKOUT_ROOT
 
-from . import pictures, voices, world
+from . import body_evidence, pictures, voices, world
 from .script import Step, step_of
 
 LIVE_USD = .07 / 60  # a second with the camera on
@@ -47,6 +46,19 @@ class Notes:
         self.rows.append(row)
         self.files["events"].write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
 
+    def search(self, seek, status):
+        """The tool can return queued long before we have a target or a measured pose."""
+        now = seek.er.clock()
+        hit = seek.hit if status == "found" else None
+        pose = None
+        if seek.trail:
+            at, yaw, pitch = seek.trail[-1]
+            if 0 <= now - at <= .3:
+                pose = dict(yaw=round(float(yaw), 2), pitch=round(float(pitch), 2), age_s=round(now - at, 3))
+        target = None if hit is None else dict(yaw=round(float(hit.yaw), 2), pitch=round(float(hit.pitch), 2), exact=bool(hit.spot.exact))
+        self.tell("search_end", at=now, subject=seek.subject, status=status, target=target,
+                  measured=pose, seconds=round(now - seek.started, 3), requests=seek.asks)
+
     def packet(self, way, value):
         row = dict(t=round(self.now(), 4), way=way, event=value)
         self.wire.append(row)
@@ -59,8 +71,29 @@ class Notes:
 
 def tapped(peer, notes, prices):
     """The real connection, with every event that passes written down for a later replay, and calls and answers told by name."""
+    from loopy.providers.live1 import Live1Peer, usage_usd
+    gemini_peer = issubclass(peer, Live1Peer)
+
     class Tapped(peer):
         names, spent = {}, [0., 0]
+
+        async def send(self, data):
+            await super().send(data)
+            if "setup" in data:
+                (notes.folder / "session.json").write_text(json.dumps(data["setup"], indent=1, ensure_ascii=False))
+            elif set(data.get("realtimeInput", {})) & {"audio", "video"}:
+                return
+            else:
+                # Keep the control trace as small as the video-free input
+                # trace. An album reply can carry a whole JPEG.
+                replies = data.get("toolResponse", {}).get("functionResponses", ())
+                if any("parts" in reply for reply in replies):
+                    summaries = [{k: v for k, v in reply.items() if k != "parts"} for reply in replies]
+                    notes.packet("out", {"toolResponse": {"functionResponses": summaries}})
+                else:
+                    notes.packet("out", data)
+                for result in data.get("toolResponse", {}).get("functionResponses", ()):
+                    notes.tell("answer", id=result["id"], tool=result["name"], output=result["response"]["result"])
 
         async def exchange(self, session, sdp):
             (notes.folder / "session.json").write_text(json.dumps(session, indent=1, ensure_ascii=False))
@@ -68,6 +101,16 @@ def tapped(peer, notes, prices):
 
         async def recv(self):
             value = await super().recv()
+            if gemini_peer:
+                sc = value.get("serverContent", {})
+                notes.packet("in", dict(value, serverContent={k: v for k, v in sc.items() if k != "modelTurn"}))
+                if use := value.get("usageMetadata"):
+                    self.live[0] += usage_usd(use)
+                    self.live[1] += 1
+                for call in value.get("toolCall", {}).get("functionCalls", ()):
+                    self.names[call["id"]] = call["name"]
+                    notes.tell("call", id=call["id"], tool=call["name"], args=call.get("args", {}), delegation=None)
+                return value
             notes.packet("in", value)
             kind, inner = value["type"], value.get("event") or {}
             if kind == "session.delegation.created":
@@ -134,17 +177,17 @@ class Conversation:
         asked = next((r for r in reversed(self.notes.rows) if r["kind"] == "said" and any(tool in w for w in r["wants"] or ())), dict(t=0., wants=[tool]))
         yes = [r for r in self.notes.rows if r["kind"] == "answer" and r["output"].get("accepted") and r["t"] > asked["t"] and any(r["tool"] in w for w in asked["wants"])]
         if not yes:
-            return None
+            return body_evidence.handled_locally(self.notes.rows, asked, tool) if kind == "called" else None
         if kind == "called":
             return yes[-1]["t"]
         ways = dict(began=("start", "begins"), after=("end", "interrupted", "timeout", "error", "is over"))[kind]
         return next((r["t"] for r in self.notes.rows if r["t"] > yes[-1]["t"] - .3 and (r["kind"] == "doing" and r["what"] in ways
                      or r["kind"] == "body" and r["source"] != "autonomous" and r["phase"] in ways)), None)
 
-    async def wait(self, when):
+    async def wait(self, when, *, final=False):
         kind, tool, seconds = when
         if kind == "quiet":
-            fine = await self.until(lambda: time.monotonic() > max(self.ended, self.air.loud_until) + seconds and self.answered())
+            fine = await self.until(lambda: time.monotonic() > max(self.ended, self.air.loud_until) + seconds and self.answered(final=final))
         elif kind == "then":
             fine = await self.until(lambda: time.monotonic() >= self.ended + seconds)
         elif kind == "speaks":
@@ -154,12 +197,28 @@ class Conversation:
         if not fine:
             self.notes.tell("gave up", what=" ".join(map(str, when)))
 
-    def answered(self):
+    def answered(self, *, final=False):
         """Whether Loopy has reacted to the last line, or has had its time to."""
         last = next((r for r in reversed(self.notes.rows) if r["kind"] == "said"), None)
+        if final and last and time.monotonic() < self.ended + DONE_S:
+            # A lookup can finish just as the simulator hangs up. Leave
+            # time for the answer on the speaker, even after "let me see".
+            # Visitors still interrupt at the times in the original script.
+            for row in reversed(self.notes.rows):
+                if row is last:
+                    break
+                if row["kind"] in ("call", "answer") and row["tool"] in ("think_back", "whereabouts", "where_is", "look_up", "read_text", "deep_thought"):
+                    return self.air.loud_until > self.notes.zero + row["t"] + .1
+            # A local read may begin without a model call. The first
+            # unverified reply can be entirely absent from the speaker.
+            # Allow the same time for an unanswered final question.
+            if (not last["wants"] and last.get("to", "") in ("", "loopy")
+                    and last.get("text", "").rstrip().endswith(("?", "？"))):
+                return self.air.loud_until > self.ended + .1
         if last and any(w != "still" and not w.startswith("says ") for w in last["wants"] or ()):
             done = any(r["kind"] == "answer" and r["t"] > last["t"] and r["output"].get("accepted") for r in self.notes.rows)
-            return done or time.monotonic() > self.ended + DONE_S
+            return (done or time.monotonic() > self.ended + DONE_S
+                    or any(body_evidence.handled_locally(self.notes.rows, last, tool) is not None for tool in ("move", "dance")))
         return self.air.loud_until > self.ended + .1 or time.monotonic() > self.ended + ANSWER_S
 
     def speech_began(self):
@@ -216,7 +275,11 @@ class Conversation:
             self.room.leave(step.rest[0])
             self.notes.tell("leaves", who=step.rest[0])
         elif step.what == "drop":
-            self.host.provider._ws.fail("gpt_peer_disconnected")
+            peer = self.host.provider._ws
+            if hasattr(peer, "socket"):
+                peer.socket.transport.abort()
+            else:
+                peer.fail("gpt_peer_disconnected")
             self.notes.tell("noise", what="the connection is lost")
         elif step.what == "wake":
             self.notes.tell("noise", what="somebody wakes Loopy")
@@ -238,10 +301,11 @@ class Conversation:
                     self.notes.tell("body", at=e["at"], **{k: v for k, v in e.items() if k != "at"})
             mind = getattr(stream, "judging", None)
             for line in mind.judge.read.watcher.listener.lines.values() if mind is not None and hasattr(mind, "meant") else ():
-                if meant.get(line.began) != (now := (line.meant.kind, line.words)):  # whom the app takes a line to be for
+                if meant.get(line.began) != (now := (line.meant.kind, line.words, line.loud, line.nobody)):  # whom the app takes a line to be for
                     meant[line.began] = now
                     self.notes.tell("meant", what=line.meant.kind, points=line.meant.points, why=" ".join(line.meant.why), words=line.words, who=line.who, voice=line.voice, bearing=line.bearing and round(float(line.bearing)),
-                                    began=round(mind.began + line.began - self.notes.zero, 2))
+                                    began=round(mind.began + line.began - self.notes.zero, 2), loud=bool(line.loud),
+                                    nobody=bool(line.nobody), hidden=bool(line.hidden), looks=None if line.looks is None else float(line.looks))
             number += 1
             if number % 2 == 0:
                 self.notes.files["pose"].write(json.dumps([round(self.notes.now(), 2), *(round(v, 3) for v in self.motors.now())]) + "\n")
@@ -255,7 +319,7 @@ class Conversation:
     async def wake(self):
         await self.rouse()
         if not await self.until(lambda: self.host.provider is not None and getattr(self.host.provider, "ready", False), 40):
-            raise RuntimeError("no connection to GPT-Live")
+            raise RuntimeError("no connection to the live voice")
         await asyncio.sleep(3)  # it gets up
         if self.host.hats is not None:
             self.host.hats.hat.report(self.host.clock(), False)
@@ -273,7 +337,7 @@ class Conversation:
             if live is not None:
                 await self.listen(live)
             elif self.talk.steps:
-                await self.wait(("quiet", "", 4.))
+                await self.wait(("quiet", "", 4.), final=True)
         finally:
             watching.cancel()
 
@@ -338,16 +402,15 @@ class Told(logging.Handler):
             self.notes.tell("log", at=time.monotonic(), who=record.name, text=record.getMessage()[:400])
 
 
-async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ultrafast", usd=1.5, character="classic", decide="off", mouth="clean", whose="marin", will="off", helper="hosted", thinks="gpt-6.2-astra", full=False, more=()):
+async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ultrafast", usd=1.5, character="classic", decide="off", mouth="clean", whose="marin", will="off", helper="hosted", thinks="gpt-6.2-astra", full=False, more=(), deck_seed=None):
     """Hold one conversation and leave everything about it in ``folder``. Returns the notes and what it cost."""
     import reachy_mini
 
-    from loopy.book import store
     from loopy.devices import devices, health, sim_audio, sim_room
     from loopy.motion import motion, stream_body
     from loopy.perception import diarization, keepsake, puppy_tilt, voice, watching
-    from loopy.providers import gpt_media, gpt_tools, outside, own_helper
-    from loopy.runtime import app
+    from loopy.providers import gpt_media, gpt_tools, live1, outside, own_helper
+    from loopy.runtime import app, seek
     from loopy.runtime.arguments import parser, validate_args
     from loopy.runtime.host import LoopyHost
     from loopy.sound import names
@@ -356,22 +419,28 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
     folder = Path(folder)
     folder.mkdir(parents=True)
     voices.keys()
-    if talk.book:
-        os.environ["LOOPY_MEMSTORE_TOKEN"] = "made up"  # what it opens is ``world.store_class``
     await voices.prepare(talk.lines)
     _, remembered = world.book_from(talk.book, folder / "book") if talk.book else (None, ())
     if talk.album not in ("", "on"):
         pictures.album_from(talk.album, folder / "book")
-    entry = ledger.reserve("judge", usd, f"{voices.BOOK}: a made-up conversation with GPT-Live, {talk.name}"[:120])
+    gemini = "gemini-live-1" in more
+    model = "gemini-live-1" if gemini else "gpt-live-1.2"
     sockets = Path(tempfile.mkdtemp(prefix="loopy-talk-"))
     motors, notes = world.Motors(), Notes(folder)
+    store = functools.partial(world.store_class(remembered, notes), "") if talk.book else None
     room = world.Room(motors, room=talk.room, people=talk.people, things=talk.things, sources=talk.sources)
     room.foot, room.apart = talk.turned, .2 * full
     air = world.Air(room, late=world.HEARD_LATE_S if far else 0., echo_db=echo_db, hiss=talk.hiss)
-    peer = tapped(own_helper.OwnHelperPeer if helper == "own" else gpt_media.LivePeer, notes, (LUNA_USD if "luna" in thinks else SOL_USD if "sol" in thinks else ASTRA_USD)[tier])
-    peer.names, peer.spent = {}, [0., 0]
+    peer = tapped(live1.Live1Peer if gemini else own_helper.OwnHelperPeer if helper == "own" else gpt_media.LivePeer, notes, (LUNA_USD if "luna" in thinks else SOL_USD if "sol" in thinks else ASTRA_USD)[tier])
+    peer.names, peer.spent, peer.live = {}, [0., 0], [0., 0]
     people = Conversation(talk, notes, room, air, motors)
     real, observe, failed = app.serve, LoopyHost.observe_provider, []
+    finish = seek.Seek.over
+
+    def finish_search(search, status):
+        result = finish(search, status)
+        notes.search(search, status)
+        return result
 
     async def serve(host, sidechannel, services, *, stop, seconds=0):
         people.host = host
@@ -391,6 +460,9 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
 
     @functools.wraps(observe)
     def observed(host, kind, **values):
+        if kind == "user_text" and values.get("provisional") and values.get("mic_interval"):
+            start, end = (round(t - notes.zero, 3) for t in values["mic_interval"])
+            notes.tell("caption_interval", start=start, end=end, turn=values.get("user_utterance"))
         if kind in ("user_text", "assistant_text") and not values.get("provisional"):
             notes.tell("heard" if kind == "user_text" else "spoke", text=values["text"].strip(), status=values.get("status"), turn=values.get("event_utterance"))
         elif kind in ("interrupted", "provider_disconnected"):
@@ -416,15 +488,19 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
     log.setLevel(logging.INFO)
     began = time.monotonic()
     faces = world.faces_class(room)
+    deck = None if deck_seed is None else f"{deck_seed}:{talk.name}"
+    entry = ledger.reserve("judge", usd, f"{voices.BOOK}: a made-up conversation with {model}, {talk.name}"[:120])
     try:
         with world.instead(
+                (seek.Seek, "over", finish if live else finish_search),
+                (app, "provider_factory", functools.partial(app.provider_factory, deck_seed=deck)),
                 (reachy_mini, "ReachyMini", world.mini_class(motors)), (health, "RobotHealth", world.health_class(motors)), (app, "ROOT", folder),
                 (devices, "owner_lock_path", lambda *_: sockets / "lock"), (sim_room, "SimRoomCamera", lambda *_, **__: room),
                 (sim_audio, "SimAudio", lambda _: air), (watching, "Watching", world.eyes_class(room)), (puppy_tilt, "SDKFaceDetector", faces),
                 (motion, "FaceDetector", faces), (diarization, "Worker", world.speakers_class(air)), (voice, "VoiceWorker", world.listener_class(air, talk.hears)), (names, "fetched", lambda: None), (quick_words, "QuickWords", world.words_class(air)),
-                (gpt_media, "LivePeer", peer), (own_helper, "OwnHelperPeer", peer), (keepsake, "gallery_names", world.gallery(room, talk.known, sure=bool(talk.book)) if talk.known or talk.book else keepsake.gallery_names),
-                (store, "Store", world.store_class(remembered, notes) if talk.book else store.Store),
-                (outside, "Outside", functools.partial(outside.Outside, transport=world.Pages(talk.pages)) if talk.pages else outside.Outside), (gpt_tools, "delegation", cheaper), (app, "serve", serve), (LoopyHost, "observe_provider", observed),
+                (live1, "Live1Peer", peer), (gpt_media, "LivePeer", peer), (own_helper, "OwnHelperPeer", peer), (keepsake, "gallery_names", world.gallery(room, talk.known, sure=bool(talk.book)) if talk.known or talk.book else keepsake.gallery_names),
+                (app, "memory_store", lambda *_: store),
+                (outside, "Outside", functools.partial(outside.Outside, transport=world.pages(talk.pages)) if talk.pages else outside.Outside), (gpt_tools, "delegation", cheaper), (app, "serve", serve), (LoopyHost, "observe_provider", observed),
                 *(((stream_body, "LATE_S", 9.), (stream_body, "STUCK_S", 9.)) if full else ())):
             await app._run_connected(args, body_worker=world.Policy())
     finally:
@@ -432,18 +508,26 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
         if room.trouble is not None:
             failed.append(room.trouble)
         embodied = getattr(people.host, "embodied", None)
+        # Ordinary Play captions are handled by the conversational provider.
+        # Count actual ER work independently of proposals from the voice.
+        er = {key: value for key, value in getattr(embodied, "counts", {}).items()
+              if key in {"requests", "object_requests", "heartbeats", "regrounds", "tracks", "commanded"}}
         looks = float(getattr(getattr(embodied, "budget", None), "spent", 0) or 0)  # its book is in this folder, so it began at nothing
         web = getattr(getattr(getattr(people.host, "outside", None), "purse", None), "spent", 0)
         wonders = getattr(getattr(getattr(getattr(people.host, "curious", None), "library", None), "purse", None), "spent", 0)
         cost = dict(web=round(web, 4), wonders=round(wonders, 4), talk=round((time.monotonic() - began) * LIVE_USD, 4), backend=round(peer.spent[0], 4), thoughts=peer.spent[1], looks=round(looks, 4), pondering=round(getattr(getattr(getattr(people.host, "deep", None), "thinker", None), "usd", 0), 4))
+        if gemini:
+            cost["talk"] = round(peer.live[0], 5) if peer.live[1] else cost["talk"]
         ledger.settle(entry, sum(v for k, v in cost.items() if k != "thoughts"))
         end = max(time.monotonic(), notes.zero + 1)
         voices.write(folder / "loopy.wav", air.loudspeaker(notes.zero, end), world.OUT)
         if air.mic:
             mic = np.concatenate(air.mic)
             voices.write(folder / "room.wav", mic / 32768, world.RATE)
-        (folder / "about.json").write_text(json.dumps(dict(name=talk.name, character=character, seconds=round(notes.now(), 1), cost=cost, mic_begins=round((air.began or 0) - air.late - notes.zero, 3),
-                                                           failed=[f"{type(w).__name__}: {w}" for w in failed]), indent=1))
+        (folder / "about.json").write_text(json.dumps(dict(name=talk.name, model=model, voice=args.voice, character=character, deck_seed=deck_seed,
+                                                           thinking_level=args.thinking_level if gemini else None, vad_silence_ms=args.vad_silence_ms if gemini else None,
+                                                           proactive_video=args.proactive_video if gemini else None, seconds=round(notes.now(), 1), cost=cost, mic_begins=round((air.began or 0) - air.late - notes.zero, 3),
+                                                           er=er, failed=[f"{type(w).__name__}: {w}" for w in failed]), indent=1))
         notes.close()
         shutil.rmtree(sockets, ignore_errors=True)
     if failed:

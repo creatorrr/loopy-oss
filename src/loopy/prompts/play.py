@@ -90,6 +90,11 @@ When others only begin to talk with each other, finish a short sentence and let 
 
 
 def play_instructions(config, tools, *, memstore=False, workspace=False, reading=False, functions=None, notes=False, memory=""):
+    if config.character == "new" and getattr(config, "model", "") == "gemini-live-1":
+        from loopy.prompts import live1
+
+        return live1.instructions(config, tools, functions=functions, memstore=memstore, workspace=workspace,
+                                  reading=reading, notes=notes, memory=memory)
     composes = "perform" in (tools if functions is None else functions)
     sections = character.sections(config, tools, composes) if config.character == "new" else [PLAY_VOICE] + [COMPANY] * composes
     text = "\n\n".join(sections + functional_sections(config, tools, memstore=memstore, workspace=workspace, reading=reading,

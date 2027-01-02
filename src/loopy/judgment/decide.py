@@ -131,6 +131,11 @@ def said_degrees(words):
     """A number of degrees that somebody says, or None. Nobody has to guess at it, so no model is asked."""
     if not (m := _DEGREES.search(words)):
         return None
+    # "Fifteen degrees left. Actually, make it thirty." The last number
+    # changes this angle only when no other action or quantity intervenes.
+    tail = re.sub(r"^[,.! ]*(?:(?:to (?:the |your )?)?(?:left|right)\b)?[,.! ]*", "", words[m.end():].lower())
+    if (change := _REVISE.fullmatch(tail)) and (new := short_number(change[1])):
+        return float(new)
     if m[1][0].isdigit():
         return float(m[1])
     parts = re.split(r"[- ]", m[1].lower())
@@ -138,6 +143,73 @@ def said_degrees(words):
         return 100.
     known = [_TENS.get(w) or _NUMBERS.get(w) for w in parts]
     return float(sum(n for n in known if n)) if known[-1] else None
+
+
+_OFFSET = re.compile(r"(?:and |now )?(?:back by (.+?)(?: degrees?)?|(.+?) more(?: degrees?)?)(?: please)?[.!]*", re.I)
+_REVISE = re.compile(r"(?:(?:no|actually|wait|sorry)[,!. ]+)*make it (.+?)(?: degrees?)?(?: please)?[.!]*", re.I)
+
+
+def turn_offset(words):
+    """Only for a left/right turn already chosen by the quick decision.
+
+    'Five more' and 'back by fifteen' give a distance from where she
+    is now. Neither is a request to return to an earlier angle.
+    """
+    match = _OFFSET.fullmatch(" ".join(words.lower().replace(",", " ").split()))
+    if not match:
+        return None
+    return short_number(match[1] or match[2])
+
+
+def short_number(number):
+    """A small number in digits or English words, as heard by either recogniser."""
+    if re.fullmatch(r"\d{1,2}(?:\.\d+)?", number):
+        return float(number)
+    parts = re.split(r"[- ]", number)
+    if len(parts) == 1:
+        return _TENS.get(number) or _NUMBERS.get(number)
+    if len(parts) == 2 and parts[0] in _TENS and 0 < _NUMBERS.get(parts[1], 0) < 10:
+        return _TENS[parts[0]] + _NUMBERS[parts[1]]
+    return None
+
+
+_VIEW = re.compile(
+    r"(?<!\w)(?:(?:is|are|was|were) there|(?:can|do|did) you (?:see|spot|notice)|"
+    r"what(?:['’]s| is| are| can you see| do you see)|who(?:['’]s| is| are)|"
+    r"क्या .{1,65}(?:है|दिख)|दिख रहा|दिख रही)(?!\w)",
+    re.I,
+)
+_LOOK_FOR = re.compile(
+    r"(?<!\w)(?:find|locate|search|point (?:to|at)|show me|look (?:at|for|around|to|left|right|up|down)|"
+    r"turn|face me|follow|where|ढूँढो|ढूंढो|खोजो|कहाँ|कहां)(?!\w)",
+    re.I,
+)
+
+
+def current_view(words):
+    """A question about the camera image, with no request to go looking."""
+    return bool(_VIEW.search(words) and not _LOOK_FOR.search(words))
+
+
+_PITCH = re.compile(r"(?:(?:\b(?:look|turn|tilt|degrees?)\b|°)\s*(?:straight |a little |back |further |farther )?(?:up|down)\b"
+                    r"|\b(?:look|turn|tilt)\s+(?:upward|downward)s?\b|(?:ऊपर|नीचे) देखो)", re.I)
+_YAW = re.compile(r"(?<!\w)(?:left|right|बाएँ|बाएं|बायें|दाएँ|दाएं|दायें|लेफ्ट|राइट|ba+ye?i?n?|da+ye?i?n?)(?!\w)", re.I)
+_ROLL = re.compile(r"\b(?:tilt|cock your head)\b", re.I)
+_TURN = re.compile(r"\b(?:look|turn|face|rotate|point)\b", re.I)
+_SIDE_AGAIN = re.compile(r"\W*(?:(?:and|then|now|no|please|to|the|your)\W+)*(?:left|right|other side)"
+                         r"(?:\W+(?:again|please|now))?\W*", re.I)
+
+
+def vertical_only(words):
+    """A pitch request gives no authority for a yaw correction."""
+    # SIDED also includes continuations like "again" and "back". They
+    # don't change the axis of "look up again" to an old left turn.
+    return bool(_PITCH.search(words)) and not _YAW.search(words)
+
+
+def sideways_tilt(words):
+    """A sideways tilt asks for roll. Leave a separate turn in the same line available."""
+    return bool(_ROLL.search(words) and not _TURN.search(words) and not _PITCH.search(words))
 
 
 def far(probabilities):
@@ -229,7 +301,10 @@ LOST_S = .9  # an answer that has not come by then never will. The last words of
 SETTLES_S = .7  # and a line that breaks off, or does not say which side, has to stay as it is for so long. Its words come in a second after they were said
 SIDED = re.compile(r"(?<!\w)(?:left|right|(?:other|wrong) (?:way|side|one)|more|further|farther|again|back|same|बाएँ|बाएं|बायें|दाएँ|दाएं|दायें|लेफ्ट|राइट|दूसरी|और"
                    r"|ba+ye?i?n?|da+ye?i?n?|dusri|aur)(?!\w)", re.I)
-OPEN = re.compile(r"(?:(?<!\w)(?:to|towards?|above|behind|near|the|your|my|a|an|of|and|or|at|in|on|for|with|you|can|could|will|look|turn|face|find|see|watch|follow|over|that|this|मेरी|अपने|की|के|को)|[,–—-])\W*$", re.I)
+# A correction can be split across two local lines. "Left, no" gives
+# neither side authority, even if the decision model predicts the rest.
+OPEN = re.compile(r"(?:(?<!\w)(?:to|towards?|above|behind|near|the|your|my|a|an|of|and|or|at|in|on|for|with|you|can|could|will|look|turn|face|find|see|watch|follow|over|that|this"
+                  r"|no|wait|actually|i mean|scratch that|मेरी|अपने|की|के|को|नहीं|नही|रुको|असल में)|[,–—-])\W*$", re.I)
 LATE_S = 3.5  # and for a look or a nod it is too late after this
 FURTHER_DEG, FURTHER_S = 8., 2.  # "turn left", and then "ten degrees": from such a difference on, and for so long, a look that has begun is put right
 MOOD_S = 1.  # the log tells no sooner of another mood
@@ -252,6 +327,7 @@ class Deed:
     at: float = 0.  # when it was made
     again: bool = False  # the same look as before, but not so far or further, now that the rest of the line is there
     words: str = ""  # all that the line had by then
+    relative: float | None = None  # a fresh left/right turn, in degrees, before it reaches the writer
 
 
 @dataclass
@@ -260,6 +336,18 @@ class _Asked:
     over: bool
     at: float
     twice: bool = False
+
+
+def _look_words(words):
+    """Leave the direction, distance and any correction, including a change of mind.
+
+    Two transcribers can place the break differently. One may have just
+    "right" after a pause, the other "Look to the right." Both cover the
+    same instant. A second reading of "the other side" can even reverse the
+    decision once the first turn is under way.
+    """
+    words = " ".join(re.sub(r"[,!?.।…]", " ", words.casefold()).split())
+    return re.sub(r"^(?:(?:loopy|please|can you|could you|look|turn|to|the|your) )+", "", words).removesuffix(" please")
 
 
 class Quick:
@@ -445,6 +533,19 @@ class Quick:
         asked = self.asked.get(("room", line.began)) if self.mode == "on" and self.decider.up else None
         return asked is not None and self.t - asked.at < WAITS_S and self._answer(line) is None
 
+    def looked_during(self, what, began, passed_on):
+        """A delayed caption can include the request and several later lines addressed to others.
+
+        Match the latest local look belonging to that microphone interval, even
+        when the short claim on its direction has expired. A failed look has
+        already given its place back in came_to_nothing.
+        """
+        if what not in {"left", "right"}:
+            return False
+        looks = [(at, way) for (who, start), (verb, way, at, _, _) in self.done.items()
+                 if who == "room" and verb == "look" and began - OVER_S <= start < passed_on and at >= began]
+        return bool(looks) and max(looks)[1] == what
+
     def helper_looks(self, what, passed_on):
         """The helper is about to turn her eyes somewhere, for what was said until ``passed_on``. Returns False if she has already looked for that very line, or
         there. In "look left, or rather right" the rest came after she had begun, and may be plain to the helper alone. A person by name and a thing are its own
@@ -494,13 +595,66 @@ class Quick:
             # written down, and a line that breaks off at "could you face" is the helper's, who hears the rest of it. Here it could only be guessed at
             self.waiting.append(deed)
 
+    def _revised_target(self, line, what):
+        """'Actually, make it thirty' may be the start of a second local line.
+
+        Preserve the first turn's origin. Only the same speaker can revise
+        that angle, immediately after it and in the same direction.
+        """
+        change = _REVISE.fullmatch(line.words.lower().strip())
+        if not change or not (new := short_number(change[1])):
+            return None
+        key = max((k for k in self.lines if k < line.began), default=None)
+        earlier = self.lines.get(key)
+        if not earlier or not 0 <= line.began - earlier.ended < FURTHER_S or line.by(earlier) is not True:
+            return None
+        done = self.done.get(("room", key))
+        if not done:
+            # The first clause may have ended before the local decision
+            # was certain. The second has already been admitted as a turn.
+            # Use its explicit distance instead of a model estimate.
+            sides = set(re.findall(r"\b(?:left|right)\b", earlier.words.lower()))
+            if (earlier.meant.kind == LOOPY and sides == {what} and said_degrees(earlier.words)
+                    and key >= self.helped and not any(d.line == ("room", key) for d in self.waiting)):
+                return where(what, new, "no", self.facing, self.facing)
+            return None
+        if done[:2] != ("look", what) or done[3] is None or abs(done[3]) >= 66:
+            # A clipped target doesn't tell us where the turn began.
+            return None
+        old = said_degrees(done[4])
+        if not old:
+            return None
+        origin = done[3] - (old if what == "left" else -old)
+        return where(what, new, "no", origin, origin)
+
+    def _continues_tilt(self, line):
+        # A short "to the right" after a tilt can otherwise start a yaw
+        # just before the requested roll. Defer to the full movement call.
+        # Never infer a new movement or carry a request to another speaker.
+        if not _SIDE_AGAIN.fullmatch(line.words):
+            return sideways_tilt(line.words)
+        before = (earlier for earlier in self.lines.values() if earlier.began < line.began)
+        for earlier in sorted(before, key=lambda r: r.began, reverse=True):
+            if (not 0 <= line.began - earlier.ended < OLD_S
+                    or earlier.meant.kind != LOOPY or line.by(earlier) is not True):
+                return False
+            if not _SIDE_AGAIN.fullmatch(earlier.words):
+                return sideways_tilt(earlier.words)
+            line = earlier
+        return False
+
     def _deed(self, key, d, line, t, late):
         what = d.way if d.verb == "look" else d.movement
+        if line and d.verb == "look" and (current_view(line.words) or vertical_only(line.words) or self._continues_tilt(line)):
+            # Quick's look answers contain yaw only. Even "back" can
+            # become a sizeable turn after "look ten degrees down".
+            # A question about what is visible asks for no turn at all.
+            return None
         if what not in AT_ONCE.get(d.verb, ()) or d.verb == "move" and d.move_sure < .8 or key[0] == "hers" and (self.held or what not in ("left", "right", "around", "voice")):
             return None  # which needs the helper, or was no wish for a movement
         if late > LATE_S or d.verb == "look" and d.way_sure < SURE:  # "look to your": the word that counts is still on its way
             return None
-        to = None
+        to = relative = None
         if d.verb == "look" and what in ("left", "right", "back", "ahead"):
             before = self._before(t)
             if what == "back" and self.shown is not None and t - self.shown_at < SHOWN_S and d.mended != "too_far" and abs(self.facing - self.shown) > SIDE_DEG:
@@ -508,8 +662,39 @@ class Quick:
             now = before if key in self.done else self.facing  # they have gone on in the same breath: "left, I mean the right side"
             asked = self.asked_for if abs(self.facing - self.rest) > SWAYS_DEG else self.for_them  # nobody puts right what she did by herself. After a turn of her
             # own "the harp stands on the right" counts from where she looks now, and not from where she looked before
-            to = where(what, 30. if key[0] == "hers" else d.degrees, d.mended if asked or key in self.done else "no", now, before)
-        return Deed(d.verb, what, to, key, late, t, words=line.words if line else "")
+            mend = d.mended if asked or key in self.done else "no"
+            to = where(what, 30. if key[0] == "hers" else d.degrees, mend, now, before)
+            if key[0] == "room" and what in ("left", "right") and key not in self.done:
+                offset = turn_offset(line.words)
+                if (revised := self._revised_target(line, what)) is not None:
+                    to = revised
+                elif offset is not None:
+                    relative = offset
+                    to = where(what, offset, "no", now, before)
+                elif mend == "no":
+                    relative = d.degrees
+        return Deed(d.verb, what, to, key, late, t, words=line.words if line else "", relative=relative)
+
+    def _recut_look(self, deed):
+        """A later caption can move the end of an executed request onto the next line."""
+        source, start = deed.line
+        if source != "room" or deed.verb != "look" or deed.what not in ("left", "right"):
+            return False
+        previous = max((at for at in self.lines if at < start), default=None)
+        done = self.done.get(("room", previous))
+        if not done or done[:2] != ("look", deed.what) or start > done[2]:
+            return False
+
+        def words(text):
+            # The listener can preserve the vocative on either fragment.
+            return [w for w in re.findall(r"\w+", text.casefold()) if w != "loopy"]
+
+        # Two lines such as "Loopy look left" and "Loopy nod for me" may
+        # be cut anew as "Loopy. Look" and "left. Loopy." Check that the
+        # first line actually lost those words. A repeat, a correction or
+        # a new angle is a new decision.
+        prefix, rest = words(self.lines[previous].words), words(deed.words)
+        return bool(prefix and deed.what in rest and prefix + rest == words(done[4]))
 
     def deeds(self, t):
         """Where the body should look now. A line for which the helper has already turned her is done."""
@@ -519,12 +704,27 @@ class Quick:
             if deed.late + t - deed.at > LATE_S:
                 continue  # nobody was there to do it, as when the line to the voice was gone
             before = self.done.get(deed.line)
-            if before is not None and before[:2] == (deed.verb, deed.what):  # the same line with one more word
+            if before is None and self._recut_look(deed):
+                continue
+            if before and deed.verb == before[0] == "look" and _look_words(deed.words) == _look_words(before[4]):
+                continue
+            if before is not None and before[:2] == (deed.verb, deed.what):
+                # A second recogniser can change the punctuation, spelling
+                # and estimated angle. Only more words can refine this look.
+                if len(deed.words.split()) <= len(before[4].split()):
+                    continue
                 if deed.to is None or before[3] is None or abs(deed.to - before[3]) < FURTHER_DEG or t - before[2] > FURTHER_S:
                     continue
                 deed = replace(deed, again=True)
             if deed.line[1] < self.helped or not self._free(deed.what, deed.line[0], t):
                 continue
+            if before is None and deed.relative is not None:
+                # Another speaker can turn her while the request waits for
+                # a caption. A relative ten degrees right must still be right.
+                # A correction or a return to a previous target stays absolute.
+                goal = where(deed.what, deed.relative, "no", self.facing, self.facing)
+                toward = max if deed.what == "left" else min
+                deed = replace(deed, to=toward(self.facing, goal))
             self.done[deed.line] = deed.verb, deed.what, before[2] if deed.again else t, deed.to, deed.words
             self.counts["deeds"] += 1
             out.append(deed)

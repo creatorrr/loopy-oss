@@ -142,6 +142,23 @@ def rows(home, table="lines"):
 # What gets in.
 
 
+def test_even_a_complete_rebuild_skips_a_talk_with_kore(home):
+    from tools.robot import preflight
+
+    sessions, _ = home
+    name = "20260424T180000Z"
+    visit(sessions, name, [(10, "", "The ink is indigo.")], ballots=[(10, "Ada", ADA)], strangers=False)
+    args = preflight.arguments().parse_args(["--live-model", "gemini-live-1", "--memory", "read"])
+    label = preflight.visit_root(args).name.split("-", 1)[1]
+    normal = sessions / f"{name}-v70-day"
+    trial = normal.rename(sessions / f"{name}-{label}")
+    built(home, every=True)
+    assert {r["visit"] for r in rows(home)} == {ONE, TWO}
+    trial.rename(normal)
+    built(home, every=True)
+    assert any("indigo" in r["text"] for r in rows(home))
+
+
 def test_a_line_is_there_once_and_in_its_last_version_also_when_two_grow_at_once():
     said = lambda t, kind, text, some=True: dict(t_ms=t * 1000, payload=dict(kind=kind, text=text, provisional=some))  # noqa: E731
     lines = spoken_lines([said(1, "user_text", "I think"), said(2, "assistant_text", "Do"), said(3, "user_text", "I think it's"), said(4, "assistant_text", "Do you?", False), said(5, "user_text", "I think it's the drum.", False),

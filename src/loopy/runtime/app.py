@@ -21,7 +21,13 @@ from loopy.devices.health import verify_mockup
 from loopy.paths import CHECKOUT_ROOT
 from loopy.providers import live_voice
 from loopy.providers.gemini_contracts import DUPLEX_MODEL
-from loopy.runtime.arguments import GPT_LIVE_MODEL, er_input_settings
+from loopy.runtime.arguments import (
+    GPT_LIVE_MODEL,
+    LIVE1_MODEL,
+    PLAY_MODELS,
+    asks_openai,
+    er_input_settings,
+)
 from loopy.runtime.arguments import parser as parser
 from loopy.runtime.arguments import validate_args as validate_args
 
@@ -371,7 +377,7 @@ async def serve(host, sidechannel, services: dict, *, stop: asyncio.Event | None
 
 
 def play_memstore_token(args, credential, *, workspace=False):
-    if (args.live_model != GPT_LIVE_MODEL or args.mode != "network" or not args.memstore
+    if (args.live_model not in PLAY_MODELS or args.mode != "network" or not args.memstore
             or "memory" not in args.coordination_promote):
         return None
     if workspace:
@@ -381,7 +387,7 @@ def play_memstore_token(args, credential, *, workspace=False):
     return token if token and not token.startswith("msa_") else None
 
 
-def provider_factory(args, key: str, *, memstore_token=None, workspace_token=None, text_reader=None):
+def provider_factory(args, key: str, *, memstore_token=None, workspace_token=None, text_reader=None, deck_seed=None):
     """Build the selected conversational provider on wake."""
     if getattr(args, "er_only", False) or getattr(args, "body_stub", False):
         return None
@@ -394,25 +400,33 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
 
     provider_class = GeminiProvider
     config_class = GeminiConfig
-    gpt = args.live_model == GPT_LIVE_MODEL
-    if gpt:
-        from loopy.providers.gpt_live import GPTConfig, GPTLiveProvider
+    play = args.live_model in PLAY_MODELS
+    live1 = args.live_model == LIVE1_MODEL
+    if play:
+        from loopy.providers.gpt_live import GPTLiveProvider, PlayConfig
 
         # Load the media stack before wake retention starts. First-use imports
         # on the event loop can otherwise stall microphone delivery on wake.
-        from loopy.providers.gpt_media import LivePeer
+        if live1:
+            from loopy.providers.live1 import Live1Peer, Live1Provider
+        else:
+            from loopy.providers.gpt_media import LivePeer
         if memstore_token:
             from loopy.providers.memstore import store_client
-        provider_class, config_class = GPTLiveProvider, GPTConfig
+        provider_class, config_class = (Live1Provider if live1 else GPTLiveProvider), PlayConfig
     duplex = args.live_model == DUPLEX_MODEL
     if duplex:
         from loopy.providers.duplex import DuplexProvider, LiveSocket
         provider_class = DuplexProvider
 
-    run = secrets.token_hex(8)
+    # Only the synthetic conversation harness fixes the order of the
+    # character cards. Without a seed every wake draws a fresh deck.
+    run = secrets.token_hex(8) if deck_seed is None else deck_seed
 
     async def open_transport():
-        if gpt:
+        if live1:
+            return Live1Peer(key, GEMINI_URL)
+        if play:
             if args.helper == "own":
                 from loopy.providers.own_helper import OwnHelperPeer
                 return OwnHelperPeer(key)
@@ -441,8 +455,9 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
                       motion_available=not args.no_motion, tracking=not args.no_face_tracking,
                       gemma_body=getattr(args, "body_controller", "classic") == "gemma",
                       conversational_body=getattr(getattr(host, "body_policy", None), "conversation", False))
-        if gpt:
-            config = config_class(**shared, eagerness=args.speech_eagerness, character=args.character, mouth=args.mouth, will=args.will, helper=(args.helper_model, args.helper_tier), decide=args.decide, own_mind="all" if args.feel == "on" else "wishes" if args.inner != "off" else "", voice=live_voice.chosen(args.voice),
+        if play:
+            config = config_class(**shared, eagerness=args.speech_eagerness, character=args.character, mouth=args.mouth, will=args.will, helper=(args.helper_model, args.helper_tier), decide=args.decide, own_mind="all" if args.feel == "on" else "wishes" if args.inner != "off" else "", voice=live_voice.LiveVoice("Kore") if live1 else live_voice.chosen(args.voice),
+                                  thinking_level=args.thinking_level, proactive_video=args.proactive_video == "on", vad_silence_ms=args.vad_silence_ms or None,
                                   body_sounds=getattr(getattr(getattr(host, "body_policy", None), "stream", None), "aloud", None) is not None,  # she is told of them only if they are there
                                   curious=args.curious != "off", own_pictures=args.own_pictures == "on", draws=args.draws == "on",
                                   patience=args.patience if args.quick_words else "off",  # by the sound of a voice alone it would hold back what answers somebody
@@ -462,7 +477,7 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
                                   vad_silence_ms=args.vad_silence_ms or None)
         local_options = {}
         tool_handler = host.on_tool
-        if gpt:
+        if play:
             def selected_face():
                 observation = host.motion.observation
                 if observation and len(observation.candidates) == 1 and host.motion.attention.visibility == "visible":
@@ -520,7 +535,8 @@ def world_outside(args, host, key):
         return household(getattr(host, "keepsake", None), host.talk, known_by_name(host), [str(m.get("text", "")) for m in notebook])
     logging.getLogger("httpx").setLevel(logging.WARNING)  # or every address it asks stands in the log, and with it whose weather that was
     LOG.info("The world outside: %s, place %s, at most $%.2f a day", ", ".join(sorted(kinds)), "given" if args.place not in ("auto", "off") else args.place, args.web_budget_usd)
-    return Outside(key, place=args.place, folder=None if args.mode == "simulator" else private_place(), keeps=args.keepsake != "off", limit=args.web_budget_usd, private=private, kinds=kinds)
+    isolated = args.mode == "simulator" or args.live_model == LIVE1_MODEL and args.her_memory == "read"
+    return Outside(key, place=args.place, folder=None if isolated else private_place(), keeps=args.keepsake != "off", limit=args.web_budget_usd, private=private, kinds=kinds)
 
 
 def her_home(args, host, policy, key, owned):
@@ -590,11 +606,22 @@ def seen_by_memory(host, names):
     return names
 
 
+def memory_store(args, credential):
+    """How to open her store, or None. With Gemini Live 1 she can only ask it, and the simulator never looks for the key of the real one."""
+    from loopy.book.store import Store
+    if getattr(args, "live_model", None) == LIVE1_MODEL:
+        if args.mode != "network" or args.her_memory != "read":
+            return None
+        from loopy.book.trial import RecallOnly as Store
+    token = (credential("LOOPY_MEMSTORE_TOKEN") or "").strip()
+    if token and not token.startswith("msa_"):  # never the key of everybody in her organization
+        return lambda thread: Store(token, thread)
+
+
 def her_memory(args, credential, voice=None, mind=lambda: None):
     """What Loopy knows from before today, or None. Without a book, or with one that cannot be read, she wakes up without it, as she did before there was any."""
     from loopy.book.memory import Memory
     from loopy.book.shelf import Shelf, place
-    from loopy.book.store import Store
 
     def strange():
         """A voice that is surely nobody's in the gallery, just now. Whoever sings in a song is none, or music would close what is theirs for as long as it plays."""
@@ -611,10 +638,9 @@ def her_memory(args, credential, voice=None, mind=lambda: None):
         LOG.warning("She wakes up without her memory, because nothing is written yet and nothing of this talk is kept. %s", "--her-memory on lets a new book fill" if shelf.book["home"]
                     else "Say who is at home with python -m loopy.book seed, and a book begins")
         return None
-    token = (credential("LOOPY_MEMSTORE_TOKEN") or "").strip()
-    token = "" if token.startswith("msa_") else token  # which would be the key of everybody in her organization
-    LOG.info("Her memory: %s, %s, %s", args.her_memory, state[0], "her store can be asked" if token else "from this computer alone, because LOOPY_MEMSTORE_TOKEN is not set or not her own")
-    return Memory(shelf, (lambda thread: Store(token, thread)) if token else None, keeps=args.her_memory == "on", strange=strange)
+    store = memory_store(args, credential)
+    LOG.info("Her memory: %s, %s, %s", args.her_memory, state[0], "her store can be asked" if store else "from this computer alone" + ", because LOOPY_MEMSTORE_TOKEN is not set or not her own" * (getattr(args, "live_model", None) != LIVE1_MODEL or args.mode == "network"))
+    return Memory(shelf, store, keeps=args.her_memory == "on", strange=strange)
 
 
 def keep_moments(memory, mind):
@@ -741,8 +767,9 @@ def embodied_factory(args, key: str, calibration, *, clock=time.monotonic, track
     sim_room = bool(getattr(args, "sim_room", None))
     webcam_trial = getattr(args, "er_only", False) or getattr(args, "er_gestures", False)
     fixed_camera = webcam_trial and args.mode == "simulator" and not sim_room
+    source = {GPT_LIVE_MODEL: "gpt_live", LIVE1_MODEL: "gemini_live_1"}.get(getattr(args, "live_model", None), "gemini_live")
     config = ErConfig(fixed_camera=fixed_camera, sim_room=sim_room, standalone=getattr(args, "er_only", False),
-                      transcript_source="gpt_live" if getattr(args, "live_model", None) == GPT_LIVE_MODEL else "gemini_live",
+                      transcript_source=source,
                       audio_grace_s=4. if getattr(args, "er_only", False) and arm == "audio" else 0.,
                       # In Play, ER and the local tracker should see the
                       # same camera frame at the same aspect ratio.
@@ -1010,6 +1037,16 @@ async def _run_connected(args, gesture_worker=None, body_worker=None):
     """What is put on ``owned`` is closed even if the rest of the setup fails."""
     pretend(args.pretend_time)
     async with AsyncExitStack() as owned:
+        if args.live_model == LIVE1_MODEL and args.her_memory != "off":
+            from loopy.book.trial import simulated_folders, snapshot
+            try:
+                if args.mode == "network":
+                    args = owned.enter_context(snapshot(args))
+                elif args.mode == "simulator":
+                    simulated_folders(args)
+            except ValueError as why:  # main prints only the type and the place of an error, so the sentence is said here
+                LOG.error("%s", str(why)[:1].upper() + str(why)[1:])
+                raise
         return await _run_owned(args, owned, gesture_worker, body_worker)
 
 
@@ -1041,16 +1078,17 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
             configuration = dotenv_values(ROOT / ".env")
         return configuration.get(name)
 
-    key, er_key = provider_credentials(args, credential)
+    voice_key, er_key = provider_credentials(args, credential)
+    key = credential("OPENAI_API_KEY") if args.live_model == LIVE1_MODEL else voice_key
     memstore_token = play_memstore_token(args, credential)
     workspace_token = play_memstore_token(args, credential, workspace=True) if memstore_token else None
-    high_detail = args.live_model == GPT_LIVE_MODEL and args.media_resolution == "high" and not args.no_camera
+    high_detail = args.live_model in PLAY_MODELS and args.media_resolution == "high" and not args.no_camera
     text_reader = None
     if high_detail:
         from loopy.perception import reading
         if reading.available():
             text_reader = reading.read_text
-    if args.live_model == GPT_LIVE_MODEL:
+    if args.live_model in PLAY_MODELS:
         # Load the HTTP client's asyncio backend before audio and motion begin.
         from anyio.lowlevel import checkpoint
 
@@ -1133,7 +1171,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
             if args.body_face_follow:
                 from loopy.perception.attention import Attention
                 from loopy.perception.face_movement import FaceMovement
-                fixed_camera = args.live_model == GPT_LIVE_MODEL and simulator and not room_camera
+                fixed_camera = args.live_model in PLAY_MODELS and simulator and not room_camera
                 motion.attention = Attention(fixed_camera=fixed_camera, responsive=True,
                                              conversational=not fixed_camera)
                 motion.face_movement = FaceMovement(mirror_distance=args.body_mirror_distance)
@@ -1199,13 +1237,13 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                          f"{calibration.width}x{calibration.height} {calibration.source}"
                          if calibration is not None else "missing",
                          args.er_thinking, args.er_heartbeat, args.er_look_hold, args.er_speech_pause, args.er_track)
-            build_provider = provider_factory(args, key, memstore_token=memstore_token,
+            build_provider = provider_factory(args, voice_key, memstore_token=memstore_token,
                                               workspace_token=workspace_token, text_reader=text_reader)
             host = LoopyHost(audio, motion, provider_factory=build_provider, detector=detector,
                              attention=attention, behavior_options=behavior_options,
                              live_history_mode=args.live_history_mode,
-                             history_selector=None if args.er_only or args.live_model == GPT_LIVE_MODEL else history_selector(args, credential),
-                             supervisor_options={"open_timeout": 32} if args.live_model == GPT_LIVE_MODEL else None,
+                             history_selector=None if args.er_only or args.live_model in PLAY_MODELS else history_selector(args, credential),
+                             supervisor_options={"open_timeout": 32} if args.live_model in PLAY_MODELS else None,
                              sound_player=SoundPlayer() if args.sounds else None, behavior_vision=args.behavior_vision,
                              embodied=embodied,
                              coordination_options=None if args.coordination == 'off' else {
@@ -1294,7 +1332,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                         audio.marked_chunk_listener = body_policy.marked_playback.schedule
             host.connection_mode, host.owner_lock = args.mode, str(locks[0])
             host.live_settings = live_settings(args)
-            if args.live_model == GPT_LIVE_MODEL:
+            if args.live_model in PLAY_MODELS:
                 host.live_settings.update(memstore_configured=bool(memstore_token),
                                           workspace_briefing_configured=bool(workspace_token), text_reader=bool(text_reader),
                                           media_resolution=args.media_resolution)
@@ -1351,14 +1389,14 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                 host.diarization = Diarization.for_host(host, mode=args.diarization,
                     python=args.diarization_python, model=args.diarization_model, voice=voice)
                 services['diarization'] = host.diarization.run
-            if args.live_model == GPT_LIVE_MODEL and args.talk_notes == "on":
+            if args.live_model in PLAY_MODELS and args.talk_notes == "on":
                 from loopy.providers.talk_notes import SmallModel, TalkNotes, write_down
                 host.talk = TalkNotes()
                 services["talk-notes"] = lambda: write_down(host.talk, SmallModel(key))
             if args.will == "on":
                 from loopy.providers.errands import Errands
                 from loopy.providers.errands import private_place as errands_place
-                host.errands = Errands(None if args.mode == "simulator" else errands_place())
+                host.errands = Errands(None if args.mode == "simulator" or args.live_model == LIVE1_MODEL and args.her_memory == "read" else errands_place())
                 from loopy.runtime.own_body import OwnBody
                 host.own_body = OwnBody(host.status, None if simulator else health.get, lambda: host.runtime.woke_at)
             if args.her_memory != "off" and (memory := her_memory(args, credential, voice, lambda: getattr(body_policy, "judging", None))) is not None:
@@ -1384,7 +1422,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                 from loopy.runtime.deep_thought import DeepThought
                 host.deep = DeepThought(Thinker(key), SmallModel(key, timeout=5.), memory=getattr(host, "memory", None), names=lambda: household(getattr(host, "keepsake", None), host.talk, known_by_name(host), places=True)[0])
                 owned.push_async_callback(host.deep.close)
-            streaming_voice = args.body_motion == "stream" and args.live_model == GPT_LIVE_MODEL and not args.no_camera
+            streaming_voice = args.body_motion == "stream" and args.live_model in PLAY_MODELS and not args.no_camera
             if args.hud != 'off':
                 from loopy.perception.hud import HudCalibration
                 from loopy.perception.perception import Perception, optional_service
@@ -1423,7 +1461,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                 services["identity-trial"] = identity.run
             if attention is not None:
                 services["attention"] = lambda: attention.run_offered(mini, motion)
-                if args.live_model == GPT_LIVE_MODEL and args.keepsake != "off" and not args.no_camera:
+                if args.live_model in PLAY_MODELS and args.keepsake != "off" and not args.no_camera:
                     from loopy.perception.faces import face_finder
                     from loopy.perception.keepsake import (
                         Keepsake,
@@ -1442,7 +1480,7 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                             stream.forget_names()
                     lookout = getattr(body_policy, "lookout", None)
                     host.keepsake = Keepsake(gaze_through(lookout.calibration if lookout else attention.calibration, host.hub), forgotten)
-                    host.keepsake.outside = getattr(host, "outside", None) or Saved(None if simulator else private_place())
+                    host.keepsake.outside = getattr(host, "outside", None) or Saved(None if simulator or args.live_model == LIVE1_MODEL and args.her_memory == "read" else private_place())
                     host.keepsake.shows_a_face = face_finder()
                     if args.places == "off" and (args.places_folder or not simulator):  # what there is from before can be forgotten all the same
                         from loopy.perception import home
@@ -1515,6 +1553,10 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                 if args.er_only:
                     inputs = "microphone audio and typed prompts" if args.er_arm == "audio" else "typed prompts"
                     LOG.info("Gemini Live disabled. Robotics ER accepts %s while awake.", inputs)
+                elif args.live_model == LIVE1_MODEL:
+                    LOG.info("Gemini Live 1, Kore, thinking %s, proactive video %s", args.thinking_level, args.proactive_video)
+                    if not args.er_paid_tier:
+                        LOG.warning("Nobody has said that your Google project has paid billing (LOOPY_ER_PAID_TIER=1). On a free tier Google may use what is said and shown here")
                 elif args.live_model == GPT_LIVE_MODEL:
                     LOG.info("GPT-Live %s, %s, the %s character, %s mouth, eagerness %s, Responses delegation", args.mode, args.voice.capitalize(), args.character, args.mouth, args.speech_eagerness)
                 elif args.video_format == "png":
@@ -1563,6 +1605,9 @@ def provider_credentials(args, credential):
             raise RuntimeError("OPENAI_API_KEY is required for GPT-Live")
     else:
         voice = google
+    if args.live_model == LIVE1_MODEL and (asks := asks_openai(args)) and not credential("OPENAI_API_KEY"):
+        LOG.error("With Gemini Live 1 these still ask OpenAI: %s. Set OPENAI_API_KEY as well, or switch them off", ", ".join(asks))
+        raise RuntimeError("OPENAI_API_KEY is required for what Gemini Live 1 does not do")
     if args.decide != "off" and args.decider == "gemini" and not google:
         # main prints only the type and the place of an error, so the sentence is said here
         LOG.error("--decide needs GEMINI_API_KEY or GOOGLE_API_KEY. Set it in .env, or leave --decide off")
@@ -1575,6 +1620,10 @@ def provider_credentials(args, credential):
 
 
 def live_settings(args):
+    if args.live_model == LIVE1_MODEL:
+        return dict(live_provider="gemini", live_model=args.live_model, voice="Kore", character=args.character,
+                    mouth=args.mouth, thinking_level=args.thinking_level, proactive_video=args.proactive_video,
+                    camera=not args.no_camera, delegation="native")
     if args.live_model == GPT_LIVE_MODEL:
         return dict(live_provider="openai", live_model=args.live_model, voice=args.voice, character=args.character, mouth=args.mouth,
                     speech_eagerness=args.speech_eagerness, camera=not args.no_camera, delegation="responses")

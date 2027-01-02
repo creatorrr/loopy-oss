@@ -107,7 +107,9 @@ CLOSER = "First tell them that once, your own way: they have to move closer toge
 SOMEBODY_LEFT = dict(kind="your_camera", now="Somebody has just walked out of the picture, so you've taken none.", delivery="Say so in a few words. If they still want it, they can ask again.")
 SHY = dict(kind="your_camera", now="You've taken no picture. Somebody has come into view who has asked to be forgotten.", delivery="Say so kindly, in a few words.")
 LOOK = "Say its line for the album out loud: one dry sentence of your own, at most twelve words, about what is funny in it. Nothing before or after it, and no question."
-BACK = "The picture is on your camera for a moment. It is from then, not now. Tell what they wanted, short, as somebody who looks at an old photo. Say nobody's name but those here."
+OLD_PHOTO = "Tell what they wanted, short, as somebody who looks at an old photo. Say nobody's name but those here."
+BACK = "The picture is on your camera for a moment. It is from then, not now. " + OLD_PHOTO
+ATTACHED = "Look at the attached photo from that day. " + OLD_PHOTO
 GUESTS = "Say that lightly, in a few words of your own: whoever wants to see it can ask them. Not what or who is in it, not even that you mustn't say."
 UNSURE = "Say lightly that you'd like to see for certain who's asking first, so they can come where you see them. Not what or who is in it."
 WHICH = "No picture is gone yet. Ask which one they mean, and what is on it."
@@ -122,12 +124,12 @@ ASK = "If you'd like a picture of this for your album, ask them once whether you
 class Card:
     """A picture that stands in the camera's place for a moment, as ``gpt_keepsake.Reminder`` shows it. When she has begun to speak she has seen it, and it doesn't come back."""
 
-    def __init__(self, photographer, jpeg):
-        self.photographer, self.jpeg = photographer, jpeg
+    def __init__(self, photographer, jpeg, showing=None):
+        self.photographer, self.jpeg, self.showing = photographer, jpeg, showing
 
     @property
     def revision(self):
-        return self.photographer.revision
+        return self.photographer.revision if self.showing is None or self.showing() else None
 
     def card(self, _now):
         return None
@@ -228,6 +230,7 @@ class Photographer:
         self.out_at = -math.inf  # when one was taken out last
         self.seen = "", -math.inf  # which picture she looked at last, and when
         self.revision = 0  # grows when one is taken out, so that it is not shown a moment later
+        self.withdrawn = False  # a read-only trial has retired the whole visit's memory
         self.asked, self.worth = False, None  # whether she has had her one chance to ask, and (why, since when) this moment is worth it
         self.heard, self.quiet_at, self.gone = 0, -math.inf, len(album.shelf.gone)
         self.snaps, self.hers = None, False  # her own wishes for one, and whether this one is hers
@@ -250,10 +253,31 @@ class Photographer:
     def busy(self):
         return self.work is not None and not self.work.done()
 
+    def withdraw_trial(self):
+        """Retire the disposable pictures alongside the disposable book, even across reconnects.
+
+        Only pictures made during this trial are ours to discard. A reference to a
+        picture already on the shelf must never become a deletion of that picture.
+        """
+        if self.withdrawn or self.memory.keeps or not self.memory.withheld_for_visit:
+            return
+        self.withdrawn = True
+        if self.busy and not self.work.cancelling():
+            self.work.cancel()
+        self.seen = "", -math.inf
+        self.open.clear()
+        self.around.clear()
+        if self.mine:
+            self._take_out({i for i, _ in self.mine})
+        else:
+            self.revision += 1  # retire an old print that is still over the camera
+
     def wish(self, what, of="people", *, body=lambda how, request: None, called_off=lambda by=None: False, about=""):
         """Answers at once, as for any function. ``body`` passes a request on to the body, and ``called_off`` says whether they have changed their minds: "wait", or "stop" if they have
         told her to stop, which the body has obeyed already. With ``by`` only what they have said by then counts."""
         now = self.clock()
+        if self.withdrawn:
+            return dict(accepted=False, status="withdrawn", result="The album is closed for this visit.")
         if what == "not_that_one":
             return self._not_that_one(now)
         if self._taking():
@@ -817,23 +841,29 @@ class Photographer:
 
     # Looking at one again.
 
-    async def _show(self, jpeg):
+    async def _show(self, jpeg, showing=None):
+        if self.withdrawn or showing is not None and not showing():
+            return False
         provider = self.host.provider
         reminder = getattr(provider, "reminder", None)
         if reminder is None:
             return False
-        reminder.show(jpeg, self.revision, self.clock(), Card(self, jpeg))
+        reminder.show(jpeg, self.revision, self.clock(), Card(self, jpeg, showing))
         reminder.until = self.clock() + SHOWS_S
         self.counts["shown"] += 1
         await asyncio.sleep(SEES_S)
         return True
 
-    async def run(self, name, args):
+    async def run(self, name, args, *, showing=None, attach=None):
         """What comes back when she thinks back. If there is a picture of that she looks at it first."""
-        question = args["question"]
+        if self.withdrawn:
+            return dict(status="withdrawn", text="The album is closed for this visit.")
+        question, revision = args["question"], self.revision
         lately = self.seen[0] if self.clock() - self.seen[1] < AGAIN_S else ""
         room = self.memory.room(self.clock())
         fit, moment = await asyncio.to_thread(copy.copy(self.album).fits, question, room, lately)  # with hundreds of pictures that takes a while, and her body waits for nobody
+        if self.withdrawn:
+            return dict(status="withdrawn", text="The album is closed for this visit.")
         if moment is None:
             if A_PICTURE.search(question) and (room.strangers or not room.names) and any(True for _ in self.album):  # "I have none" would be a lie, and this says the same whatever is in it
                 if not room.strangers:  # it may well be somebody at home, in the dark or behind her
@@ -848,9 +878,20 @@ class Photographer:
             jpeg = await asyncio.to_thread(self.album.file(moment).read_bytes)
         except OSError:
             return more or await self.memory.run(name, args)
-        await self._show(await asyncio.to_thread(mounted, jpeg, moment))
+        picture = await asyncio.to_thread(mounted, jpeg, moment)
+        if self.withdrawn or revision != self.revision or showing is not None and not showing():
+            return dict(status="withdrawn", text="That picture is no longer available.")
+        # A blocking call can take the picture with its answer. A frame
+        # arriving on a separate stream can belong to the *next* turn.
+        if attach is not None and attach(picture, revision):
+            back = ATTACHED
+        else:
+            await self._show(picture, showing)
+            back = BACK
+        if self.withdrawn:
+            return dict(status="withdrawn", text="The album is closed for this visit.")
         known = f"{more['text']} " if more.get("status") == "found" else ""
-        return dict(status="found", text=known + self.album.tells(moment), tell=BACK if again or fit >= SURELY or A_PICTURE.search(question) else MAYBE + BACK)
+        return dict(status="found", text=known + self.album.tells(moment), tell=back if again or fit >= SURELY or A_PICTURE.search(question) else MAYBE + back)
 
     # Whether she asks.
 
@@ -861,6 +902,8 @@ class Photographer:
         try:
             while True:
                 await asyncio.sleep(.25)
+                if self.withdrawn:
+                    continue
                 for part in (self._forgets, self._between_us, self._asks, *([self.snaps.step] if self.snaps is not None else [])):
                     try:
                         part(self.clock())
@@ -870,7 +913,8 @@ class Photographer:
                             wrong.add(part.__name__)
         finally:
             if self.work is not None:
-                self.work.cancel()
+                if not self.work.cancelling():  # let a cancelled shutter finish removing its file
+                    self.work.cancel()
                 await asyncio.gather(self.work, return_exceptions=True)
             await asyncio.gather(*self.tasks, return_exceptions=True)
 
@@ -971,12 +1015,14 @@ class Photographer:
     # Telling.
 
     def _tell(self, content, epoch, *, response, lasts=12.):
+        if self.withdrawn:
+            return False
         provider = self.host.provider
         if provider is None or not hasattr(provider, "enqueue_context"):
             return False
         runtime = self.host.runtime
         return provider.enqueue_context(encode(dict(kind="response_opportunity", content=content) if response else content), provenance=f"album:{next(self.serial)}", response=response,
-                                        expires_at=self.clock() + lasts, applicable=lambda: runtime.snapshot.scope.epoch == epoch and runtime.snapshot.state == State.ENGAGED)
+                                        expires_at=self.clock() + lasts, applicable=lambda: not self.withdrawn and runtime.snapshot.scope.epoch == epoch and runtime.snapshot.state == State.ENGAGED)
 
     def status(self):
         return dict(self.counts, pictures=sum(1 for _ in self.album))

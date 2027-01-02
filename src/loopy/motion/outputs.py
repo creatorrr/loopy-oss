@@ -62,6 +62,12 @@ class RuntimeOutputs:
     def speech_audible(self) -> bool:
         return self._motion.expression.env.is_speaking(time.monotonic())
 
+    @property
+    def waiting_for_sound(self) -> Effect | None:
+        """A movement still waiting for Loopy's voice, up to the tick when it begins."""
+        cue = getattr(self._motion.body_policy, "pending_cue", None)
+        return cue.effect if isinstance(cue, WaitingMove) else None
+
     def somebody_speaks(self) -> bool:
         """The body's own ears know a voice from loud music. Without them whatever is loud may be one."""
         now, stream = time.monotonic(), getattr(self._motion.body_policy, "stream", None)

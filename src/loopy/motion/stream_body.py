@@ -747,6 +747,10 @@ class StreamBody:
         """This tick's pose while Robotics ER looks somewhere. The stream takes the head there, so it goes as smoothly as ever and
         stands still soon enough for a sharp picture. People go on talking meanwhile, so it goes on listening."""
         try:
+            # This replaces _tick while the search owns the gaze. Without
+            # fresh measurements, exposure() cannot place a still image
+            # taken at the new heading, even when the head has stopped.
+            self.policy.note_pose(now)
             if self.lent != (yaw, pitch):
                 self.leave()
                 self.been_away = True
@@ -993,15 +997,27 @@ class StreamBody:
         times = [t for t, _ in sent]
         return [float(np.interp(at - SERVO_S, times, [row[FIELDS.index(f)] for _, row in sent])) if sent else getattr(pose, f) for f in ("roll", "pitch", "yaw")]
 
-    def offer_words(self, line, text, now):
+    def offer_words(self, line, text, now, *, mic_interval=None):
         """All the words of somebody's line so far, from the conversation. They count while there is no quick recogniser.
 
         A stop always does: that recogniser hears nobody while Loopy itself speaks.
         """
         self._obey(now, ("told", line), text, now - TOLD_S)
+        # A word in Loopy's upcoming reply can be missing, e.g. a count
+        # that ended at "one". A word in the *next* reply must not fire
+        # the old gesture. Only an actual later microphone interval is
+        # evidence here. The caption for the request itself can be late.
+        run = self.run
+        if (mic_interval and text.strip() and isinstance(run, PerformanceRun) and run.index == 0
+                and not run.outcome and mic_interval[0] > run.start):
+            steps = run.plan.steps
+            if (run.phase == "wait" and steps[0].when == "word"
+                    or steps[0].skill == "wait_turn" and len(steps) > 1 and steps[1].when == "word"):
+                run.stop(now, "the next exchange began before the spoken cue")
         if self.mind is not None:
             with self._or_without("mind"):
-                self.mind.scene.words(now, line, text, spare=self.words is not None and self.words.fault is None)
+                self.mind.scene.words(now, line, text, spare=self.words is not None and self.words.fault is None,
+                                      mic_interval=mic_interval)
 
     def listen(self, now):
         """Take in every stop, and pass on every line that the quick recogniser has changed. Nothing here may log what somebody said."""

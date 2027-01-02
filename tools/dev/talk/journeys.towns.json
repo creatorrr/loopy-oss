@@ -1,0 +1,5 @@
+[
+  {"name": "Lisbon", "country": "Portugal", "country_code": "PT", "latitude": 38.7, "longitude": -9.1, "timezone": "Europe/Lisbon"},
+  {"name": "Lima", "country": "Peru", "country_code": "PE", "latitude": -12.0, "longitude": -77.0, "timezone": "America/Lima"},
+  {"name": "Paris", "country": "France", "country_code": "FR", "latitude": 48.9, "longitude": 2.3, "timezone": "Europe/Paris"}
+]

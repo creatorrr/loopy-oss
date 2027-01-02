@@ -225,8 +225,23 @@ def _sentences(text):
     return re.findall(r"[^.!?…]+[.!?…]*", _latin(text))
 
 
+_WITHDRAWN = re.compile(
+    r"(?:^|[.!?,;…—।]\s*|(?<!\w)(?:no|wait|actually)\s+)"
+    r"(?:(?:no|wait|actually|loopy|please)[,.!\s]+)*(?:never ?mind|cancel (?:it|that)|रहने दो|rehne do)"
+    r"(?:[,!.\s]+(?:please|loopy|thanks))?[,.!?…।\s]*$", re.I)
+
+
+def withdrawn(text):
+    """A final change of mind. 'Never mind the rain' and 'Never mind. Dance!' leave the new wish open."""
+    return bool(_WITHDRAWN.search(text.strip()))
+
+
 def found(text):
     """(every order in these words, in turn, whether the last is all that is said): "hold", "stop", "release", "go" or "dance"."""
+    if withdrawn(text):
+        # Both requests may arrive at once. Never start the dance at the
+        # beginning of a caption after the speaker has already cancelled it.
+        return ["stop"], True
     out, last, asked = [], False, False  # ``asked``: something else than an order was said before
     for sentence in _sentences(text):
         only, plainly = True, True  # whether this sentence has been nothing but an order, and nothing that makes it somebody else's or one for later

@@ -622,3 +622,142 @@ def test_a_second_voice_in_one_breath_is_a_line_of_its_own_with_the_words_that_f
     first, second = now.voices
     assert (first.voice, first.words, second.voice, second.words) == ("D1-S1", "Did you get the bread?", "D1-S2", "Hi Loopy!")
     assert now.t - first.ago == pytest.approx(1., abs=.25) and now.t - second.ago == pytest.approx(2.5, abs=.1) and first.quiet > 1 > second.quiet
+
+
+def test_delayed_caption_does_not_move_a_request_to_the_last_voice(scene):
+    scene.write(1, 101., "Loopy look left", 102.5)
+    scene.write(2, 102.6, "Loopy nod for me", 104.)
+    text = "Loopy. Look left. Loopy? Not for me."
+    scene.words(105.3, "u1", text, spare=True, mic_interval=(101., 104.))
+    scene.words(105.9, "u1", text, spare=True, mic_interval=(101., 104.))
+    first, second = scene.lines
+    assert scene._transcript(first) == "Loopy. Look left."
+    assert scene._transcript(second) == "Loopy? Not for me."
+    assert "".join(word for _, word in scene.pieces) == text
+
+
+@pytest.mark.parametrize("late", [True, False])
+def test_a_cough_after_a_request_does_not_inherit_the_last_words_of_its_caption(scene, late):
+    scene.write(1, 101., "Turn fifteen degrees to the left", 103.)
+    if not late:
+        talk(scene, 104.4, 1.)
+    text = "Turn 15 degrees to the left."
+    scene.words(106., "u1", text, spare=True, mic_interval=(101., 105.4))
+    if late:
+        talk(scene, 104.4, 1.)
+    first, cough = scene.lines
+    assert scene._transcript(first) == text
+    assert not scene._transcript(cough)
+
+
+def test_a_correction_made_after_a_pause_keeps_its_own_words(scene):
+    scene.write(1, 101., "Turn left", 102.)
+    talk(scene, 103.4, 1.)
+    scene.words(106., "u1", "Turn left. No, right.", spare=True, mic_interval=(101., 104.4))
+    _, correction = scene.lines
+    assert "right" in scene._transcript(correction)
+
+
+@pytest.mark.parametrize("heard", ["Loopy, look left.", "Loopy, nod for me."])
+def test_a_caption_of_only_one_of_two_overlapping_requests_stays_with_its_speaker(scene, heard):
+    scene.write(1, 101., "Loopy look left", 102.6)
+    scene.write(2, 102.3, "Loopy nod for me", 104.)
+    scene.words(105., "u1", heard, spare=True, mic_interval=(101., 104.))
+    first, second = scene.lines
+    assert scene._transcript(first) == (heard if "look" in heard else "")
+    assert scene._transcript(second) == (heard if "nod" in heard else "")
+
+
+def test_a_local_transcript_must_belong_to_exactly_one_matching_line(scene):
+    scene.write(1, 101., "Not twice", 102.5)
+    assert scene.local_words(100.9, 102.6) == "Not twice"
+    assert not scene.local_words(100.9, 104.)
+    assert not scene.local_words(103., 104.)
+    scene.write(2, 102.6, "Loopy nod for me", 104.)
+    assert not scene.local_words(101., 104.)
+    assert scene.local_words(101., 104., dialogue=True) == "Not twice Loopy nod for me"
+    assert not scene.local_words(101., 106., dialogue=True)
+    assert scene.local_words(102.6, 104.2) == "Loopy nod for me"
+
+
+@pytest.mark.parametrize("split", range(1, len("Loopy, turn 10 degrees to the right.")))
+def test_a_split_caption_keeps_the_whole_turn_with_its_speaker(scene, split):
+    scene.write(1, 101., "Loopy turn ten degrees to the right", 104.1)
+    scene.write(2, 103.2, "Is that telescope upside down again", 105.8)
+    text = "Loopy, turn 10 degrees to the right."
+    scene.words(107., "u1", text[:split], spare=True, mic_interval=(101., 105.9))
+    scene.words(107.02, "u1", text, spare=True, mic_interval=(105.9, 105.901))
+    first, second = scene.lines
+    assert scene._transcript(first) == text
+    assert not scene._transcript(second)
+    assert "".join(words for _, words in scene.pieces) == text
+
+
+def test_a_slow_tv_and_a_quick_request_keep_their_own_words_at_every_caption_split():
+    parts = ("It's time for the weather.", "Loopy, look to the right.", "It's raining.")
+    text = " ".join(parts)
+    for split in range(len(text)):
+        scene = LiveScene()
+        scene.wake(100.)
+        scene.write(1, 101., "It's time for the weather", 103.)
+        scene.write(2, 103.1, "Loopy look to the right", 104.5)
+        scene.write(3, 104.6, "It's raining", 107.)
+        if split:
+            scene.words(108., "u1", text[:split], spare=True, mic_interval=(101., 107.))
+        scene.words(108.1, "u1", text, spare=True, mic_interval=(107. if split else 101., 107.01))
+        assert tuple(scene._transcript(line) for line in scene.lines) == parts
+        assert "".join(words for _, words in scene.pieces) == text
+        assert [t for t, _ in scene.pieces] == sorted(t for t, _ in scene.pieces)
+
+
+@pytest.mark.parametrize("changed", ["overlap", "negation", "number", "vowel", "extra", "missing", "unheard"])
+def test_no_reallocation_across_visitors_on_partial_evidence(scene, changed):
+    scene.write(1, 101., "दाएँ देखो", 103.2 if changed == "overlap" else 102.9)
+    scene.write(2, 103., "Nod 2 times", 104.6)
+    text = "दाएँ देखो। Nod 2 times."
+    assert bool(scene._whole_exchange(101., 104.6, text)) == (changed != "overlap")
+    if changed == "unheard":
+        scene.lines[0].quick = False
+    remote = {"number": text.replace("2", "3"), "vowel": text.replace("देखो", "देखी"), "negation": text.replace("Nod", "Don't nod"),
+              "missing": text.replace("Nod ", ""), "extra": text + " Please."}.get(changed, text)
+    assert scene._whole_exchange(101., 104.6, remote) is None
+
+
+def test_a_second_statement_cannot_retime_a_whole_caption_to_the_first_bystander(scene):
+    scene.write(1, 101., "Turn ten degrees to the right", 102.9)
+    scene.write(2, 103., "I said twenty degrees", 104.5)
+    scene.words(105., "u1", "Turn 10 degrees to the right.", spare=True, mic_interval=(101., 102.9))
+    scene.words(106., "u1", "Turn 10 degrees to the right. I said twenty degrees.", spare=True, mic_interval=(103., 104.6))
+    first, second = scene.lines
+    assert scene._transcript(first) == "Turn 10 degrees to the right."
+    assert scene._transcript(second) == "I said twenty degrees."
+
+
+def test_a_different_number_is_not_evidence_of_the_same_speaker(scene):
+    scene.write(1, 101., "Turn ten degrees left", 103.)
+    scene.write(2, 103.3, "Turn thirty degrees left", 105.)
+    scene.words(106., "u1", "Turn 30 degrees left.", spare=True, mic_interval=(101., 105.))
+    first, second = scene.lines
+    assert not scene._transcript(first)
+    assert scene._transcript(second) == "Turn 30 degrees left."
+
+
+def test_a_late_fragment_never_displaces_an_intervening_caption(scene):
+    scene.write(1, 101., "Hello", 103.)
+    scene.write(2, 103.3, "What the hel", 105.)
+    scene.words(106., "u1", "Hel", spare=True, mic_interval=(101., 103.))
+    scene.words(107., "u2", "What the Hel", spare=True, mic_interval=(103.3, 105.))
+    scene.words(108., "u1", "Hello", spare=True, mic_interval=(103., 103.01))
+    assert scene._transcript(scene.lines[1]) == "What the Hel"
+    assert "".join(word for _, word in scene.pieces) == "HelWhat the Hello"
+
+
+def test_retiming_never_restores_expired_words(scene):
+    count = scene.pieces.maxlen
+    text = "Old " + "next " * count
+    scene.write(1, 101., text + "end", 105.)
+    scene.words(106., "u1", text, spare=True, mic_interval=(101., 105.))
+    scene.words(106.1, "u1", text + "end", spare=True, mic_interval=(105., 105.01))
+    assert len(scene.pieces) == count
+    assert all("Old" not in word for _, word in scene.pieces)
+    assert scene.pieces[-1][0] == pytest.approx(105.01)

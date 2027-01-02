@@ -1489,7 +1489,8 @@ async def test_late_retry_cannot_bypass_the_color_check_by_outliving_the_camera_
         assert not tracker.seeds
 
 
-async def test_first_screen_request_releases_old_track_searches_and_requires_a_matching_fresh_point():
+@pytest.mark.parametrize("source", ["gpt_live", "gemini_live_1"])
+async def test_first_screen_request_releases_old_track_searches_and_requires_a_matching_fresh_point(source):
     now, tracker = [100.0], FakeTracker()
     def locate(message):
         turns = message["clientContent"]["turns"][0]["parts"]
@@ -1500,7 +1501,7 @@ async def test_first_screen_request_releases_old_track_searches_and_requires_a_m
         [(name, point)] = responder()(message)
         return [(name, dict(point, label="screen"))]
     server = Server(locate)
-    build = factory(server, now, tracker, find_again=True, transcript_source='gpt_live')
+    build = factory(server, now, tracker, find_again=True, transcript_source=source)
     async with rig(clock=lambda: now[0], embodied=build) as (host, _a, motion, _c):
         old = await admitted(host, motion, now, tracker, server)
         er = host.embodied
@@ -1509,6 +1510,7 @@ async def test_first_screen_request_releases_old_track_searches_and_requires_a_m
         fresh_frame(host, now)
         er.on_live("user_text", utterance="a", at=now[0], user_utterance="u:23", provisional=False,
                    status="complete", tool_routed=True, text="Okay, can you try to find and look at the laptop screen?")
+        assert "u:23" in er._live_map and not er._pending
         assert er._track and host.runtime.permits(old.effect)
         assert er.find_object("u:23", "the laptop screen")["accepted"]
         assert not er._track and not host.runtime.permits(old.effect)

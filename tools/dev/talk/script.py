@@ -20,7 +20,8 @@ A file holds one conversation or many. Each begins with "== NAME", then the scen
     book FILE                                 what she knows from before, and what else is in a made-up store. See remember.json. Whoever is not in "knows" is a stranger then
     album FILE                                she keeps an album, with the drawn pictures of this file in it, see album.json. "album on" is an empty one. It needs a book
     web search                                what --web is, "auto" by default
-    pages FILE                                what the web and the papers say instead of the real ones, a news feed. For pages that give orders
+    pages FILE                                a .towns.json file replaces all outside requests with a local map, for testing changes of town
+                                              otherwise what the web and the papers say instead of the real ones, a news feed. For pages that give orders
     hiss 280 25                               how loud her microphone makes the empty room after a wake, and for how many seconds. 45 is what it is later
     clock 2026-12-26T23:58 x10                what time it is for her when it begins, and how much faster it passes. The real time by default
     coral: Loopy, dance until I say stop. => perform/dance within 8

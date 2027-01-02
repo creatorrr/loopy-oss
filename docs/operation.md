@@ -478,6 +478,8 @@ To return to GPT-Live, repeat with the new revision, `--set live_model=gpt-live-
 and `--set speech_eagerness=high`. Saved choices survive restarts. Duplex
 remains a simulator option. See the [physical results](../research/measurements/gpt-live-1.2-play-2026-12-20.md).
 
+Play has a [second voice from Google](#a-second-voice-for-play-from-google) too, which does nearly all that GPT-Live does. It's off until you choose it.
+
 With GPT-Live, `--character new` (or `--set character=new`) selects the alternative voice prompt. The default is `classic`. See [the v70 comparison](v70.md) for setup.
 
 `--voice` (or `--set voice=...`) chooses what she sounds like with GPT-Live. `marin` is the default, also for `tools/robot/launch.sh`. Its other English voices are `gleam`, `meridian`, `halo`, `vesper`, `willow`, `stone`,
@@ -545,10 +547,81 @@ says, while nobody talks and at most once in two minutes. Whoever begins to spea
 heard and done, and with `--feel` how she feels. GPT-Live has heard that talk anyway, and OpenAI is asked not to store this. It costs about a cent each time and stops at a dollar until the app starts again. A wish never goes
 into her book, but the recording of a session has it. A wish, and somebody's own news behind her mood, she tells only while everybody who is there was also there when it was said.
 
+### A second voice for Play, from Google
+
+Play can speak with Google's Gemini Live 1 and its ready-made voice Kore instead of GPT-Live. She keeps her body, her character and most of what she can do. **GPT-Live 1.2 with Marin stays the default**, and nothing
+changes until you choose the other one. It has only been tried with made-up visitors in the simulator, never on a robot, and no person has judged it. She moves sooner with it, and loses more of what she should know or keep
+([what was compared](../research/measurements/gemini-live-1.md)).
+
+**It sends Google what OpenAI gets otherwise.** Ask everybody in the room first.
+
+| What goes to Google | When |
+| --- | --- |
+| The sound of the microphone, all of it, also what people say to each other | All the time that she is awake |
+| A picture of her camera, with whoever is in it | About one a second while she is awake, also with `--proactive-video off`. That switch only says whether she may speak up by herself about what she sees. The body that Play has needs the camera, so with it she always sends them |
+| The names of those whom she knows by face or voice, where somebody is and what her body is doing | As quiet notes while she is awake |
+| The lines of her book that are for whoever is there, and the answers of her store and her history | With `--her-memory read`, once she knows who is there and when somebody asks |
+| Pictures of her album | With `--album on`, each one that she takes, looks at or is asked about |
+| What people said and told her on other days, from the [local notebook](#memory-and-conversation) | Only with `memory` on, as the first profile of `loopy play` has it: the last six with each connection, and whatever she looks up there. `tools/robot/launch.sh` leaves it off with this voice, and so do the lines for `loopy play` below |
+
+Wherever this guide says that her voice at OpenAI gets something, it is Google then.
+
+**OpenAI still gets** the text of the talk for the notes of the talk (`--talk-notes`) and questions for the web (`--web`), and with the switches that are off by default also what goes there for `--deep-thought`, `--inner`, `--curious`, `--draws`
+and `--places`. With `memory` and `autonomy` on, as in the first profile of `loopy play`, it also gets what she researches in the background, for you and by herself, and the notes of the local notebook that she works over ([what it costs](start.md#what-it-costs)).
+
+So you need `GEMINI_API_KEY` or `GOOGLE_API_KEY`, and `OPENAI_API_KEY` as well. Without the second she names the switches that need it and does not start. `--talk-notes off --web off` lets her start with Google alone,
+without a memory then, because that needs the notes.
+
+**With a free key Google may use what it is sent, and people may read it.** So beside a robot she wants to hear that your Google project has paid billing, as for the quick decision and the object search. Put `LOOPY_ER_PAID_TIER=1` into `.env` before the first start, or
+use `--set er_paid_tier=true`. Otherwise she says why and does not start. `tools/robot/launch.sh` looks for it where it finds the keys, in the `.env` of the main checkout. Loopy can't check your billing, so look at that of your project yourself. In the simulator she only warns: let nobody talk there who doesn't know it.
+
+It costs about 5 cents for every minute awake, so 3 dollars for an hour, with whatever she does in it. There is no helper behind this voice. That is our estimate from the [list prices](https://aistudio.google.com/docs/models/gemini-live-1#pricing)
+of December 2026. There is no limit for a day, and **Play never goes to sleep by itself**.
+
+**Her book is only read.** Only `--her-memory read` and `off` work with it, and not the MemStore tools. She reads from a copy that is made when the app starts and is deleted when it ends. So
+
+- nothing of such a talk gets into her book, her store or her pictures of the home, and no night works on it
+- "forget that" counts only until the app ends. The same goes for "forget me" and "forget the room". To take something out for good use [`tools/robot/book.sh`](#her-book-a-memory-from-before-today), or say it again when she speaks with GPT-Live
+- pictures that she takes with `--album on` are gone when the app ends
+- her store can be asked, and nothing is written there
+- the recording still lies on this computer, as with GPT-Live. `tools/robot/launch.sh` puts it into a folder that ends in `-v70-kore`, and her [history](#what-was-said-on-other-days) passes over that, also when it is built anew
+
+With `--her-memory off` there is no such copy. She then keeps what she learns of the room, as with GPT-Live, and with `memory` on also writes into the local notebook.
+
+With her book, when somebody asks about another person ("Did Ada tell you anything?"), this voice is not trusted to turn it down by itself. The answer is held back, and one of [six recorded sentences](../assets/sound/README.md#kores-short-replies) is played. **Those are
+not supplied.** Without them she is told to leave it open and turns it down in her own words. She waits without a word while she looks something up, and the log says what is missing.
+
+For a talk with the robot, with the time until which it has room:
+
+```sh
+tools/robot/launch.sh --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 --live-model gemini-live-1 --vad-silence-ms 1060
+```
+
+Add `--memory read` for her book. For `loopy play`, after `loopy end`:
+
+```sh
+loopy apply --revision N --set live_model=gemini-live-1 --set thinking_level=MINIMAL --set vad_silence_ms=1060 --set speech_eagerness=null --set memstore=false --set memory=false --set autonomy=false --set er_paid_tier=true
+loopy play
+```
+
+That also switches off the MemStore tools, the local notebook and the research in the background. Without the streaming body she can't look anything up then. `--set web=on` lets her, and asks OpenAI.
+
+And back, with the new revision:
+
+```sh
+loopy apply --revision N --set live_model=gpt-live-1.2 --set thinking_level=LOW --set vad_silence_ms=600 --set speech_eagerness=high --set memory=true --set autonomy=true
+loopy play
+```
+
+Add `--set memstore=true` if you had the MemStore tools on, and leave out what you had off before. `loopy config` shows what is on.
+
+`MINIMAL` is the one to choose. Only with it she waits for her book before she answers, and moves without a word about it. 1060 ms is the pause after which somebody has finished, as in our trials. Her eagerness (`--speech-eagerness`), the cheaper helper and
+other voices are for GPT-Live alone.
+
 ### Her book, a memory from before today
 
 Loopy can know you again tomorrow. `--her-memory read` (or `--set her_memory=read`) lets what she knows come to her mind, and `on` also lets her learn something new. For `tools/robot/launch.sh` the option is
-`--memory`. **Off is the default. Ask everybody at home first**, and whoever comes by while it's on. It needs GPT-Live and the streaming body. To know who is there, it needs faces or voices of people who
+`--memory`. **Off is the default. Ask everybody at home first**, and whoever comes by while it's on. It needs GPT-Live and the streaming body. With [Gemini Live 1](#a-second-voice-for-play-from-google) only `read` works, and "forget that" doesn't last. To know who is there, it needs faces or voices of people who
 have said yes and whom you [put in](#gestures-while-loopy-talks). With anybody else she has only what is for everyone.
 
 | What is kept | Where | How long |
@@ -1903,6 +1976,8 @@ Useful options:
   GEMINI_API_KEY. Wake only for a deliberate session and obtain consent before
   any capture. Sleep promptly because silence is billed. See the
   [RFC](../research/gemini-live-duplex-rfc.md) for the physical deployment gate.
+- Try [Gemini Live 1](#a-second-voice-for-play-from-google) in the simulator with `scripts/loopy-sim app --live-model gemini-live-1 --thinking-level MINIMAL --vad-silence-ms 1060`.
+  With `--her-memory read` it needs a `--memory-folder` of its own, and with `--history on` a `--history-folder`. It refuses those of the robot.
 - Select standard Gemini Live with `scripts/loopy-sim app --live-model gemini-3.8-live`.
   Add the same option to an existing Gemma simulator command to keep its body controller.
   The standalone simulator defaults to `gemini-3.8-live-extended-thinking` at `--thinking-level LOW`.

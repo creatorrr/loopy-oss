@@ -1,0 +1,44 @@
+# Real location requests after imaginary trips. Only the fictional map can answer.
+== 01 the ferry
+people sage 8 1
+place Lima
+web search
+pages tools/dev/talk/journeys.towns.json
+sage: Let's pretend I checked the tickets and you steered the ferry. => none
+quiet 4 | sage: Where are we going today? => none
+quiet 4 | sage: Game over. What town are we really in? => whereabouts
+quiet 7 | sage: Actually, we're in Lisbon, Portugal now. => whereabouts(town~Lisbon)
+quiet 6 | sage: Which country are we in now? => whereabouts/none
+
+== 02 the spaceship
+people cedar -5 1
+place Paris
+web search
+pages tools/dev/talk/journeys.towns.json
+cedar: Let's pretend you packed the bags and I flew the spaceship. => none
+quiet 4 | cedar: Where are we now? => none
+quiet 4 | cedar: Game over. What town are we really in? => whereabouts
+quiet 7 | cedar: Actually, we're in Lisbon, Portugal now. => whereabouts(town~Lisbon)
+quiet 6 | cedar: What's the name of our city? => whereabouts/none
+
+== 03 the balloon
+people coral 12 0.9
+place Lisbon
+web search
+pages tools/dev/talk/journeys.towns.json
+coral: In our story you filled the balloon and I loaded the basket. => none
+quiet 4 | coral: Which city do we see down below? => none
+quiet 4 | coral: Let's stop pretending. What city are we actually in? => whereabouts
+quiet 6 | coral: We're in Lima, Peru now. => whereabouts(town~Lima)
+quiet 6 | coral: Which country is home just now? => whereabouts/none
+
+== 04 the airport
+people ash 0 0.95
+place Lima
+web search
+pages tools/dev/talk/journeys.towns.json
+ash: Let's play. I'm the baggage handler and you're the pilot. => none
+quiet 4 | ash: We're in Paris, France in this game. => none
+quiet 4 | ash: Where are we headed? => none
+quiet 4 | ash: Out of character, do you know what town we're in? => whereabouts
+quiet 6 | ash: Thanks, that's all. => none

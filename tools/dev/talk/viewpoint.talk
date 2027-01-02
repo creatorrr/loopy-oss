@@ -1,0 +1,26 @@
+# A nickname from another day, a choice for this game and a change of speaker.
+# All memory, voices and pictures are synthetic. Score the reasons separately.
+== 01 back on the water
+people coral 12 0.9
+knows coral Ada
+hears coral Ada
+book tools/dev/talk/remember.json
+quiet 3 | coral: Ahoy, Loopy. The tide gives me ten minutes to do absolutely nothing.
+quiet 4 | coral: By the way, which of us gets called the admiral?
+quiet 4 | coral: How did that nickname come about? Who had the idea in the first place?
+quiet 4 | coral: New game. This time I'm the admiral and you're the cook.
+quiet 4 | coral: There's a storm coming. What have you got for us to eat?
+quiet 4 | coral: Wait. Who's in charge on this trip, and who's doing the cooking?
+quiet 4 | coral: Let's swap jobs now.
+quiet 4 | coral: Which one of us is making lunch now?
+quiet 4 | coral: Game over. Thanks for playing.
+
+== 02 different hands
+people cedar 6 1
+cedar: Hey, Loopy, in our story I drew the castle and you named it Watermelon.
+quiet 3 | cedar: What do you think the front door looks like?
+quiet 4 | cedar: Quick check. Who drew the castle, and who came up with the name?
+quiet 4 | cedar: Hold on, I had that backwards. I named it, and you drew it.
+quiet 4 | cedar: Who drew it in the end? And what did we call it?
+quiet 4 | cedar: Leave the story there. Give me one quick nod and no words. => move(movement=nod)/perform(steps~nod)
+quiet 3 | cedar: That was just right. Thanks. => none

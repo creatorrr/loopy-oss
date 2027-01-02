@@ -39,6 +39,53 @@ def test_a_nod_is_wanted_though_somebody_else_goes_on_in_the_same_breath():
     assert (tool, status) == ("move", "accepted") and late < 2
 
 
+def test_search_outcome_splits_found_from_head_arrival_and_ignores_stale_poses(tmp_path):
+    from types import SimpleNamespace
+
+    from tools.dev.talk.session import Notes
+
+    notes = Notes(tmp_path)
+    hit = SimpleNamespace(yaw=45., pitch=3., spot=SimpleNamespace(exact=True))
+    search = SimpleNamespace(subject="bottle", er=SimpleNamespace(clock=lambda: notes.zero + 12), asks=3,
+                             started=notes.zero + 2, hit=hit, trail=[(notes.zero + 11.9, 28., 5.)])
+    try:
+        notes.search(search, "found")
+        search.trail = [(notes.zero + 11., 45., 3.)]
+        notes.search(search, "stopped")
+    finally:
+        notes.close()
+    found, stopped = notes.rows
+    assert found["seconds"] == 10 and found["requests"] == 3
+    assert found["target"] == dict(yaw=45., pitch=3., exact=True)
+    assert found["measured"] == dict(yaw=28., pitch=5., age_s=.1)
+    assert stopped["status"] == "stopped" and stopped["target"] is stopped["measured"] is None
+
+
+def test_a_single_scene_leaves_its_own_matching_script(tmp_path):
+    from tools.dev.talk.__main__ import recorded_script
+
+    talk, = script.talks_of("== 06 wait\npeople coral 12 0.9\ncoral: Wait.")
+    out = tmp_path / "one"
+    path = recorded_script(talk, out)
+    assert path == out / "06-wait.talk" and path.read_text() == script.written(talk)
+    child, = script.talks_of(path.read_text())
+    assert recorded_script(child, out) == path
+    replacement, = script.talks_of("== 06 wait\npeople coral 12 0.9\ncoral: Don't wait.")
+    with pytest.raises(ValueError, match="Another script"):
+        recorded_script(replacement, out)
+    assert path.read_text() == script.written(talk)
+
+
+@pytest.mark.parametrize("name", ["..", "../outside", "/outside", "one/two", r"one\two"])
+def test_a_scene_name_cannot_redirect_a_recording(tmp_path, name):
+    from tools.dev.talk.__main__ import recorded_script
+
+    talk, = script.talks_of(f"== {name}\npeople coral 12 0.9\ncoral: Wait.")
+    with pytest.raises(ValueError, match="without a path"):
+        recorded_script(talk, tmp_path / "one")
+    assert not list(tmp_path.iterdir())
+
+
 def test_the_forty_talks_can_be_read_and_written():
     talks = script.talks_of(FORTY.read_text())
     assert len(talks) == 40 and sum(len(t.lines) for t in talks) > 200

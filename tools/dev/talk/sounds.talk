@@ -1,0 +1,28 @@
+# Listen to the actual voice and watch the pose. A function name cannot
+# distinguish a spoken stage direction from an audible giggle.
+== 01 something funny
+people ash 8 1
+ash: Loopy, laugh for me. => perform(steps~laugh)/perform(steps~giggle)/dance(routine=laugh)
+quiet 5 | ash: Now sigh like it has been a very long day. => body_noise(noise=sigh)/perform(steps~relief)
+quiet 5 | ash: Laugh like a villain, with your whole body. => perform(steps~laugh)/perform(steps~giggle)/dance(routine=laugh)
+quiet 5 | ash: Be sad. => set_body_state/perform
+quiet 4 | ash: And now be happy again. => set_body_state/perform
+quiet 5 | ash: Now do a little bow in silence. => perform(steps~bow)
+
+== 02 sounds in the room
+people coral 5 1
+coral: Can you whistle? => body_noise(noise=whistle)/perform
+quiet 5 | coral: Now, give me a giggle. => perform(steps~giggle)/perform(steps~laugh)/dance(routine=laugh)
+quiet 4 | coral: Sneeze! => body_noise(noise=sneeze)/perform(steps~sneeze)
+quiet 5 | coral: Yawn. => body_noise(noise=yawn)/perform(steps~yawn)
+quiet 4 | coral: Stop. => still within 3
+quiet 5 | coral: If someone asks for a sneeze tomorrow, save it for tomorrow. => none
+
+== 03 in the middle of things
+people cedar -8 1
+cedar: Can you look at the ceiling? => move(movement=look_up)/perform
+quiet 4 | cedar: Back to me. => body_action/move/follow_person
+quiet 3 | cedar: Laugh. => perform(steps~laugh)/perform(steps~giggle)/dance(routine=laugh)
+quiet 5 | cedar: Say ha, ha, ha, but don't move. => none
+quiet 4 | cedar: I didn't think I'd make you laugh. => none
+quiet 5 | cedar: Nod twice, please. => move(movement=nod cycles=2)/perform(steps~nod)

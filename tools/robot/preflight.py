@@ -3,7 +3,7 @@
     launch.sh --check [--robot IP]          every part once, in under a minute. Moves nothing. The robot is only read, and only with --robot
     launch.sh --dry-run [--seconds 120]     the whole of Play on this Mac against a stand-in robot, room and conversation. Needs no robot,
                                             no key and no optional model: what is not there is named and gone without
-    launch.sh --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 [--minutes 10] [--plans] [--character new] [--place Lisbon] [--hats mac] [--memory read] [--album on] [--own-pictures on] [--chest on] [--draws on] [--partner scripted]
+    launch.sh --robot "$LOOPY_HOST" --yes-the-robot-is-clear 13:52 [--minutes 10] [--plans] [--character new] [--place Lisbon] [--hats mac] [--memory read] [--album on] [--own-pictures on] [--chest on] [--draws on] [--live-model gemini-live-1] [--partner scripted]
               with --asleep everything is loaded and she stays in bed, motors off, until somebody says "Hey Loopy" to her or --wake is given
     launch.sh --wake                        get up, from another terminal (with both robot flags, for it moves her)
     launch.sh --status | --end [--bare]     the run that is going on, from another terminal. --bare: you have looked, and she has no hat on
@@ -136,7 +136,7 @@ def copy_tree(tree: Path, place: Path, keep_s=6 * 3600.) -> Path:
 # The settings and one run -------------------------------------------------------------------------
 
 
-def choose(motion="stream", *, fake=False, character="classic", place="auto", reserve_ms=800, hats="off", asleep=False, decide="off", decider="gemini", mouth="clean", voice="marin", will="off", helper="hosted", helper_model="gpt-6.2-astra", helper_tier="ultrafast", feel="off", inner="off", glide="off", body_sounds="off", keeps_looking="off", held="off", patience="off"):
+def choose(motion="stream", *, fake=False, live_model="gpt-live-1.2", thinking_level="MINIMAL", proactive_video="off", vad_silence_ms=None, character="classic", place="auto", reserve_ms=800, hats="off", asleep=False, decide="off", decider="gemini", mouth="clean", voice="marin", will="off", helper="hosted", helper_model="gpt-6.2-astra", helper_tier="ultrafast", feel="off", inner="off", glide="off", body_sounds="off", keeps_looking="off", held="off", patience="off"):
     """This tree's own defaults for the Mac with everything new switched on, never what the owner has saved."""
     from loopy.perception import faces
     from loopy.runtime.config import play_defaults, validate
@@ -144,6 +144,13 @@ def choose(motion="stream", *, fake=False, character="classic", place="auto", re
     chosen = play_defaults() | dict(character=character, mouth=mouth, will=will, helper=helper, helper_model=helper_model, helper_tier=helper_tier, voice=voice, place=place, body_motion=motion if motion != "none" else "plans", host=ROBOT, hardware_id=HARDWARE, body_checkpoint=str(CHECKPOINT),
                                     recording=True, laptop_mic=False, memstore=False, autonomy=False, cognition=False, er_budget_usd=5., playback_reserve_ms=reserve_ms,
                                     motors_on_wake=asleep)
+    if live_model == "gemini-live-1":
+        if voice not in ("marin", "Kore"):
+            raise ValueError("Gemini Live 1 uses --voice Kore")
+        chosen.update(live_model=live_model, voice="Kore", thinking_level=thinking_level,
+                      proactive_video=proactive_video, speech_eagerness=None, memory=False)
+        if vad_silence_ms is not None:
+            chosen["vad_silence_ms"] = vad_silence_ms
     if motion == "stream":
         chosen.update(web="auto", hats=hats, glide=glide, body_sounds=body_sounds, keeps_looking=keeps_looking, held=held, patience=patience, decide=decide, decider=decider, decider_model=str(LIVE / "decide/own") if decider == "own" else None, feel=feel, inner=inner, line_reader=str(LIVE / "lines/m400-r4"), line_reader_python=str(LIVE / "lines/env/bin/python"),
                       quick_words=str(LIVE / "words/env/bin/python"), quick_ears="auto", quick_pictures=False)  # nobody has measured the pictures yet
@@ -160,6 +167,8 @@ def choose(motion="stream", *, fake=False, character="classic", place="auto", re
                       face_tracking=False, camera=False, diarization="off", voice_gallery=None, identity_gallery=None, er="off", er_track="off", wake="off")
     if fake:  # nothing that asks a paid service
         chosen.update(host="127.0.0.1", web="off", decide="off", decider_model=None, feel="off", inner="off", er="off", er_track="off", identity_gallery=None)
+        if live_model == "gemini-live-1":  # a stand-in is her voice, so nobody's billing matters
+            chosen.update(er_paid_tier=True)
     return validate(chosen)
 
 
@@ -245,13 +254,28 @@ def rehearsed(memory):
     return "read" if memory != "off" else "off"
 
 
-def lend_keys(fake=False, memory="off"):
-    """The app finds its keys in the environment, because the copy has no .env. Only their names are ever told. That of her store goes along only if she is to remember,
-    and that of the wiki never: only her nights read it."""
+def kept():
+    """What stands in the .env of the main checkout. A worktree and the copy that is running have none."""
     from dotenv import dotenv_values
 
     from loopy.devices.devices import owner_lock_path
-    saved = {} if fake else dotenv_values(owner_lock_path(ROOT, HARDWARE).parent / ".env")
+    return dotenv_values(owner_lock_path(ROOT, HARDWARE).parent / ".env")
+
+
+def lend_billing():
+    """That the Google project has paid billing is written down beside its key. ``choose`` needs to know it, and comes before the keys.
+    The environment and a .env of this tree say it first."""
+    from dotenv import dotenv_values
+
+    name = "LOOPY_ER_PAID_TIER"
+    if said := dotenv_values(ROOT / ".env").get(name) or kept().get(name):
+        os.environ.setdefault(name, said)
+
+
+def lend_keys(fake=False, memory="off", *, gemini=False):
+    """The app finds its keys in the environment, because the copy has no .env. Only their names are ever told. That of her store goes along only if she is to remember,
+    and that of the wiki never: only her nights read it."""
+    saved = {} if fake else kept()
     keys = (*KEYS, "LOOPY_MEMSTORE_TOKEN") if memory != "off" else KEYS
     for key in ("LOOPY_MEMSTORE_TOKEN", "LOOPY_MEMSTORE_SERVICE_TOKEN", "LOOPY_WIKI_TOKEN", "PERCEPTRON_API_KEY", "OPENROUTER_API_KEY", *KEYS):
         os.environ.pop(key, None)
@@ -259,6 +283,8 @@ def lend_keys(fake=False, memory="off"):
             os.environ[key] = saved[key]
     if fake:
         os.environ["OPENAI_API_KEY"] = "rehearsal"
+        if gemini:
+            os.environ["GEMINI_API_KEY"] = "rehearsal"
     return sorted(k for k in keys if os.environ.get(k))
 
 
@@ -1192,7 +1218,7 @@ def app_part(argv):
     from loopy.behavior import wake
     from loopy.devices import sim_audio
     from loopy.motion import stream_body
-    from loopy.providers import gpt_media
+    from loopy.providers import gpt_media, live1
     from loopy.runtime import app, senses
 
     sim = Path(os.environ["LOOPY_REHEARSAL"])
@@ -1226,6 +1252,39 @@ def app_part(argv):
             super().__init__(sim / f"audio-{os.getpid()}" if (folder / "speaker.wav").exists() else folder)  # a second app of the same rehearsal
             self.start_recording()
             self.start_playing()
+
+    class Kore(live1.Live1Peer):
+        """The far end of a talk with Gemini Live 1, in this process: captions, function calls and sound when they come. No cloud."""
+        async def start(self, settings):
+            if film.origin is None:
+                film.origin = time.monotonic()
+                os.replace(sim / "room.part", sim / "audio/mic/room.wav")
+            self.events = iter(rehearsal_events(scene.head["lines"]))
+
+        async def send(self, data):
+            for result in data.get("toolResponse", {}).get("functionResponses", []):
+                with (sim / "conversation.jsonl").open("a") as out:
+                    print(json.dumps(dict(t=time.monotonic() - film.origin, result=result["response"])), file=out)
+
+        async def recv(self):
+            for at, event in self.events:
+                wait = film.origin + at - time.monotonic()
+                if wait >= -1:
+                    await asyncio.sleep(max(0., wait))
+                    return event
+            await asyncio.Future()
+
+        async def audio(self):
+            from scipy.signal import resample_poly
+            pcm = resample_poly(np.frombuffer(scene.own, "<i2").astype(float), 3, 2).clip(-32768, 32767).astype("<i2").tobytes()
+            tick = time.monotonic()
+            while True:
+                await asyncio.sleep(max(0., tick - time.monotonic()))
+                at = max(0, 2 * round((tick - film.origin) * 24000))
+                yield pcm[at:at + 960].ljust(960, b"\0")
+                tick = max(tick + .02, time.monotonic())
+
+    live1.Live1Peer = Kore
 
     class Peer(gpt_media.LivePeer):
         async def exchange(self, session, sdp):
@@ -1305,6 +1364,22 @@ REQUESTS = (  # when, what the visitor says, and the call that the cloud makes o
     (72, "You can move again.", "body_action", dict(action="release")),
     (96, "Peek at me and then look innocent.", "perform", dict(steps=[dict(skill="peek", target="speaker"), dict(skill="side_eye", target="speaker")])),
 )
+
+
+def rehearsal_events(lines):
+    for at, row, call in sorted(
+        [(t, None, fields) for t, *fields in REQUESTS] +
+        [(line["t"] if line["who"] == "loopy" else line["end"] + 1.15, line, None) for line in lines],
+        key=lambda event: event[0],
+    ):
+        if row:
+            key = "outputTranscription" if row["who"] == "loopy" else "inputTranscription"
+            yield at, {"serverContent": {key: {"text": row["text"]}, "interactionStatus": "IDLE"}}
+        else:
+            text, name, args = call
+            yield at, {"serverContent": {"inputTranscription": {"text": text}}}
+            yield at, {"toolCall": {"functionCalls": [dict(name=name, args=args, id=f"trial-{at}")]}}
+            yield at + .2, {"serverContent": {"interactionStatus": "IDLE", "turnComplete": True}}
 
 
 def voice_part(sim):
@@ -1585,7 +1660,7 @@ def arguments():
         do.add_argument("--" + name, action="store_true")
     p.add_argument("--robot", help=f"has to be {ROBOT}")
     p.add_argument("--yes-the-robot-is-clear", type=just_now, metavar="HH:MM", dest="clear", help="when somebody looked, just now: nothing stands within reach of its head and ears")
-    p.add_argument("--minutes", type=float, default=10., help="then it is put away. A minute awake costs 7 cents for her voice. With the helper as it is by default a minute with requests in it comes to about a dollar, at the prices of 30 December 2026. See --helper, --helper-model and --helper-tier")
+    p.add_argument("--minutes", type=float, default=10., help="then it is put away. A minute awake costs 7 cents for her voice, and about 5 for everything with gemini-live-1. Without that and with the helper as it is by default a minute with requests in it comes to about a dollar, at the prices of 30 December 2026. See --helper, --helper-model and --helper-tier")
     p.add_argument("--late", type=typed_late, default="", metavar="HH:MM", help=f"until when she may be up, for this one run. "
                    f"Without it she is still from {HOURS[1]}:00, and with it never up after {LATEST[0]}:00, or after {LATEST[1]:02}:00 in the small hours")
     p.add_argument("--memory", choices=("off", "read", "on"), default="off", help="what she knows from before today. read: it comes to her mind when she sees somebody or is asked. "
@@ -1603,7 +1678,13 @@ def arguments():
     p.add_argument("--asleep", action="store_true", help='load everything and leave her in bed until "Hey Loopy" or --wake. --minutes count from then')
     p.add_argument("--plans", action="store_true", help="the owner's present body in this tree, to compare")
     p.add_argument("--character", choices=("classic", "new"), default="classic", help="who Loopy is, for comparison")
-    p.add_argument("--voice", default="marin", help="another of GPT-Live's voices, or one that you have designed yourself, by the name of its file in ~/.local/share/loopy/live-voices")
+    p.add_argument("--live-model", choices=("gpt-live-1.2", "gemini-live-1"), default="gpt-live-1.2", help="whose voice she has. gemini-live-1 is Google's, with Kore. Google then gets all that is said near her, a picture of her camera about once a "
+                   "second, the names that she knows and what is read to her from her book. It needs LOOPY_ER_PAID_TIER=1, because Google may use all that on a free tier, and GEMINI_API_KEY. OpenAI still gets what the other switches send there. "
+                   "Her book is only read: --memory off or read. Ask everybody in the room first")
+    p.add_argument("--thinking-level", choices=("MINIMAL", "LOW", "MEDIUM", "HIGH"), default="MINIMAL", help="with gemini-live-1: how much she thinks before she answers. Only with MINIMAL she moves without a word about it and waits for her book")
+    p.add_argument("--proactive-video", choices=("on", "off"), default="off", help="with gemini-live-1: whether she may speak up by herself about what she sees. With off Google gets the pictures all the same")
+    p.add_argument("--vad-silence-ms", type=int, help="with gemini-live-1: after how long a silence somebody has finished, in ms, from 100 to 3000. 0 leaves it to Google")
+    p.add_argument("--voice", default="marin", help="another of GPT-Live's voices, or one that you have designed yourself, by the name of its file in ~/.local/share/loopy/live-voices. gemini-live-1 has Kore")
     p.add_argument("--mouth", choices=("clean", "cheeky"), default="clean", help="cheeky: the new character swears now and then, in fun. Nothing takes a word out when a child or a guest is there, so ask everybody first")
     p.add_argument("--place", default="auto", help="the town Loopy is in. auto: as people have said, else as the network's address has it. off: she doesn't know")
     p.add_argument("--reserve-ms", type=int, default=800, help="how much of her voice is kept ahead against gaps (200 to 2000). Every answer is heard so much later. After a gap in a word it grows by itself, up to 800")
@@ -1646,6 +1727,13 @@ def arguments():
 
 def refused(args):
     """Why a run that moves the robot may not start, before anything has been asked of anybody."""
+    if args.vad_silence_ms is not None:
+        if args.live_model != "gemini-live-1":
+            return "--vad-silence-ms needs --live-model gemini-live-1"
+        if args.vad_silence_ms != 0 and not 100 <= args.vad_silence_ms <= 3000:
+            return "--vad-silence-ms is from 100 to 3000, or 0 for the server default"
+    if args.live_model == "gemini-live-1" and args.memory == "on":
+        return "With Gemini Live 1 her book is only read. Use --memory read"
     if args.check or args.dry_run or args.status or args.end:
         return None if args.robot in (None, ROBOT) else f"--robot has to be {ROBOT}"
     if not ROBOT or not HARDWARE or "configure-your-reachy" in (ROBOT, HARDWARE):
@@ -1694,6 +1782,14 @@ def one_at_a_time():
 
 def new_root(label, base):
     return base / f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{label}"
+
+
+def visit_root(args):
+    """A talk with Gemini Live 1 never gets into her history, also if that is built anew one day. So its folder has a name that the building passes over."""
+    if args.dry_run:
+        return new_root("v70-rehearsal", DAY)
+    label = "v70-kore" if args.live_model == "gemini-live-1" else "v70-day"
+    return new_root(label, Path.home() / "loopy-data/sessions")
 
 
 def teller(root):
@@ -1759,8 +1855,10 @@ async def main(args):
 
 async def launch(args):
     """The check, and after it the rehearsal or the run."""
+    if not args.dry_run:  # which asks nobody
+        lend_billing()
     try:
-        settings = choose("plans" if args.plans else "stream", fake=args.dry_run, character=args.character, place=args.place, reserve_ms=args.reserve_ms, hats=args.hats,
+        settings = choose("plans" if args.plans else "stream", fake=args.dry_run, live_model=args.live_model, thinking_level=args.thinking_level, proactive_video=args.proactive_video, vad_silence_ms=args.vad_silence_ms, character=args.character, place=args.place, reserve_ms=args.reserve_ms, hats=args.hats,
                           asleep=args.asleep, decide=args.decide, decider=args.decider, mouth=args.mouth, voice=args.voice, will=args.will, helper=args.helper, helper_model=args.helper_model, helper_tier=args.helper_tier, feel=args.feel, inner=args.inner, glide=args.glide, body_sounds=args.body_sounds, keeps_looking=args.keeps_looking, held=args.held, patience=args.patience)
     except ValueError as why:  # such as --decide without LOOPY_ER_PAID_TIER=1, which needs a sentence and no traceback
         say(f"Nothing was started. {why}")
@@ -1781,7 +1879,8 @@ async def launch(args):
     settings = by_herself(settings, args.own_pictures, args.draws)
     if bare:
         say(f"SHE WEARS NO SCREEN in this run: {bare}")
-    say("Keys in the environment: " + ", ".join(lend_keys(fake=args.dry_run, memory=settings["her_memory"])))
+    keys = lend_keys(fake=args.dry_run, memory=settings["her_memory"], gemini=args.live_model == "gemini-live-1")
+    say("Keys in the environment: " + ", ".join(keys))
     try:
         ready = await unless(stop, check(settings, host=None if args.dry_run else args.robot, fake=args.dry_run or args.check and not args.robot,
                                          parts=not (args.skip_parts or args.dry_run), minutes=args.minutes if real else 0., practice=args.dry_run, late=args.late))
@@ -1795,7 +1894,7 @@ async def launch(args):
 
     if args.dry_run:
         os.environ.update(GIT_DIR=NOWHERE, XDG_RUNTIME_DIR=tempfile.mkdtemp(prefix="loopy-day-lock-"))
-    run = Run(new_root("v70-rehearsal", DAY) if args.dry_run else new_root("v70-day", Path.home() / "loopy-data/sessions"), settings)
+    run = Run(visit_root(args), settings)
     claim(run.root)
     tell, census = teller(run.root), Census()
     tell(f"Everything of this run is in {run.root}")
@@ -1805,6 +1904,8 @@ async def launch(args):
     awake = subprocess.Popen(["caffeinate", "-ims", "-w", str(guard.pid)], start_new_session=True)
     census.start()
     report = dict(tree=run.facts["copy"], settings={k: settings[k] for k in ("body_motion", "live_model", "voice", "character", "mouth", "will", "helper", "helper_model", "helper_tier", "decide", "decider", "feel", "inner", "glide", "body_sounds", "keeps_looking", "held", "patience", "hats", "chest", "deep_thought", "draws", "her_memory", "history", "album", "curious", "own_pictures", "places", "playback_reserve_ms", "er", "line_reader", "quick_words", "quick_ears", "quick_pictures", "host")}, check=ready)
+    if args.live_model == "gemini-live-1":
+        report["settings"].update(thinking_level=args.thinking_level, proactive_video=args.proactive_video, vad_silence_ms=settings["vad_silence_ms"])
 
     def settled():
         for helper in (guard, awake):
@@ -1838,9 +1939,9 @@ async def launch(args):
     if "end" not in report:
         report["end"] = await finish(run, tell=tell)
     tidy = await wind_up(run, report, tell=tell, settled=settled)
-    if real and (settings["her_memory"] == "on" or settings["her_memory"] == "read" and to_be_forgotten()) and report.get("motors_off") and report["end"]["stopped"]:
+    if real and args.live_model != "gemini-live-1" and (settings["her_memory"] == "on" or settings["her_memory"] == "read" and to_be_forgotten()) and report.get("motors_off") and report["end"]["stopped"]:
         her_night(run.root, tell)
-    if real and settings["history"] == "on" and report["end"]["stopped"]:
+    if real and args.live_model != "gemini-live-1" and settings["history"] == "on" and report["end"]["stopped"]:
         her_history(run.root, tell)
     if args.dry_run and not args.trouble and report["why"] != "time is up" and not str(report["why"]).startswith("stopped"):
         tell(f"The practice did not go through. What the app said about it is in {run.root / 'backend.log'}")

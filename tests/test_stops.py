@@ -538,6 +538,17 @@ def test_only_a_time_that_somebody_counts_is_one(line, seconds):
     assert lasts(line) == seconds
 
 
+def test_a_withdrawn_dance_never_starts_from_a_late_caption():
+    orders = Orders()
+    assert orders("a", "Dance for me. No, never mind.") == ("stop", True)
+    assert orders("b", "Dance for me no never mind") == ("stop", True)
+    assert orders("c", "Dance for me") == ("dance", True)
+    assert orders("c", "Dance for me, actually cancel that.") == ("stop", True)
+    assert orders("d", "Never mind. Dance for me.") == ("dance", True)
+    assert found("Dance until I say never mind.")[0] == ["dance"]
+    assert not found("Never mind the rain.")[0]
+
+
 def test_an_order_is_told_once_and_taken_back_when_the_line_goes_on_to_mean_something_else():
     orders, line = Orders(), "okay stop dancing please and hold still for a second".split()
     told = [orders("a", " ".join(line[:i + 1]))[0] for i in range(len(line))]
@@ -675,7 +686,7 @@ def test_a_routine_that_waits_for_the_body_to_rest_is_stopped_too(bank, virtual,
     virtual(session())
 
 
-@pytest.mark.parametrize("words", ["Hold still.", "Stop."])
+@pytest.mark.parametrize("words", ["Hold still.", "Stop.", "No, never mind."])
 def test_a_routine_that_was_asked_for_before_a_stop_does_not_begin_after_it(bank, virtual, words):  # noqa: F811
     """It went past the check that every other request has to pass, and turned a Loopy that was holding still by 44 degrees."""
     async def session():

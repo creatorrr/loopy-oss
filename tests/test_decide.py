@@ -128,6 +128,26 @@ def test_a_number_that_somebody_says_is_read_and_not_guessed(words, degrees):
     assert said_degrees(words) == degrees
 
 
+@pytest.mark.parametrize("words,value", [("Five more.", 5), ("And back by fifteen.", 15), ("Back by 5.5 degrees", 5.5),
+                                         ("Twenty-four more please.", 24), ("Back by noon.", None), ("Do five more.", None),
+                                         ("One hundred more.", None), ("Look back.", None), ("No more.", None)])
+def test_a_bare_relative_angle_is_only_for_a_turn(words, value):
+    from loopy.judgment.decide import turn_offset
+
+    assert turn_offset(words) == value
+
+
+@pytest.mark.parametrize("words,side,heading", [("Five more.", RIGHT, -39.), ("And back by fifteen.", LEFT, -19.)])
+def test_the_distance_they_ask_for_wins_over_an_estimate_and_the_previous_rest(words, side, heading):
+    quick = Quick(Answers({words: side | dict(mended="too_far")}), "on")
+    quick.rest, quick.turned, quick.turned_at, quick.for_them = -34., -44., 2., True
+    deed, = goes(quick, room(words), 2.6, 2.7, 3.2, 3.3, facing=-34.)
+    assert deed.to == heading
+    _, call = gpt_calls(deed, -34.)
+    assert call["movement"] == "look_" + side["way"]
+    assert call["degrees"] == abs(heading + 34.)
+
+
 def test_how_far_is_a_mean_of_neighbours_and_never_of_both_ends():
     assert far({"1": 1.}) == 14 and 14 < far({"1": .5, "2": .5}) < 30 and far({"0": .45, "4": .55}) == pytest.approx(120)
 
@@ -291,6 +311,90 @@ def test_no_turn_begins_before_the_word_that_says_which_way():
     assert not goes(Quick(Answers({"Look left": LEFT | dict(way=("left", .4))}), "on"), room("Look left"), 2.6, 2.7)
 
 
+@pytest.mark.parametrize("words", ["Look 10 degrees down.", "Look up.", "Look up again.", "Look back down.",
+                                   "Turn further up", "Tilt ten degrees up", "नीचे देखो"])
+def test_vertical_turn_does_not_also_go_back_to_the_previous_horizontal_target(words):
+    quick = Quick(Answers({words: LEFT | dict(way="back")}), "on")
+    assert not goes(quick, room(words), 2.6, 2.7, 3.2, 3.3, facing=32.)
+
+
+def test_sides_after_a_tilt_are_for_the_roll_controller_only():
+    first, second, third = "Tilt your head to the left.", "To the right.", "And left again."
+    quick, ears = Quick(Answers({first: LEFT, second: RIGHT, third: LEFT}), "on"), room(first)
+    assert not goes(quick, ears, 2.6, 2.7, 3.2, 3.3)
+    room(second, ears=ears, began=4., ended=4.8)
+    assert not goes(quick, ears, 5.4, 5.5, 6., 6.1)
+    room(third, ears=ears, began=7., ended=8.)
+    assert not goes(quick, ears, 8.6, 8.7, 9.2, 9.3)
+
+
+@pytest.mark.parametrize("follow,began,who,voice", [
+    ("Look to the right.", 4., "p1", "D1-S1"),
+    ("To the right.", 4., "p2", "D1-S2"),
+    ("To the right.", 10., "p1", "D1-S1"),
+])
+def test_tilting_leaves_an_independent_look_available(follow, began, who, voice):
+    first = "Tilt your head to the left."
+    quick, ears = Quick(Answers({first: LEFT, follow: RIGHT}), "on"), room(first)
+    assert not goes(quick, ears, 2.6, 2.7, 3.2, 3.3)
+    room(follow, ears=ears, began=began, ended=began + 1, who=who, voice=voice)
+    [deed] = goes(quick, ears, began + 1.6, began + 1.7, began + 2.2, began + 2.3)
+    assert deed.what == "right"
+
+
+@pytest.mark.parametrize("side,first,next_angle", [(LEFT, 21., 36.), (RIGHT, -9., -24.)])
+def test_make_it_thirty_changes_the_total_even_when_the_local_words_split(side, first, next_angle):
+    initial, correction = f"Turn fifteen degrees {side['way']}.", "Actually, make it thirty."
+    quick = Quick(Answers({initial: side, correction: side | dict(far=3)}), "on")
+    ears = room(initial)
+    [deed] = goes(quick, ears, 2.6, 2.7, facing=6.)
+    assert deed.to == first
+    room(correction, ears=ears, began=2.8, ended=4.)
+    [deed] = goes(quick, ears, 4.6, 4.7, 5.2, 5.3, facing=first)
+    assert deed.to == next_angle and gpt_calls(deed, first)[1]["degrees"] == 15.
+
+
+@pytest.mark.parametrize("side", [LEFT, RIGHT])
+def test_angular_revision_before_the_first_turn_begins(side):
+    from loopy.judgment.decide import said_degrees
+
+    initial, correction = f"Turn fifteen degrees {side['way']}.", "Actually, make it thirty."
+    assert said_degrees(initial + " " + correction) == 30.
+    assert said_degrees(initial + " Hold it for two seconds. " + correction) == 15.
+    assert said_degrees(initial + " Make it thirty seconds.") == 15.
+    quick, ears = Quick(Answers({initial: side | dict(way=(side['way'], .56)), correction: side | dict(far=3)}), "on"), room(initial)
+    assert not goes(quick, ears, 2.6, 2.7, facing=6.)
+    room(correction, ears=ears, began=2.8, ended=4.)
+    [deed] = goes(quick, ears, 4.6, 4.7, 5.2, 5.3, facing=6.)
+    assert deed.to == (36. if side == LEFT else -24.)
+    assert gpt_calls(deed, 6.)[1]["degrees"] == 30.
+
+
+@pytest.mark.parametrize("same,delay,facing", [(False, .7, 0.), (True, 3., 0.), (True, .7, 62.)])
+def test_a_new_speaker_a_pause_or_a_clipped_target_cannot_revise_the_previous_turn(same, delay, facing):
+    words = "Turn fifteen degrees left."
+    quick, ears = Quick(Answers({words: LEFT}), "on"), room(words)
+    assert goes(quick, ears, 2.6, 2.7, facing=facing)
+    at = 2 + delay
+    room("Actually make it twenty.", ears=ears, began=at, ended=at + 1,
+         who="p1" if same else "p2", voice="D1-S1" if same else "D1-S2")
+    assert quick._revised_target(ears.lines[at], "left") is None
+
+
+@pytest.mark.parametrize("question", ["What is on your left?", "Can you see the wall to the right?", "Is there a violin on your left?"])
+def test_a_question_about_the_camera_does_not_trigger_a_local_turn(question):
+    assert not goes(Quick(Answers({question: LEFT}), "on"), room(question), 2.6, 2.7, 3.2, 3.3)
+    request = "Turn left and tell me what is there."
+    assert goes(Quick(Answers({request: LEFT}), "on"), room(request), 2.6, 2.7, 3.2, 3.3)
+
+
+def test_a_second_axis_must_be_named_but_can_be_named_in_either_language():
+    from loopy.judgment.decide import vertical_only
+
+    for words in ("Look down and to the left", "Turn right then look up", "Look up and बाएँ देखो", "Turn back"):
+        assert not vertical_only(words)
+
+
 def test_who_goes_on_in_the_same_breath_may_turn_it_round():
     quick = Quick(Answers({"Turn left": LEFT | dict(far=2), "Turn left I mean the right side": RIGHT | dict(far=2, mended="wrong_side")}), "on")
     ears = room("Turn left")
@@ -316,6 +420,33 @@ def test_only_a_turn_that_was_asked_for_is_put_right(asked, ends):
     room("The harp stands on the right", ears=ears, began=2., ended=3.)
     [deed] = goes(quick, ears, 3.6, 3.7, facing=10.)
     assert deed.to == pytest.approx(ends, abs=1.5)
+
+
+@pytest.mark.parametrize("first,final,side", [
+    ("Turn to the left", "Turn to the left.", LEFT),
+    ("No to the right", "No, to the right.", RIGHT),
+    ("लूपी थोड़ा दाएँ देखो", "Loopy, thoda दाएं देखो।", RIGHT),
+])
+def test_another_caption_of_the_same_request_cannot_adjust_the_angle(first, final, side):
+    quick = Quick(Answers({first: side | dict(far=2), final: side | dict(far=0)}), "on")
+    ears = room(first)
+    out = goes(quick, ears, 2.6, 2.7)
+    room(final, ears=ears, ended=2.25)
+    out += goes(quick, ears, 3.1, 3.2, facing=12.)
+    assert [(d.what, d.again) for d in out] == [(side["way"], False)]
+
+
+@pytest.mark.parametrize("first,final,side", [
+    ("right", "Look to the right.", RIGHT),
+    ("Look right", "Loopy, could you turn to your right, please?", RIGHT),
+    ("And now to the other side", "And now to the other side.", LEFT),
+])
+def test_rehearing_a_direction_while_turning_cannot_double_or_reverse_it(first, final, side):
+    quick = Quick(Answers({first: RIGHT | dict(far=2), final: side | dict(far=0)}), "on")
+    ears = room(first)
+    [original] = goes(quick, ears, 2.6, 2.7)
+    room(final, ears=ears, ended=2.5)
+    assert original.what == "right" and not goes(quick, ears, 3.1, 3.2, facing=-20.)
 
 
 def test_words_that_come_after_the_side_still_say_how_far():
@@ -579,7 +710,7 @@ def test_it_is_off_unless_somebody_asks_for_it():
         validate_args(parser().parse_args([*base, "--decide", "shadow"]))
     with pytest.raises(ValueError, match="^--decide needs --body-motion stream and --er-paid-tier. "):
         validate_args(parser().parse_args(["--live-model", GPT_LIVE_MODEL, "--host", "127.0.0.2", "--decide", "on"]))
-    with pytest.raises(ValueError, match="^--decide needs --live-model gpt-live-1.2 and a camera.$"):
+    with pytest.raises(ValueError, match="^--decide needs --live-model gpt-live-1.2 or gemini-live-1 and a camera.$"):
         validate_args(parser().parse_args([*base[2:], "--er", "off", "--er-paid-tier", "--no-camera", "--decide", "on"]))
 
 
@@ -640,6 +771,24 @@ def test_the_same_look_is_known_under_every_name():
     assert quick_look(("direct_body", dict(movement="look_left"))) == quick_look(step(skill="look", target="direction", name="left")) == "left" and quick_look(("follow_person", dict(who="speaker"))) == "voice"
     for other in (step(skill="nod"), step(skill="look", target="person", name="Tom"), ("find_object", {}), ("follow_person", dict(who="named", name="Tom")), ("direct_body", dict(look_around={})), ("direct_body", dict(movement="look_up"))):
         assert quick_look(other) is None
+
+
+@pytest.mark.parametrize("side,first,now,goal", [
+    (RIGHT, 22., -24., -34.), (LEFT, -22., 24., 34.), (RIGHT, 0., -65., -66.), (LEFT, 0., 68., 68.),
+])
+def test_a_relative_turn_waiting_for_a_caption_keeps_its_direction_even_if_another_voice_moves_her(side, first, now, goal):
+    words = f"Loopy, turn ten degrees to the {side['way']}."
+    quick, ears = Quick(Answers({words: side}), "on"), room(words)
+    quick.step(2.6, ears, [], facing=first)
+    quick.step(2.7, ears, [], facing=first)
+    assert len(quick.waiting) == 1
+    quick.step(3.4, ears, [], facing=now)
+    deed, = quick.deeds(3.4)
+    assert deed.to == goal
+    if abs(goal - now) > 2:
+        assert gpt_calls(deed, now)[1] == {"movement": f"look_{side['way']}", "degrees": 10., "endpoint": "hold"}
+    else:
+        assert gpt_calls(deed, now) == ("", None)
 
 
 def test_a_deed_is_a_call_like_any_other():
@@ -770,3 +919,66 @@ def test_her_judgment_goes_on_while_an_exact_turn_is_held(bank, virtual, mode): 
             assert stream.fault is None and len({yaw for _, yaw in looks}) == 1  # and nothing of it moves her
             assert (sum(fresh for fresh, _ in looks) > 55) == (mode == "on")
     virtual(go())
+
+
+@pytest.mark.parametrize("revised, next_words, direction", [
+    ("Loopy. Look", "left. Loopy.", None),
+    ("Loopy. Look", "left", None),
+    ("Loopy. Look", "right", "right"),
+    ("Loopy. Look left.", "left", "left"),
+    ("Loopy. Look left.", "Left again.", "left"),
+    ("Loopy. Look", "Left another ten degrees.", "left"),
+])
+def test_a_caption_moving_left_across_a_line_break_cannot_displace_a_nod(revised, next_words, direction):
+    first = "Loopy look left"
+    answer = RIGHT if direction == "right" else LEFT
+    quick = Quick(Answers({first: LEFT, next_words: answer, f"Loopy, {next_words}": answer}), "on")
+    ears = room(first)
+    room("Loopy nod for me", ears=ears, began=2.1, ended=3.)
+    [deed] = goes(quick, ears, 2.7, 2.9, 3.8)
+    assert deed.what == "left"
+    room(revised, ears=ears)
+    room(next_words, ears=ears, began=2.1, ended=3.)
+    later = goes(quick, ears, 4., 4.3, 4.5, facing=48.)
+    assert quick.known["room", 2.1][0].way == answer["way"]
+    assert [d.what for d in later] == ([] if direction is None else [direction])
+
+
+def test_a_change_of_line_must_have_moved_the_direction_of_an_executed_look():
+    quick = Quick(Answers(), "on")
+    ears = room("Loopy look left")
+    room("and hold", ears=ears, began=2.1, ended=3.)
+    quick.lines = ears.lines
+    quick.done["room", 1.] = ("look", "left", 3., 45., "Loopy look left and hold")
+    deed = SimpleNamespace(line=("room", 2.1), verb="look", what="left", words="and hold")
+    assert not quick._recut_look(deed)
+    room("Loopy look", ears=ears)
+    quick.lines = ears.lines
+    deed.words = "left and hold"
+    assert quick._recut_look(deed)
+    quick.done.clear()
+    assert not quick._recut_look(deed)
+
+
+def test_late_combined_caption_keeps_the_original_look():
+    quick, ears = Quick(Answers({"Look left": LEFT}), "on"), room("Look left")
+    [deed] = goes(quick, ears, 2.6, 2.7)
+    room("We can mix some from the blue.", ears=ears, began=6., ended=8.)
+    assert goes(quick, ears, 9.4) == []
+    assert quick.looked_during("left", .8, 8.)
+    assert not quick.looked_during("left", 6., 8.)  # an entirely new request
+    assert not quick.looked_during("right", .8, 8.)  # a correction
+    assert not quick.looked_during("voice", .8, 8.)  # a different speaker
+    quick.came_to_nothing(deed)
+    assert not quick.looked_during("left", .8, 8.)
+
+
+@pytest.mark.parametrize("tail", ["no", "No, wait.", "Actually...", "I mean", "नहीं", "रुको"])
+def test_wait_for_a_spoken_direction_after_a_correction(tail):
+    start, finish = f"Loopy, look left. {tail}", "Actually to the right."
+    quick = Quick(Answers({start: RIGHT, finish: RIGHT}), "on")
+    ears = room(start)
+    assert goes(quick, ears, 2.6, 2.8, 4.0) == []
+    room(finish, ears=ears, began=4.1, ended=5.2)
+    [deed] = goes(quick, ears, 5.9, 6.1, 6.5)
+    assert deed.what == "right" and deed.words == finish

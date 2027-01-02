@@ -448,7 +448,8 @@ def test_not_that_one_before_there_is_one_calls_it_off_and_lets_the_body_go(ther
     assert asyncio.run(go())["status"] == "called_off" and asked == ["still", "goes_on"] and not list(there.album) and there.finder.closed == 1
 
 
-def test_not_that_one_while_it_is_being_written_leaves_nothing_behind(there, monkeypatch):
+@pytest.mark.parametrize("withdraw", [False, True])
+def test_not_that_one_while_it_is_being_written_leaves_nothing_behind(there, monkeypatch, withdraw):
     keep = Album.keep
 
     def slowly(self, *args, **parts):
@@ -463,12 +464,19 @@ def test_not_that_one_while_it_is_being_written_leaves_nothing_behind(there, mon
         there.photographer.wish("take")
         while not writing:
             await asyncio.sleep(.005)
-        answer = there.photographer.wish("not_that_one")
+        if withdraw:
+            there.memory.keeps, there.memory.withheld_for_visit = False, True
+            there.photographer.withdraw_trial()
+            there.photographer.withdraw_trial()
+            answer = there.photographer.wish("take")
+        else:
+            answer = there.photographer.wish("not_that_one")
         await asyncio.gather(there.photographer.work, return_exceptions=True)
         filming.cancel()
         await asyncio.gather(*there.photographer.tasks, filming, return_exceptions=True)
         return answer
-    assert asyncio.run(go())["status"] == "called_off" and not list(there.album) and not list(there.album.folder.glob("*.jpg")) and not Album(Shelf(there.album.shelf.folder)).rows
+    assert asyncio.run(go())["status"] == ("withdrawn" if withdraw else "called_off")
+    assert not list(there.album) and not list(there.album.folder.glob("*.jpg")) and not Album(Shelf(there.album.shelf.folder)).rows
 
 
 def test_one_more_may_come_while_she_still_looks_at_the_last_one(there):
@@ -1166,3 +1174,43 @@ def test_the_page_opens_only_when_somebody_calls_it(album, monkeypatch):
     args.no_open = False
     pages.main(args)
     assert opened and opened[0][0] == ["open", str(album.page)]
+
+
+def test_photo_can_travel_with_its_answer_without_displacing_the_room(there):
+    filled(there.album)
+    photos = []
+
+    def attach(jpeg, revision):
+        photos.append((jpeg, revision))
+        return True
+
+    async def ask(allowed):
+        return await there.photographer.run("think_back", dict(question="Do I have a photo of the paper boat?"),
+                                            showing=lambda: allowed, attach=attach)
+
+    assert asyncio.run(ask(False))["status"] == "withdrawn" and not photos
+    answer = asyncio.run(ask(True))
+    assert answer["status"] == "found" and "attached" in answer["tell"]
+    assert "picture" not in answer and "inlineData" not in json.dumps(answer)
+    (jpeg, revision), = photos
+    assert revision == there.photographer.revision and jpeg.startswith(b"\xff\xd8")
+    assert not there.photographer.counts["shown"] and there.host.provider.reminder.picture is None
+
+
+def test_a_picture_cannot_outlive_the_audience_checked_read(there):
+    allowed = True
+    filled(there.album)
+
+    async def ask():
+        return await there.photographer.run("think_back", dict(question="Do I have a photo of the paper boat?"),
+                                            showing=lambda: allowed)
+
+    allowed = False
+    assert asyncio.run(ask())["status"] == "withdrawn"
+    assert not there.photographer.counts["shown"]
+    allowed = True
+    assert asyncio.run(ask())["status"] == "found"
+    assert there.host.provider.reminder.picture is not None
+    allowed = False
+    live = SimpleNamespace(sequence=1, jpeg=b"live", context="")
+    assert there.host.provider.reminder.frame(live, time.monotonic()) is live

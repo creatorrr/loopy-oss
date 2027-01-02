@@ -591,6 +591,27 @@ def test_the_copy_that_the_launcher_makes_still_finds_the_keys_of_the_checkout(t
     assert robot_locks(copy, ROBOT) == robot_locks(two[0], ROBOT)
 
 
+def test_what_the_checkout_says_about_billing_counts_in_a_copy_and_a_worktree(two, tmp_path, monkeypatch):
+    (two[0] / ".gitignore").write_text(".env\n")
+    (two[0] / ".env").write_text("LOOPY_ER_PAID_TIER=1\n")
+    worktree = tmp_path / "beside"
+    subprocess.run(["git", "-C", str(two[0]), "worktree", "add", "-q", "--detach", str(worktree)], check=True)
+    for place in (two[0], day.copy_tree(two[0], tmp_path / "copies"), worktree):
+        monkeypatch.setattr(day, "ROOT", place)
+        monkeypatch.setenv("LOOPY_ER_PAID_TIER", "")
+        monkeypatch.delenv("LOOPY_ER_PAID_TIER")
+        day.lend_billing()
+        assert os.environ["LOOPY_ER_PAID_TIER"] == "1"
+        assert day.choose(live_model="gemini-live-1")["er_paid_tier"] and day.choose(decide="shadow")["er_paid_tier"]
+    monkeypatch.delenv("LOOPY_ER_PAID_TIER")
+    (worktree / ".env").write_text("LOOPY_ER_PAID_TIER=0\n")
+    day.lend_billing()
+    assert os.environ["LOOPY_ER_PAID_TIER"] == "0"  # what is nearer
+    monkeypatch.setenv("LOOPY_ER_PAID_TIER", "1")
+    day.lend_billing()
+    assert os.environ["LOOPY_ER_PAID_TIER"] == "1"
+
+
 def test_the_status_tells_of_the_robot_that_is_there(two, monkeypatch, capsys):
     from io import StringIO
 

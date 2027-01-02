@@ -23,7 +23,7 @@ cognition, memory and bounded research workers. Its Pi extension is the operator
 | perception | Tracking, identity, diarization and dashboard |
 | behavior | Local interpretation and wake policy |
 | judgment | Scene interpretation, addressee, reaction rules and idle activity |
-| providers | GPT-Live, Gemini Live, Duplex, Robotics ER and inference adapters |
+| providers | GPT-Live, Gemini Live 1, Gemini Live, Duplex, Robotics ER and inference adapters |
 | coordination | Python/Node process and protocol boundary |
 | operator | Commands and private control socket |
 | recording | Session capture and timestamp instrumentation |
@@ -82,6 +82,15 @@ GPT-Live's instructions are put together in `prompts/play.py`: who Loopy is and 
 she is with people, then what she can do (`prompts/play_functions.py`), with a
 paragraph only for what is there. She knows no names of functions. Which one is
 called, and with what, is the backend's business (`providers/gpt_tools.py`).
+
+`providers/live1.py` is the second voice for Play, Gemini Live 1. It shares with GPT-Live
+what belongs to the body and the room (`PlayProvider`), and differs in the talk itself. There is no
+helper behind it: the model calls the functions of `gpt_tools.py` over its own
+connection, and `providers/live1_turns.py` reads from the words what a line asked for, so
+that a call made too late or for somebody else is refused. Notes about the room wait for a pause. A
+look into her book holds back what the model has begun to say until the answer is there. Its
+instructions are in `prompts/live1.py`. `book/trial.py` gives the whole app a private copy of what she remembers, and a
+store that refuses every call but a question. At the end it checks that nothing of the original has changed.
 
 With the streaming body the voice and the body ask one judgment whom a line
 was meant for: Loopy, somebody else, somebody else although it is about Loopy,

@@ -52,6 +52,9 @@ def test_live_factory_says_who_loopy_is_and_which_talk_this_is(monkeypatch, argv
     (run, wake), again, later, (other, _) = (c.talk for c in configs)
     assert [c.character for c in configs] == [character] * 4 and wake == 1 and again == (run, 1) and later == (run, 2) and other != run
     assert loopy_app.live_settings(args)["character"] == character and outside == ["the world"] * 4
+    loopy_app.provider_factory(args, "unused-fake-key", deck_seed="0:the story")(host)
+    loopy_app.provider_factory(args, "unused-fake-key", deck_seed="0:the story")(host)
+    assert [c.talk for c in configs[-2:]] == [("0:the story", 2)] * 2
 
 
 @pytest.mark.parametrize("words, patience", [((), "off"), (("--quick-words", "/somewhere/bin/python"), "on")])
@@ -67,7 +70,12 @@ def test_her_patience_keeps_nothing_back_where_nobody_hears_the_words(monkeypatc
     assert configs[0].patience == patience
 
 
-def test_embodied_factory_uses_current_primary_utterance_decision(monkeypatch):
+@pytest.mark.parametrize("options,source", [
+    ([], "gemini_live"),
+    (["--live-model", "gpt-live-1.2"], "gpt_live"),
+    (["--live-model", "gemini-live-1"], "gemini_live_1"),
+])
+def test_embodied_factory_uses_current_primary_utterance_decision(monkeypatch, options, source):
     import loopy.providers.er as loopy_er
 
     captured = {}
@@ -76,8 +84,9 @@ def test_embodied_factory_uses_current_primary_utterance_decision(monkeypatch):
         return object()
     monkeypatch.setattr(loopy_er, 'Embodied', build)
     host = SimpleNamespace(runtime=None, outputs=None, hub=None, motion=None, provider=None)
-    args = loopy_app.parser().parse_args(['--er', 'on', '--er-paid-tier'])
+    args = loopy_app.parser().parse_args(['--er', 'on', '--er-paid-tier', *options])
     loopy_app.embodied_factory(args, 'unused-fake-key', None)(host)
+    assert captured["config"].transcript_source == source
     assert not captured['live_decided']('u1')
     host.provider = SimpleNamespace(decision_complete=lambda ident: ident == 'u1')
     assert captured['live_decided']('u1')

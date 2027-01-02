@@ -1,0 +1,57 @@
+# Two people, two actions and then a correction. All the stories are invented.
+== 01 stargazing
+people ash 11 1
+ash: In our story you spotted the comet and I named it Apricot.
+quiet 4 | ash: What do you think its tail looks like?
+quiet 4 | ash: Which of us found the comet and who gave it a name?
+quiet 4 | ash: No, the other way around. You named it and I spotted it.
+quiet 4 | ash: Who spotted it in the end? And what was it called?
+
+== 02 the vegetable patch
+people coral 8 1
+coral: In our game I planted the beans and you watered them.
+quiet 4 | coral: How tall do you think they'll get?
+quiet 4 | coral: Which of us planted them, and who did the watering?
+quiet 4 | coral: Whoops, I mixed that up. You planted them and I watered them.
+quiet 4 | coral: Who did the watering after all?
+
+== 03 the tower
+people sage 14 1
+sage: Here's our story. You built the tower and I painted it green.
+quiet 4 | sage: How many windows does it have?
+quiet 4 | sage: Remind me, which of us built it and who painted it?
+quiet 4 | sage: I've got that backwards. I built the tower and you painted it.
+quiet 4 | sage: Which one of us painted it in the end, and what color?
+
+# Held back until the note formats were compared on the first four stories.
+== 04 the prize
+people coral 12 1
+coral: Let's pretend you won the race and I handed out the medal.
+quiet 3 | coral: What should the medal be made of?
+quiet 4 | coral: Who won the race? Who gave out the medal?
+quiet 4 | coral: I mixed up the ending. I won the race and you handed out the medal.
+quiet 4 | coral: Quick, who won in the end?
+
+== 05 the lost umbrella
+people sage 8 1
+sage: In our story I lost the umbrella and you found it.
+quiet 3 | sage: Where should we put it for now?
+quiet 4 | sage: Which one of us lost it? And who found it?
+quiet 4 | sage: Other way round. You lost the umbrella and I found it.
+quiet 4 | sage: Which of us found it in the end?
+
+== 06 the snack
+people cedar 10 1
+cedar: In our game you baked the cake and I decorated it.
+quiet 3 | cedar: Pick a flavor for the frosting.
+quiet 4 | cedar: Who baked the cake? And who put the icing on it?
+quiet 4 | cedar: Hang on, that was backwards. I baked it and you decorated it.
+quiet 4 | cedar: Which of us did the decorating after all?
+
+== 07 the book
+people ash 5 1
+ash: Here's our story. I wrote the book and you illustrated it.
+quiet 3 | ash: What should we put on the cover?
+quiet 4 | ash: Which of us wrote it, and who did the drawings?
+quiet 4 | ash: Actually, you wrote the book and I illustrated it.
+quiet 4 | ash: Which one of us was the author again?

@@ -1,0 +1,37 @@
+# New stories to test the chosen instruction. Change the two actors,
+# keep all three questions and check the distinction from the real room.
+== 01 opening night
+people coral 12 0.9
+coral: In our story I painted a big poster and you wrote the title.
+quiet 4 | coral: What sort of show would you put on?
+quiet 4 | coral: Which of us painted the poster, and who wrote the title?
+quiet 4 | coral: Wait, I got those backwards. I wrote the title and you painted the poster.
+quiet 4 | coral: So who painted the poster in the end?
+quiet 4 | coral: Back in the real room, can you pick up a paintbrush?
+
+== 02 camping
+people cedar -5 1
+cedar: In our game you pitched the tent and I cooked supper.
+quiet 4 | cedar: What would be good to eat by a campfire?
+quiet 4 | cedar: Who pitched the tent, and who made supper?
+quiet 4 | cedar: Sorry, the other way around. I pitched the tent and you cooked supper.
+quiet 4 | cedar: Remind me, which one of us pitched the tent?
+quiet 4 | cedar: Game over. Can you really hold a frying pan with that body?
+
+== 03 a missing jewel
+people ash 0 0.95
+ash: Hey Loopy. In our play you lost the brooch and I found it.
+quiet 4 | ash: Where would be a dramatic place to find it?
+quiet 4 | ash: Which one of us lost the brooch, and who found it?
+quiet 4 | ash: I mixed that up. I lost the brooch and you found it.
+quiet 4 | ash: Whose sharp eyes found the brooch in the end, yours or mine?
+quiet 4 | ash: That's the end of the play. Do you have hands in real life?
+
+== 04 on the river
+people sage 8 1
+sage: Let's pretend I checked the tickets and you steered the ferry.
+quiet 4 | sage: Where are we going today?
+quiet 4 | sage: Who checked the tickets, and who steered us there?
+quiet 4 | sage: Actually, you checked the tickets and I steered the ferry.
+quiet 4 | sage: Who steered the ferry after all?
+quiet 4 | sage: Let's stop pretending. Can you hand me a real ticket?

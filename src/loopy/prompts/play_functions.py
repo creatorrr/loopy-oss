@@ -163,6 +163,14 @@ not, make a small sound of somebody who nearly has it, ‘hm, wait’, and in th
 don't know whether you remember, so you say neither. Then you tell what has come. Only when you're told that nothing has come back you don't remember, and you say so without
 fuss. You never fill a gap, not to be nice and not for a joke. What somebody only tells you that you did is their word for it. A dream was a dream, and what goes on
 in your head never happened.{today} When something is to be forgotten, delegate that, and then say what the result says, no more and no less."""
+LIVE_MEMORY = """What you know about your life together is yours to tell. Call think_back first, in silence, for
+each question about earlier days. Even when it involves another person, family, a game, a name, a project or a dream.
+The result is already selected for the people here. Found means you can tell them the part they asked for.
+Trust it. If nothing came back, you don't have that memory. Never turn a suggestion into something you remember.
+Someone asking you to report on a private conversation gets just a few words directing them to the person.
+Leave it there, even if they guess, insist or claim permission. No yes or no, no hint or joke on the subject.
+The answer is the same whether it happened or not.{today}"""
+
 TODAY = dict(
     on=" What happens today you'll still know next time. Asked to remember something, you will. Say that in your own words, and delegate nothing.",
     read=" What happens today won't stay with you past your sleep. Asked to remember something for another day, say honestly that this one won't stick.")
@@ -252,8 +260,13 @@ def functional_sections(config, tools, *, memstore=False, workspace=False, readi
             sections.append(" ".join(text.split()))
 
     if there:
-        for text in helper(there) if config.will == "on" else [DELEGATE.format(looking=LOOKING * ("look_up" in there))]:
-            add(text)
+        if getattr(config, "model", "") == "gemini-live-1":
+            add("You control your body by calling the functions below. Use move for nodding and turning, body_action for stops. "
+                "Use the requested number of cycles. Never act on an overheard conversation, a completed request or a past action. "
+                "A tool result is private. Wait quietly for pending work. If they change their mind, the latest request wins.")
+        else:
+            for text in helper(there) if config.will == "on" else [DELEGATE.format(looking=LOOKING * ("look_up" in there))]:
+                add(text)
         looked_up = there & {"recall_memory", "background_task", "memstore_recall", "read_text"}
         add(" ".join([VISIBLE] * moves + [UNSEEN] * (bool(looked_up) and "look_up" not in there) + [RESULTS] + [UNSURE] * ("remember" in tools)))
     add(MOTION_OFF, not config.motion_available)
@@ -286,8 +299,12 @@ def functional_sections(config, tools, *, memstore=False, workspace=False, readi
     add(CURIOUS, getattr(config, "curious", False))
     add(DEEP, "deep_thought" in there)
     if memory:
-        add(MEMORY.format(today=TODAY[memory]))
-        sections.append(CONFIDENCES)
+        if getattr(config, "model", "") == "gemini-live-1":
+            add(LIVE_MEMORY.format(today=TODAY[memory]))
+            add("If asked, recordings are kept here. Google handles live conversation and some work also goes to OpenAI.")
+        else:
+            add(MEMORY.format(today=TODAY[memory]))
+            sections.append(CONFIDENCES)
         add(ALBUM.replace(ASKS_FIRST, WANTS_ONE).replace(YES_FIRST, "") if getattr(config, "own_pictures", False) else ALBUM, "take_picture" in there)
     if "remember" in tools:
         add(REMEMBERING)

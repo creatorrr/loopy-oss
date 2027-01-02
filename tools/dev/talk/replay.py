@@ -1,7 +1,7 @@
 """A recorded connection once more, without the network and in no time: how this tree answers every call that came in it.
 
 The words, the delegations and the calls come when they came then. The body only says yes and is busy for a while. A connection that was
-recorded with one tree and played to another shows what the other would have refused. It cannot show what GPT-Live would have done next.
+recorded with one tree and played to another shows what the other would have refused. It cannot show what the live model would have done next.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from loopy.contracts.observations import ObservationHub
 from loopy.prompts import SessionCaps
 from loopy.providers import gpt_tools
 from loopy.providers.gpt_live import GPTConfig, GPTLiveProvider
+from loopy.providers.live1 import Live1Provider
 from loopy.runtime.runtime import State, Supervisor
 from loopy.runtime.tools import runtime_tools
 
@@ -45,13 +46,21 @@ class Hours(asyncio.SelectorEventLoop):
 
 
 def essence(folder, begin=0., end=math.inf):
-    """What GPT-Live sent and the app acts on, without anything it only repeats, and when the microphone had a voice."""
+    """What the live model sent and the app acts on, without anything it only repeats, and when the microphone had a voice."""
     folder, out = Path(folder), []
     voiced = [(round(r["t"] + HEARD_LATE_S, 2), round(r["end"] + HEARD_LATE_S, 2)) for r in map(json.loads, (folder / "events.jsonl").open()) if r["kind"] in ("said", "noise") and "end" in r]
     for row in map(json.loads, (folder / "wire.jsonl").open()):
         if not begin <= row["t"] <= end:
             continue
         event = row["event"]
+        if row["way"] == "in" and "type" not in event:
+            content = event.get("serverContent", {})
+            kept = {k: v for k, v in event.items() if k in {"toolCall", "toolCallCancellation", "voiceActivity", "interactionStatus"}}
+            if content:
+                kept["serverContent"] = {k: v for k, v in content.items() if k != "modelTurn"}
+            if kept:
+                out.append((round(row["t"], 2), kept))
+            continue
         nested = event.get("event") or {}
         if row["way"] != "in" or event["type"] not in NEEDED or event["type"] == "response.event" and nested.get("type") not in NESTED:
             continue
@@ -70,6 +79,12 @@ class Peer:
 
     def __init__(self, rows, begin):
         self.rows, self.begin, self.sent, self.stop = rows, begin, [], asyncio.Event()
+        self.pcm, self.usd, self.hold_until = bytearray(), 0., 0.
+
+    def reset_audio(self):
+        """Bidi interruptions revoke the pending speaker, even in a replay without audio."""
+        self.pcm.clear()
+        self.hold_until = 0.
 
     async def start(self, session, *_):
         self.at = 0
@@ -85,6 +100,9 @@ class Peer:
 
     def send_event(self, event):
         self.sent.append((time.monotonic() - self.begin, event))
+
+    async def send(self, data):
+        self.send_event(data)
 
     async def audio(self):
         await self.stop.wait()
@@ -116,8 +134,10 @@ async def _played(rows, voiced, tail):
         return peer
 
     runtime = Supervisor(lambda: provider, clock=time.monotonic)
-    provider = GPTLiveProvider(
-        runtime, Body(), ObservationHub(clock=time.monotonic), connect, clock=time.monotonic, config=GPTConfig(gemma_body=True, conversational_body=True, recorded_moves=True, camera_enabled=False),
+    gemini = any("type" not in event for _, event in rows)
+    factory = Live1Provider if gemini else GPTLiveProvider
+    provider = factory(
+        runtime, Body(), ObservationHub(clock=time.monotonic), connect, clock=time.monotonic, config=GPTConfig(model="gemini-live-1" if gemini else "gpt-live-1.2", gemma_body=True, conversational_body=True, recorded_moves=True, camera_enabled=False),
         capabilities=lambda: SessionCaps(motion=True, camera=False, body_reactions=(COMPOSES,), performance_cues=("word",)), extra_tools=runtime_tools(False),
         on_tool=lambda *_: dict(accepted=True), face=lambda: SimpleNamespace(seen=time.monotonic(), yaw=0., pitch=0.), object_tool=lambda _, **__: moves("find_object"),
         body_context=lambda now: dict(body="performing" if now < busy[0] else "attending"))
@@ -131,8 +151,14 @@ async def _played(rows, voiced, tail):
             provider._last_sent_voice = time.monotonic()
         await asyncio.sleep(.02)
     calls = {e["event"]["item"]["call_id"]: dict(t=t, tool=e["event"]["item"]["name"], arguments=e["event"]["item"].get("arguments"), answer=None)
-             for t, e in rows if e["type"] == "response.event" and e["event"].get("item", {}).get("type") == "function_call"}
+             for t, e in rows if e.get("type") == "response.event" and e["event"].get("item", {}).get("type") == "function_call"}
+    for t, e in rows:
+        for call in e.get("toolCall", {}).get("functionCalls", ()):
+            calls.setdefault(call["id"], dict(t=t, tool=call["name"], arguments=json.dumps(call.get("args", {})), answer=None))
     for t, event in peer.sent:
+        for result in event.get("toolResponse", {}).get("functionResponses", ()):
+            if result["id"] in calls:
+                calls[result["id"]].update(answered=round(t, 2), answer=result["response"]["result"])
         item = event.get("item") or {}
         if item.get("type") == "function_call_output" and item["call_id"] in calls:
             calls[item["call_id"]].update(answered=round(t, 2), answer=json.loads(item["output"]))
@@ -142,6 +168,8 @@ async def _played(rows, voiced, tail):
 
 def play(talk, tail=20.):
     """What this tree makes of a recorded connection: each call with its answer and when it was given, None for none."""
+    if not talk["events"]:
+        return dict(calls=[], moved=[])
     loop, clock, threads = Hours(), time.monotonic, asyncio.to_thread
 
     async def inline(call, *args, **kwargs):

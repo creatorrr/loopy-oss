@@ -26,7 +26,7 @@ from loopy.judgment.live import LiveScene
 from loopy.judgment.log import Log
 from loopy.judgment.looks import spoken
 from loopy.judgment.meaning import SILENT_S, Meanings, Reading, told
-from loopy.judgment.meant import LOOPY, NOT_OURS, TURNS_S, only_calls
+from loopy.judgment.meant import ENOUGH, LOOPY, NOT_OURS, TURNS_S, only_calls
 from loopy.judgment.mood import loudspeaker
 from loopy.judgment.reaction import Reaction
 from loopy.judgment.reflexes import Reflexes
@@ -334,6 +334,47 @@ class LiveMind:
     def alone(self, begin, end):
         """Whether all that was said between two moments was for Loopy, with nobody else there."""
         return self.judge.read.watcher.listener.alone(begin - self.began, end - self.began)
+
+    def addressed(self, begin, end, *, matches=None, alone=False, require_direct=False):
+        """Attribute one combined audio turn. Keep an explicit call across other voices.
+
+        For an implicit opening, use the last speaker. An uncertain greeting
+        followed by the other person's answer often belongs to them both.
+        """
+        lines = [line for line in self.judge.read.watcher.listener.lines.values()
+                 if line.words and line.ended > begin - self.began and line.began < end - self.began]
+        # The count of visible people misses a phone or TV, and a person
+        # thinking aloud. Look for evidence within this interval. Gaze
+        # alone says little when somebody asks her to find something.
+        if not lines:
+            return alone and not require_direct
+        last = max(lines, key=lambda line: line.ended)
+
+        def elsewhere(line):
+            why = set(line.meant.why)
+            # Quick.meant keeps a strong negative as UNCLEAR at -ENOUGH.
+            # "whom" means she was with this person. It doesn't say who
+            # they meant, and she may have turned away before they spoke.
+            declined = "decided" in why and line.meant.points <= -ENOUGH
+            return line.meant.kind != LOOPY and (declined or bool({"phone", "on_phone"} & why) or line.loud and "among" in why)
+
+        if alone and not any(elsewhere(line) for line in lines):
+            # Even a single request can have several pieces ("turn to",
+            # "the easel on the right") and the last can be an echo.
+            if not require_direct or all(line.meant.kind == LOOPY and not line.loud for line in lines):
+                return True
+        if not matches and elsewhere(last):
+            return False
+        addressed = [line for line in lines if line.meant.kind == LOOPY and not line.loud
+                     and ("called" in line.meant.why or line is last or line.by(last) is True)]
+        if not addressed:
+            return False
+        # A call by name authorizes that speaker's request. A different
+        # person's side question in the same caption can be about a
+        # completely different action. Never borrow the first permission.
+        if matches and len(addressed) != len(lines):
+            return any(matches(line.words) for line in addressed)
+        return True
 
     def most(self, begin, end):
         """How much speaks for it that anything said between two moments was meant for Loopy, in points, or None if nothing was said."""
