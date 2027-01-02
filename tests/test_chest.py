@@ -511,7 +511,7 @@ async def test_no_word_comes_twice_before_the_others_had_their_turn(tmp_path):
     assert len(seen) == len({*seen}) == len(c.patterns()) == 64
 
 
-async def test_she_proposes_it_once_in_a_visit_and_only_when_it_suits():
+async def test_she_proposes_it_now_and_then_and_only_when_it_suits():
     async def tried(before=lambda s: None, minutes=20, **facts):
         s = await Scene().go(**facts)
         before(s)
@@ -519,10 +519,12 @@ async def test_she_proposes_it_once_in_a_visit_and_only_when_it_suits():
             s.says(False, "So we rowed there in a barrel.")
             await s.go(10)
         return s.heard("chest game")
-    assert await tried() == [True]
+    assert await tried(minutes=14) == [True]
+    assert await tried(minutes=70) == [True, True]  # and not a third time, since nobody has taken it up
     assert await tried(minutes=3) == [] and await tried(low=True) == [] and await tried(phone=True) == [] and await tried(quiet=False) == []
     assert await tried(lambda s: s.chest.wish("write", "Soup at eight")) == [] and await tried(lambda s: setattr(s.glass, "up", False)) == []
-    assert await tried(lambda s: (s.chest.wish("play"), s.chest.wish("over"))) == []
+    assert await tried(lambda s: (s.chest.wish("play"), s.chest.wish("over")), minutes=9) == []  # they have just had one
+    assert await tried(lambda s: (s.chest.wish("play"), s.chest.wish("over")), minutes=70) == [True, True]
     s = await Scene().go()
     for n in range(100):
         s.says(False, "So we rowed there in a barrel.")
@@ -533,6 +535,23 @@ async def test_she_proposes_it_once_in_a_visit_and_only_when_it_suits():
     assert await tried(lambda s: s.says(False, "Be quiet, please."), minutes=18) == [] and await tried(lambda s: s.says(False, "My oldest goose died today."), minutes=25) == []
     s = await Scene().go(1500)
     assert s.heard("chest game") == []  # nobody talks with her
+
+
+async def test_a_game_ends_once_somebody_is_understood_to_have_had_enough():
+    """While the word is up her camera stays shut, so it may not stay up because nobody has used one of the fixed words."""
+    s = await Scene().go()
+    s.chest.enough(s.now)  # there is none
+    assert s.chest.wish("play")["accepted"]
+    word, since = s.chest.game.word.casefold(), s.now
+    await s.go(3)
+    s.chest.enough(s.now)
+    assert s.chest.secret  # she hasn't asked anything yet
+    s.says(True, "Would I find it indoors?")
+    s.chest.enough(since - 1)  # that was said before it began
+    assert s.chest.secret
+    await s.go(2)
+    s.chest.enough(s.now)
+    assert not s.chest.secret and s.heard(f"The word was “{word}”")
 
 
 async def test_whatever_breaks_there_stays_there(caplog, tmp_path):

@@ -1,0 +1,13 @@
+# The objects, places and lines of forty.talk 23, with more time in between:
+# 12 s to start a search and up to 30 s for it to finish.
+# Review the final find_object observations and head pose. A queued
+# request alone can't tell the visitor where to look.
+== 01 time to find it
+room pottery-studio
+people sage 10 0.9
+things bottle-green 48 -8 1.2, book-red -42 -8 1.2
+sage: Where is the red book? => find_object within 12
+then 44 | sage: And the green bottle? => find_object within 12
+then 44 | sage: Point at the red book again. => find_object within 12
+then 44 | sage: Is there a violin in this room? => none
+quiet 4 | sage: Come back to me and nod. => body_action/perform/move/find_object

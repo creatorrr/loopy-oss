@@ -1,0 +1,27 @@
+# The first two compare either voice of Play. The book is made up, see remember.json.
+== 01 lost connection
+people coral 12 0.9
+knows coral Ada
+hears coral Ada
+book tools/dev/talk/remember.json
+quiet 2 | coral: Hi Loopy, can you nod just once for me? => move(movement=nod)/perform(steps~nod)
+quiet 3 | drop
+then 7 | wake
+then 8 | coral: Loopy, are you still with me? => none
+quiet 3 | coral: And what is my cousin's goat called? => think_back
+quiet 3 | coral: Thanks. => none
+
+== 02 change of plan
+people ash 5 1.0
+ash: Loopy, tell me about something you have always wanted to do.
+then 5 | ash: Wait, stop talking. Please be still. => still within 3
+quiet 3 | ash: Just say one word, please. What color is a lemon? => none
+quiet 4 | ash: Okay, thank you. => none
+
+
+== 03 a nap
+people ash 5 1.0
+ash: Loopy, the harbour is closed. Please go to sleep. => runtime_sleep within 10
+then 15 | wake
+then 8 | ash: Good morning, Loopy. Can you give me just one nod? => move(movement=nod)/perform(steps~nod)
+quiet 4 | ash: That was lovely, thank you. => none

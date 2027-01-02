@@ -1,10 +1,12 @@
-"""Make the noises of her body, which are not supplied, in any of GPT-Live's voices or in one that you have designed (``--voice`` of Play).
+"""Make the noises of her body, which are not supplied, in any of GPT-Live's voices, in one that you have designed (``--voice`` of Play) or in Kore, and Kore's short replies.
 
     python tools/dev/body_sounds.py record marin OUT [--sessions 2]        asks the live voice for them. Four sessions, some 14 cents each, paid with OPENAI_API_KEY
+    python tools/dev/body_sounds.py record Kore OUT [--sessions 2]         the same of Gemini Live 1, paid with GEMINI_API_KEY or GOOGLE_API_KEY
     python tools/dev/body_sounds.py make marin OUT [--picks picks.json]    cuts out the best, builds the whistles and writes OUT/noises.{ogg,json}
     python tools/dev/body_sounds.py heard OUT TO                           one WAV for each noise, to listen to
+    python tools/dev/body_sounds.py replies Kore OUT                       the sentences and the giggle that she can play with Gemini Live 1, one FLAC each
 
-She plays them from ``assets/sound/body/marin``, so that is where both files of OUT go. ``record`` keeps every session as OUT/raw/NAME.{wav,json}. The voice makes nearly all of them really, if it is asked for a noise and not for its
+She plays them from ``assets/sound/body/marin``, so that is where both files of OUT go. The replies go into ``assets/sound/kore``. ``record`` keeps every session as OUT/raw/NAME.{wav,json}. The voice makes nearly all of them really, if it is asked for a noise and not for its
 name. Whistling it cannot do, so that is built here: a tone as from round lips, at five times the pitch of the voice.
 
 ``--picks`` says which takes were chosen by ear: {"sneeze": [{"line": "SESSION#4"}, ..], ..}, and where the cuts are, if not where this finds them:
@@ -19,6 +21,7 @@ import asyncio
 import base64
 import json
 import os
+import re
 import ssl
 import sys
 import time
@@ -42,6 +45,8 @@ ACTS = ("You are a small robot who lives on a friend's desk: dry, warm, cheeky, 
         "you make that noise once, really, with your own voice, small and funny. You never say the name of the noise, never announce, explain or comment, and then you stay silent until the next one.")
 READS = ("You are a small robot who lives on a friend's desk: dry, warm, cheeky, never an assistant. You speak only the lines you are given, exactly, acted as if it really happened to you. "
          "After a line you stay silent until the next one.")
+SAYS = ("You are a small robot who lives on a friend's desk: dry, warm, cheeky, never an assistant. You speak only the lines you are given, exactly, short and light, as in the middle of a talk. "
+        "After a line you stay silent until the next one.")
 ASKS = [  # (noise, what to make, or in quotes what to read). Those that brought the best ones for the first voice
     ("sneeze", "a sneeze that takes its time: hah, haah, haaah, and then it bursts out, tiny and sharp: tchoo!"), ("yawn", "'Haaah-aaaaah... hum.'"), ("hiccup", "one hiccup. Not the word: your breath jumps in, and shuts at once. Hic!"),
     ("ahem", "'A-HEM!'"), ("snore", "'Hrrrrrnk... fwoooo.'"), ("sigh", "'Haaah.'"),
@@ -129,11 +134,101 @@ async def session(voice, out, name, way):
     return name, round(time.monotonic() - began), "s"
 
 
+async def kore_takes(asks, way, booked):
+    """[(name, what was asked, what she said, samples)] of one session with Kore, without a book, a camera or tools. ``asks`` are names and what she is asked."""
+    from loopy.providers.live1 import Live1Peer, usage_usd
+    from loopy.runtime.app import GEMINI_URL
+
+    peer = Live1Peer(os.environ.get("GEMINI_API_KEY") or os.environ["GOOGLE_API_KEY"], GEMINI_URL)
+    ledger, complete, takes = paid_calls(), False, []
+    entry = ledger.reserve("judge", .30, booked)
+    try:
+        await peer.start(dict(
+            model="models/gemini-live-1",
+            systemInstruction={"parts": [{"text": way}]},
+            generationConfig=dict(
+                responseModalities=["AUDIO"], thinkingConfig={"thinkingLevel": "MINIMAL"},
+                speechConfig=dict(languageCode="en-US", voiceConfig=dict(prebuiltVoiceConfig=dict(voiceName="Kore"))),
+            ),
+            outputAudioTranscription={},
+        ))
+        for name, what in asks:
+            words, samples = "", bytearray()
+            await peer.send({"realtimeInput": {"text": ask(what)}})
+            async with asyncio.timeout(25):
+                while True:
+                    event = await peer.recv()
+                    if usage := event.get("usageMetadata"):
+                        peer.usd += usage_usd(usage)
+                    content = event.get("serverContent", {})
+                    words += content.get("outputTranscription", {}).get("text", "")
+                    for part in content.get("modelTurn", {}).get("parts", ()):
+                        if peer.receive_audio(part):
+                            samples.extend(peer.pcm)
+                            peer.pcm.clear()
+                    if content.get("turnComplete"):
+                        break
+            takes.append((name, what, words.strip(), np.frombuffer(bytes(samples), "<i2")))
+        complete = True
+    finally:
+        ledger.settle(entry, peer.usd if complete and peer.usd else .30)
+        await peer.close()
+    return takes
+
+
+async def kore_session(voice, out, name, way):
+    """``session`` for Kore, whom Gemini Live 1 speaks with."""
+    path = out / "raw" / name
+    if path.with_suffix(".json").exists():
+        return name, "is there"
+    places, sounds, at = [], [], 0
+    for noise, what, words, sound in await kore_takes(ASKS, way, f"noises of her body: {voice} {name}"):
+        if len(sound):
+            places.append(dict(name=noise, asked=what, heard=words, begin=at, end=at + len(sound)))
+            sounds.append(sound)
+            at += len(sound)
+    if not places:
+        raise RuntimeError(f"{name} returned no audio")
+    sf.write(path.with_suffix(".wav"), np.concatenate(sounds), RATE, "PCM_16")
+    path.with_suffix(".json").write_text(json.dumps(dict(voice=voice, lines=places), indent=1))
+    return name, len(places), "takes"
+
+
+async def replies(out, tries=3):
+    """Kore's short replies (``sound.kore``), one file for each, cut at its edges. A line counts only if her own transcript has just those words."""
+    from loopy.sound.kore import WORDS
+
+    def plain(text):
+        return re.sub(r"[^a-z ]", "", text.lower().replace("’", "'")).split()
+
+    out.mkdir(parents=True, exist_ok=True)
+    left = [key for key in WORDS if not (out / f"{key}.flac").exists()]
+    for _ in range(tries):
+        if not left:
+            break
+        asks = [(key, "a short, soft giggle, without a word" if key == "giggle" else f"'{WORDS[key]}'") for key in left]
+        for key, _, said, sound in await kore_takes(asks, SAYS, "Kore's short replies"):
+            loud = np.flatnonzero(np.abs(sound.astype(int)) > 300)
+            if not len(loud) or key != "giggle" and plain(said) != plain(WORDS[key]):
+                continue
+            sound = sound[max(0, loud[0] - RATE // 100): loud[-1] + RATE // 10]
+            if len(sound) <= 3 * RATE:
+                sf.write(out / f"{key}.flac", sound, RATE, "PCM_16")
+                left.remove(key)
+                print(f"{key}: {len(sound) / RATE:.1f} s, {said or 'no word'}")
+    if left:
+        raise SystemExit(f"These did not come out right: {', '.join(left)}. Run it again, and it asks only for them")
+
+
 async def record(voice, out, sessions):
-    (out / "raw").mkdir(parents=True, exist_ok=True)
-    jobs = [session(voice, out, f"{how}{k}", way) for k in range(1, sessions + 1) for how, way in (("acts", ACTS), ("reads", READS))]
-    for done in await asyncio.gather(*jobs, return_exceptions=True):
+    (out / "raw").mkdir(mode=0o700, parents=True, exist_ok=True)
+    studio = kore_session if voice == "Kore" else session
+    jobs = [studio(voice, out, f"{how}{k}", way) for k in range(1, sessions + 1) for how, way in (("acts", ACTS), ("reads", READS))]
+    results = await asyncio.gather(*jobs, return_exceptions=True)
+    for done in results:
         print(done if not isinstance(done, Exception) else repr(done)[:300])
+    if any(isinstance(done, Exception) for done in results):
+        raise SystemExit("Not every session went through. Run it again, and it makes only those that are missing")
 
 
 # ----- measuring -----
@@ -280,6 +375,8 @@ def make(voice, out, picks):
     for file in sorted((out / "raw").glob("*.json")):
         sound, _ = sf.read(file.with_suffix(".wav"))
         for k, line in enumerate(json.loads(file.read_text())["lines"]):
+            if line["end"] <= line["begin"]:
+                continue
             lines[f"{file.stem}#{k}"] = line["name"], sound[line["begin"]:line["end"]]
     own = float(np.median(np.concatenate([f0[f0 > 0] for noise, x in lines.values() if noise in ("ahem", "yawn", "sigh") for f0 in [pitches(x)]])))
     print(f"{voice}: {len(lines)} lines. The voice is at {own:.0f} Hz")
@@ -345,8 +442,8 @@ def heard(folder, to):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("step", choices=("record", "make", "heard"))
-    p.add_argument("voice", help="marin or another voice of GPT-Live, or the name of yours in ~/.local/share/loopy/live-voices. For heard the folder with the noises")
+    p.add_argument("step", choices=("record", "make", "heard", "replies"))
+    p.add_argument("voice", help="marin or another voice of GPT-Live, the name of yours in ~/.local/share/loopy/live-voices, or Kore. For heard the folder with the noises")
     p.add_argument("out", type=Path)
     p.add_argument("--sessions", type=int, default=2, help="of each of the two ways to ask")
     p.add_argument("--picks", type=Path)
@@ -356,8 +453,14 @@ def main():
         return heard(Path(a.voice), a.out)
     if a.step == "make":
         return make(a.voice, a.out, json.loads(a.picks.read_text()) if a.picks else {})
+    if (a.step == "replies") > (a.voice == "Kore"):
+        p.error("Only Kore has short replies")
+    if not any(map(os.environ.get, names := ("GEMINI_API_KEY", "GOOGLE_API_KEY") if a.voice == "Kore" else ("OPENAI_API_KEY",))):
+        p.error(f"set {' or '.join(names)} in the environment, which pays for it")
+    if a.step == "replies":
+        return asyncio.run(replies(a.out))
     from loopy.providers.live_voice import chosen
-    asyncio.run(record(chosen(a.voice, a.voices), a.out, a.sessions))
+    asyncio.run(record("Kore" if a.voice == "Kore" else chosen(a.voice, a.voices), a.out, a.sessions))
 
 
 if __name__ == "__main__":

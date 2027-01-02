@@ -66,6 +66,7 @@ class DecideClient:
 
 class Decider:
     """Asks in the background. ``ask`` and ``answers`` never wait, only the newest question about a line does, and whoever is too slow is not heard."""
+    ANYTHING = True  # it can be asked whatever one likes, and not only what it was taught
     AT_ONCE = 3  # questions on their way
     DOWN = 3  # failures in a row, after which nobody relies on it
     REST_S = 20.  # and for so long nothing is asked. Then one question tells whether it is back

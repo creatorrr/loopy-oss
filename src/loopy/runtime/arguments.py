@@ -11,6 +11,8 @@ from loopy.providers import live_voice
 from loopy.providers.gemini_contracts import DUPLEX_MODEL, LIVE_MODELS
 
 GPT_LIVE_MODEL = "gpt-live-1.2"
+LIVE1_MODEL = "gemini-live-1"
+PLAY_MODELS = (GPT_LIVE_MODEL, LIVE1_MODEL)
 
 
 def parser() -> argparse.ArgumentParser:
@@ -66,17 +68,17 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--body-sounds", choices=("off", "on"), default="off",
                    help="She can be heard to sneeze, yawn, snore, hiccup, sigh, whistle to herself and clear her throat, with the movement, seldom, and when "
                         "somebody asks for it. For --body-motion stream with --sounds. The sounds are not supplied (assets/sound/README.md), and without them she moves in silence")
-    p.add_argument("--held", choices=("off", "log", "on"), default="off",
+    p.add_argument("--held", choices=("auto", "off", "log", "on"), default="auto",
                    help="She knows that she is in somebody's hands, by their words and the motion sensor in her head, until she can feel that she stands. On: her body keeps "
-                        "still, her head looks about a little, and she doesn't dance or dream. log only writes down what she would have known. For --body-motion stream and a camera")
-    p.add_argument("--keeps-looking", choices=("off", "on"), default="off",
+                        "still, her head looks about a little, and she doesn't dance or dream. log only writes down what she would have known. auto is on with --body-motion stream and a camera, which it needs")
+    p.add_argument("--keeps-looking", choices=("auto", "off", "on"), default="auto",
                    help="What somebody asks her to look at, a thing or a view, she goes on looking at until they release her, also when the tracker loses it. She "
-                        "lives meanwhile, and glances at whoever speaks now and then. Robotics ER then gets a picture now and then to look for it. For --body-motion stream, and "
-                        "for a thing also --er on. Without that only a view or a direction counts")
+                        "lives meanwhile, and glances at whoever speaks now and then. auto is on with --body-motion stream, which it needs. For a thing it also needs --er on, and Robotics ER then gets "
+                        "a picture now and then to look for it. Without that only a view or a direction counts, and nothing is sent for it")
     p.add_argument("--patience", choices=("off", "some", "on"), default="off",
                    help="The beginning of a reply waits until whoever speaks has finished, and is dropped unheard if they go on. some waits only while "
                         "they speak and for as long as no real answer comes sooner. on also hears by the words and their tune that a sentence is still open, waits up to 2.5 s for it, and is sooner "
-                        "after a plain end. For GPT-Live with --body-motion stream, a camera and --quick-words, whose model is not supplied. Without that it does nothing. "
+                        "after a plain end. For GPT-Live or Gemini Live 1 with --body-motion stream, a camera and --quick-words, whose model is not supplied. Without that it does nothing. "
                         "python -m loopy.sound.turns fetch gets the ear for the tune")
     p.add_argument("--hats", choices=("off", "mac", "replay"), default="off",
                    help="A hat with a door sensor in it. mac listens to that over the Mac's Bluetooth: with the hat on she moves gently and does not lie "
@@ -84,15 +86,15 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--hats-file", type=Path, help="Reports of the sensor for --hats replay, one in each line")
     p.add_argument("--chest", choices=("off", "on"), default="off",
                    help="A small screen on her chest: what somebody dictates for it, a word for her to guess, and that she's not in while she sleeps. Everybody in the room can read it, "
-                        "and her voice at OpenAI is told what stands there. You need the screen and a program for it (docs/operation.md). In the simulator its "
-                        "pictures go into a folder. For GPT-Live with --body-motion stream. loopy chest tells the app where the screen is")
+                        "and the service that is her voice is told what stands there. You need the screen and a program for it (docs/operation.md). In the simulator its "
+                        "pictures go into a folder. For GPT-Live or Gemini Live 1 with --body-motion stream. loopy chest tells the app where the screen is")
     p.add_argument("--curious", choices=("off", "reads", "on"), default="off",
                    help="She reads a short true piece now and then while she daydreams, wonders about what she doesn't know, and has some of it found out. On: she also asks somebody "
                         "there something, or tells of what she has read, once or twice in a session, in a real pause. The last lines of the talk go to OpenAI for it, without the names that she knows, and her own store "
                         "gets her questions. At most 12 cents a day, and about three more at night. Needs --her-memory and --web")
     p.add_argument("--deep-thought", choices=("off", "on"), default="off",
                    help="What deserves more than a quick line she goes quiet over, while a stronger model thinks it through for her. OpenAI gets the last seven minutes of the talk for it, up to three lines of what she "
-                        "knows from before, and a picture if it is about what she sees. The names that she knows stay here. About three cents each time, and a dollar until the app starts again. For GPT-Live with --body-motion stream")
+                        "knows from before, and a picture if it is about what she sees. The names that she knows stay here. About three cents each time, and ten dollars at most until the app starts again. For GPT-Live or Gemini Live 1 with --body-motion stream")
     p.add_argument("--draws", choices=("off", "on"), default="off",
                    help="She draws on that screen, when somebody asks her to or because she likes to. OpenAI gets one sentence of what, without the names that she knows, and the newest picture of her "
                         "camera if it is somebody or something before her. About 7 cents each, and two dollars a day at the most. For --chest")
@@ -145,7 +147,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--character", choices=("classic", "new"), default="classic",
                    help="Who Loopy is with GPT-Live, for comparison")
     p.add_argument("--voice", default="marin", help="GPT-Live's voice: marin, another English one of its own, or one that you have designed yourself, by the name of its file in "
-                   "~/.local/share/loopy/live-voices. docs/operation.md tells how to make one")
+                   "~/.local/share/loopy/live-voices. docs/operation.md tells how to make one. Gemini Live 1 has Kore")
     p.add_argument("--mouth", choices=("clean", "cheeky"), default="clean",
                    help="cheeky: with --character new Loopy swears now and then, in fun, and is told not to before children, guests or anybody who is low")
     p.add_argument("--will", choices=("off", "on"), default="off",
@@ -157,9 +159,10 @@ def parser() -> argparse.ArgumentParser:
                    help="Which model that is. Sol costs a quarter of Astra")
     p.add_argument("--helper-tier", choices=("ultrafast", "priority", "default"), default="ultrafast",
                    help="How fast it is asked to be. priority costs two thirds of ultrafast and default a third, by the price list of 30 December 2026. From 1 March 2027 ultrafast costs twice as much")
-    p.add_argument("--decide", choices=("off", "shadow", "on"), default="off",
+    p.add_argument("--decide", choices=("auto", "off", "shadow", "on"), default="off",
                    help="A quick decision about every line near Loopy: whom it is for, and which look or small movement it asks for. shadow only "
-                        "writes it down beside the rules, on gives it a word in whom a line is for and begins plain looks. --decider says who makes it")
+                        "writes it down beside the rules, on gives it a word in whom a line is for and begins plain looks. With gemini it also tells from any words that somebody lifts her, shows her something or has had "
+                        "enough of a game on her chest. --decider says who makes it. auto, which older profiles have, is the same as off: nobody's words go to Google for it before somebody has chosen that")
     p.add_argument("--decider", choices=("gemini", "own"), default="gemini",
                    help="Who makes the quick decision. gemini: Gemini Decision 2. The words of the last lines go to Google for it, with how many people are in view, "
                         "where the voice comes from and whether whoever speaks looks at her. The names of people she knows become letters, also of those who aren't there. "
@@ -173,10 +176,12 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--inner", choices=("off", "write", "look"), default="off",
                    help="What Loopy wants without saying it, one wish at a time. In pauses the last minute of the talk goes to OpenAI for it (GPT-6.2 Astra, about a cent each time), with the names of who said what "
                         "and who is there, and how she feels if --feel is not off. write only notes the wish, and she can tell it when she is asked. look lets her look where the wish says as well, at most once in two minutes. Needs --decide")
-    p.add_argument("--live-model", choices=(*LIVE_MODELS, GPT_LIVE_MODEL), default=MODEL,
-                   help="Live voice model used for the conversation")
-    p.add_argument("--thinking-level", choices=("LOW", "MEDIUM", "HIGH"), default="LOW",
-                   help="Reasoning level for Gemini Live Extended Thinking")
+    p.add_argument("--live-model", choices=(*LIVE_MODELS, *PLAY_MODELS), default=MODEL,
+                   help="Live voice model used for the conversation. gemini-live-1 is a second voice for Play, Google's ready-made Kore. Google then gets the microphone, a picture of the camera about once a second, the names "
+                        "that Loopy knows and the lines that are read to her from her book, which she only reads. On a free tier Google may use all that, so beside a robot it needs --er-paid-tier. OpenAI still gets what the other features send there")
+    p.add_argument("--proactive-video", choices=("on", "off"), default="off", help="Whether Gemini Live 1 may speak up by herself about what she sees. With off Google gets the pictures all the same")
+    p.add_argument("--thinking-level", choices=("MINIMAL", "LOW", "MEDIUM", "HIGH"), default="LOW",
+                   help="How much a Gemini voice thinks before it answers. MINIMAL is for Gemini Live 1 only, and the one to choose there: only with it she moves without a word about it and waits for her book before she answers")
     p.add_argument("--media-resolution", choices=("low", "medium", "high"), default="medium",
                    help="GPT-Live high retains up to 1920px camera detail at 2 FPS and enables local Mac text reading. Gemini selects the provider detail level.")
     p.add_argument("--include-thoughts", choices=("on", "off"), default="on")
@@ -242,7 +247,7 @@ def parser() -> argparse.ArgumentParser:
                    help="What Loopy knows from before today. read lets it come to her mind when she sees somebody or is asked, and with --will on also when she wonders herself. Then it asks her own store at mem.store if "
                         "LOOPY_MEMSTORE_TOKEN is set. on also keeps the talk on this computer until she sleeps. Then a large OpenAI model makes a few notes of it, which costs "
                         "money, and they go to that store (python -m loopy.book night). python -m loopy.book seed begins a book. Ask everybody at home first. It takes the place "
-                        "of the notebook in the conversation")
+                        "of the notebook in the conversation. With Gemini Live 1 beside a robot only off or read, from a copy that is gone when the app ends")
     p.add_argument("--memory-folder", type=Path, help="Where that is. By default in ~/loopy-data/her-book")
     p.add_argument("--history", choices=("off", "on"), default="off",
                    help="When she thinks back she can also find what was said on other days, word for word, and tells it only to those who were there. All recordings of tools/robot/launch.sh are searchable then, on this "
@@ -299,7 +304,7 @@ def parser() -> argparse.ArgumentParser:
     er.add_argument("--er-media-resolution", choices=("low", "medium", "high", "default"), default="low",
                     help="Image tokens per frame; low measured equal on coarse targets at a quarter of the cost")
     er.add_argument("--er-paid-tier", action="store_true",
-                    help="Assert the Gemini key's project is on paid billing (required with --er)")
+                    help="Assert the Gemini key's project is on paid billing (required with --er, with --decider gemini and for Gemini Live 1 beside a robot)")
     er.add_argument("--no-er-direction", action="store_true", help="Disable physical or simulated microphone direction readings")
     er.add_argument("--er-track", choices=("off", "on"), default="off",
                     help="on: an ER look seeds a local camera-rate object tracker that the head follows at "
@@ -342,9 +347,30 @@ def er_input_settings(args: argparse.Namespace) -> tuple[str, float]:
     return arm, heartbeat
 
 
+def asks_openai(args: argparse.Namespace) -> list[str]:
+    """What can't do without OpenAI's key beside a voice of Google, by the switches that turn it off. Background research is not among it: without the key a profile leaves it off by itself."""
+    web = args.web in ("on", "search") or args.web == "auto" and args.body_motion == "stream"
+    return [switch for switch, there in (("--talk-notes", args.talk_notes == "on"), ("--web", web), *((f"--{name.replace('_', '-')}", getattr(args, name) != "off")
+                                         for name in ("deep_thought", "inner", "curious", "draws", "places"))) if there]
+
+
+def _settle(args: argparse.Namespace, saved: bool) -> None:
+    """What "auto" comes to. With the new body it is on where that asks no service which somebody has not chosen. It means nothing to the old one."""
+    stream, sees = args.body_motion == "stream", not args.no_camera
+    if args.held == "auto":
+        args.held = "on" if stream and sees else "off"
+    if args.keeps_looking == "auto":
+        args.keeps_looking = "on" if stream else "off"
+    if args.decide == "auto":  # the last lines of the talk go to Google with it, so somebody has to choose it
+        args.decide = "off"
+        if saved:  # ``config.readiness`` says so, and ``config.effective`` leaves out what hangs on it
+            args.feel = args.inner = "off"
+
+
 def validate_args(args: argparse.Namespace, *, saved: bool = False) -> None:
     """``saved``: they come from a profile that was accepted once. Then a voice whose file has gone since is for ``config.readiness`` to tell, or no command could mend it."""
     from urllib.parse import urlparse
+    _settle(args, saved)
     if urlparse(args.hud_fibo_url).hostname not in ('localhost', '127.0.0.1', '::1'):
         raise ValueError('HUD FIBO must use a local service')
     if args.body_checkpoint is not None and args.body_controller != "gemma":
@@ -357,11 +383,23 @@ def validate_args(args: argparse.Namespace, *, saved: bool = False) -> None:
         raise ValueError("--line-reader needs --body-motion stream and --line-reader-python")
     if args.look_reader is not None and (args.body_motion != "stream" or args.look_reader_python is None):
         raise ValueError("--look-reader needs --body-motion stream and --look-reader-python")
-    if args.live_model == GPT_LIVE_MODEL and not saved:
+    if args.thinking_level == "MINIMAL" and args.live_model != LIVE1_MODEL:
+        raise ValueError("MINIMAL thinking is only for Gemini Live 1")
+    if args.live_model == LIVE1_MODEL:
+        if args.voice not in ("marin", "Kore"):
+            raise ValueError("Gemini Live 1 uses --voice Kore")
+        if args.mode == "network" and (args.her_memory == "on" or args.memstore):
+            raise ValueError("Gemini Live 1 only reads her book. Use --her-memory read or off and no direct MemStore tools")
+        if args.mode == "network" and not args.er_paid_tier:
+            raise ValueError("Gemini Live 1 needs --er-paid-tier. Google gets what is said near Loopy, the pictures of her camera and what is read to her from her book, and may use it on a free tier. If your "
+                             "Google project has paid billing, say so with LOOPY_ER_PAID_TIER=1 in .env or the environment before the first start, or with --set er_paid_tier=true in a saved profile")
+        args.voice = "Kore"
+        args.video_format = "jpeg"
+    elif args.live_model == GPT_LIVE_MODEL and not saved:
         live_voice.chosen(args.voice)
     if args.decide != "off":
         own = args.decider == "own"
-        missing = [name for name, there in ((f"--live-model {GPT_LIVE_MODEL}", args.live_model == GPT_LIVE_MODEL), ("a camera", not args.no_camera),
+        missing = [name for name, there in ((f"--live-model {' or '.join(PLAY_MODELS)}", args.live_model in PLAY_MODELS), ("a camera", not args.no_camera),
                                             ("--body-motion stream", args.body_motion == "stream"), ("--er-paid-tier", own or args.er_paid_tier)) if not there]
         if missing:
             raise ValueError(f"--decide needs {' and '.join(missing)}." + (
@@ -373,11 +411,12 @@ def validate_args(args: argparse.Namespace, *, saved: bool = False) -> None:
     if args.feel != "off" and args.decider == "own":
         raise ValueError("--feel needs --decider gemini: the small model has not learned how anything feels to her")
     if args.decide == "off" and (args.feel != "off" or args.inner != "off"):
-        raise ValueError("--feel and --inner need --decide shadow or on, which reads the lines and keeps the log")
-    if args.will == "on" and (args.live_model != GPT_LIVE_MODEL or args.body_motion != "stream" or args.character != "new"):
-        raise ValueError("--will needs GPT-Live, --body-motion stream and --character new")
-    if args.her_memory != "off" and (args.live_model != GPT_LIVE_MODEL or args.body_motion != "stream" or args.talk_notes != "on" or args.keepsake == "off"):
-        raise ValueError("--her-memory needs GPT-Live, --body-motion stream, --talk-notes on and a keepsake: they know who is there")
+        raise ValueError("--feel and --inner need --decide shadow or on, which reads the lines and keeps the log. auto, which older profiles have, means off. "
+                         "Choose shadow or on, or set --feel off and --inner off as well")
+    if args.will == "on" and (args.live_model not in PLAY_MODELS or args.body_motion != "stream" or args.character != "new"):
+        raise ValueError("--will needs GPT-Live or Gemini Live 1, --body-motion stream and --character new")
+    if args.her_memory != "off" and (args.live_model not in PLAY_MODELS or args.body_motion != "stream" or args.talk_notes != "on" or args.keepsake == "off"):
+        raise ValueError("--her-memory needs GPT-Live or Gemini Live 1, --body-motion stream, --talk-notes on and a keepsake: they know who is there")
     if args.history != "off" and args.her_memory == "off":
         raise ValueError("--history needs --her-memory: it is asked by the same word, and her memory knows who may hear what")
     if args.curious != "off" and (args.her_memory == "off" or args.web not in ("on", "auto")):
@@ -386,8 +425,8 @@ def validate_args(args: argparse.Namespace, *, saved: bool = False) -> None:
         raise ValueError("--album needs --her-memory, --keepsake on and a camera: a picture is something that she remembers")
     if args.own_pictures != "off" and args.album == "off":
         raise ValueError("--own-pictures needs --album on, where they go")
-    if args.places != "off" and (args.live_model != GPT_LIVE_MODEL or args.body_motion != "stream" or args.no_camera or args.keepsake != "on"):
-        raise ValueError("--places needs GPT-Live, a camera, --body-motion stream and --keepsake on: the pictures are taken by what recognises the room")
+    if args.places != "off" and (args.live_model not in PLAY_MODELS or args.body_motion != "stream" or args.no_camera or args.keepsake != "on"):
+        raise ValueError("--places needs GPT-Live or Gemini Live 1, a camera, --body-motion stream and --keepsake on: the pictures are taken by what recognises the room")
     if args.quick_words is not None and args.body_motion != "stream":
         raise ValueError("--quick-words needs --body-motion stream")
     if args.quick_pictures and args.body_motion != "stream":
@@ -400,16 +439,16 @@ def validate_args(args: argparse.Namespace, *, saved: bool = False) -> None:
         raise ValueError("--held needs --body-motion stream and a camera")
     if args.keeps_looking == "on" and args.body_motion != "stream":
         raise ValueError("--keeps-looking needs --body-motion stream")
-    if args.patience != "off" and (args.live_model != GPT_LIVE_MODEL or args.body_motion != "stream" or args.no_camera):
-        raise ValueError("--patience needs GPT-Live, a camera and --body-motion stream")
+    if args.patience != "off" and (args.live_model not in PLAY_MODELS or args.body_motion != "stream" or args.no_camera):
+        raise ValueError("--patience needs GPT-Live or Gemini Live 1, a camera and --body-motion stream")
     if args.hats != "off" and args.body_motion != "stream":
         raise ValueError("--hats needs --body-motion stream")
     if args.hats == "replay" and (args.mode != "simulator" or args.hats_file is None):
         raise ValueError("--hats replay needs --mode simulator and --hats-file")
-    if args.chest != "off" and (args.live_model != GPT_LIVE_MODEL or args.body_motion != "stream"):
-        raise ValueError("--chest needs GPT-Live and --body-motion stream")
-    if args.deep_thought != "off" and (args.live_model != GPT_LIVE_MODEL or args.body_motion != "stream"):
-        raise ValueError("--deep-thought needs GPT-Live and --body-motion stream")
+    if args.chest != "off" and (args.live_model not in PLAY_MODELS or args.body_motion != "stream"):
+        raise ValueError("--chest needs GPT-Live or Gemini Live 1 and --body-motion stream")
+    if args.deep_thought != "off" and (args.live_model not in PLAY_MODELS or args.body_motion != "stream"):
+        raise ValueError("--deep-thought needs GPT-Live or Gemini Live 1 and --body-motion stream")
     if args.draws != "off" and args.chest == "off":
         raise ValueError("--draws needs --chest on, which she draws on")
     if args.body_camera_fps is not None and args.body_controller != "gemma":
@@ -447,16 +486,20 @@ def validate_args(args: argparse.Namespace, *, saved: bool = False) -> None:
         args.no_face_tracking = not args.body_face_follow
         if args.body_hud and args.hud == "off":
             args.hud = "preview"
-    if args.live_model == GPT_LIVE_MODEL:
+    if args.live_model in PLAY_MODELS:
+        model_name = "Gemini Live 1" if args.live_model == LIVE1_MODEL else "GPT-Live"
         if args.mode not in ("network", "simulator") or args.er_only or args.body_stub or args.er_gestures:
-            raise ValueError("GPT-Live requires network or simulator mode with a live voice and no ER gestures")
+            raise ValueError(f"{model_name} requires network or simulator mode with a live voice and no ER gestures")
         if args.mode == "network" and not args.host:
-            raise ValueError("Physical GPT-Live sessions require an explicit --host")
+            raise ValueError(f"Physical {model_name} sessions require an explicit --host")
         if args.mode == "simulator" and args.er != "off" and not args.sim_room:
-            raise ValueError("GPT-Live with simulated ER needs a calibrated --sim-room")
+            raise ValueError(f"{model_name} with simulated ER needs a calibrated --sim-room")
         if args.live_history_mode != "reconstruct" or args.coordination != "chord":
-            raise ValueError("GPT-Live requires Chord and reconstructed history")
-        args.speech_eagerness = args.speech_eagerness or "high"
+            raise ValueError(f"{model_name} requires Chord and reconstructed history")
+        if args.live_model == GPT_LIVE_MODEL:
+            args.speech_eagerness = args.speech_eagerness or "high"
+        elif args.speech_eagerness:
+            raise ValueError("--speech-eagerness requires GPT-Live")
     elif args.speech_eagerness is not None:
         raise ValueError("--speech-eagerness requires GPT-Live")
     if args.live_model == DUPLEX_MODEL:
@@ -469,9 +512,9 @@ def validate_args(args: argparse.Namespace, *, saved: bool = False) -> None:
         args.include_thoughts = "off"
         args.playback_reserve_ms = 250
     if args.web == "auto":
-        args.web = "on" if args.body_motion == "stream" and args.live_model == GPT_LIVE_MODEL else "off"
-    if args.web != "off" and args.live_model != GPT_LIVE_MODEL:
-        raise ValueError("--web requires GPT-Live")
+        args.web = "on" if args.body_motion == "stream" and args.live_model in PLAY_MODELS else "off"
+    if args.web != "off" and args.live_model not in PLAY_MODELS:
+        raise ValueError("--web requires GPT-Live or Gemini Live 1")
     if not math.isfinite(args.web_budget_usd) or not 0 < args.web_budget_usd <= 50:
         raise ValueError("--web-budget-usd must be above 0 and at most 50")
     if not args.place.strip() or len(args.place) > 80:

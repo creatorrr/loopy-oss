@@ -20,7 +20,6 @@ from loopy.prompts import SessionCaps, play_functions
 from loopy.prompts.play import play_instructions
 from loopy.providers import gpt_tools
 from loopy.providers.er import RememberedObject
-from loopy.providers.gpt_intent import local_request, paired_speech, screen_look
 from loopy.providers.gpt_live import HEARSAY, PICKED_S, GPTConfig, was_shown
 from loopy.providers.memstore import MemStore, UnknownThread, store_client, tool_data
 from loopy.providers.talk_notes import TalkNotes
@@ -46,82 +45,6 @@ def test_voice_has_a_complete_character_and_only_enabled_tools():
     assert "camera is off" in limited and "Movement is off" in limited
 
 
-@pytest.mark.parametrize("sentence,expected", [
-    ("Look up who designed the Sydney Opera House.", ("background_task", {"prompt": "who designed the Sydney Opera House"})),
-    ("Can you search the web for blue moons?", ("background_task", {"prompt": "blue moons"})),
-    ("Could you do an internet lookup on blue moons?", ("background_task", {"prompt": "blue moons"})),
-    ("Look up, um, Mars.", ("background_task", {"prompt": "Mars"})),
-    ("What is the weather in Kyoto?", ("background_task", {"prompt": "What is the weather in Kyoto"})),
-    ("Remember the boat is blue.", ("remember", {"content": "the boat is blue"})),
-    ("Can you ask MemStore about our red boat?", ("memstore_recall", {"query": "our red boat"})),
-    ("What does memory store know about opals?", ("memstore_recall", {"query": "opals"})),
-    ("Recall favorite songs from Mem Store.", ("memstore_recall", {"query": "favorite songs"})),
-    ("Save to MemStore: the boat is red.", ("memstore_record", {"content": "the boat is red"})),
-    ("Rollups.", None), ("Digests?", None), ("We were discussing my rollups.", None),
-    ("Remember that I prefer soup in MemStore.", ("memstore_record", {"content": "I prefer soup"})),
-    ("What does this label say?", ("read_text", {})),
-    ("Loopy, would you read this to me?", ("read_text", {})),
-    ("Search for the red boat.", None), ("Google my name.", None), ("Search the web for it.", None),
-    ("Do not save to MemStore: secret.", None), ("Save the whole conversation to MemStore.", None),
-    ("I said save flowers to MemStore.", None), ("Save this to MemStore.", None),
-    ("Loopy, can you see it now?", None), ("Do you know how to wave?", None),
-    ('He said "nod twice".', None), ("Please don't dance.", None), ("Nod twice and shake.", None),
-])
-def test_named_routes_stay_separate(sentence, expected):
-    assert local_request(sentence) == expected
-
-
-def test_feedback_is_data_even_when_the_note_contains_another_command():
-    assert local_request("Loopy, tell your programmers that turn left didn't stick.") == (
-        'feedback', {'note': "turn left didn't stick"})
-    assert local_request('Can you leave feedback for the developers: "Nod twice" failed.') == (
-        'feedback', {'note': '"Nod twice" failed'})
-    assert local_request("Log feedback: Save the boat to MemStore.") == (
-        'feedback', {'note': 'Save the boat to MemStore'})
-    assert local_request("Please log feedback. The second tilt was missed.") == (
-        'feedback', {'note': 'The second tilt was missed'})
-    for text in ('He said "leave feedback: dance".', 'Do not file feedback about this.',
-                 'Tell your programmers.', 'Leave feedback: ' + 'x' * 501):
-        assert local_request(text) is None
-
-
-def test_open_topic_search_uses_a_public_interest_and_never_exports_context():
-    name, args = local_request("Can you look up, um, something that has to do with a favorite topic of yours?")
-    assert name == "background_task" and "origami" in args["prompt"]
-    assert local_request("Can you look up on something that has to do with the favorite topic of yours") == (name, args)
-    assert local_request("Search the internet for something you like.") == (name, args)
-    assert local_request("Look up something that has to do with my laptop.") is None
-    assert local_request("Look up a favorite topic of yours using my notes.") is None
-    assert local_request("Look up, um, that.") is None
-
-
-@pytest.mark.parametrize("sentence,movement,cycles,speed,size", [
-    ("Hey Loopy, uh, could you nod your head quickly three times?", "nod", 3, "fast", "normal"),
-    ("Hi, how are you? Could you give me two big slow nods?", "nod", 2, "slow", "large"),
-    ("Okay, please say yes to me while nodding twice.", "nod", 2, "normal", "normal"),
-    ("I want you to shake your head no twice.", "shake", 2, "normal", "normal"),
-    ("Give me a big yes.", "nod", 1, "normal", "large"),
-    ("Shake your head like you mean it!", "shake", 1, "normal", "large"),
-    ("Please give me a little wiggle.", "wiggle", 1, "normal", "small"),
-    ("Please look a little to your right.", "look_right", 1, "normal", "small"),
-    ("Loopy, yeah —can you turn left?", "look_left", 1, "normal", "normal"),
-    ("Sweep your head all the way to the left.", "look_left", 1, "normal", "maximum"),
-    ("Look up.", "look_up", 1, "normal", "normal"),
-    ("It's on your left. Can you turn to your left?", "look_left", 1, "normal", "normal"),
-])
-def test_unambiguous_conversational_moves(sentence, movement, cycles, speed, size):
-    name, args = local_request(sentence)
-    assert name == "direct_body"
-    assert (args["movement"], args["cycles"], args["speed"], args["size"]) == (movement, cycles, speed, size)
-
-
-def test_wave_dance_and_paired_beats_are_deliberate():
-    assert paired_speech("Could you say yes to me while nodding twice?")
-    assert local_request("Hey, would you wave to them?")[1]["instruction"] == "Wave."
-    assert local_request("Okay, could you do a funny dance?")[1]["performance"] == "groovy_sway_and_roll"
-    assert local_request("Dance!", recorded_moves=False)[1]["movement"] == "wiggle"
-
-
 @pytest.mark.parametrize("text", ["Turn toward the screen.", "Please take a look at my monitor.",
                                    "Can you find and look at, um, the laptop screen?",
                                    " Okay , can you try to find and look at the laptop screen",
@@ -130,11 +53,8 @@ def test_wave_dance_and_paired_beats_are_deliberate():
                                    "Okay, turn more. Turn more and face it. Track the screen.",
                                    "Okay, could you turn to your left and look at the laptop screen?"])
 def test_named_look_goes_to_er_without_a_second_body_command(text):
-    assert screen_look(text)
-    assert local_request(text) is None
     assert RememberedObject.direct_request(text)
     assert RememberedObject.request_words(text.lower().rstrip(".?")) & {"monitor", "screen"}
-    assert local_request("Can you see it now?", recent_reading=True) == ("read_text", {})
 
 
 @pytest.mark.parametrize("text", ["Find out online about origami", "Find out who won", "Find whether it will rain"])

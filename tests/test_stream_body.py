@@ -397,6 +397,32 @@ def test_no_step_goes_through_the_shell_to_get_there():
     assert motion._between(a, b) is not None
 
 
+@pytest.mark.parametrize("changed", [True, False])
+def test_the_jump_belongs_to_the_exchange_that_asked_for_the_count(bank, virtual, changed):
+    async def session():
+        async with play(bank) as p:
+            await asyncio.sleep(1.)
+            assert p.perform(dict(skill="wait_turn"), dict(skill="startle", when="word", word="three"))["status"] == "accepted"
+            run = p.body.run
+            p.say("one")
+            await asyncio.sleep(1.)
+            now = p.host.clock()
+            p.body.offer_words("request", "Count to three and jump on three.", now, mic_interval=(run.start - 3., run.start - .5))
+            assert not run.outcome
+            if changed:
+                p.body.offer_words("new", "How many eyes do you have?", now, mic_interval=(now - .4, now))
+                await asyncio.sleep(.2)
+                assert p.body.run is None and "spoken cue" in run.outcome
+                p.say("three")
+            else:
+                p.say("two", "three")
+            await asyncio.sleep(5.)
+            assert sum(e.get("doing") == "startle" for e in p.events("start")) == (0 if changed else 1)
+            assert p.policy.effect is None
+
+    virtual(session())
+
+
 def test_the_steps_and_what_is_told_of_them_are_the_same_with_what_goes_out_between(bank, virtual):
     async def session(halfway):
         asyncio.get_running_loop().now = 2000.  # small idle movements go by the time of day
@@ -767,6 +793,13 @@ def test_robotics_er_borrows_the_gaze_and_gives_it_back(bank, virtual):
                 assert ("Busy" in p.host.outputs.look_at(effect, 25., -8., ttl=2.)) == busy
                 await asyncio.sleep(1.6)
                 assert (p.motion.pose.yaw > 20) != busy
+                if not busy:
+                    # The search camera needs an actual measured pose while
+                    # it owns the gaze, before it hands the head back.
+                    at = p.host.clock()
+                    _, seen = p.policy.exposure(at)
+                    assert seen is not None and seen[2] > 20
+                    assert at - p.policy.measured_poses[-1][0] < .15
                 await asyncio.sleep(4.)
                 assert abs(p.motion.pose.yaw + 10) < 2.5 and p.body.total_failures == 0
 

@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Loopy · Listening room</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: auto; max-width: 76rem; padding: 2.2rem 4vw; background: #f7f5ee; color: #182b2b; font: 1rem/1.5 system-ui, sans-serif }
+  header, nav, .top, footer, .actions { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap }
+  header, .top, footer { justify-content: space-between }
+  h1 { font: 500 clamp(1.8rem,4vw,2.5rem)/1.2 Georgia,serif; letter-spacing: -.03em; margin: 0 }
+  h1 b { color: #176055; font: 800 .88em system-ui; letter-spacing: -.07em; margin-right: .28em }
+  button, select { color: inherit; background: none; border: 1px solid #bac5bf; border-radius: .55rem; padding: .54rem .86rem; font: 600 .9rem/1.35 system-ui; cursor: pointer }
+  button[aria-pressed=true] { background: #15564d; border-color: #15564d; color: white }
+  button:hover:enabled, select:hover { border-color: #15564d }
+  button:disabled { opacity: .4; cursor: auto }
+  :focus-visible { outline: 3px solid #a7470a; outline-offset: 2px }
+  nav { margin-top: 1.5rem; border-top: 1px solid #d5d9d2; padding-top: 1rem }
+  #pair { align-items: center; gap: .6rem; margin: .75rem 0 }
+  #pair:not([hidden]) { display: flex }
+  #compare { min-width: 8rem; background: #15564d; color: white }
+  #exchange { font-size: .94rem }
+  video.playing { outline: 3px solid #15564d; outline-offset: 2px }
+  select { min-width: 0; flex: 1; font-size: 1.03rem; text-overflow: ellipsis; background: white }
+  small, footer, p { font-size: .85rem; color: #465c59 }
+  small { font-variant-numeric: tabular-nums }
+  main { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit,minmax(min(24rem,100%),1fr)) }
+  article { background: #fffefa; border: 1px solid #d7ddd6; border-radius: 1rem; overflow: hidden }
+  .top { padding: .85rem 1.2rem; border-bottom: 1px solid #e5e6e1 }
+  h2 { font-size: 1.02rem; margin: 0 }
+  h2 span { font-weight: normal; font-size: .9rem; margin-left: .6rem }
+  video { display: block; width: 100%; height: clamp(11rem,31vh,21rem); background: #202626 }
+  body:not(.watch) video, body:not(.watch) time, h2 span:empty { display: none }
+  .lines { padding: .7rem; max-height: max(22rem,55vh); overflow: auto; scrollbar-color: #aabdb5 transparent }
+  .watch .lines { max-height: max(13rem,26vh) }
+  .line { display: block; width: 100%; font: inherit; text-align: left; border: 0; padding: .6rem .75rem; border-radius: .5rem; overflow-wrap: anywhere }
+  .line b { display: block; color: #5b645f; font-size: .8rem; font-weight: 600; margin-bottom: .15rem }
+  .hers { background: #eff5f0 }
+  .hers b, a { color: #15564d }
+  .watch .line:hover { background: #f9eedf }
+  .line.current { box-shadow: inset 3px 0 #c95721; background: #fcecd5 }
+  time { float: right; font-variant-numeric: tabular-nums; color: #775033; font-size: .8rem }
+  #picks { margin-top: 1rem }
+  #picks .actions { justify-content: space-between }
+  #voted { display: block; margin-top: .2rem }
+  #tally { cursor: pointer; color: #15564d }
+  table { width: 100%; margin: .9rem 0; border-collapse: collapse; font-variant-numeric: tabular-nums }
+  th, td { padding: .5rem; border-bottom: 1px solid #d5d9d2; text-align: center; overflow-wrap: anywhere }
+  th:first-child { text-align: left }
+  th::first-letter { text-transform: uppercase }
+  th:last-child { white-space: nowrap }
+  th span { display: block; font-weight: normal; font-size: .8rem; color: #465c59 }
+  footer { margin-top: 1rem; padding-top: .7rem; border-top: 1px solid #d5d9d2 }
+  @media (max-width: 42rem) {
+    body { padding-top: 1rem }
+    header { gap: .9rem }
+    nav { margin-top: 1rem }
+    button, select { padding: .58rem }
+    th, td { padding: .4rem .15rem; font-size: .86rem }
+    th span { font-size: .7rem }
+    .lines { max-height: 20rem }
+    .watch .lines { max-height: 11rem }
+  }
+</style>
+<header>
+  <h1><b>Loopy</b> Listening room</h1>
+  <div class="actions">
+    <button id="read" aria-pressed="true">Read</button>
+    <button id="listen" aria-pressed="false">Watch &amp; listen</button>
+    <button id="reveal" aria-pressed="false">Reveal voices</button>
+  </div>
+</header>
+<nav aria-label="Scene">
+  <button id="prev" aria-label="Previous scene">←</button>
+  <select id="scene" aria-label="Choose a scene"></select>
+  <small id="count"></small>
+  <button id="next" aria-label="Next scene">→</button>
+</nav>
+<p id="guide"></p>
+<div id="pair" hidden>
+  <select id="exchange" aria-label="Choose a visitor line for both takes"></select>
+  <button id="compare" aria-live="polite">Play A then B</button>
+</div>
+<main></main>
+<aside id="picks" hidden>
+  <div class="actions">
+    <div>
+      <strong id="prompt">Which feels more like Loopy?</strong>
+      <small id="voted" aria-live="polite"></small>
+    </div>
+    <div class="actions" role="group" aria-labelledby="prompt">
+      <button id="chooseA">Take A</button>
+      <button id="tie">Tie</button>
+      <button id="chooseB">Take B</button>
+    </div>
+    <button id="tally" aria-controls="scores" aria-expanded="false">Show picks by voice</button>
+  </div>
+  <div id="scores" hidden></div>
+</aside>
+<footer>
+  <span>Synthetic visitors · Recorded simulator poses and sound · A fresh shuffle for each scene</span>
+  <a href="key.json">Run key</a>
+</footer>
+<script type="application/json" id="takes"><!--TAKES--></script>
+<script>
+  const el = id => document.getElementById(id)
+  const main = document.querySelector("main"), scene = el("scene")
+  const scenes = Object.entries(JSON.parse(el("takes").textContent))
+  const add = (parent, tag, text = "") => {
+    const node = document.createElement(tag)
+    node.textContent = text
+    parent.append(node)
+    return node
+  }
+  const pause = except => document.querySelectorAll("video").forEach(v => { if (v !== except) v.pause() })
+  const stamp = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0")
+  const pressed = (id, value) => el(id).setAttribute("aria-pressed", String(value))
+  let index = 0, watching = false, revealed = false
+  const titles = scenes.map(([name], i) => {
+    const plain = name.replace(/^\d+\s+/, "")
+    add(scene, "option").value = String(i)
+    return (i + 1) + " · " + plain.charAt(0).toUpperCase() + plain.slice(1)
+  })
+
+  const exchange = el("exchange"), compare = el("compare")
+  // Keep transcript and performance judgments separate. The page never
+  // writes to disk, contacts a service or carries an A/B label across scenes.
+  const choices = [new Map(), new Map()]
+  const pairs = scenes.filter(([, takes]) => takes.length === 2)
+  const keys = ["chooseA", "chooseB", "tie"]
+  const voiceName = take => take.voice + " · " + take.model
+  function updatePicks(scores = false) {
+    const picks = choices[Number(watching)]
+    titles.forEach((title, i) => scene.options[i].textContent = (picks.has(i) ? "✓ " : "") + title)
+    el("picks").hidden = scenes[index][1].length !== 2
+    keys.forEach((key, i) => pressed(key, picks.get(index) === i))
+    el("voted").textContent = (watching ? "Watch & listen" : "Read") + " · " + picks.size + " of " +
+      pairs.length + " picked in this tab. Reloading clears picks."
+    el("scores").hidden = !scores
+    el("tally").textContent = scores ? "Hide picks" : "Show picks by voice"
+    el("tally").setAttribute("aria-expanded", String(scores))
+    el("scores").replaceChildren()
+    if (!scores) return
+    const voices = [...new Set(pairs.flatMap(([, takes]) => takes.map(voiceName)))].sort()
+    const table = add(el("scores"), "table")
+    add(table, "caption", "Your picks across pairs")
+    const head = add(add(table, "thead"), "tr")
+    for (const title of ["Mode", ...voices, "Tie"]) {
+      const [voice, model] = title.split(" · ")
+      const cell = add(head, "th", voice)
+      cell.scope = "col"
+      if (model) add(cell, "span", " " + model)
+    }
+    const body = add(table, "tbody")
+    choices.forEach((chosen, mode) => {
+      const row = add(body, "tr")
+      add(row, "th", mode ? "Watch & listen" : "Read").scope = "row"
+      const counts = new Map()
+      for (const [pos, pick] of chosen) {
+        const key = pick === 2 ? "Tie" : voiceName(scenes[pos][1][pick])
+        counts.set(key, 1 + (counts.get(key) ?? 0))
+      }
+      for (const key of [...voices, "Tie"]) add(row, "td", counts.get(key) ?? 0)
+    })
+  }
+  keys.forEach((key, i) => {
+    el(key).onclick = () => {
+      const picks = choices[Number(watching)]
+      if (picks.get(index) === i) picks.delete(index)
+      else picks.set(index, i)
+      updatePicks(!el("scores").hidden)
+    }
+  })
+  el("tally").onclick = () => updatePicks(el("scores").hidden)
+  let playing = null
+  const visitors = take => take.lines.filter(([, who]) => who !== "Loopy")
+  function exchanges(takes) {
+    exchange.replaceChildren()
+    el("pair").hidden = true
+    if (!watching || takes.length !== 2) return
+    const [a, b] = takes.map(visitors)
+    if (!a.length || a.length !== b.length || a.some(([, who, text], i) => who !== b[i][1] || text !== b[i][2])) return
+    a.forEach(([, , words], i) => add(exchange, "option", (i + 1) + " · " + words))
+    el("pair").hidden = false
+  }
+  function resetPair() {
+    playing?.video.classList.remove("playing")
+    playing = null
+    compare.textContent = "Play A then B"
+  }
+  function playTake(i) {
+    const n = exchange.selectedIndex, lines = visitors(scenes[index][1][i])
+    const video = main.querySelectorAll("video")[i]
+    pause()
+    const turn = playing = {i, video, until: (lines[n + 1]?.[0] ?? Infinity) - .1}
+    video.classList.add("playing")
+    compare.textContent = i ? "Stop B" : "Stop A"
+    video.currentTime = Math.max(0, lines[n][0] - .25)
+    video.play().then(() => {
+      if (playing === turn && window.innerWidth < 672) video.scrollIntoView({block:"nearest"})
+    }).catch(() => {
+      if (playing !== turn) return
+      // A browser may need a second user gesture for the next video.
+      turn.retry = true
+      compare.textContent = i ? "Play B" : "Play A"
+    })
+  }
+  function advance(video) {
+    if (playing?.video !== video || (!video.ended && video.currentTime < playing.until)) return
+    const first = playing.i === 0
+    resetPair()
+    video.pause()
+    if (first) playTake(1)
+  }
+  compare.onclick = () => {
+    if (!playing) playTake(0)
+    else if (playing.retry) playTake(playing.i)
+    else { resetPair(); pause() }
+  }
+  exchange.onchange = () => { resetPair(); pause() }
+
+  function show(take, i) {
+    const card = add(main, "article"), top = add(card, "div")
+    top.className = "top"
+    const heading = add(top, "h2", "Take " + String.fromCharCode(65 + i))
+    add(heading, "span")
+    add(top, "small", take.source === "speaker" ? "Speaker transcript" : "Model captions · may include unheard words")
+    const video = add(card, "video")
+    video.setAttribute("aria-label", heading.firstChild.textContent)
+    video.controls = video.playsInline = true
+    video.preload = watching ? "metadata" : "none"
+    video.src = take.label + ".mp4"
+    video.onplay = () => {
+      if (playing?.video !== video) resetPair()
+      pause(video)
+    }
+    video.onpause = () => {
+      if (playing?.video === video && video.paused && !video.ended) resetPair()
+    }
+    video.onended = () => advance(video)
+    const lines = add(card, "div")
+    lines.className = "lines"
+    const items = take.lines.map(([t, who, words]) => {
+      const item = add(lines, watching ? "button" : "div")
+      item.className = who === "Loopy" ? "line hers" : "line"
+      add(item, "time", stamp(t))
+      add(item, "b", who)
+      item.append(document.createTextNode(words))
+      if (watching) item.onclick = () => {
+        resetPair()
+        pause(video)
+        video.currentTime = Math.max(0, t - .45)
+        video.play().catch(() => {})
+      }
+      return item
+    })
+    let active = -1
+    video.ontimeupdate = () => {
+      advance(video)
+      let current = -1
+      take.lines.forEach(([t], n) => { if (t <= video.currentTime) current = n })
+      if (active === current) return
+      items[active]?.classList.remove("current")
+      active = current
+      if (active < 0) return
+      const item = items[active]
+      item.classList.add("current")
+      // Follow the voice inside its own transcript, without scrolling
+      // the page or displacing the other take on a narrow screen.
+      const box = lines.getBoundingClientRect(), row = item.getBoundingClientRect()
+      if (row.top < box.top || row.bottom > box.bottom) {
+        lines.scrollTop += row.top - box.top - 10
+      }
+    }
+  }
+  function nameVoices(reveal) {
+    revealed = reveal
+    main.querySelectorAll("h2 span").forEach((label, i) => {
+      const take = scenes[index][1][i]
+      label.textContent = reveal ? voiceName(take) : ""
+    })
+    pressed("reveal", reveal)
+    el("reveal").textContent = reveal ? "Hide voices" : "Reveal voices"
+  }
+  function openScene(n, watch = watching, reveal = false) {
+    resetPair()
+    pause()
+    index = scene.selectedIndex = n
+    watching = watch
+    document.body.classList.toggle("watch", watch)
+    el("prev").disabled = n === 0
+    el("next").disabled = n + 1 === scenes.length
+    el("count").textContent = (n + 1) + " / " + scenes.length
+    pressed("read", !watch)
+    pressed("listen", watch)
+    exchanges(scenes[n][1])
+    el("guide").textContent = watch
+      ? el("pair").hidden ? "Select a line to play from that moment."
+        : "Choose a visitor line to compare both replies, or select any line in a transcript to keep watching."
+      : "Which sounds more like Loopy on the page? Read both takes before listening. The speaker transcript can mishear her."
+    main.replaceChildren()
+    scenes[n][1].forEach(show)
+    nameVoices(reveal)
+    updatePicks()
+  }
+  el("prev").onclick = () => openScene(index - 1)
+  el("next").onclick = () => openScene(index + 1)
+  scene.onchange = () => openScene(scene.selectedIndex)
+  el("read").onclick = () => openScene(index, false, revealed)
+  el("listen").onclick = () => openScene(index, true, revealed)
+  el("reveal").onclick = () => nameVoices(!revealed)
+  if (scenes.length) openScene(0)
+</script>
+</html>

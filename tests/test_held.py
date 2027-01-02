@@ -86,6 +86,28 @@ def test_it_takes_words_and_an_alarm():
     assert knows.on
 
 
+def test_words_that_it_does_not_know_count_once_somebody_has_understood_them():
+    """"Up you go", for which there is the quick decision."""
+    knows = spoken("Up you go")
+    knows.alarm(1.)
+    assert not knows.on
+    knows.meant(1.4, "takes", .5)  # she was lifted while it was being understood
+    assert knows.on and not knows.down(1.4)
+    knows.meant(20., "puts_down", 19.)
+    assert knows.down(20.)
+    knows = Held()
+    knows.meant(1., "takes", .2)
+    assert not knows.on  # words alone lift nobody
+    knows.alarm(30., free=False)
+    assert not knows.on  # nor does her own dance
+    knows.alarm(31.)
+    assert knows.on
+    knows = Held()
+    knows.meant(1., "takes", .2)
+    knows.alarm(62.)  # that was more than a minute ago
+    assert not knows.on
+
+
 def test_a_line_that_grows_or_is_written_down_twice_says_it_once():
     knows = Held()
     for i, words in enumerate(("Up", "Up I carry", "Up I carry you", "Up I carry you. Ahoy", "Up I carry you. Ahoy there")):
@@ -419,7 +441,7 @@ def test_every_reading_is_kept(tmp_path):
 
 
 def test_the_switch():
-    assert parser().parse_args([]).held == "off"
+    assert parser().parse_args([]).held == "auto"
     with pytest.raises(ValueError, match="--held needs"):
         validate_args(parser().parse_args(["--held", "on"]))
     assert held.LETS_GO_S > 120.

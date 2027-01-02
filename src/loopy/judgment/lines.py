@@ -15,10 +15,11 @@ import asyncio
 import contextlib
 import json
 import logging
-import os
 import time
 from collections import deque
 from pathlib import Path
+
+from loopy.runtime import backends
 
 LOG = logging.getLogger("loopy.lines")
 WORKER = Path(__file__).with_name("lines_worker.py")
@@ -35,7 +36,7 @@ class LineReader:
     MANY = 8  # lines in one question
 
     def __init__(self, model, python, *, command=None):
-        self.command = command or [str(python), "-I", "-u", str(WORKER), str(model)]
+        self.command = command or backends.command("lines", python, WORKER, model)
         self.process = self.task = self.device = None
         self.fault = "starting"
         self.names, self.waiting, self.found, self.took = [], {}, deque(maxlen=64), deque(maxlen=100)
@@ -73,7 +74,7 @@ class LineReader:
         self.waiting, self.found, self.era = {}, deque(maxlen=64), self.era + 1
 
     async def _open(self):
-        env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LD_LIBRARY_PATH") if k in os.environ}  # nobody's keys
+        env = backends.around("LD_LIBRARY_PATH")
         self.process = await asyncio.create_subprocess_exec(*self.command, env=env, stdin=asyncio.subprocess.PIPE,
                                                             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL, limit=1 << 20)
         try:

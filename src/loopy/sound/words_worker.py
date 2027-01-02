@@ -91,18 +91,24 @@ class Reader:
             if self.guess is None:
                 self.guess = self.net.decoder(None if self.last is None else mx.array([[self.last]], dtype=mx.int32), self.hidden)
             out, (h, c) = self.guess
-            odds = np.array(self.net.joint(seen, out.astype(seen.dtype)).astype(mx.float32)).ravel()
-            for name in self.names:
-                k = self._spelled(name)
-                odds[name[k]] += self.boost[k]
-            piece = int(odds.argmax())
-            if piece == self.blank:
-                odds[self.blank] = -np.inf
-                odds = np.exp(odds - odds.max())
-                self.unfinished = float(odds[self.inside].sum() / odds.sum())
+            piece = self._pick(np.array(self.net.joint(seen, out.astype(seen.dtype)).astype(mx.float32)).ravel())
+            if piece is None:
                 break
             self.said.append((piece, self.frame))
             self.last, self.hidden, self.guess = piece, (h.astype(seen.dtype), c.astype(seen.dtype)), None
+
+    def _pick(self, odds):
+        """The likeliest piece, with the push for a name, or None for nothing more in this look."""
+        for name in self.names:
+            k = self._spelled(name)
+            odds[name[k]] += self.boost[k]
+        piece = int(odds.argmax())
+        if piece != self.blank:
+            return piece
+        odds[self.blank] = -np.inf
+        odds = np.exp(odds - odds.max())
+        self.unfinished = float(odds[self.inside].sum() / odds.sum())
+        return None
 
     def _spelled(self, name):
         """How many pieces of the name have just been written."""
@@ -200,8 +206,8 @@ class Listener:
             self.reader.said.clear()
 
 
-def main():
-    listener = Listener(Reader(sys.argv[1]))
+def main(reader=Reader):
+    listener = Listener(reader(sys.argv[1]))
     for looks in (*range(1, Reader.MOST + 1), *[1] * 20):  # the first of each size is slow
         listener.reader.read(np.zeros(looks * LOOK, np.float32))
     waiting, more = deque(), threading.Event()

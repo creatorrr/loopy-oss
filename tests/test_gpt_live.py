@@ -15,7 +15,6 @@ from loopy.prompts.character import GREETING as NEW_GREETING
 from loopy.prompts.texts import GREETING
 from loopy.providers import gpt_tools
 from loopy.providers.gemini_contracts import GeminiConfig, ProviderFault
-from loopy.providers.gpt_intent import local_request
 from loopy.providers.gpt_live import GPTConfig, GPTLiveProvider
 from loopy.providers.gpt_media import (
     CameraTrack,
@@ -28,6 +27,7 @@ from loopy.runtime import app
 from loopy.runtime.arguments import GPT_LIVE_MODEL, parser, validate_args
 from loopy.runtime.runtime import State, Supervisor
 from loopy.runtime.tools import runtime_tools
+from tests.old_requests import local_request
 from tests.test_gemini_runtime import Outputs, until, video_fixture
 from tests.test_live_history_integration import live_host
 from tests.test_loopy_host import frame
@@ -129,11 +129,6 @@ def test_gpt_play_uses_separate_voice_and_er_credentials():
     assert provider_credentials(args, keys.get) == ("speech", None)
     with pytest.raises(RuntimeError, match="OPENAI_API_KEY"):
         provider_credentials(args, {}.get)
-
-
-def test_gpt_mac_sleep_prompt():
-    from loopy.operator.partner import SCRIPT
-    assert local_request(SCRIPT[4]) == ("runtime_sleep", {})
 
 
 @pytest.mark.parametrize("failure", ["timeout", "invalid_answer", "denied"])
@@ -1005,12 +1000,6 @@ async def test_disconnect_revokes_motion_and_pending_playback():
         assert not provider.queued_audio_seconds
 
 
-@pytest.mark.parametrize("text", ["Sam, nod twice", "Don't nod", 'She said “nod twice”',
-                                  "Remember this", "Look up that", "If I ask you to wave", "Nod 17"])
-def test_ambiguous_requests_abstain(text):
-    assert local_request(text) is None
-
-
 async def test_chord_book_club_offer_and_withdrawal(tmp_path):
     async with live_host(tmp_path, transport=FakePeer, adapter=GPTLiveProvider, config=GPTConfig()) as rig:
         host, peer = rig.host, rig.sockets[0]
@@ -1519,18 +1508,6 @@ async def test_unfinished_clause_survives_live_transcript_jitter():
         assert not outputs.effects
 
 
-def test_explicit_subject_is_bound_locally():
-    assert local_request("Remember this: my book club meets on Tuesday.") == (
-        "remember", {"content": "my book club meets on Tuesday"})
-    assert local_request("Look this up.") is None
-    assert local_request(" Loopy , please , go to sleep . ") == ("runtime_sleep", {})
-    assert local_request("What did I call my imaginary boat ? ") == (
-        "recall_memory", {"query": "my imaginary boat"})
-    assert local_request("Nod 2 times while saying yes") == (
-        "direct_body", {"instruction": "Nod twice.", "purpose": "request", "movement": "nod",
-                        "cycles": 2, "size": "normal", "speed": "normal", "endpoint": "return"})
-
-
 @pytest.mark.parametrize('words, expected', [
     ('Loopy, nod your head up and down twice, quickly.', ('nod', 2, 'fast', 'normal', 'return')),
     ('Give me three slow small nods.', ('nod', 3, 'slow', 'small', 'return')),
@@ -1580,12 +1557,10 @@ def test_opposite_preserves_count_pace_and_endpoint():
 
 def test_continue_a_turn_preserves_its_direction_and_accepts_an_explicit_hold():
     from loopy.contracts.spoken_motion import revise_movement
-    from loopy.providers.gpt_intent import directional_turn
 
     _, command = local_request('Turn to your left.')
     more = revise_movement('Okay, can you turn a little bit more?', command)
     assert more['movement'] == 'look_left' and more['size'] == 'small'
-    assert directional_turn(more['instruction'])
     full = revise_movement('All the way and stay there.', more)
     assert full['size'] == 'maximum' and full['hold_across_interruptions']
     assert revise_movement('Twice.', command)['endpoint'] == 'return'
@@ -1636,20 +1611,6 @@ def test_snapshot_labels_attribution_and_omits_incomplete_or_withdrawn_reports()
     assert saved_selection(memory) == [dict(text="A red boat", source="user correction"),
                                        dict(text="May be a hobby.", source="inference")]
     assert not saved_selection(dict(memory, invalidation_pending=True))
-
-
-def test_gpt_memory_and_performance_language_is_explicit():
-    assert local_request("What do I call my imaginary boat?") == ("recall_memory", {"query": "my imaginary boat"})
-    assert local_request("How do I make pancakes?") is None
-    assert local_request("Remember this view as my desk.") == ("remember", {"content": "my desk", "include_view": True})
-    assert local_request("Do you recognize this view?")[1]["include_view"]
-    assert local_request("Please remember my desk.")[1] == {"content": "my desk"}
-    assert local_request("Show me how that made you feel.")[0] == "direct_body"
-    assert local_request("Wave goodbye.")[0] == "direct_body"
-    assert local_request("Loopy, please wave hello.")[0] == "direct_body"
-    assert local_request("Stop looking for it; nod your head once.")[1]["movement"] == "nod"
-    assert local_request("Stop looking for it; don't nod your head.") is None
-    assert local_request("Don't wave goodbye.") is None
 
 
 async def test_last_save_correction_needs_a_matching_confirmed_receipt():
@@ -1725,10 +1686,6 @@ async def test_dance_caption_and_delegation_share_one_performance():
         peer.function("dance", 12400, routine="little_giant")
         await until(lambda: len(calls) == 3)
         assert calls == ["torso_twist", "little_giant", "little_giant"]
-        assert local_request("Like a torso twist.")[1]["performance"] == "torso_twist"
-        assert local_request("Can you do the Level Up dance?")[1]["performance"] == "level_up"
-        assert not local_request("It feels like you're not really able to dance.")
-        assert not local_request("Don't do another one.")
 
 
 @pytest.mark.parametrize("stream", [True, False])

@@ -252,7 +252,7 @@ class FirstWords:
         if self.state == "runs" and now - self.given < self.reserve_s and (self._more() or self._torn(now)):
             self._drop(now)
         if self.untold is not None and now - max(voice._replied_at, self.loud) > TELL_S:
-            voice._append("instructions", self.untold.format(" ".join(self.unheard.split())[-300:] or "…"))
+            voice._unheard_note(self.untold.format(" ".join(self.unheard.split())[-300:] or "…"))
             self.untold = None
         if self.owes is not None and him is not None and him.words and now - self.owes > OWES_S and voice.silent:
             if self.quiet(him, now) >= (OWES_S if how_open(him.words) < 2 else 2 * OWES_S) and voice._current():

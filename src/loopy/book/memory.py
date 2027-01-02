@@ -80,6 +80,14 @@ CONFIDED = re.compile("|".join((  # what people say when it is for her alone. On
     r"|\b(?:hamare|humare|(?:hum|ham) (?:dono|donon) ke) beech\b|\b(?:raaz|secret) (?:hai|ki baat|rakh)|\bapne tak (?:hi )?rakh")), re.I)
 
 
+def confided(text):
+    """Apply the same rule to a live caption, an invitation and the written book.
+
+    A Hindi ज़ can also arrive as a single ज़ from a recogniser.
+    """
+    return CONFIDED.search(unicodedata.normalize("NFC", text)) is not None
+
+
 def pieces(head, lines, most=APPEND_BYTES):
     """As few texts as hold these lines, because the voice takes so much at a time. Each says what it is."""
     texts = [head]
@@ -95,11 +103,21 @@ def shares(what, text):
     return sum(any(alike(w, k) for k in there) for w in words) / len(words) if words else 0.
 
 
+class Recollection(dict):
+    """Keep the evidence's access rules local. Only the ordinary answer goes on the wire."""
+
+    def __init__(self, text, tell, lines, *, source=None):
+        super().__init__(status="found", text=text, tell=tell)
+        self.permissions = tuple(line.hear if line.hear == ANYONE else tuple(line.hear) for line in lines)
+        self.source = source  # an index into last, never part of the tool response
+
+
 class Memory:
     """One for the whole of Play, on the host's loop. ``store`` opens a connection to her store on an earlier thread, or is None, and ``strange`` says whether a voice was just heard that is nobody's."""
 
     def __init__(self, shelf, store=None, *, keeps=False, strange=lambda: False, clock=time.monotonic):
         self.shelf, self.store, self.keeps, self.strange, self.clock = shelf, store, keeps, strange, clock
+        self.withheld_for_visit = False
         self.era = 0  # grows when something is forgotten, so that nothing on its way comes any more
         self.faces, self.voices = {}, {}  # {name: (since when, until when)}, and {name: when last heard}
         self.doubts = {}  # {name: since when the gallery is not sure of them any more}
@@ -167,16 +185,22 @@ class Memory:
 
     # What comes to mind.
 
-    def brief(self, now, told):
+    def brief(self, now, told, *, public_only=False, present=None):
         """New texts for a voice that has been ``told`` {name: the lines so far}. Nothing twice, and nothing that somebody here may not hear."""
+        if self.withheld_for_visit:
+            return []
         room, texts = self.room(now), []
         for name in [name for name in told if name not in ("", DREAM) and name not in self.faces and name not in self.voices]:
             del told[name]
             texts.append(NOT_THEM.format(name=name))
         for name in self.known(now):
+            if present is not None and name not in present:
+                continue
             if name in told and now - self.came < ALONE_S:
                 continue
-            fresh = [line for line in self.shelf.read(name, room) if line.text not in told.get(name, ()) and not (line.bring and self.shelf.used(line))]
+            fresh = [line for line in self.shelf.read(name, room)
+                     if (not public_only or line.hear == ANYONE) and line.text not in told.get(name, ())
+                     and not (line.bring and self.shelf.used(line))]
             if fresh:
                 texts += pieces(KNOWS.format(name=name), [self.told(line) for line in fresh if not line.bring])
                 if bring := [line for line in fresh if line.bring][:2]:
@@ -189,7 +213,7 @@ class Memory:
             if others and ALSO not in told[name]:
                 told[name].add(ALSO)
                 texts.append(ALSO.format(name=name, others=" and ".join(others)))
-        if self.shelf.book.get("dreams") and any(name in told for name in self.known(now)) and TOLD_IT not in told.get(DREAM, ()):
+        if not public_only and self.shelf.book.get("dreams") and any(name in told for name in self.known(now)) and TOLD_IT not in told.get(DREAM, ()):
             if DREAM not in told or (dream := last_night(self.shelf)) and self.shelf.used(dream):
                 texts.append(self.dreamt())
                 told.setdefault(DREAM, set()).add(texts[-1])
@@ -227,9 +251,31 @@ class Memory:
                 return False
         return True
 
+    def _just_read(self, source, room):
+        """Recheck the most recent store result for the same person, without keeping another copy."""
+        if not source or not self.last or room.strangers or len(room.names) != 1 or not room.face:
+            return
+        at, line = self.last[-1]
+        if (self.era, self.came, room, at, line.of) != source or not 0 <= self.clock() - at <= 90:
+            return
+        if not line.of or set(line.of) & (self.shelf.gone.keys() | self.shelf.over):
+            return
+        if (room.may_hear(line.hear) and self.shelf.who_may(line.of) == line.hear
+                and not any(shares(row["find"], line.text) >= .5 for row in self.shelf.gone.values() if "find" in row)):
+            return line
+
     async def run(self, _name, args):
         """As ``outside.Outside`` answers: a ``status``, the words, and how to take them."""
+        if self.withheld_for_visit:
+            return dict(status="withdrawn", text="Set aside for this visit.")
         question, room, era = args["question"], self.room(self.clock()), self.era
+        # A local prefetch may have only a raw microphone transcript. Use
+        # its topic for lexical matching, never as a substitute for the
+        # actual question, speaker, dates, or access checks.
+        args = dict(args)
+        topic = args.pop("_shelf_question", question)
+        visitor = args.pop("_visitor_question", False)
+        again = args.pop("_just_read", None)
         self.counts["asked"] += 1
         if self._her_dream(question):
             return dict(status="found", text=self.dreamt().removeprefix(MARK).removesuffix(NOW_AND_THEN).strip())
@@ -238,10 +284,14 @@ class Memory:
             return dict(status="forgotten", text="That was to be forgotten.")
         if old and old.sure and self.talks.first(args):  # somebody's words or a certain day, which neither her book nor her store has
             return self._from(old, room)
-        fits = await asyncio.to_thread(self.shelf.find, question, room)
+        fits = await asyncio.to_thread(self.shelf.find, topic, room)
         near = [line for fit, line in fits if fit >= max(FITS, .8 * fits[0][0])][:3]
         only = [line for line in near if not any(ident.startswith("M-") for ident in line.of)]  # what her store does not have
-        answer = None if only or fits and fits[0][0] >= PLAIN else await self._recall(question, room)
+        answer = recent = None
+        if not (only or fits and fits[0][0] >= PLAIN):
+            if visitor and again and self.room(self.clock()) == room:
+                recent = self._just_read(again, room)
+            answer = recent or await self._recall(question, room, visitor=visitor)
         if self.era != era:
             return dict(status="forgotten", text="That was to be forgotten.")
         found, tell = [answer] if answer else only or near, FOUND
@@ -255,7 +305,10 @@ class Memory:
             return dict(status="nothing", text=NOTHING) if answer is not None or self.store is None else dict(status="no_answer", text=AWAY)
         self.last += [(self.clock(), line) for line in found]
         self.counts["found"] += 1
-        return dict(status="found", text=" ".join(self.told(line) for line in found), tell=tell)
+        source = None
+        if visitor and answer and not recent and answer.of:
+            source = era, self.came, room, self.last[-1][0], answer.of
+        return Recollection(" ".join(self.told(line) for line in found), tell, found, source=source)
 
     def _asks(self, room):
         """Whoever has just spoken, if they are surely here."""
@@ -276,15 +329,29 @@ class Memory:
         answer = None if near else await self._recall(question, self.listening)
         return " ".join(near) or (answer.text if answer else "")
 
-    async def _recall(self, question, room):
+    async def _recall(self, question, room, *, visitor=False):
         """The store's answer as a line, () if it has none that may be told here, or None if nobody answered."""
         if self.store is None:
             return None
         who = " and ".join(sorted(room.names)) or "somebody she doesn't know"
         rule = "" if room.names and not room.strangers else " Somebody is listening whom she doesn't know: only use what she could tell anybody, about herself, her body, her games, songs and jokes."
+        if visitor:
+            # Unlike a tool query, a microphone transcript is addressed TO Loopy.
+            # Never assign it to the last speaker when the room is ambiguous.
+            speaker = who if len(room.names) == 1 and room.face and not room.strangers else "an unidentified visitor"
+            pair = f"In 'you and me' or 'the two of us' the pair is Loopy and {speaker}. " if speaker == who else ""
+            if room.strangers or not room.names:
+                rule += " Leave other people's names out, even when Loopy can tell this part of her own story."
+            context = (f"The question is a direct quote from {speaker} speaking to Loopy. "
+                       f"In the question I, me, my refer to that visitor. You in either the question or the memories means Loopy. {pair}"
+                       "Give one fact about the person or subject asked about. Use names in the third person. "
+                       f"For an unidentified visitor, don't guess who they are or give personal details.{rule} Use at most 35 plain words.")
+        else:
+            context = f"Loopy asks for herself in the middle of a talk with {who}.{rule} Answer her as 'you', in at most 35 plain words."
+        context += " Only if a memory itself says that it was a dream or made up, say so."
         try:
             async with asyncio.timeout(RECALL_S), self.store(self.shelf.threads["hers"]) as store:
-                found = await store.recall(question, f"Loopy asks for herself in the middle of a talk with {who}.{rule} Answer her as 'you', in at most 35 plain words. Only if a memory itself says that it was a dream or made up, say so.")
+                found = await store.recall(question, context)
                 self.shelf.threads["hers"] = store.thread
         except (Refused, Lost, TimeoutError, OSError) as wrong:
             self.counts["faults"] += 1
@@ -313,7 +380,7 @@ class Memory:
         here = sorted({n for n, (_, until) in self.faces.items() if now - until < NEAR_S} | {n for n, at in self.voices.items() if now - at < NEAR_S})
         teller = LOOPY if who == LOOPY else who if who in here else here[0] if len(here) == len(room.names) == 1 and not room.strangers else ""
         row = dict(ident=ident, who=teller or who or "somebody", at=now, text=text, cut=cut, here=here, strangers=room.strangers, secret=False)
-        if who != LOOPY and CONFIDED.search(unicodedata.normalize("NFC", text)):
+        if who != LOOPY and confided(text):
             self.secret = now + SECRET_S, row["who"]
             for old in reversed(self.turns):
                 if now - old["at"] > SECRET_S or old["who"] not in (LOOPY, row["who"]):

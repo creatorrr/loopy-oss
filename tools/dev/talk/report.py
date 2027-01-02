@@ -33,7 +33,7 @@ def line(row):
         noise=lambda: f"[{r['what']}]", walks=lambda: f"[{r['who']} walks to {r['to']:g} deg, {r['distance']:g} m]", leaves=lambda: f"[{r['who']} leaves]",
         heard=lambda: f"    app heard      {r['text']!r}", spoke=lambda: f"    LOOPY          {r['text']}" + (f"  [{r['status']}]" if r.get("status") not in ("complete", None) else ""),
         delegated=lambda: f"        delegated  at {r['offset'] / 1000:.2f} of the connection's clock, {r['id'][-5:]}",
-        call=lambda: f"        CALL       {r['tool']} {short(r['args'])}  ({r['delegation'][-5:]})",
+        call=lambda: f"        CALL       {r['tool']} {short(r['args'])}  ({(r['delegation'] or 'local')[-5:]})",
         answer=lambda: f"        ANSWER     {r['tool']}: {short(r['output'])}", backend=lambda: f"        backend    {short(r['text'])}  ({r['delegation'][-5:]})",
         thought=lambda: f"        thought    {r['how']}, read {r['read']} ({r['kept']} kept), wrote {r['wrote']}, ${r['usd']}" if r["how"] != "completed" else None,
         body=lambda: f"            body {r['phase']:11s} {r['movement']}" + (f"  ({r['reason']})" if r.get("reason") else "") + (f"  {r['observation']}" if r.get("observation") else ""),

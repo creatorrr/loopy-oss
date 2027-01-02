@@ -23,7 +23,7 @@ cognition, memory and bounded research workers. Its Pi extension is the operator
 | perception | Tracking, identity, diarization and dashboard |
 | behavior | Local interpretation and wake policy |
 | judgment | Scene interpretation, addressee, reaction rules and idle activity |
-| providers | GPT-Live, Gemini Live, Duplex, Robotics ER and inference adapters |
+| providers | GPT-Live, Gemini Live 1, Gemini Live, Duplex, Robotics ER and inference adapters |
 | coordination | Python/Node process and protocol boundary |
 | operator | Commands and private control socket |
 | recording | Session capture and timestamp instrumentation |
@@ -73,7 +73,7 @@ up once more after four seconds. One thing does not wait for a call, besides a s
 after a good night with nobody else there (`judgment.orders.to_bed`). With the streaming body the app sends her to sleep by the words, 0.6 s after
 the last of them. If she has not said her own good night yet, the host waits for it, 2.5 s for its beginning and 6 s in all, whether the words or the
 helper sent her. A "stop" or "don't go" meanwhile keeps her up. `app.log` has a line with the time,
-the outcome and the reason for each call. The legacy grammar in `providers/gpt_intent.py` is offline only.
+the outcome and the reason for each call.
 `motion/dialogue.py` gives Gemma short conversational cues. The
 writer records starts and outcomes in `motion/movement_events.py`. The host
 passes these to the current provider outside the motor loop.
@@ -82,6 +82,15 @@ GPT-Live's instructions are put together in `prompts/play.py`: who Loopy is and 
 she is with people, then what she can do (`prompts/play_functions.py`), with a
 paragraph only for what is there. She knows no names of functions. Which one is
 called, and with what, is the backend's business (`providers/gpt_tools.py`).
+
+`providers/live1.py` is the second voice for Play, Gemini Live 1. It shares with GPT-Live
+what belongs to the body and the room (`PlayProvider`), and differs in the talk itself. There is no
+helper behind it: the model calls the functions of `gpt_tools.py` over its own
+connection, and `providers/live1_turns.py` reads from the words what a line asked for, so
+that a call made too late or for somebody else is refused. Notes about the room wait for a pause. A
+look into her book holds back what the model has begun to say until the answer is there. Its
+instructions are in `prompts/live1.py`. `book/trial.py` gives the whole app a private copy of what she remembers, and a
+store that refuses every call but a question. At the end it checks that nothing of the original has changed.
 
 With the streaming body the voice and the body ask one judgment whom a line
 was meant for: Loopy, somebody else, somebody else although it is about Loopy,
@@ -162,6 +171,10 @@ proposal before a change. It re-reads the subscription before submitting it.
 New speech withdraws an outstanding read. A write with an uncertain result
 is never retried automatically.
 
+The models run in processes of their own, each behind a pipe with the same questions and answers whoever runs it.
+`runtime/backends.py` picks that program: PyTorch and MLX as on the Mac, or with `LOOPY_BACKEND` onnxruntime or
+llama.cpp for converted files, which Linux and Windows can run too.
+
 On the Mac, `perception/reading.py` runs Vision on request, off the motor
 and audio loops, using the existing pre-WebRTC image. It opens no camera.
 Only the current turn can receive the result. Retrieved notes, rollups and
@@ -221,8 +234,8 @@ or for a voice that is not in it, lines are given out by direction and lips as b
 With the streaming body, `runtime/lookout.py` ties looking around together.
 `motion/look_around.py` plans the stops. `StreamBody` plays them as it plays
 a performance, so every stop, hold and lease ends them. A direction that
-somebody only asks her to look in is such a plan as well (`Stay`). With `--keeps-looking on`
-it is a `Watch` (`motion/keeps_looking.py`), which also takes over from the object track as long as
+somebody only asks her to look in is such a plan as well (`Stay`). With `--keeps-looking`, which is
+on by itself with this body, it is a `Watch` (`motion/keeps_looking.py`), which also takes over from the object track as long as
 the thing stands still, and outlives that track. `perception/views.py`
 takes the pictures. `Stills` waits until two pictures in a row show a still
 head, dates the picture by its exposure and publishes it on the hub for
@@ -267,9 +280,14 @@ notices when somebody turns or lifts her. The motion sensor in the head only
 raises a doubt, which hides every place. Then the points that a picture
 shares with those from before say by how much Loopy was turned, and all
 places turn with it. If nothing fits for a while, they are let go. With
-`--held on` `perception/held.py` tells from people's words, that sensor and its
+`--held`, which is on by itself with a camera, `perception/held.py` tells from people's words, that sensor and its
 gyroscope whether somebody has her in their hands. `StreamBody` then keeps her
 torso still for them.
+
+Whoever chooses `--decide on` with Gemini gets three more answers with every line:
+whether somebody takes her in their hands, what her eyes are to stay on, and
+whether a game on her chest is over (`ALSO` in `judgment/decide.py`).
+`Quick.signs` hands them to `StreamBody`, and the fixed words go on beside them.
 
 <p align="center">
   <a href="illustrations/README.md"><picture>
@@ -343,7 +361,7 @@ With `--deep-thought on` Loopy can go quiet over a question (`runtime/deep_thoug
 question back. It gets her account of herself, the last minutes of the talk and what her own pages have on it, without the names that she
 knows. Her body plays the daydream of her pauses and looks back at whoever speaks. A small model weighs what people say meanwhile. The thought
 goes to the voice in a gap, is kept for whoever asks if they have gone on, and is dropped if they don't want it. If something in it was told in
-confidence and somebody has come in since, it is let go. It outlives a planned new connection, and no sleep, nor a line that breaks, for then she sleeps. Unasked she does this once in ten minutes at most.
+confidence and somebody has come in since, it is let go. It outlives a planned new connection, and no sleep, nor a line that breaks, for then she sleeps. Her helper decides what is worth it, whatever the words were. What she wants to think over herself comes once in ten minutes at most, and all of it costs ten dollars at most in one run of the app.
 
 Programmer feedback is a separate SQLite object kind. An explicit request
 uses the coordinator's request ledger. Optional feedback during a quiet

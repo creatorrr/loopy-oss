@@ -59,9 +59,9 @@ class Lines:
             return out.masked_fill(~may, -1e4).softmax(-1).cpu().tolist()
 
 
-def main():
+def main(reader=Lines):
     os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", TOKENIZERS_PARALLELISM="false")
-    read = Lines(sys.argv[1])
+    read = reader(sys.argv[1])
     for text in ("room: Hello", "room: Hello there, Loopy, how was your day? " * 3):  # the first passes are slow
         read([text])
     print(json.dumps({"names": read.names, "device": read.device}), flush=True)

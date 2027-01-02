@@ -364,7 +364,8 @@ def catalog(config, names, *, reader=False, memstore=False, workspace=False, obj
         add("own_mind", OWN_WISHES if config.own_mind == "wishes" else OWN_MIND)
     if memory:
         add("think_back", THINK_BACK + BACK_THEN * talks, ("question",), question=text(300), **(dict(said_by=described(dict(type="string"), "Only for somebody's own words: who said them, by name."),
-            when=described(dict(type="string"), "Only if they name a time: last night, Monday, 2026-05-04.")) if talks else {}))
+            when=described(dict(type="string"), "Only if they name a time: last night, Monday, 2026-05-04."),
+            exact=described(dict(type="boolean"), "True for what was said or happened on another day, however they ask. False for how things are, who somebody is and what they like.")) if talks else {}))
     if album:
         own = getattr(config, "own_pictures", False)
         add("take_picture", TAKE_PICTURE.replace(ASKED_FIRST, OWN_PICTURE) if own else TAKE_PICTURE, ("what", "of"), what=choice("take", *["hers"] * own, "not_that_one"), of=choice("people", "thing"), **dict(about=dict(type="string")) if own else {})
@@ -770,6 +771,16 @@ class Functions:
         for one in (*self.turns, *self.requests.values()):
             if one.scope == before:
                 one.scope = after
+
+    def native_call(self, call, scope, now, offset):
+        """One completed native tool call, using the same validation and turn ownership as Responses."""
+        ident = call["id"]
+        if ident in self.calls:
+            return
+        self.scope = scope
+        request = self.requests[ident] = Delegation(offset, now, scope, ident, finished=True)
+        item = dict(type="function_call", call_id=ident, name=call["name"], arguments=json.dumps(call.get("args", {})))
+        return self._called(request, {"item": item})
 
     def created(self, value, scope, now):
         d, self.scope = value["delegation"], scope

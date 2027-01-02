@@ -260,6 +260,14 @@ def test_whoever_has_asked_for_quiet_gets_it(words, hushes):
     assert (first >= 10 + her_will.HUSHED_S) == hushes
 
 
+@pytest.mark.parametrize("words", ["ये राज़ है।", "ये राज़ है।", "Ye raaz hai."])
+def test_a_confidence_is_recognized_in_either_spelling(words):
+    will = evening(mind=Mind())
+    assert not will.confided
+    will.heard(SimpleNamespace(text=words, at=10.))
+    assert will.confided
+
+
 def test_a_sad_hour_is_longer_than_the_grief_in_the_rules():
     """They count it for 18 seconds after the last word about it, and a moment of her own must not come so soon."""
     will = evening(mind=(mind := Mind()))

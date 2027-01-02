@@ -39,7 +39,7 @@ To see that everything works together, even before you have a robot or a key, tr
 | LOOPY_HOST | Reachy's network host name or IP, without `http://`. `reachy-mini.local` is its usual name |
 | LOOPY_HARDWARE_ID | The robot's own number, so that Loopy never moves somebody else's. With the host set, `scripts/loopy doctor` reads it and says what to write here. Check that this is your robot. It is also the `hardware_id` in `http://HOST:8000/api/daemon/status` |
 | OPENAI_API_KEY | Your own account with GPT-Live access. Background research and history selection may require additional model access. |
-| GEMINI_API_KEY and LOOPY_ER_PAID_TIER | Optional object search, and the [quick decision](operation.md#conversation-settings) if you choose it. Set the key and set the tier flag to 1 only for a paid-tier account. |
+| GEMINI_API_KEY and LOOPY_ER_PAID_TIER | Optional object search, and the [quick decision](operation.md#conversation-settings) or [Google's voice](operation.md#a-second-voice-for-play-from-google) if you choose them. Set the key and set the tier flag to 1 only for a paid-tier account. |
 | LOOPY_MEMSTORE_TOKEN and LOOPY_MEMSTORE_SERVICE_TOKEN | Optional personal and workspace MCP access. See [memory settings](operation.md#memstore-and-rollups). The first also opens the store of [her book](operation.md#her-book-a-memory-from-before-today), which is off by default. |
 
 Use `scripts/loopy` directly or put `~/.local/bin` first on PATH. The Mac launcher sets paths for the media libraries. A shell with a different virtual environment active may select another executable. The first `loopy play` saves a profile in `~/.config/loopy`, which from then on takes precedence over first-run defaults. The host and the number of the robot are still read from `.env` until your first `loopy apply`. After that change them with `loopy apply` too, and Loopy's messages give you the command. See [operator settings](operation.md) for the rest. No face or voice enrollment is required.
@@ -95,6 +95,7 @@ These are the project's own estimates, on your accounts. Check the current price
 | What | About | Limit for a day |
 |---|---|---|
 | The conversation, for every minute awake, spoken or silent | 7 cents for her voice, so 4 dollars for an hour | None. **Play never goes to sleep by itself** |
+| The conversation with [Google's voice](operation.md#a-second-voice-for-play-from-google), only with `live_model=gemini-live-1` | 5 cents for every minute awake, with whatever she does in it, so 3 dollars for an hour. The rows below for the switches come on top | None. It never goes to sleep by itself either |
 | Whatever she does or looks up for somebody in it | 75 cents each time, so a minute with requests comes to about a dollar. A quarter of that with `--helper-model gpt-6.2-sol`, a third with `--helper-tier default`, and 5 cents with `--helper own`, which is on trial. From March 1, 2027 the default speed costs twice as much | None. `live_media.helper` in `loopy --json status` counts it |
 | Background research, which the first-run profile lets Loopy start by herself in quiet time and in her sleep | Depends on the task | 20 dollars. `--set autonomy=false` leaves research to your requests |
 | Object search, only with `LOOPY_ER_PAID_TIER=1` | Half a cent for finding a thing | 100 dollars. Lower it with `--set er_budget_usd=5` |
@@ -102,7 +103,7 @@ These are the project's own estimates, on your accounts. Check the current price
 | What she wants and doesn't say, only with `--inner` | A cent each time, in pauses | None. It stops at 1 dollar until the app starts again |
 | What she wants and does by herself, only with `--will on` | 75 cents each time, up to a dozen times in a quiet hour. 5 cents each with `--helper own` | None |
 | A question about her home, only with `--places` | 16 cents | 3 dollars |
-| A question that she goes quiet over, only with `--deep-thought on` | 3 cents | None. It stops at 1 dollar until the app starts again |
+| A question that she goes quiet over, only with `--deep-thought on` | 3 cents | None. It stops at 10 dollars until the app starts again |
 | A drawing on the screen on her chest, only with `--draws on` | 7 cents | 2 dollars |
 | What she reads and wonders about, only with `--curious` | 12 cents a day, and 3 more at night | 12 cents, and the night |
 | A night with her book, only after `--her-memory on` | 15 cents, and 5 to 10 for each session. Her store has its own price | None |

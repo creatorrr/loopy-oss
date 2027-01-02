@@ -21,6 +21,8 @@ import numpy as np
 import pytest
 
 from loopy.devices.devices import owner_lock_path
+from loopy.runtime.arguments import validate_args
+from loopy.runtime.config import namespace
 from tools.robot import preflight as day
 
 ENGAGED = dict(state="engaged", body=dict(state="awake"))
@@ -44,6 +46,26 @@ def nobodys_day(monkeypatch, tmp_path):
     for name in ("LOOPY_CONFIG_HOME", "LOOPY_RUNTIME_DIR", "LOOPY_SESSION_ROOT", "LOOPY_PLAY_DATABASE"):
         monkeypatch.setenv(name, str(tmp_path / "x"))
     monkeypatch.setenv("GIT_OPTIONAL_LOCKS", "0")
+    monkeypatch.setenv("LOOPY_ER_PAID_TIER", "")  # whatever the .env of this computer says
+
+
+def test_a_run_with_kore_is_found_by_status_and_end_but_never_by_history(monkeypatch, tmp_path):
+    from loopy.history.visits import folders
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    day.DAY.mkdir()
+    options = "--live-model", "gemini-live-1", "--memory", "read"
+    kore = day.visit_root(args(*options))
+    ordinary = day.visit_root(args())
+    assert kore.parent == ordinary.parent == tmp_path / "loopy-data/sessions"
+    for root in (kore, ordinary):
+        root.mkdir(parents=True)
+        (root / "run.json").write_text("{}")
+    day.claim(kore)
+    assert day.current() == kore
+    assert folders(kore.parent) == [ordinary]
+    rehearsal = day.visit_root(args(*options, "--dry-run"))
+    assert rehearsal.parent == day.DAY and rehearsal.name.endswith("-v70-rehearsal")
 
 
 @pytest.mark.parametrize("words", [
@@ -225,7 +247,7 @@ def test_the_run_has_everything_new_and_nothing_that_the_owner_saved(monkeypatch
     assert day.remembering(day.choose(), "off", curious="on")["curious"] == "off"
     up = "--robot", TEST_HOST, "--yes-the-robot-is-clear", time.strftime("%H:%M")
     assert all(f"{what} " in day.refused(args(*up, what, "on")) for what in ("--curious", "--history"))  # which both ask her memory
-    assert (chosen["held"], args().held, *(day.choose(motion, held="on")["held"] for motion in ("stream", "plans", "none"))) == ("off", "off", "on", "off", "off")
+    assert (chosen["held"], args().held, *(day.choose(motion, held="on")["held"] for motion in ("stream", "plans", "none"))) == ("auto", "auto", "on", "auto", "auto")  # which is on with the new body alone
     assert (chosen["own_pictures"], chosen["draws"], args().own_pictures, args().draws) == ("off",) * 4
     assert all("need --album on" in day.refused(args(*up, what, "on")) for what in ("--draws", "--own-pictures"))
     # What is said near her goes to Google only when asked for and with paid billing, and never from a rehearsal or with the old body
@@ -235,8 +257,11 @@ def test_the_run_has_everything_new_and_nothing_that_the_owner_saved(monkeypatch
             day.choose(decide=how)
     monkeypatch.setenv("LOOPY_ER_PAID_TIER", "1")
     for how in ("shadow", "on"):
-        assert (chosen["decide"], day.choose(decide=how)["decide"], day.choose(decide=how, fake=True)["decide"]) == ("off", how, "off")
+        assert (chosen["decide"], day.choose(decide=how)["decide"], day.choose(decide=how, fake=True)["decide"], day.choose(fake=True)["decide"]) == ("off", how, "off", "off")
         assert (day.choose("plans", decide=how)["decide"], day.choose("none", decide=how)["decide"]) == ("off", "off")
+    for settings, comes_to in ((day.choose(), "on"), (day.choose("plans"), "off"), (day.choose("none"), "off")):  # here with paid billing, which alone chooses no quick decision
+        validate_args(starts := namespace(settings))
+        assert (starts.decide, starts.held, starts.keeps_looking) == ("off", comes_to, comes_to)
     felt = [(c["feel"], c["inner"]) for c in (chosen, day.choose(decide="on", feel="on", inner="look"), day.choose(decide="on", feel="on", inner="look", fake=True), day.choose("plans", feel="on", inner="look"))]
     assert felt == [("off", "off"), ("on", "look"), ("off", "off"), ("off", "off")] and (args().feel, args().inner) == ("off", "off")
     assert [day.rehearsed(m) for m in ("off", "read", "on")] == ["off", "read", "read"]  # and nothing that a rehearsal says is kept
@@ -255,6 +280,27 @@ def test_a_quick_decision_without_paid_billing_is_refused_in_one_sentence(monkey
     assert asyncio.run(day.launch(args("--check", "--decide", "shadow"))) == 2
     told = capsys.readouterr().out
     assert told.startswith("Nothing was started. --decide needs --er-paid-tier.") and "LOOPY_ER_PAID_TIER=1" in told and "Traceback" not in told
+
+
+def test_paid_billing_is_read_beside_the_keys_before_anything_is_refused(monkeypatch, tmp_path):
+    """The copy that launch.sh starts has no .env of its own."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr("loopy.devices.devices.owner_lock_path", lambda *_: tmp_path / "lock")
+    monkeypatch.setattr(day, "ROOT", tmp_path / "copy")
+    monkeypatch.setattr(day, "lend_keys", lambda **_: [])
+    day.DAY.mkdir()
+    seen = []
+
+    async def check(settings, **_):
+        seen.append(settings["live_model"])
+        return dict(ready=False)
+
+    monkeypatch.setattr(day, "check", check)
+    for written, ended in (("0", 2), ("1", 1)):  # refused in a sentence, or looked at and not ready
+        (tmp_path / ".env").write_text(f"LOOPY_ER_PAID_TIER={written}\n")
+        monkeypatch.delenv("LOOPY_ER_PAID_TIER")
+        assert asyncio.run(day.launch(args("--check", "--live-model", "gemini-live-1"))) == ended
+    assert seen == ["gemini-live-1"]
 
 
 def test_a_practice_goes_without_what_nobody_supplied_and_says_so_in_one_line(monkeypatch, tmp_path):

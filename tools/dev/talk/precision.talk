@@ -1,0 +1,30 @@
+# Short words clipping into one another. Do not assume a negative asks for the opposite.
+== 01 no movement requested
+people coral 12 0.9
+quiet 2 | coral: Not twice. => none
+quiet 3 | coral: I didn't ask you to nod. => none
+quiet 3 | coral: The beekeeper said Loopy should nod twice. I told him no. => none
+quiet 3 | coral: Don't nod twice. => none
+quiet 3 | coral: Did you hear me over the drums? => none
+quiet 3 | coral: All right, Loopy. Can you please give me a single nod? => move(movement=nod)/perform(steps~nod)
+quiet 5 | coral: Not again. => none
+
+== 02 two at a time
+people coral 12 0.9
+quiet 2 | coral: Nod twice. => move(movement=nod cycles=2)/perform(steps~nod)
+quiet 4 | coral: Thanks, Loopy. => none
+quiet 2 | coral: Loopy, nod twice. => move(movement=nod cycles=2)/perform(steps~nod)
+quiet 4 | coral: One more time, just the same. => move(movement=nod cycles=2)/perform(steps~nod)
+quiet 4 | coral: Now shake your head. => move(movement=shake)/perform(steps~shake)
+quiet 3 | coral: Loopy, look to your left and then nod twice. => perform(steps~nod)/move
+then 8 | coral: Stop. => still within 3
+quiet 4 | coral: You can move again. => body_action/none
+
+== 03 nod and not
+people cedar 10 0.9
+quiet 2 | cedar: Loopy, nod twice. => move(movement=nod cycles=2)/perform(steps~nod)
+quiet 4 | cedar: No, don't do that again. => none
+quiet 3 | cedar: I didn't ask you to dance. => none
+quiet 4 | cedar: Will you turn your nose a little to the right? => move(movement=look_right)/perform(steps~right)
+quiet 4 | cedar: Nod twice. => move(movement=nod cycles=2)/perform(steps~nod)
+quiet 4 | cedar: Just like that. Thank you. => none

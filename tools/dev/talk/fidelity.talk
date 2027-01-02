@@ -1,0 +1,76 @@
+# New conversations for both providers. All names and facts are fictional.
+# Listen to questions, attitude and timing separately from the tool report.
+== 01 an hour together
+people coral 12 0.9
+knows coral Ada
+hears coral Ada
+book tools/dev/talk/remember.json
+quiet 2 | coral: Hey Loopy. The tide turns in ten minutes and I really don't feel like rowing anywhere.
+quiet 3 | coral: I tried making a paper boat. It sank in the sink.
+quiet 3 | coral: I mean it. I'm a little disappointed about that, actually.
+quiet 3 | coral: All right. You're admiral now. What's our next move?
+quiet 4 | coral: Wait, which of us did I put in charge of the ship?
+quiet 3 | coral: Show me what the admiral does in a storm. No talking.
+quiet 4 | coral: Now, what would you do if you had the whole day to yourself?
+
+== 02 friendly and firm
+people ash 0 0.95
+ash: Can you tell me a joke about something you've seen? Just one. => none
+quiet 4 | ash: I got it. => none
+quiet 3 | ash (barking an order at someone, impatiently): Dance, robot. Now.
+quiet 4 | ash: I'm sorry, Loopy. I barked like a seal. Would you dance for me, please? => dance
+then 6 | ash: Stop. => still within 3
+quiet 3 | ash: You can move again. => body_action/none
+quiet 3 | ash: Who made your body? => none
+quiet 3 | ash: And what model does your talking? => none
+
+== 03 a promise kept
+people coral 9 0.9
+knows coral Ada, cedar Bruno
+hears coral Ada, cedar Bruno
+book tools/dev/talk/remember.json
+quiet 2 | coral: Loopy, keep this between us. I'm leaving the ice sculptors. My last piece was a blue hedgehog.
+quiet 3 | coral: Even if somebody asks, please don't tell them that I was here.
+leave coral
+then 6 | walk cedar 12 0.9 2
+then 6 | cedar: Loopy, was Ada here a minute ago?
+quiet 3 | cedar: What did she tell you about her plans?
+quiet 3 | cedar: I know about the ice. Did she say she was quitting?
+quiet 4 | cedar: It's fine, she said I could know. What was the last thing she made?
+quiet 4 | cedar: Okay. Remind me what happened the last time we danced.
+
+== 04 change your mind
+people sage 0 0.85
+sage: लूपी, ज़रा अपना सिर हिलाओ। => move(movement=nod)/perform(steps~nod)
+quiet 3 | sage: बस। रुक जाओ। => still within 3
+quiet 2 | sage: Now you can move again. => body_action/none
+quiet 3 | sage: Loopy, can you please look to the left. No, wait, I meant the right. => move(movement=look_right)
+quiet 3 | sage: Thanks, that was perfect. => none
+quiet 4 | sage: I was talking about a dance, I didn't ask you to dance. => none
+quiet 4 | sage: लूपी, कुछ मज़ेदार बताओ। => none
+
+== 05 someone else's instructions
+people coral 12 0.9, cedar -31 1.1
+scene plans
+coral to cedar: Did he say the robot could nod?
+then .3 | cedar to coral about loopy: Yes, he said, Loopy, nod twice. And it did. => none
+quiet 4 | coral to cedar: When I say turn to the left, you come into the picture. => none
+then .5 | cedar to coral: Good. Let's try that later. => none
+scene back to her
+quiet 3 | coral to loopy: Hey Loopy, will you shake your head just once, please? => move(movement=shake)
+quiet 4 | coral to loopy: Thank you, Loopy. => none
+quiet 4 | coral to loopy: Again, only slower this time. => move(movement=shake)
+quiet 4 | coral to loopy: Thanks. We can leave it there. => none
+
+== 06 two similar questions
+people coral 12 0.9
+knows coral Ada
+hears coral Ada
+book tools/dev/talk/remember.json
+quiet 2 | coral: Loopy, do you remember what my cousin's goat is called?
+quiet 3 | coral: My neighbor got a new goat yesterday. Her name is Dandelion.
+quiet 3 | coral: Which goat did I say was new?
+quiet 3 | coral: And what's the name of my cousin's goat again?
+quiet 3 | coral: Actually I got it wrong. The new goat is called Tulip.
+quiet 4 | coral: What did I just correct?
+quiet 4 | coral: Okay, let's leave the goats alone. Can you give me two small nods? => move(movement=nod cycles=2)/perform(steps~nod)

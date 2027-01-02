@@ -77,8 +77,14 @@ def _text(value, limit):
     return isinstance(value, str) and len(value) <= limit and value.isprintable() and (not value or value.strip())
 
 
+# The tool may give a numeric cue ("3") while the caption spells it
+# ("three"), or vice versa. Only compare whole tokens from Loopy's voice.
+COUNT_WORDS = {str(n): word for n, word in enumerate("zero one two three four five six seven eight nine ten".split())}
+
+
 def _tokens(text):
-    return re.findall(r"[^\W_]+(?:'[^\W_]+)*", text.casefold().replace("’", "'"))
+    words = re.findall(r"[^\W_]+(?:'[^\W_]+)*", text.casefold().replace("’", "'"))
+    return [COUNT_WORDS.get(word, word) for word in words]
 
 
 def _unfinished(text):

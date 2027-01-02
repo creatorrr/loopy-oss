@@ -31,6 +31,7 @@ import numpy as np
 
 from loopy.contracts.sound_direction import HEARD_S, LATE_S, SAME_DEG
 from loopy.judgment import whence
+from loopy.judgment.decide import short_number
 from loopy.judgment.facts import (
     HALF_VIEW,
     Heard,
@@ -230,6 +231,8 @@ class LiveScene:
         self.bangs = {}  # when each was, and its level at the loudest
         self.used = {}  # characters of each transcript that quicker ears had written down
         self.told_of, self.pieces = {}, deque(maxlen=300)  # characters of each transcript so far, and (when it was said, words) of every piece
+        self._mic_tail = None  # line, beginning of its audio, number of contiguous pieces
+        self.local_revision = 0
         self.levels, self.vocal, self.headings, self.heard = deque(maxlen=150), Vocal(), deque(maxlen=64), None
         self.mine = deque(maxlen=150)  # how loud Loopy herself may have been at the times of ``levels``
         self.blows = deque(maxlen=150)  # and by how much a sound was louder than a bang has to be, and whether it may have been a key
@@ -414,20 +417,149 @@ class LiveScene:
             x.key, x.quick, x.skip = line, True, 0
         if len(text) >= x.skip:
             x.words, x.worded = text[x.skip:].strip(), ended
+            self.local_revision += 1
+
+    def local_phrases(self, since):
+        """Recent independent speech, including phrases split between quick lines."""
+        start = last = None
+        words = []
+        for line in self.lines:
+            if not line.quick or not line.words or line.worded < since:
+                continue
+            if last is None or line.began - last > APART_S:
+                if words:
+                    yield start, " ".join(words)
+                start, words = line.began, []
+            words.append(line.words)
+            last = line.worded
+        if words:
+            yield start, " ".join(words)
 
     def _has_used(self, line, characters):
         """Only of the last lines, since nobody goes on with an older one."""
         self.used = {k: v for k, v in [*self.used.items()][-31:] if k != line} | {line: characters}
 
-    def words(self, now, line, text, spare=False):
+    def local_words(self, begin, end, *, dialogue=False):
+        """The independent words of one line, or the whole exchange for a veto of an overheard request."""
+        hits = [line for line in self.lines if line.quick and line.words and line.began < end and line.last > begin]
+        if not hits or not dialogue and len(hits) != 1 or abs(hits[0].began - begin) > 1 or abs(hits[-1].last - end) > 1:
+            return ""
+        return " ".join(line.words for line in hits)
+
+    def _caption_interval(self, start, end, text):
+        """The cloud may caption only one voice in a burst, or include a cough in its timing.
+
+        When the complete caption matches just one local line, keep all its words with
+        that speaker. Otherwise keep the original timing of each piece.
+        """
+        lines = [x for x in self.lines if x.last > start and x.began < end]
+        # The noise detector can still split a second line (often a
+        # cough) *after* these word times have been stored. Use the
+        # matching local utterance even if it's the only line so far.
+        remote = re.findall(r"\w+", text.casefold())
+        matches = []
+        for i, line in enumerate(lines):
+            local = re.findall(r"\w+", line.words.casefold())
+            if not line.quick or not local or len(local) != len(remote):
+                continue
+            changes = [(a, b) for a, b in zip(local, remote, strict=True) if a != b]
+            # One written number, e.g. "fifteen" and "15".
+            if changes:
+                if len(local) < 3 or len(changes) != 1:
+                    continue
+                heard, written = map(short_number, changes[0])
+                if heard is None or heard != written:
+                    continue
+            matches.append(i)
+        if len(matches) == 1:
+            i = matches[0]
+            since = max(start, lines[i].began + .1)
+            until = min(end, lines[i].worded, lines[i + 1].began if i + 1 < len(lines) else end)
+            if since < until:
+                return since, until
+        return None
+
+    def _whole_exchange(self, start, end, text):
+        """When both transcripts agree on every word, use the local speaker boundaries.
+
+        A long caption may cover a conversation and a television at different rates
+        of speech. A partial match cannot decide whose words they are.
+        """
+        lines = [x for x in self.lines if x.last > start and x.began < end]
+        if len(lines) < 2 or any(a.worded > b.began for a, b in zip(lines, lines[1:], strict=False)):
+            return None
+        words = re.findall(r"\s*\S+\s*", text)
+        if len(words) > self.pieces.maxlen:
+            return None
+
+        def word(token):
+            return token.strip().strip(".,!?:;।…“”\"").casefold()
+
+        parts = []
+        for line in lines:
+            local = line.words.split()
+            since, until = max(start, line.began + .1), min(end, line.worded, line.voiced_until + TOLD_S - .01)
+            if not line.quick or not local or since >= until:
+                return None
+            group = words[len(parts):len(parts) + len(local)]
+            if len(group) != len(local) or any(not word(a) or word(a) != word(b) for a, b in zip(group, local, strict=True)):
+                return None
+            parts.extend((since + (until - since) * n / len(group), w) for n, w in enumerate(group, 1))
+        return parts if len(parts) == len(words) else None
+
+    def _caption_tail(self, line, text, told, interval):
+        """A late caption can arrive in pieces after two speakers have finished.
+
+        Only a unique match to the entire caption can revise earlier word
+        times. Never move another caption or restore words that have expired.
+        """
+        if not told:
+            self._mic_tail = line, interval[0], 0
+        if self._mic_tail is None or self._mic_tail[0] != line:
+            self._mic_tail = None
+            return interval, told
+        _, began, count = self._mic_tail
+        if count > len(self.pieces):
+            return interval, told
+        matched = self._caption_interval(began, interval[1], text)
+        if not matched and not (parts := self._whole_exchange(began, interval[1], text)):
+            return interval, told
+        for _ in range(count):
+            self.pieces.pop()
+        if matched:
+            self._mic_tail = line, began, 0
+            return matched, 0
+        self.pieces.extend(parts)
+        self._mic_tail = line, began, len(parts)
+        return interval, len(text)
+
+    def words(self, now, line, text, spare=False, *, mic_interval=None):
         """``spare`` is for a transcript that comes while quicker ears listen. It tells nothing, and goes on from there if they fail."""
         if piece := text[(told := self.told_of.get(line, 0)):]:
             self.told_of = dict([*self.told_of.items()][-7:]) | {line: len(text)}
-            if self.pieces and told and (begun := INSIDE.search(text[:told])) and WITHIN.match(piece) and self.pieces[-1][1].endswith(begun[0]):
+            if mic_interval is not None:
+                mic_interval, told = self._caption_tail(line, text, told, mic_interval)
+                piece = text[told:]
+            contiguous = mic_interval is None or self._mic_tail
+            if contiguous and self.pieces and piece and told and (begun := INSIDE.search(text[:told])) and WITHIN.match(piece) and self.pieces[-1][1].endswith(begun[0]):
                 at, words = self.pieces.pop()  # the rest of a word comes later than its beginning, and belongs to it
                 self.pieces.append((at, words[:-len(begun[0])]))
                 piece = begun[0] + piece
-            self.pieces.append((now - TOLD_LATE_S, piece))
+            if mic_interval is None:
+                self._mic_tail = None
+                self.pieces.append((now - TOLD_LATE_S, piece))
+            elif piece:
+                # A single delayed caption may contain several voices. Spread
+                # it over the microphone interval so a late speaker doesn't
+                # inherit an earlier request. Word times are estimates.
+                start, end = mic_interval
+                words = list(re.finditer(r"\s*\S+\s*|\s+$", piece))
+                if self._mic_tail:
+                    _, began, count = self._mic_tail
+                    self._mic_tail = line, began, count + len(words)
+                for word in words:
+                    at = start + (end - start) * word.end() / len(piece)
+                    self.pieces.append((at, word[0]))
         if spare:
             return self._has_used(line, len(text))
         mine, used = [x for x in self.lines if x.key == line and not x.quick], self.used.get(line, 0)
@@ -441,14 +573,15 @@ class LiveScene:
             mine = []
         if not re.search(r"\w", text[before:]) and (not mine or self.lines and self.lines[-1].key is None):
             return  # a mark that comes after a sentence must not take the next line, which somebody has begun since
-        due = [x for x in self.lines if x.key is None and x.began + .1 <= now - TOLD_LATE_S]  # these had begun when that was said
+        said_at = mic_interval[1] if mic_interval else now - TOLD_LATE_S
+        due = [x for x in self.lines if x.key is None and x.began + .1 <= said_at]  # these had begun when that was said
         last = due[-1] if due else self.lines[-1] if self.lines else None
         if last is not None and last.key is None and now - last.last < 4 and (due or not mine or now - mine[-1].voiced_until > TOLD_LATE_S + TOLD_S):
             if mine and (begun := INSIDE.search(text[mine[-1].skip:before])) and WITHIN.match(text[before:]):
                 mine[-1].words, before = mine[-1].words.removesuffix(begun[0]), before - len(begun[0])
             last.key, last.skip = line, before  # a voice that was heard before its words
             mine.append(last)
-        elif not mine and last is not None and last.rests and last.rests[-1][1] + .1 <= now - TOLD_LATE_S and now - last.rests[-1][1] < 4:
+        elif not mine and last is not None and last.rests and last.rests[-1][1] + .1 <= said_at and now - last.rests[-1][1] < 4:
             ended, began, _ = last.rests.pop()  # the transcript has begun anew after a pause that the ears had taken for one within a line
             mine.append(_Line(began, line, before, voiced=last.voiced, over_me=last.over_me, voice=last.voice))
             last.voiced = ended

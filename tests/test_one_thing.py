@@ -24,4 +24,4 @@ async def test_she_proposes_no_game_right_after_something_else_of_hers(taken):
     s.chest.stands, s.chest.awake_at, s.chest.quiet_at, s.chest.talked_at, s.chest.began_at = ("rest",), -math.inf, -math.inf, s.now, -math.inf
     s.chest.now = replace(s.facts, taken=taken)
     s.chest._propose(s.now)
-    assert s.chest.proposed is not taken and isinstance(s.chest.now, Facts)
+    assert s.chest.offers == (not taken) and isinstance(s.chest.now, Facts)

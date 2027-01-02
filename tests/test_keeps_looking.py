@@ -2,13 +2,14 @@
 
 import asyncio
 import time
+from collections import deque
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from loopy.contracts.performance import Seen
-from loopy.judgment.decide import SHOWN_S, Decision, Quick
+from loopy.judgment.decide import SHOWN_S, Decision, Quick, Sign
 from loopy.judgment.meant import by_name
 from loopy.motion.dance import DANCES
 from loopy.motion.keeps_looking import (
@@ -20,6 +21,7 @@ from loopy.motion.keeps_looking import (
     watch_this,
 )
 from loopy.motion.stream_body import StreamBody
+from loopy.perception.held import Held
 from loopy.perception.track import TrackPolicy, TrackSession
 from loopy.runtime.arguments import parser, validate_args
 from tests import test_stream_body
@@ -214,6 +216,38 @@ def test_a_silence_ends_it_though_the_tracker_still_has_the_thing(bank, virtual)
     virtual(session())
 
 
+def understood(body, *signs, mode="on", ago=1.):
+    """The quick decision has found this in lines that ended so many seconds ago."""
+    was, body.mind.quick = body.mind.quick, SimpleNamespace(mode=mode, t=100., signs=deque(Sign(of, what, 100. - ago, loopy) for of, what, loopy in signs), show=lambda *_: None, shown=None)
+    try:
+        body._signs(time.monotonic())
+        assert not body.mind.quick.signs
+    finally:
+        body.mind.quick = was
+
+
+def test_words_that_it_does_not_know_count_as_well_once_they_are_understood(bank, virtual):  # noqa: F811
+    async def session():
+        async with room_play(bank, Room(drum=(50, 5)), er=True, awake=0.) as s:
+            body, watch = s.p.body, await watching(s)
+            body.hands = Held()
+            understood(body, ("eyes", "release", .9), ago=60.)  # said before she had begun to look there
+            assert body.watch is watch
+            await asyncio.sleep(2.)
+            understood(body, ("eyes", "release", .2), ("hands", "takes", .1))  # to somebody else, and so may be what lifts her
+            understood(body, ("eyes", "release", .9), mode="shadow")
+            assert body.watch is watch and body.hands.carry_at > 0 and not body.hands.on
+            understood(body, ("eyes", "release", .9))
+            assert body.watch is None
+            await asyncio.sleep(3.)
+            s.p.ask(movement="look_right", degrees=45, endpoint="hold")
+            await s.p.until(lambda: body.staying, 8.)
+            assert body.watch is None
+            understood(body, ("eyes", "stay", .9))
+            assert body.watch is not None and body.watch.kind == "view"
+    virtual(session())
+
+
 def test_from_a_plain_turn_she_comes_back_as_ever_but_not_in_her_own_sentence(bank, virtual):  # noqa: F811
     async def session():
         async with room_play(bank, Room(), awake=4.) as s:
@@ -385,7 +419,7 @@ def test_changes_are_seen_through_her_own_turning():
 
 
 def test_the_switch_needs_the_streaming_body():
-    assert parser().parse_args([]).keeps_looking == "off"
+    assert parser().parse_args([]).keeps_looking == "auto"
     with pytest.raises(ValueError, match="keeps-looking"):
         validate_args(parser().parse_args(["--keeps-looking", "on"]))
     assert Watch.LASTS_S["way"] == Watch.QUIET_S

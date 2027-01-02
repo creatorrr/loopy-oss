@@ -48,6 +48,30 @@ ordinary sound effects work without them. A local collection of cleared clips
 can supply `cheers/manifest.json` with its Ogg takes, or `hum/hums.ogg` and
 `hum/hums.json` with timing and pitch marks. See `player.py` and `hum.py`.
 
+## Kore's short replies
+
+With `--live-model gemini-live-1` Loopy speaks with Kore, one of Google's ready-made voices. Nine short sentences and a giggle can then be played from
+files instead of being made by the model. **They are not supplied**, because ours came out of that paid model. They belong into `assets/sound/kore/`, as
+mono FLAC files with 24,000 samples a second. What she says in them is in `src/loopy/sound/kore.py`.
+
+| Files | What for | Without them |
+| --- | --- | --- |
+| `ask`, `ask2`, `theirs`, `own`, `roll`, `privacy` | Somebody asks what another person said or whether they were here. The model is not trusted to turn that down, so its answer is held back and one of these is played | It is told to leave every premise open and turns the question down in its own words. What it had begun to say before is not played |
+| `hmm`, `wait`, `second` | She looks something up and it takes a moment | She waits without a word |
+| `giggle` | A movement comes with a giggle, and the model has missed its cue | The movement comes without it |
+
+The six count only together. Each of the others counts for itself. The log says once which ones are missing.
+
+```sh
+PY=~/.local/share/loopy/simulator-venv/bin/python
+$PY tools/dev/body_sounds.py replies Kore ~/replies     # one session with GEMINI_API_KEY from the environment, and up to two more for what went wrong. A few cents
+mkdir -p assets/sound/kore
+cp ~/replies/*.flac assets/sound/kore/
+```
+
+It compares what the model wrote down of itself with the sentence, tries each up to three times and says which it could not get. Run it again for those. Listen to all of them
+before you copy them, because nobody else has. Keep the folder out of what you publish until you have read the terms of the voice.
+
 ## Noises of her body
 
 With `--body-sounds on` she can be heard to sneeze, yawn, snore, hiccup, sigh,
@@ -68,6 +92,7 @@ cp ~/noises/noises.ogg ~/noises/noises.json assets/sound/body/marin/
 ```
 
 Instead of `marin` name any voice that `--voice` takes, and the folder after it.
+For `Kore` it asks Gemini Live 1, with `GEMINI_API_KEY`.
 A voice without a folder uses that of `marin`. A folder counts only if all seven
 noises are in it, and `make` says which it could not find. Record more sessions
 then, or choose and cut takes yourself with `--picks`. Do listen to them first:

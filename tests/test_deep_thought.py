@@ -235,17 +235,32 @@ async def test_the_same_question_once_more_is_the_same_thought():
         assert len(t.deep.thinker.asked) == 1 and t.deep.next is None
 
 
-async def test_unasked_it_is_seldom():
+async def test_whatever_somebody_says_may_be_worth_a_thought():
+    """Her helper asks for one, and no list of words stands in its way."""
     async with table() as t:
         t.deep.thinker.answer.set()
-        assert (await t.asks("The moon is out already.", "Why is the moon out by day?"))["accepted"]
-        await t.passes(6.)
-        refused = await t.asks("There's a goose on the mast.", "What does the goose want?")
+        for words, question in (("The moon is out already.", "Why is the moon out by day?"), ("There's a goose on the mast.", "What does the goose want?"), (CHOICE, QUESTION)):
+            assert (await t.asks(words, question))["accepted"]
+            await t.passes(6.)
+        assert len(t.told()) == 3 and t.deep.counts["herself"] == t.deep.counts["refused"] == 0
+
+
+async def test_what_she_wants_to_think_over_herself_is_seldom_and_never_beside_another_thought():
+    async with table() as t:
+        def wonders(key):
+            return t.deep.wish(t.p, Caption(t.p.supervisor.snapshot.scope, key, 0, 0, t.now[0], hers="I want to know why that buoy hums"), f"Why does buoy {key} hum, and who tunes it?")
+        await t.asks()
+        assert wonders("one")["result"] == D.ENOUGH  # somebody else waits for hers
+        t.deep.thinker.answer.set()
+        await t.passes(8.)
+        assert wonders("two")["accepted"]
+        await t.passes(8.)
+        refused = wonders("three")
         assert not refused["accepted"] and refused["result"] == D.ENOUGH
-        assert (await t.asks())["accepted"]  # but whoever asks her to think gets that
-        await t.passes(6.)
+        assert (await t.asks("There's that goose again.", "What does the goose want?"))["accepted"]  # whoever asks doesn't wait for that
+        await t.passes(8.)
         t.now[0] += D.APART_S
-        assert (await t.asks("There's that goose again.", "What does the goose want?"))["accepted"]
+        assert wonders("four")["accepted"] and t.deep.counts["herself"] == 2
 
 
 @pytest.mark.parametrize("body", ["still requested", "performing"])
@@ -356,15 +371,6 @@ async def test_what_is_taken_back_by_its_words_takes_the_thought_along_and_a_con
         assert t.deep.now is None and not t.deep.kept
 
 
-async def test_a_question_of_her_helpers_own_making_is_not_somebody_asking():
-    async with table() as t:
-        t.deep.thinker.answer.set()
-        assert (await t.asks("The moon is out already.", "Should she wonder why the moon is out? What do you think?"))["accepted"]
-        await t.passes(30.)
-        assert not (await t.asks("There's a goose on the mast.", "Honestly, what should she think of the goose?"))["accepted"]
-        assert (await t.asks("Well, what do you think?", "What does the goose want?"))["accepted"]
-
-
 async def test_her_thoughts_of_one_day_have_an_end():
     async with table() as t:
         t.deep.thinker.usd = D.USD
@@ -402,11 +408,6 @@ def test_every_piece_fits_into_what_the_voice_takes():
     asked = "q" * 120
     for text in (D.CAME.format(asked=asked, thought=longest.words), D.TELL + D.MEANWHILE, D.SIGN.format(asked=asked), D.NOTHING.format(asked=asked), D.KEPT, D.LET_GO.format(asked=asked), D.HERSELF):
         assert len(text.encode()) <= 500, text
-
-
-@pytest.mark.parametrize("words, asks", [(CHOICE, True), ("I've got a riddle for you.", True), ("Think about it, take your time.", True), ("I think it's fine.", False), ("That should be fine.", False), ("How is the tide today?", False)])
-def test_who_asks_her_to_think(words, asks):
-    assert bool(D.ASKED.search(words)) == asks
 
 
 # The model behind it.

@@ -79,6 +79,8 @@ class Voice:
     def _bring_up(self, content):
         self.sent.append(content)
 
+    _unheard_note = _bring_up
+
     def _revoke_pcm(self, *_, **__):
         pass
 

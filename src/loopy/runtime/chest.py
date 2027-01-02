@@ -64,6 +64,7 @@ ABOUT_IT = re.compile(r"\b(?:chest|screen|belly|tummy|display)\b", re.I)  # but 
 BEGINS_S, PAUSE_S, OWES_S = 3., 2.5, 20.  # so long she has to say something about it by herself, and the others to answer her, before she is asked to. After this it's too late for that
 MISSED_S = 12.  # and so long after somebody has asked for something it should stand there
 AWAKE_S, HUSHED_S, SAD_S, TALKED_S, QUIET_S = (240., 700.), 1200., 1800., 120., 6.  # when she may propose a game: so long after waking and after such words, and in a pause of a talk
+GAMES_S, UNWANTED = (600., 1000.), 2  # so long after a game or an offer she may offer one again, but not after so many offers in a row that nobody took up
 WORDS = """TOASTER, GARDEN GNOME|gnome, TUBA, CACTUS, RUBBER DUCK|rubber ducky, BAGPIPES|bagpipe, SPAGHETTI, UMBRELLA, FLAMINGO, DISCO BALL|mirror ball, PICKLE, SNOWMAN, MUSTACHE|moustache, WIG,
 PLUNGER, HAMMOCK, KAZOO, WAFFLE, PENGUIN, VOLCANO, SUBMARINE, UNICYCLE, CUCKOO CLOCK, SCARECROW, ACCORDION, TEAPOT, MEATBALL, VACUUM CLEANER|vacuum|hoover, TRAFFIC CONE, BOWLING BALL, COWBOY HAT,
 FALSE TEETH|dentures, HOT DOG, WINDMILL, PARROT, HEDGEHOG, OCTOPUS, GIRAFFE, LLAMA, SNAIL, DRAGON, PIRATE, MUMMY, DOORSTOP|door stopper, SNOW GLOBE, ESCALATOR, BATHTUB, TOILET BRUSH, SOCK, PINEAPPLE,
@@ -90,7 +91,7 @@ MESSAGE_IN_THE_WAY = "Not yet: a message stands there that somebody has dictated
 NOT_IN_A_GAME = "Not while a word for the game is up. She can draw when that is over."
 SMUDGED = "Nothing came of your drawing, and what stood on your chest still does.", "Say so with a shrug, in a few dry words of your own. They can ask for it again."
 PROPOSE = ("If you feel like it, ask them once, in a few words of your own, whether they'd like a round of the chest game: a word on your chest that they can read and you can't. "
-           "Anything but a clear yes is a no, and then you let it be for today. Or say nothing.")
+           "Anything but a clear yes is a no, and then you let it be. Or say nothing.")
 REACT = "Say something about it, short, in your own way."
 # What she may have to say about something, and by which words she has done that although she had begun before it was so
 WEARS = "Tell them in a few words of your own what you're wearing now, and that everybody can read it.", re.compile(r"\w+\W+\w+\W+\w+")
@@ -191,7 +192,7 @@ class Chest:
         self.lines = deque(maxlen=200)  # [when, what] of all that people here have said lately
         self.owes, self.began_at = None, -math.inf  # (since when, one of ``WEARS``, ``BEGINS`` and ``ENDS``) if she has something to say, and when her newest line began
         self.quiet_at, self.rests, self.awake_at = math.inf, -math.inf, math.inf
-        self.proposed, self.proposes = False, self.rng.uniform(*AWAKE_S)
+        self.proposes, self.offered_at, self.apart, self.offers = self.rng.uniform(*AWAKE_S), -math.inf, 0., 0  # and how many offers in a row have come to nothing
         self.serial, self.sending, self.wrong, self.ident = 0, None, set(), ""
         self.artist, self.drawing, self.draws, self.drawings = None, None, None, 0  # who writes the shapes, what she has drawn, the task that is at it, and how many there were
         self.tried, self.going = None, None  # the card that ``ident`` belongs to, and the one that is on its way to the glass
@@ -366,7 +367,8 @@ class Chest:
         word = self.rng.choice(left)
         self.played.append(word)
         self._write()
-        self.game, self.aside, self.proposed = Game(word, self.words[word], now, swaps=swaps), math.inf, True
+        self.game, self.aside = Game(word, self.words[word], now, swaps=swaps), math.inf
+        self.offered_at, self.apart, self.offers = now, self.rng.uniform(*GAMES_S), 0
         self.skip = dict(self.texts)
         self._change(now)
 
@@ -422,6 +424,11 @@ class Chest:
             return self._note(f"Somebody has said the word out loud. {self._over()}")
         elif game.asked and any((m := THATS_IT.search(s)) and not IS_NOT.search(s[:m.start()]) and not s.endswith("?") for s in sentences):
             return self._note(f"They say that's it. {self._over()}")
+
+    def enough(self, at):
+        """The quick decision has understood from a line that ended ``at`` that the game is over, whatever its words were: "enough riddles, the kettle sings"."""
+        if self.game is not None and self.game.asked and at > self.game.since:
+            self._note(f"The people here have ended it. {self._over()}")
 
     def forbids(self, name):
         """Why something else that she can do has to wait, or "". A picture for her album, a page to read or her pictures of the room might show her the word."""
@@ -555,12 +562,12 @@ class Chest:
                                                          else "What stood there may still be there. It goes as soon as it does."), "Say so in a few words.")
 
     def _propose(self, now):
-        """She may ask for a game once in a visit, in a pause of a talk that goes well."""
+        """She may ask for a game now and then, in a pause of a talk that goes well."""
         waits = self.texts[True].rstrip().endswith("?") and self.talked_at < self.began_at  # for an answer to a question of hers
-        if (self.proposed or waits or not self.screen.up or self.game is not None or self.message is not None or self.now.low or self.now.taken or now < self.rests or now - self.phone_at < ON_PHONE_S
+        if (self.offers >= UNWANTED or now - self.offered_at < self.apart or waits or not self.screen.up or self.game is not None or self.message is not None or self.now.low or self.now.taken or now < self.rests or now - self.phone_at < ON_PHONE_S
                 or now - self.awake_at < self.proposes or now - self.talked_at > TALKED_S or now - self.quiet_at < QUIET_S or self.stands != ("rest",)):
             return
-        self.proposed = True
+        self.offered_at, self.apart, self.offers = now, self.rng.uniform(*GAMES_S), self.offers + 1
         self.tell(dict(kind="your_chest", now="It's a good moment for a game.", delivery=PROPOSE), True)
 
     async def attend(self):

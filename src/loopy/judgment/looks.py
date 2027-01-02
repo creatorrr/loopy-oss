@@ -18,13 +18,13 @@ import contextlib
 import json
 import logging
 import math
-import os
 import time
 from collections import deque
 from pathlib import Path
 
 import numpy as np
 
+from loopy.runtime import backends
 from loopy.sound.room_worker import LOOP_S, MIC_LATE_S, RATE, Tape
 
 LOG = logging.getLogger("loopy.looks")
@@ -98,7 +98,7 @@ class LookReader:
 
     def __init__(self, model, python, *, late_s=MIC_LATE_S, loop_s=LOOP_S, roll_gain=1., command=None):
         """``late_s`` and ``loop_s`` are the delays of the microphone and of the echo, as for ``RoomEars``, and ``roll_gain`` is as for ``Watching``."""
-        self.command = command or [str(python), "-I", "-u", str(WORKER), str(model)]
+        self.command = command or backends.command("looks", python, WORKER, model)
         self.late_s, self.loop_s, self.roll_gain = late_s, loop_s, roll_gain
         self.process = self.task = None
         self.fault, self.names, self.took, self.lag = "starting", [], deque(maxlen=100), deque(maxlen=100)  # the last is how old its newest sound was each time
@@ -153,7 +153,7 @@ class LookReader:
     # The worker.
 
     async def _open(self):
-        env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG") if k in os.environ}  # nobody's keys
+        env = backends.around()
         self.process = await asyncio.create_subprocess_exec(*self.command, env=env, stdin=asyncio.subprocess.PIPE,
                                                             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
         self.shown = set()  # pictures this worker has

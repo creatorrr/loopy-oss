@@ -230,8 +230,8 @@ class Will:
 
     def heard(self, cap):
         """Somebody has spoken. Do they mind what she has just done of her own accord, or want quiet, or tell her something that is for nobody else?"""
-        from loopy.book.memory import CONFIDED
-        self.confided = self.confided or CONFIDED.search(cap.text) is not None
+        from loopy.book.memory import confided
+        self.confided = self.confided or confided(cap.text)
         if HUSHES.search(cap.text):
             self.rests = max(self.rests, cap.at + HUSHED_S)
         if SAD.search(cap.text):

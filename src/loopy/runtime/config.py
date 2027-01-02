@@ -37,11 +37,11 @@ LABELS['chest'] = 'The screen on her chest'
 LABELS['curious'] = 'Curious'
 LABELS['deep_thought'] = 'Goes quiet to think'
 LABELS.update({'memstore': 'Personal MemStore', 'media_resolution': 'Live video detail', 'include_thoughts': 'Live thinking summaries',
-               'live_model': 'Live voice model', 'character': 'Character', 'voice': 'Voice', 'mouth': 'Swearing', 'will': 'A will of her own', 'helper': 'Who asks the helper', 'helper_model': 'Model of the helper', 'helper_tier': 'How fast the helper is', 'decide': 'Quick decision about every line', 'decider': 'Who makes the quick decision', 'decider_model': 'Quick decision model', 'feel': 'How she feels', 'inner': 'What she wants', 'web': 'Web, weather and news', 'web_budget_usd': 'Web spending limit a day', 'place': 'Town',
+               'live_model': 'Live voice model', 'thinking_level': 'How much a Gemini voice thinks', 'proactive_video': 'Speaks up about what she sees', 'vad_silence_ms': 'Pause that ends a turn (Gemini)', 'character': 'Character', 'voice': 'Voice', 'mouth': 'Swearing', 'will': 'A will of her own', 'helper': 'Who asks the helper', 'helper_model': 'Model of the helper', 'helper_tier': 'How fast the helper is', 'decide': 'Quick decision about every line', 'decider': 'Who makes the quick decision', 'decider_model': 'Quick decision model', 'feel': 'How she feels', 'inner': 'What she wants', 'web': 'Web, weather and news', 'web_budget_usd': 'Web spending limit a day', 'place': 'Town',
                'live_history_mode': 'Live conversation history',
                'hud_sound_direction': 'HUD sound direction (experimental)',
                'behavior_provider': 'Behavior inference', 'identity_provider': 'Face matching inference',
-               'video_format': 'Live image format', 'er_paid_tier': 'Robotics ER paid billing confirmed',
+               'video_format': 'Live image format', 'er_paid_tier': 'Google project has paid billing',
                'coordination_research_pricing': 'Research pricing card',
                'worker_model': 'Research worker model', 'worker_effort': 'Research reasoning effort',
                'worker_speed': 'Research speed',
@@ -62,11 +62,11 @@ LABELS.update({'memstore': 'Personal MemStore', 'media_resolution': 'Live video 
                'quick_words': 'Quick words Python', 'quick_ears': 'Body hears sooner', 'quick_pictures': 'Pictures without waiting', 'glide': 'No creeping', 'body_sounds': 'Noises of her body', 'keeps_looking': 'Keeps looking', 'hats': 'A hat with a sensor', 'held': 'Knows when she is held', 'patience': 'Patience with pauses',
                'look_reader': 'Look reader model', 'look_reader_python': 'Look reader Python'})
 DESCRIPTIONS = {
-    'voice': 'Marin is the default. Another English voice of GPT-Live by its name, or one that you have designed yourself, by the name of its file in ~/.local/share/loopy/live-voices.',
+    'voice': 'Marin is the default. Gemini Live 1 always has Kore. Another English voice of GPT-Live by its name, or one that you have designed yourself, by the name of its file in ~/.local/share/loopy/live-voices.',
     'body_sounds': 'She can be heard to sneeze, yawn, snore, hiccup, sigh, whistle and clear her throat. Seldom by herself, and whenever somebody asks for it. The sounds are not supplied, and she moves in silence without them.',
-    'held': 'From your words and the motion sensor in her head she knows that she is in your hands, until she can feel that she stands. On keeps her body still meanwhile. Log only writes it down.',
+    'held': 'From your words and the motion sensor in her head she knows that she is in your hands, until she can feel that she stands. On keeps her body still meanwhile. Log only writes it down. Auto is on with the streaming body and a camera.',
     'patience': 'When you pause to look for words the beginning of her reply waits, and is dropped unheard if you go on. Some waits only while you speak and just after. On also listens for a sentence that is still open, up to 2.5 s. It needs the quick words, whose model is not supplied, and does nothing without them.',
-    'keeps_looking': 'What somebody asks her to look at, a thing or a view, she goes on looking at until they release her, speak of something else or have said nothing for about a minute. A thing needs Robotics ER and its object tracking, and when it is lost Robotics ER gets a picture now and then to look for it. Without them only a view or a direction counts.',
+    'keeps_looking': 'What somebody asks her to look at, a thing or a view, she goes on looking at until they release her, speak of something else or have said nothing for about a minute. A thing needs Robotics ER and its object tracking, and when it is lost Robotics ER gets a picture now and then to look for it. Without them only a view or a direction counts, and no picture is sent for it. Auto is on with the streaming body.',
     'glide': 'The head trembles while it creeps. Ways rests slow ways out and goes them in one go. All does that with her breath too. One never takes a long one in two goes, and Fall goes down with a slow start and a quick end besides. What is quick stays as it is.',
     'mouth': 'Clean is the default. Cheeky lets the new character swear now and then, in fun. She is told not to before children and guests, or with anybody who is sad, hurt or angry. That is no filter: nothing takes the words out.',
     'live_history_mode': 'Native keeps provider compression. Shadow prepares and measures local conversation history without switching sessions. Reconstruct uses that history for fresh-session handoffs. Shadow and Reconstruct require the coordinator. Apply through the managed restart; sleep ends the conversation.',
@@ -92,7 +92,7 @@ DESCRIPTIONS = {
     'curious': 'Loopy reads short true pieces while she daydreams, wonders about things and has them found out. On lets her ask you something, or tell of what she has read, once or twice in a session. The last lines of a talk go to OpenAI for it, without the names that she knows and without what was told in confidence. Her own store gets her questions, if she has one. With Gemini as quick decision Google sees the last eight lines before she asks. At most 12 cents a day, and about three more at night. Needs what she knows from before, and the web.',
     'chest': 'A small screen on her chest shows what somebody dictates for it until they take it down, a word that she has to guess, or that she is not in while she sleeps. She may write words of her own there, too, under a heading that says so. Everybody in the room can read it, and the voice of OpenAI is told what stands there. It needs a screen and a program for that, which are not supplied. loopy chest tells the app where the screen is.',
     'draws': 'Loopy draws small pictures on the screen on her chest, when somebody asks for one or because she likes to. For that OpenAI gets a sentence without the names that she knows, and a picture of her camera if she draws who or what is before her. About 7 cents each, and two dollars a day at most. Needs the screen.',
-    'deep_thought': 'What deserves more than a quick line she goes quiet over for some seconds, while a stronger model thinks it through for her. OpenAI gets the last seven minutes of the talk for that, up to three lines of what she knows from before, and a picture if it is about what she sees. The names that she knows stay here. About three cents each time, and a dollar until the app starts again.',
+    'deep_thought': 'What deserves more than a quick line she goes quiet over for some seconds, while a stronger model thinks it through for her. OpenAI gets the last seven minutes of the talk for that, up to three lines of what she knows from before, and a picture if it is about what she sees. The names that she knows stay here. About three cents each time, and ten dollars at most until the app starts again.',
     'places': 'Where things are in the room and were on other days, and which of her places Loopy stands at. It is off until you choose it, and everybody at home should be asked. On keeps a few pictures of each visit on this computer, with everybody painted over as far as two small networks find them. Read uses those, has the ones of this visit in memory only, and writes nothing. When somebody asks her about it, and never for a wish of her own, the pictures of two or three visits go to OpenAI with the question. Forget the room deletes them. Needs python -m loopy.perception.home fetch and python -m loopy.perception.faces fetch.',
     'cognition': 'Enable a separate research worker to search the web and summarize findings. Jobs can continue while Loopy sleeps; this does not enable self-directed jobs.',
     'autonomy': 'Let Loopy start research and consolidate saved notes during quiet time or sleep, within her daily budget. Does not grant autonomous movement.',
@@ -110,8 +110,11 @@ DESCRIPTIONS = {
     'reads_model': '35B Q6_K (distill) is Qwen3.8-35B-A3B-Q6_K.gguf, the selected model. 27B Q6_K (q6) is a separate dense fallback, not a quantization switch. Does not change Gemini or the research worker.',
     'allow_image_contention': 'Allow experimental local vision features to share the decision service. This can increase latency; it does not enable a camera or upload images by itself.',
     'er_arm': 'Auto sends Gemini Live transcripts during conversation and microphone speech in ER-only mode. Select transcript in ER-only mode for typed prompts only.',
-    'er_paid_tier': 'Confirm the Google project used by Robotics ER already has paid billing. This switch does not enable billing or change your Google account.',
-    'decide': 'A quick decision about each line that somebody says near Loopy. It is off until you choose it. Shadow writes down what it would do and changes nothing. On gives it a word in whom a line is for, beside the rules, and she begins a look sooner where somebody plainly asks her for one. It needs the streaming body, GPT-Live and a camera. Who makes it is a setting of its own (decider), and by default that is Google.',
+    'er_paid_tier': 'Confirm that the Google project of your key already has paid billing. Robotics ER, the quick decision by Gemini and Gemini Live 1 beside a robot need that, because on a free tier Google may use what it is sent. This switch does not enable billing or change your Google account.',
+    'live_model': 'Whose voice she has. GPT-Live 1.2 is the default of Play. Gemini Live 1 is a second one with Google’s ready-made voice Kore. Google then gets the microphone, a picture of her camera about once a second, the names that she knows and the lines that are read to her from her book, wherever it says here that the voice of OpenAI does, and with Memory on also what people said on other days. She only reads her book then. OpenAI still gets what the other features send there. It needs GEMINI_API_KEY, confirmed paid billing (er_paid_tier), thinking_level MINIMAL to be at her best, and memstore off.',
+    'thinking_level': 'Reasoning level of a Gemini voice. Minimal is for Gemini Live 1 only, and the one to choose there: only with it she moves without a word about it and waits for her book before she answers.',
+    'proactive_video': 'Gemini Live 1 may speak up by herself about what she sees. With off Google gets the pictures all the same, and she only speaks of them when she is asked.',
+    'decide': 'A quick decision about each line that somebody says near Loopy. It is off until you choose it. Shadow writes down what it would do and changes nothing. On gives it a word in whom a line is for, beside the rules, and she begins a look sooner where somebody plainly asks her for one. By Gemini it also tells from any words that somebody lifts her, shows her something or has had enough of a game on her chest. It needs the streaming body, GPT-Live or Gemini Live 1 and a camera. Who makes it is a setting of its own (decider), and by default that is Google. Auto, which older profiles have, is the same as off.',
     'decider': 'Gemini Decision 2 gets the last lines of the talk over the net, with how many people are in view, where the voice comes from and whether whoever speaks looks at her. The names of people she knows become letters, also of those who are not there. Every other name goes along. It needs GEMINI_API_KEY and confirmed paid billing (er_paid_tier). Own is a small model on this computer, and nothing leaves it for that. Such a model is not supplied. Without one the rules judge alone.',
     'feel': 'With every line of the quick decision, which it needs: what the line does to her. Google also gets that somebody came in, that everybody has gone, that a song began or ended, and that it was quiet for a minute. Shadow writes her mood into her log and the clear ones into the moments of her life, if she keeps any. On also corrects the sulking and the sorrow of the body, and she can say how she feels.',
     'inner': 'In a pause, what she would like and does not say. The last minute of the talk goes to OpenAI for it, with the names of who said what and who is there, about a cent each time. Write only notes the wish for a minute, and she can tell it when she is asked. Look lets her look there too, at most once in two minutes. It needs the quick decision.',
@@ -354,7 +357,10 @@ def readiness(settings: dict) -> dict[str, dict]:
     keys = credentials()
     def block(key, reason, remedy):
         ready[key] = {'reason': reason, 'remedy': remedy}
-    from loopy.runtime.arguments import GPT_LIVE_MODEL
+    from loopy.runtime.arguments import GPT_LIVE_MODEL, LIVE1_MODEL, asks_openai
+    live1, decides = settings.get('live_model') == LIVE1_MODEL, settings.get('decide') in ('shadow', 'on')
+    if live1 and not keys['OPENAI_API_KEY'] and (asks := asks_openai(namespace(settings))):
+        block('session', 'credentials_missing', f'With Gemini Live 1 these still ask OpenAI: {", ".join(asks)}. Set OPENAI_API_KEY in the project .env as well, or switch them off')
     if settings.get('live_model') == GPT_LIVE_MODEL:
         if not keys['OPENAI_API_KEY']:
             block('session', 'credentials_missing', 'Set OPENAI_API_KEY in the project .env for GPT-Live')
@@ -364,14 +370,17 @@ def readiness(settings: dict) -> dict[str, dict]:
             block('session', 'voice_missing', f'{why}. Put that right, or choose another voice with loopy apply --revision N --set voice=marin')
         if settings['er'] != 'off' and not (keys['GEMINI_API_KEY'] or keys['GOOGLE_API_KEY']):
             block('er', 'credentials_missing', 'Set GEMINI_API_KEY or GOOGLE_API_KEY for Robotics ER')
-        if settings.get('decide', 'off') != 'off' and settings.get('decider') == 'own':
-            from loopy.providers.decide_own import lacking
-            if lacks := lacking(settings.get('decider_model'), settings.get('line_reader_python')):
-                block('decide', 'model_missing', f'Her small model for decider=own is not supplied, and this is missing: {", ".join(lacks)}. Put one there, or set decider=gemini or decide=off. Until then the rules judge alone')
-        elif settings.get('decide', 'off') != 'off' and not (keys['GEMINI_API_KEY'] or keys['GOOGLE_API_KEY']):
+        if decides and settings.get('decider') != 'own' and not (keys['GEMINI_API_KEY'] or keys['GOOGLE_API_KEY']):
             block('decide', 'credentials_missing', 'Set GEMINI_API_KEY or GOOGLE_API_KEY for the quick decision, or set decide=off. Until then the rules judge alone')
     elif not (keys['GEMINI_API_KEY'] or keys['GOOGLE_API_KEY']):
         block('session', 'credentials_missing', 'Set GEMINI_API_KEY or GOOGLE_API_KEY in the project .env')
+    if settings.get('decide') == 'auto':
+        block('decide', 'not_chosen', 'This profile says auto, and that is off until somebody chooses it, because the last lines of the talk go to Google with it. Ask the people around Loopy, '
+              'and then set decide=on. Or set decide=off, and feel and inner with it. Until then the rules judge alone')
+    if decides and settings.get('decider') == 'own':
+        from loopy.providers.decide_own import lacking
+        if lacks := lacking(settings.get('decider_model'), settings.get('line_reader_python')):
+            block('decide', 'model_missing', f'Her small model for decider=own is not supplied, and this is missing: {", ".join(lacks)}. Put one there, or set decider=gemini or decide=off. Until then the rules judge alone')
     if settings.get('body_controller') == 'gemma':
         checkpoint = Path(settings.get('body_checkpoint') or '')
         if settings['mode'] == 'network' and not all(
@@ -392,7 +401,7 @@ def readiness(settings: dict) -> dict[str, dict]:
             block('quick_words', 'model_missing', 'Select the Python that runs the quick recogniser or clear it')
     if settings.get('body_sounds', 'off') != 'off':
         from loopy.sound.body_sounds import Shelf
-        if lacks := (shelf := Shelf.of(settings.get('voice', 'marin'))).lacks:
+        if lacks := (shelf := Shelf.of('Kore' if live1 else settings.get('voice', 'marin'))).lacks:
             block('body_sounds', 'recordings_missing', f'The noises of her body are not supplied, and this is missing from {shelf.folder}: {lacks}. Make them with tools/dev/body_sounds.py, or set body_sounds=off. Until then she moves in silence')
     if settings.get('identity_gallery'):
         try:
@@ -495,6 +504,14 @@ def effective(settings: dict, blocked: dict) -> dict:
     return result
 
 
+def _auto_is_on(key: str, settings: dict) -> bool:
+    """Whether the app makes an "on" of this switch's "auto" (``arguments.validate_args``). With the old body it mostly doesn't, and then the list must not call it on."""
+    from loopy.runtime.arguments import PLAY_MODELS
+    stream = settings.get('body_motion') == 'stream'
+    return {'held': stream and bool(settings.get('camera')), 'keeps_looking': stream, 'decide': False, 'web': stream and settings.get('live_model') in PLAY_MODELS,
+            'quick_ears': stream and settings.get('mode') == 'network'}.get(key, True)
+
+
 def feature_rows(requested: dict, applied: dict | None, runtime: dict | None,
                  blocked: dict | None = None) -> list[dict]:
     blocked = blocked or {}
@@ -512,8 +529,9 @@ def feature_rows(requested: dict, applied: dict | None, runtime: dict | None,
         elif key == 'autonomy' and active(want) and 'cognition' in blocked:
             state, reason, remedy = 'Blocked', blocked['cognition']['reason'], blocked['cognition']['remedy']
         elif runtime is not None and applied is not None:
-            state, reason, remedy = ('Ready' if active(have) else 'Off'), '', ''
-            if awake and active(have):
+            on = active(have) and (have != 'auto' or _auto_is_on(key, applied))
+            state, reason, remedy = ('Ready' if on else 'Off'), '', ''
+            if awake and on:
                 state = 'Active'
             if key == 'wake' and active(have):
                 wake = runtime.get('wake') or {}

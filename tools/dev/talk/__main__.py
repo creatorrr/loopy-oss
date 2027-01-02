@@ -1,4 +1,4 @@
-"""Talk to the real app without the robot. A person's lines are typed, spoken by made-up voices and heard by the real GPT-Live.
+"""Talk to the real app without the robot. A person's lines are typed, spoken by made-up voices and heard by a live model.
 
     python -m tools.dev.talk script FILE [--only NAME] [--out FOLDER] [--jobs 2]     hold every conversation of a file, then report
     python -m tools.dev.talk live [--out FOLDER] [--room R] [--people "coral 12 0.9, cedar -28 1.3"]
@@ -8,10 +8,11 @@
     python -m tools.dev.talk manners FOLDER...                                       of rooms.talk: who was spoken to, and what Loopy made of it
     python -m tools.dev.talk replay FOLDER [--from S --to S] [--save FILE]           the recorded connection against this tree, without the network
 
-What is real: GPT-Live 1.2 over WebRTC with its delegation, tools, keepsake and notes, Robotics ER, the host, the judgment, the streaming body
-and the only writer. What is not: the motors (fitted ones), the camera (a drawn room), microphone and loudspeaker, who is seen and who speaks
-(told truly), Gemma, the names of sounds, and the notebook. It costs about seven cents a minute and some cents for every request.
-A folder keeps events.jsonl, wire.jsonl (every event of the connection), pose.jsonl, room.wav, loopy.wav, about.json and report.txt.
+GPT-Live 1.2 over WebRTC is the default. Use --live-model gemini-live-1 --voice Kore for Bidi and native calls.
+Both use the app's tools, keepsake and notes, Robotics ER, host, judgment, streaming body and single writer.
+The harness simulates the motors, camera, microphone, loudspeaker, identities, Gemma and sound recognition.
+It disables the persistent notebook. Both transports incur API charges.
+A folder keeps events.jsonl, wire.jsonl (control events and transcripts), pose.jsonl, room.wav, loopy.wav, about.json and report.txt.
 """
 
 from __future__ import annotations
@@ -47,7 +48,12 @@ def arguments():
         each.add_argument("--full-machine", action="store_true", help="when others need it as well: five pictures a second, and the body goes on however late its orders come. Not for anything about movement")
         each.add_argument("--tier", choices=("ultrafast", "priority", "default"), default="ultrafast", help="how fast the backend thinks. default costs a third of what Play uses")
         each.add_argument("--character", choices=("classic", "new"), default="classic", help="who Loopy is")
+        each.add_argument("--deck-seed", type=int, help="match the character cards by scene and wake across voices")
         each.add_argument("--mouth", choices=("clean", "cheeky"), default="clean", help="whether the new character swears now and then")
+        each.add_argument("--live-model", choices=("gpt-live-1.2", "gemini-live-1"), default="gpt-live-1.2")
+        each.add_argument("--thinking-level", choices=("MINIMAL", "LOW", "MEDIUM", "HIGH"))
+        each.add_argument("--proactive-video", choices=("on", "off"), default="off")
+        each.add_argument("--vad-silence-ms", type=int, default=None, help="Gemini end-of-speech pause, 0 for server default")
         each.add_argument("--voice", default="marin", help="whose voice she has, see providers/live_voice.py")
         each.add_argument("--will", choices=("off", "on"), default="off", help="whether the helper behind the new character is her own")
         each.add_argument("--helper", choices=("hosted", "own"), default="hosted", help="who asks the model behind her")
@@ -85,42 +91,75 @@ def arguments():
     return p
 
 
+def vad(args):
+    return ("--vad-silence-ms", str(args.vad_silence_ms)) if args.vad_silence_ms is not None else ()
+
+
 def hold(talk, folder, args, live=False):
-    asyncio.run(session.converse(talk, folder, live=live, echo_db=args.echo_db, far=not args.near, tier=args.tier, character=args.character, decide=args.decide, mouth=args.mouth, whose=args.voice, will=args.will, helper=args.helper, thinks=args.thinks, full=args.full_machine,
-                                 more=("--glide", args.glide, "--held", args.held, "--keeps-looking", args.keeps_looking, "--playback-reserve-ms", str(args.reserve_ms), *(("--hats", "replay", "--hats-file", os.devnull) if args.hats == "on" else ()), "--curious", args.curious, "--feel", args.feel, "--inner", args.inner, "--body-sounds", args.body_sounds, "--deep-thought", args.deep_thought, *(("--chest", "on", "--chest-folder", str(Path(folder) / "chest"), "--draws", args.draws) if args.chest == "on" else ()), *(("--history", "on", "--history-folder", str(args.history.absolute())) if args.history and talk.book else ()), *(("--own-pictures", args.own_pictures) if talk.album else ()),
+    asyncio.run(session.converse(talk, folder, live=live, echo_db=args.echo_db, far=not args.near, tier=args.tier, character=args.character, decide=args.decide, mouth=args.mouth, whose=args.voice, will=args.will, helper=args.helper, thinks=args.thinks, full=args.full_machine, deck_seed=args.deck_seed,
+                                 more=("--live-model", args.live_model, "--thinking-level", args.thinking_level, "--proactive-video", args.proactive_video, *vad(args), "--glide", args.glide, "--held", args.held, "--keeps-looking", args.keeps_looking, "--playback-reserve-ms", str(args.reserve_ms), *(("--hats", "replay", "--hats-file", os.devnull) if args.hats == "on" else ()), "--curious", args.curious, "--feel", args.feel, "--inner", args.inner, "--body-sounds", args.body_sounds, "--deep-thought", args.deep_thought, *(("--chest", "on", "--chest-folder", str(Path(folder) / "chest"), "--draws", args.draws) if args.chest == "on" else ()), *(("--history", "on", "--history-folder", str(args.history.absolute())) if args.history and talk.book else ()), *(("--own-pictures", args.own_pictures) if talk.album else ()),
                                        *(("--patience", args.patience, "--quick-words", "made-up") if args.patience != "off" else ()))))
     report.make(folder, witness=not args.no_witness)
+
+
+def recorded_script(talk, out):
+    """Keep the same evidence for --only as for a batch, including when a child starts from this file."""
+    name = talk.name.replace(" ", "-")
+    if not name or name in (".", "..") or "/" in name or "\\" in name:
+        raise ValueError("Use a scene name without a path")
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / (name + ".talk")
+    source = script.written(talk)
+    if path.exists():
+        if path.read_text() != source:
+            raise ValueError(f"Another script already exists at {path}. Use a fresh output directory.")
+    else:
+        with path.open("x") as stream:
+            stream.write(source)
+    return path
 
 
 def main():
     args = arguments().parse_args()
     if args.what in ("script", "live"):
+        args.thinking_level = args.thinking_level or ("MINIMAL" if args.live_model == "gemini-live-1" else "LOW")
         os.nice(max(0, int(os.environ.get("LOOPY_TALK_NICE", 15)) - os.nice(0)))  # a talk is in real time, so on a full machine it needs more than that
         args.out = args.out or voices.HOME / "runs" / time.strftime("%Y%m%d-%H%M%S")
     if args.what == "script":
         talks = [t for t in script.talks_of(args.file.read_text()) if not args.only or any(part in t.name for part in args.only)]
+        if not talks:
+            raise SystemExit("No matching conversations")
+        failures = []
         for talk in talks:
             talk.remembers = args.memory
         if len(talks) == 1:
+            recorded_script(talks[0], args.out)
             hold(talks[0], args.out / talks[0].name.replace(" ", "-"), args)
         else:
             voices.keys()
             asyncio.run(voices.prepare([line for t in talks for line in t.lines]))
             waiting, running = list(talks), []
-            extra = ["--tier", args.tier, "--character", args.character, "--mouth", args.mouth, "--voice", args.voice, "--decide", args.decide, "--feel", args.feel, "--body-sounds", args.body_sounds, "--chest", args.chest, "--curious", args.curious, "--deep-thought", args.deep_thought, "--draws", args.draws, "--own-pictures", args.own_pictures, "--inner", args.inner, "--patience", args.patience, "--glide", args.glide, "--held", args.held, "--keeps-looking", args.keeps_looking, "--hats", args.hats, "--reserve-ms", str(args.reserve_ms), "--will", args.will, "--helper", args.helper, "--thinks", args.thinks, *(("--history", str(args.history)) if args.history else ())] + [w for flag, w in ((args.near, ["--near"]), (args.no_witness, ["--no-witness"]), (args.full_machine, ["--full-machine"]), (args.echo_db is not None, ["--echo-db", str(args.echo_db)])) if flag for w in w]
+            extra = ["--live-model", args.live_model, "--thinking-level", args.thinking_level, "--proactive-video", args.proactive_video, *vad(args), "--tier", args.tier, "--character", args.character, "--mouth", args.mouth, "--voice", args.voice, "--decide", args.decide, "--feel", args.feel, "--body-sounds", args.body_sounds, "--chest", args.chest, "--curious", args.curious, "--deep-thought", args.deep_thought, "--draws", args.draws, "--own-pictures", args.own_pictures, "--inner", args.inner, "--patience", args.patience, "--glide", args.glide, "--held", args.held, "--keeps-looking", args.keeps_looking, "--hats", args.hats, "--reserve-ms", str(args.reserve_ms), "--will", args.will, "--helper", args.helper, "--thinks", args.thinks, *(("--history", str(args.history)) if args.history else ())] + [w for flag, w in ((args.near, ["--near"]), (args.no_witness, ["--no-witness"]), (args.full_machine, ["--full-machine"]), (args.echo_db is not None, ["--echo-db", str(args.echo_db)])) if flag for w in w]
+            if args.deck_seed is not None:
+                extra.extend(("--deck-seed", str(args.deck_seed)))
             while waiting or running:
-                running = [r for r in running if r.poll() is None]
+                for child in running[:]:
+                    if (code := child.poll()) is not None:
+                        running.remove(child)
+                        if code:
+                            failures.append(child.args[4])
                 if waiting and len(running) < args.jobs:
                     talk = waiting.pop(0)
                     args.out.mkdir(parents=True, exist_ok=True)
-                    single = args.out / (talk.name.replace(" ", "-") + ".talk")
-                    single.write_text(script.written(talk))
+                    single = recorded_script(talk, args.out)
                     print("begins", talk.name, flush=True)
                     running.append(subprocess.Popen([sys.executable, "-m", "tools.dev.talk", "script", str(single), "--out", str(args.out), "--memory", args.memory, *extra],
                                                     stdout=(args.out / (single.stem + ".log")).open("w"), stderr=subprocess.STDOUT))
                     time.sleep(3)
                 time.sleep(.5)
         print(report.table(sorted(p.parent for p in args.out.glob("*/about.json"))))
+        if failures:
+            raise SystemExit("Failed conversations: " + ", ".join(failures))
     elif args.what == "live":
         talk = script.talks_of(f"room {args.room}\npeople {args.people}" + (f"\nthings {args.things}" if args.things else ""))[0]
         print(f"python -m tools.dev.talk say {args.out} \"coral: Hello, Loopy.\"", flush=True)

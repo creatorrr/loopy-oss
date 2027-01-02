@@ -247,7 +247,7 @@ class VoiceView:
                 self.asked = None
         except Exception as exc:
             self.failure = f"{type(exc).__name__}: {str(exc)[:100]}"
-            LOG.warning("GPT-Live camera using the line without a figure (%s)", self.failure)
+            LOG.warning("Live camera using the line without a figure (%s)", self.failure)
         finally:
             if figure:
                 figure.close()
@@ -315,7 +315,7 @@ class VoiceView:
         self.counts["figure"] += int(details.get("figure", False))
         self.last = dict(details, labels=len(details.get("labels", ())), sequence=frame.sequence, source=frame.source_sequence)
         if not self.counts["submitted"] % 20 and self.counts["line"] == self.previous_lines:
-            LOG.warning("GPT-Live has received no posture line in the last 20 frames")
+            LOG.warning("Live camera produced no posture line in the last 20 frames")
         if self.counts["submitted"] == 1 or self.counts["submitted"] % 20 == 0:
-            LOG.info("GPT-Live camera: %s", self.status())
+            LOG.info("Live camera: %s", self.status())
             self.previous_lines = self.counts["line"]

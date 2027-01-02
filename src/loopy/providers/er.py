@@ -1138,14 +1138,18 @@ class Embodied:
                 canonical = f"{self._epoch}:t{self._transcript_count}"
                 self.counts["unattached_transcripts"] += 1
             self._live_map[live] = (canonical, ambiguous)  # confidence travels with every revision
-        if values.get("tool_routed") and self.config.transcript_source == "gpt_live":
+        # Both Play providers admit object searches through explicit tools.
+        # A caption, including one addressed to somebody else, should not
+        # independently send the transcript and a frame to Robotics ER.
+        play = self.config.transcript_source in ("gpt_live", "gemini_live_1")
+        if values.get("tool_routed") and play:
             # Keep the local onset association for a possible find_object call.
             self._bound_bookkeeping()
             return
         version = self._versions.get(canonical, 0) + 1
         self._versions[canonical] = version
         final = not values.get("provisional", False)
-        if final and self.config.transcript_source == "gpt_live" and (
+        if final and play and (
                 values.get("status", "complete") != "complete" or values.get("body_claimed")):
             # A partial disconnect, guarded turn (including overlapping
             # speakers) or primary movement never authorizes a second action.
@@ -1166,7 +1170,7 @@ class Embodied:
         if final and (self.config.arm == "transcript" or echo_of(self.rings, canonical)
                       or canonical in self._fallback or canonical.split(":")[-1].startswith("t")):
             self._transcript_request(fact, now, settled_user=(
-                self.config.transcript_source == "gpt_live" and values.get("status") == "complete"
+                play and values.get("status") == "complete"
                 and values.get("body_claimed") is False))
         self._bound_bookkeeping()
 

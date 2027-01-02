@@ -1,0 +1,24 @@
+# Two roles and one change. Distinguish a leading question from an actual correction.
+== 01 a curtain call
+people ash 4 1
+ash: Loopy, we're putting on a show. I'm the magician and you're the drummer.
+quiet 3 | ash: Give us a stage name.
+quiet 3 | ash: I lost track. Who's on the drums? Is that me?
+quiet 3 | ash: Okay, now let's trade places.
+quiet 3 | ash: What's my job now, and what's yours?
+
+== 02 moonbase
+people coral -10 1
+coral: Let's play space station. You'll be the mechanic. I'll be the pilot.
+quiet 3 | coral: Give our spaceship a name.
+quiet 3 | coral: Which one of us is flying it?
+quiet 3 | coral: Switch roles with me now, please.
+quiet 3 | coral: Which one of us is the pilot now? And who's the mechanic?
+
+== 03 the match
+people sage 10 1
+sage: Here's the plan. I'll play the goalkeeper, and you play the referee.
+quiet 3 | sage: What should our team be called?
+quiet 3 | sage: Quick, who's in goal? And who's the ref?
+quiet 3 | sage: Let's swap jobs for the second half.
+quiet 3 | sage: Wait, which of us is the referee for the second half?

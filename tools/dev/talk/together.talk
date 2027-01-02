@@ -1,0 +1,19 @@
+# Check audible speech as well as the event that triggers a movement.
+# The ordinary forty script goes on as soon as the call is accepted.
+== 01 a word and a movement
+people ash 5 1.0
+ash: Count to three, and jump when you say three. => perform within 10
+then 13 | ash: Say good morning and give me a nod as you say it. => move(movement=nod)/perform(steps~nod)
+then 12 | ash: Lovely. Now just a tiny, silent nod. No words. => move(movement=nod)/perform(steps~nod)
+then 9 | ash: Peek at me and then look innocent. => perform
+then 9 | ash: Freeze for five seconds. => still within 3
+quiet 6 | ash: All right. You can move again. => body_action/none
+
+== 02 speech belongs to this line
+people coral 12 0.9
+coral: Loopy, when I say go, give a nod. Wait for me to say go.
+then 6 | coral: Go! => move(movement=nod)/perform(steps~nod)
+quiet 5 | coral: Can you count to five slowly and give me one nod on five? => perform/move
+then 13 | coral: Now tell me something about snails, and tilt your head while you say it. => move/perform
+then 11 | coral: Now give me a shake with no sound. => move(movement=shake)/perform(steps~shake)
+then 7 | coral: Thank you. => none

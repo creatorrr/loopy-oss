@@ -935,10 +935,10 @@ class BodyPolicy:
     def ready(self):
         return self.host.outputs.motion_ready and not self.error
 
-    def offer_words(self, utterance, text, at):
+    def offer_words(self, utterance, text, at, *, mic_interval=None):
         """What somebody has said so far, again with every new word."""
         if self.hears and isinstance(text, str):
-            self.stream.offer_words(utterance, text, at)
+            self.stream.offer_words(utterance, text, at, mic_interval=mic_interval)
 
     def offer_user_text(self, utterance, text, at):
         if not getattr(self.worker, "uses_spoken_control", False) or not self.ready():

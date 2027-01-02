@@ -66,11 +66,11 @@ def _hiss(seconds, loud, dull, seed):
     return loud * np.convolve(x, np.ones(dull) / dull**.5, "same") * np.clip(np.minimum(t, t[-1] - t) / .03, 0, 1)
 
 
-def made_up(out):
+def made_up(out, voice="marin", pitch=1.):
     """Noises out of tones and hiss, which the tool cuts and levels as it does with those of a real voice. Three takes of each, and the whistles.
     The first breath of a sneeze lasts as long as a real one. A shorter one would fit in right behind her last word, even if she did not wait for its end."""
     lines, parts, at = [], [], 0
-    for k, hz in enumerate((230., 250., 270.)):
+    for k, hz in enumerate(pitch * hz for hz in (230., 250., 270.)):
         for noise, sound in dict(sneeze=(_tone(.45, hz, 1.2 * hz, .15), .15, _tone(.5, hz, 1.5 * hz, .2), .1, _hiss(.15, .15, 1, k), _tone(.3, 2 * hz, hz, .35)), yawn=(_tone(1.9 + .2 * k, 1.5 * hz, .8 * hz, .25),),
                                  snore=(_hiss(.8, .12, 40, k), .25, _hiss(1.1, .2, 60, k + 9)), hiccup=(_tone(.14 + .02 * k, 1.6 * hz, 2.6 * hz, .3),),
                                  ahem=(_tone(.2, hz, hz, .2), .1, _tone(.35, hz, .9 * hz, .35)), sigh=(_tone(.9 + .1 * k, 1.1 * hz, .8 * hz, .15, .3, k),)).items():
@@ -81,7 +81,7 @@ def made_up(out):
     (out / "raw").mkdir(parents=True)
     sf.write(out / "raw/made1.wav", np.concatenate(parts), RATE, "PCM_16")
     (out / "raw/made1.json").write_text(json.dumps(dict(lines=lines)))
-    tool.make("marin", out, {})
+    tool.make(voice, out, {})
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -91,6 +91,7 @@ def her_noises(tmp_path_factory):
         if not SUPPLIED:
             patch.setattr(body_sounds, "FOLDER", tmp_path_factory.mktemp("body"))
             made_up(body_sounds.FOLDER / "marin")
+            made_up(body_sounds.FOLDER / "Kore", "Kore", .85)
         yield body_sounds.FOLDER
 
 
@@ -102,7 +103,12 @@ def shelf():
 # The noises themselves.
 
 
-def test_there_are_two_to_six_takes_of_each_as_soft_as_her_humming_and_none_begins_or_ends_with_a_click(shelf):
+@pytest.mark.parametrize("voice", ["marin", "Kore"])
+def test_there_are_two_to_six_takes_of_each_as_soft_as_her_humming_and_none_begins_or_ends_with_a_click(her_noises, voice):
+    shelf = Shelf.of(voice, seed=1)
+    if SUPPLIED and shelf.folder.name != voice:
+        pytest.skip(f"Nobody has made them in the voice of {voice} here, so she borrows those of the first")
+    assert shelf.folder.name == voice
     for noise in NOISES:
         takes = shelf.takes[noise]
         assert 2 <= len(takes) <= 6
@@ -653,3 +659,86 @@ def test_the_noises_are_ready_before_she_moves():
     began = time.perf_counter()
     Aloud(SimpleNamespace(cheers=always(), seed=1), "marin")
     assert time.perf_counter() - began < 3.
+
+
+# Making them in Kore's voice. Nobody is paid here: a stand-in answers.
+
+
+class Studio:
+    """Gemini Live 1, as far as the tool needs it. ``says`` has the words for a line that she does not say as she should."""
+
+    asked, says, usd = [], {}, 0.
+
+    def __init__(self, key, url):
+        self.pcm = bytearray()
+
+    async def start(self, settings):
+        assert settings["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] == "Kore" and "tools" not in settings
+
+    async def send(self, data):
+        self.line = data["realtimeInput"]["text"]
+        self.asked.append(self.line)
+        said = next((words for line, words in self.says.items() if line in self.line), self.line.partition("<say>")[2].partition("</say>")[0])
+        self.events = [dict(serverContent=dict(outputTranscription=dict(text=said), modelTurn=dict(parts=[said]))), dict(usageMetadata={}, serverContent=dict(turnComplete=True))]
+
+    async def recv(self):
+        return self.events.pop(0)
+
+    def receive_audio(self, part):
+        if part == "nothing":
+            return False
+        self.pcm.extend(np.concatenate([np.zeros(RATE // 2), 9000 * np.ones(RATE // 2), np.zeros(RATE)]).astype("<i2").tobytes())
+        return True
+
+    async def close(self):
+        pass
+
+
+@pytest.fixture
+def studio(monkeypatch):
+    from loopy.providers import live1
+
+    monkeypatch.setattr(live1, "Live1Peer", type("Peer", (Studio,), dict(asked=[], says={})))
+    monkeypatch.setattr(tool, "paid_calls", lambda: SimpleNamespace(reserve=lambda *_: None, settle=lambda *_: None))
+    monkeypatch.setenv("GEMINI_API_KEY", "nobody-is-asked")
+    return live1.Live1Peer
+
+
+def test_her_short_replies_are_cut_at_their_edges_and_only_what_she_said_rightly_is_kept(studio, monkeypatch, tmp_path, capsys):
+    from loopy.sound import kore
+
+    studio.says = {"roll call": "I don't do roll calls, sorry.", "giggle": ""}
+    with pytest.raises(SystemExit, match="^These did not come out right: roll. "):
+        asyncio.run(tool.replies(tmp_path))
+    assert sum("roll call" in line for line in studio.asked) == 3 and sum("Hang on a second." in line for line in studio.asked) == 1
+    monkeypatch.setattr(kore, "FOLDER", tmp_path)
+    kore.lines.cache_clear()
+    assert {*kore.lines()} == {*kore.PAUSES, "giggle"}
+    studio.says = {}
+    asyncio.run(tool.replies(tmp_path))  # and it asks only for what is missing
+    assert "roll call" in studio.asked[-1] and len(studio.asked) == len(kore.WORDS) + 3
+    kore.lines.cache_clear()
+    assert {*kore.lines()} == {*kore.WORDS} and .5 < len(kore.lines()["wait"][1]) / 2 / RATE < .7
+    kore.lines.cache_clear()
+
+
+def test_a_session_for_her_noises_leaves_out_what_made_no_sound_and_is_not_made_twice(studio, tmp_path):
+    studio.says = {"*hic*": "nothing", "Hhic!": "nothing"}
+    asyncio.run(tool.record("Kore", tmp_path, 1))
+    assert sorted(p.name for p in (tmp_path / "raw").iterdir()) == ["acts1.json", "acts1.wav", "reads1.json", "reads1.wav"]
+    lines, (sound, rate) = json.loads((tmp_path / "raw/acts1.json").read_text())["lines"], sf.read(tmp_path / "raw/acts1.wav")
+    assert rate == RATE and lines[0]["begin"] == 0 and lines[-1]["end"] == len(sound) and all(a["end"] == b["begin"] for a, b in zip(lines, lines[1:], strict=False))
+    assert len(lines) == len(tool.ASKS) - 2 and not any("*hic*" in line["asked"] for line in lines)
+    before = len(studio.asked)
+    asyncio.run(tool.record("Kore", tmp_path, 1))
+    assert len(studio.asked) == before
+
+
+def test_nothing_is_asked_without_a_key(monkeypatch, capsys):
+    for words, name in ((["record", "Kore", "out"], "GEMINI_API_KEY or GOOGLE_API_KEY"), (["replies", "Kore", "out"], "GEMINI_API_KEY"), (["record", "marin", "out"], "OPENAI_API_KEY"), (["replies", "marin", "out"], "Only Kore")):
+        for key in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY"):
+            monkeypatch.delenv(key, raising=False)
+        monkeypatch.setattr("sys.argv", ["body_sounds.py", *words])
+        with pytest.raises(SystemExit):
+            tool.main()
+        assert name in capsys.readouterr().err

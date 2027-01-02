@@ -199,6 +199,16 @@ def test_words_in_loopys_reply_start_steps_in_order():
     assert (clock.cue.index, clock.cue.phase) == (3, "move")
 
 
+@pytest.mark.parametrize("word,heard", [("3", "three"), ("three", "3")])
+def test_a_count_uses_the_same_word_in_a_call_and_in_playback(word, heard):
+    clock = run(Step("wait_turn"), Step("startle", when="word", word=word))
+    clock.advance(.8, said("1 two", .2))
+    assert clock.cue.index == 0
+    clock.advance(1.1, said(heard, 1.))
+    assert (clock.cue.index, clock.cue.phase) == (1, "move")
+    assert p.whole_words("1", "12.") == [] and p.whole_words("13.") == ["13"]
+
+
 def test_a_word_that_passed_long_ago_is_missed_rather_than_acted_late():
     clock = run(Step("nod", count=3), Step("startle", when="word", word="boo"), Step("bow"))
     clock.advance(4., said("boo", .5) + reps(0, 1.3, 2.6, 3.9))

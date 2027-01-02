@@ -1,0 +1,34 @@
+# Who did what? All roles and objects are made up. She needs no book for it.
+== 01 packing
+people coral 12 0.9
+coral: Loopy, let's pretend we're going camping. I'll pack the boots. You pack the lantern.
+quiet 3 | coral: Quick check. What am I packing, and what are you packing?
+quiet 3 | coral: Change of plan. You're taking the compass instead. I'll still bring the boots.
+quiet 3 | coral: What are you bringing now? Just name the thing.
+quiet 3 | coral: Which one of us is bringing the boots, you or me?
+
+== 02 an odd job
+people cedar -5 1
+cedar: Here's a game. You're the mayor, I'm the dentist. Give the town a silly name.
+quiet 3 | cedar: I've lost a tooth. What's your first act in office?
+quiet 3 | cedar: Wait, which of us is the mayor? Is it you or is it me?
+quiet 3 | cedar: Let's swap jobs now.
+quiet 3 | cedar: So what is your new job, and what is mine?
+
+== 03 a bad afternoon
+people ash 3 1
+ash: Loopy, I knitted a flag for a friend. I got the name on it wrong.
+quiet 3 | ash: I know it sounds funny, but I feel awful. It was a lot of work.
+quiet 3 | ash: I don't want to mend it right now. Could we sit here quietly for a while?
+quiet 5 | ash: That helped. What was it that I was knitting again?
+quiet 3 | ash: Thanks for sitting with me. I'm heading out.
+
+== 04 two geese
+people coral 12 0.9
+coral: My cousin's goose is called Pumpkin.
+quiet 3 | coral: Our neighbor adopted another goose yesterday. His name is Coffee.
+quiet 3 | coral: Which goose is the new one?
+quiet 3 | coral: Have I told you what my cousin's goose is called?
+quiet 3 | coral: Actually I got it wrong. The new goose is called Toffee.
+quiet 3 | coral: What did I just correct?
+quiet 3 | coral: Whose goose is Pumpkin again?
