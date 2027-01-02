@@ -187,7 +187,7 @@ def test_what_the_microphone_array_says_is_kept_with_its_time(tmp_path, monkeypa
     monkeypatch.setattr(session_pollers, "_get", lambda host, path, timeout=2.: asked.append(path) or {})
     monkeypatch.setattr(session_pollers, "_poll", once)
     assert session_pollers.main([str(tmp_path), "--host", "127.0.0.2"]) == 0
-    assert asked == ["/api/state/full?with_doa=true"]  # the daemon leaves it out unless it is asked
+    assert asked == ["/api/state/full?with_doa=true&with_imu=true"]  # the daemon leaves it out unless it is asked
 
 
 def test_handler_failure_never_reaches_the_app(tmp_path):

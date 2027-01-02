@@ -7,6 +7,7 @@ import contextlib
 import json
 import os
 import re
+import shutil
 import signal
 import socket
 import subprocess
@@ -128,6 +129,68 @@ def test_forget_that_reaches_her_store_also_after_a_visit_of_which_nothing_is_ke
     assert not day.to_be_forgotten()
 
 
+EVENING = ("--character new --reserve-ms 400 --decide on --feel shadow --inner write --memory on --album on --voice marin --body-sounds on --glide ways --held on "
+           "--keeps-looking on --chest on --deep-thought on --hats mac --history on --curious on --own-pictures on --draws on --patience on").split()  # nearly all that can be on at once
+
+
+def test_what_was_said_joins_the_other_talks_beside_whatever_comes_next(monkeypatch, tmp_path):
+    begun, told = [], []
+    monkeypatch.setattr(day.subprocess, "Popen", lambda command, **how: begun.append((command, how["start_new_session"])))
+    day.her_history(tmp_path, told.append)
+    assert begun[0][0][-3:] == ["-m", "loopy.history", "build"] and "nice" in begun[0][0] and begun[0][1] and (tmp_path / "history.log").exists() and "history.log" in told[0]
+
+
+def talks_of_other_days(folder):
+    for name in ("closed.json", "lib/duckdb", "models/words/model.onnx", "models/pictures/text.onnx", "history.duckdb"):
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).touch()
+
+
+@pytest.mark.parametrize("how, screen", [(["--check"], True), (["--check"], False), (["--dry-run"], True)])
+async def test_every_switch_of_an_evening_gets_to_the_app(monkeypatch, tmp_path, how, screen):
+    """launch.sh refuses a start with a switch that it doesn't know. A rehearsal leaves out what would ask a paid service or touch what is hers."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("LOOPY_ER_PAID_TIER", "1")  # which --decide on needs
+    monkeypatch.setattr(day, "DAY", tmp_path / "day")
+    (tmp_path / "day").mkdir()
+    monkeypatch.setattr(day, "lend_keys", lambda **_: [])
+    base = tmp_path / ".local/share/loopy"
+    if screen:
+        (base / "chest").mkdir(parents=True)
+        (base / "chest/screen.json").write_text('{"host": "192.0.2.7"}')
+        (base / "chest-venv/bin").mkdir(parents=True)
+        (base / "chest-venv/bin/python").touch()
+        talks_of_other_days(tmp_path / "loopy-data/history")
+    seen, told = [], []
+    monkeypatch.setattr(day, "say", told.append)
+
+    async def check(settings, **_):
+        seen.append(settings)
+        return dict(ready=False)
+
+    monkeypatch.setattr(day, "check", check)
+    chosen = args(*how, *EVENING)
+    assert day.refused(chosen) is None and await day.launch(chosen) == 1
+    got = {k: seen[0][k] for k in ("body_motion", "character", "playback_reserve_ms", "body_sounds", "glide", "held", "keeps_looking", "hats", "patience")}
+    assert got == dict(body_motion="stream", character="new", playback_reserve_ms=400, body_sounds="on", glide="ways", held="on", keeps_looking="on", hats="mac", patience="on")
+    rest = tuple(seen[0][k] for k in ("decide", "feel", "inner", "her_memory", "album", "own_pictures", "curious", "deep_thought", "chest", "draws", "history"))
+    assert rest == (("off", "off", "off", "read", "off", "off", "off", "off", "off", "off", "off") if how == ["--dry-run"] else ("on", "shadow", "write", "on", "on", "on", "on", "on", *["on" if screen else "off"] * 3))
+    assert any("THE WORDS OF OTHER DAYS" in line for line in told) is not screen
+    assert any("SHE WEARS NO SCREEN" in line for line in told) is not screen
+
+
+def test_it_says_when_nobody_can_hear_her_hat(monkeypatch, tmp_path):
+    from loopy.runtime import hats
+    monkeypatch.setattr(hats, "folder", lambda: tmp_path / "hats")
+    assert day.hat_note().startswith("NOBODY HEARS IT")
+    (tmp_path / "hats-venv/bin").mkdir(parents=True)
+    (tmp_path / "hats-venv/bin/python").touch()
+    assert day.hat_note().startswith("NOBODY KNOWS IT")
+    hats.write("sensor.json", dict(address="made up"))
+    hats.write("last.json", dict(on=True))
+    assert day.hat_note() == "known, and it was on her head when last heard of"
+
+
 @pytest.mark.parametrize("word", ["--yes", "--yes-the-robot", "--rob", "--en"])
 def test_no_word_may_be_shortened(word):
     """launch.sh looks for the whole word before it takes the lock of the Linux machine."""
@@ -155,6 +218,16 @@ def test_the_run_has_everything_new_and_nothing_that_the_owner_saved(monkeypatch
     assert (chosen["web"], chosen["place"], day.choose(place="Lisbon")["place"], day.choose(fake=True)["web"], day.choose("plans")["web"]) == ("auto", "auto", "Lisbon", "off", "auto")  # a rehearsal asks nobody
     assert chosen["playback_reserve_ms"] == 800 and day.choose(reserve_ms=400)["playback_reserve_ms"] == 400
     assert (chosen["hats"], day.choose(hats="mac")["hats"], day.choose("plans", hats="mac")["hats"], day.choose("none", hats="mac")["hats"]) == ("off", "mac", "off", "off")
+    assert (chosen["chest"], args().chest, *(day.with_chest(day.choose(motion), "on")["chest"] for motion in ("stream", "plans", "none"))) == ("off", "off", "on", "off", "off")
+    history = [day.with_history(day.remembering(day.choose(motion), memory), "on")["history"] for motion, memory in (("stream", "on"), ("stream", "off"), ("plans", "on"))]
+    assert (chosen["history"], args().history, *history) == ("off", "off", "on", "off", "off")
+    assert (chosen["curious"], args().curious, *(day.remembering(day.choose(motion), "on", curious="on")["curious"] for motion in ("stream", "plans", "none"))) == ("off", "off", "on", "off", "off")
+    assert day.remembering(day.choose(), "off", curious="on")["curious"] == "off"
+    up = "--robot", TEST_HOST, "--yes-the-robot-is-clear", time.strftime("%H:%M")
+    assert all(f"{what} " in day.refused(args(*up, what, "on")) for what in ("--curious", "--history"))  # which both ask her memory
+    assert (chosen["held"], args().held, *(day.choose(motion, held="on")["held"] for motion in ("stream", "plans", "none"))) == ("off", "off", "on", "off", "off")
+    assert (chosen["own_pictures"], chosen["draws"], args().own_pictures, args().draws) == ("off",) * 4
+    assert all("need --album on" in day.refused(args(*up, what, "on")) for what in ("--draws", "--own-pictures"))
     # What is said near her goes to Google only when asked for and with paid billing, and never from a rehearsal or with the old body
     monkeypatch.setenv("LOOPY_ER_PAID_TIER", "0")
     for how in ("shadow", "on"):
@@ -399,6 +472,10 @@ async def test_a_loopy_in_bed_waits_for_her_name_and_not_into_the_night(monkeypa
     assert await lies([bed]) == "nobody woke her, and it is late" and len(watched) == 2
     clock(day.HOURS[1], 0)
     assert await lies([bed, up], late="21:05") == "time is up" and watched.pop() == 300
+    clock(1, 25)
+    assert await lies([bed, up], late="01:30") == "time is up" and watched.pop() == 300
+    clock(1, 30)
+    assert await lies([bed], late="01:30") == "nobody woke her, and it is late"
     assert await lies([bed, up], real=False) == "time is up" and watched[-1] == 600  # a rehearsal has no hours
     assert await lies([bed, dead], real=False) == "motor_control_changed" and await lies([bed, None], real=False) == "the app is gone"
     stop = asyncio.Event()
@@ -407,8 +484,9 @@ async def test_a_loopy_in_bed_waits_for_her_name_and_not_into_the_night(monkeypa
 
 
 def test_late_makes_one_run_longer_and_only_to_the_limit():
+    assert day.closes("01:30") == 25 * 60 + 30 and day.closes("03:00") == 27 * 60
     assert day.closes() == 21 * 60 and day.closes("22:30") == 22 * 60 + 30 and day.closes("23:00") == 23 * 60
-    for wrong in ("21:00", "20:30", "23:01", "09:30", "24:00", "22.30", "9:45", "late", "22:75"):
+    for wrong in ("21:00", "20:30", "23:01", "09:30", "24:00", "00:00", "03:01", "22.30", "9:45", "late", "22:75"):
         with pytest.raises(ValueError):
             day.closes(wrong)
 
@@ -418,10 +496,11 @@ def test_whoever_types_a_wrong_late_is_told_what_a_right_one_is(capsys):
     for wrong in ("21:00", "23:30", "late"):
         with pytest.raises(SystemExit):
             day.arguments().parse_args(["--check", "--late", wrong])
-        assert "--late is a time between 21:01 and 23:00, typed as HH:MM" in capsys.readouterr().err
+        assert "--late is a time between 21:01 and 23:00, or after midnight until 03:00, typed as HH:MM" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("now,late,may", [((20, 30), "", True), ((20, 40), "", False), ((21, 45), "", False), ((21, 45), "22:30", True), ((22, 10), "22:30", False), ((9, 59), "22:30", False), ((22, 50), "23:00", False)])
+@pytest.mark.parametrize("now,late,may", [((20, 30), "", True), ((20, 40), "", False), ((21, 45), "", False), ((21, 45), "22:30", True), ((22, 10), "22:30", False), ((9, 59), "22:30", False), ((22, 50), "23:00", False),
+    ((0, 10), "", False), ((0, 10), "22:30", False), ((0, 10), "01:30", True), ((1, 10), "01:30", False), ((23, 50), "01:30", True), ((21, 45), "01:30", True), ((9, 40), "01:30", False), ((4, 0), "03:00", False)])
 def test_the_hour_is_the_window_or_what_late_says(now, late, may):
     begin = time.mktime((2026, 5, 4, *now, 0, 0, 0, -1))
     ok, words = day.allowed(time.localtime(begin), time.localtime(begin + 25 * 60), late)
@@ -608,12 +687,19 @@ async def test_only_an_app_that_was_never_asked_for_a_motor_is_simply_killed(mon
     assert bool(gone) is killed and manager.calls == ["play"]
 
 
-async def test_an_app_that_hangs_is_gone_before_anything_else_may_touch_the_robot():
+def begun_as(process):
+    """Who it is. On Linux a process has no command line in the moment before it begins, and would be somebody else a moment later."""
     from loopy.runtime.session import process_identity
+    while sys.platform == "linux" and not (process_identity(process.pid) or {}).get("cmdline"):
+        time.sleep(.005)
+    return process_identity(process.pid)
+
+
+async def test_an_app_that_hangs_is_gone_before_anything_else_may_touch_the_robot():
     # As the recorder does it: a shell that goes when it is told, and under it an app that does not.
     child = subprocess.Popen(["bash", "-c", "(trap '' TERM; while :; do sleep .1; done) & wait"], start_new_session=True)
     manager = Manager(["Backend is alive but unreachable"])
-    manager.backend = dict(process=process_identity(child.pid))
+    manager.backend = dict(process=begun_as(child))
     end = manager.end
 
     async def after():
@@ -854,11 +940,10 @@ async def test_a_second_copy_does_nothing(monkeypatch, tmp_path, capsys, words):
 
 @pytest.mark.parametrize("ended", [False, True])
 async def test_a_launcher_that_is_killed_leaves_somebody_who_puts_loopy_away(monkeypatch, tmp_path, ended):
-    from loopy.runtime.session import process_identity
     launcher, run, told = subprocess.Popen(["sleep", "60"]), fake_run(), []
     run.root = tmp_path / "run"
     run.root.mkdir()
-    (run.root / "run.json").write_text(json.dumps(dict(runner=process_identity(launcher.pid))))
+    (run.root / "run.json").write_text(json.dumps(dict(runner=begun_as(launcher))))
     day.DAY.mkdir()
     day.claim(run.root)
 
@@ -1082,6 +1167,60 @@ async def test_a_stop_during_the_check_waits_until_every_worker_is_gone(monkeypa
     assert gone[-2:] == [last, "the scene"] and len(gone) == many  # nobody loads Gemma for a stream that never asks it
 
 
+@pytest.mark.parametrize("where", ["on the path", "by Nix", "by Nix for one user", "by Homebrew", "by a manager of versions", "where the shell has it", "nowhere"])
+def test_launch_sh_finds_node_wherever_it_was_installed(where, tmp_path):
+    """Her notebook runs in it, and a command that somebody starts from elsewhere has a shorter path than a Terminal."""
+    whole, per_user = "/opt/homebrew/bin /usr/local/bin /opt/local/bin", "/etc/profiles/per-user/"
+    text = (day.ROOT / "tools/robot/launch.sh").read_text()
+    assert text.count(whole) == text.count(per_user) == 1
+
+    def add(path, text):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("#!/bin/sh\n" + text)
+        path.chmod(0o700)
+        return path
+
+    path = tmp_path / "bin"
+    add(path / "uname", "echo Darwin\n")
+    for name in ("bash", "sh", "dirname", "tail"):
+        (path / name).symlink_to(shutil.which(name))
+    add(tmp_path / ".local/share/loopy/simulator-venv/bin/python", 'command -v node || echo none\necho "$PATH"\n')
+    places = {"on the path": path, "by Nix": tmp_path / ".nix-profile/bin", "by Nix for one user": tmp_path / "per-user/ada/bin", "by Homebrew": tmp_path / "brew", "by a manager of versions": tmp_path / ".volta/bin", "where the shell has it": tmp_path / "some where/else/bin"}
+    node = add(places[where] / "node", "") if where in places else None
+    shell = add(tmp_path / "shell", f"""echo "Welcome back"\n{f'echo "{node}"' if where == "where the shell has it" else "exit 1"}\n""")
+    launch = add(tmp_path / "checkout/tools/robot/launch.sh", "")
+    launch.write_text(text.replace(whole, str(tmp_path / "brew")).replace(per_user, f"{tmp_path}/per-user/"))  # this computer may have one in those places
+    done = subprocess.run(["bash", launch, "--check"], env=dict(HOME=str(tmp_path), USER="ada", PATH=str(path), SHELL=str(shell)), capture_output=True, text=True, timeout=30)
+    assert done.returncode == 0, done.stderr  # it goes on without, and the check says so
+    found, had = done.stdout.splitlines()
+    assert found == str(node or "none") and had == (str(path) if where in ("on the path", "nowhere") else f"{path}:{node.parent}")  # what was there already still comes first
+
+
+def test_without_node_nothing_starts_and_without_the_models_for_faces_it_only_says_so(monkeypatch):
+    from loopy.perception import faces
+
+    def look():
+        rows = {}
+        for row in day.local_rows(day.choose()):
+            rows[row["name"]] = row
+            if "node for her notebook" in rows and "the faces she knows" in rows:
+                return rows
+    monkeypatch.setattr(day.shutil, "which", lambda name: None)
+    monkeypatch.setattr(faces, "fetched", lambda: None)
+    rows = look()
+    assert not rows["node for her notebook"]["ok"] and "Node 24" in rows["node for her notebook"]["detail"]
+    assert rows["the faces she knows"]["ok"] and "loopy.perception.faces fetch" in rows["the faces she knows"]["detail"]  # they are not supplied
+
+    def broken():
+        raise ValueError("another file than the one that was tried")
+    monkeypatch.setattr(faces, "fetched", broken)
+    monkeypatch.setattr(day.shutil, "which", lambda name: f"/somewhere/{name}")
+    rows = look()
+    assert rows["node for her notebook"] == dict(name="node for her notebook", ok=True, detail="/somewhere/node") and rows["the faces she knows"]["ok"]
+    monkeypatch.setattr(faces, "fetched", lambda: dict(finder="a", reader="b"))
+    assert look()["the faces she knows"]["detail"] == "their two models are here"
+
+
 def test_it_starts_with_the_environment_of_scripts_loopy():
     def exported(path):
         text = Path(path).read_text().replace("$base/simulator-venv", "$sim").split("Darwin", 1)[1]
@@ -1137,4 +1276,7 @@ def test_a_will_of_her_own_gets_to_the_app_only_when_it_is_asked_for():
     from tools.robot.preflight import choose
     plain, willing = choose(character="new"), choose(character="new", will="on", helper="own")
     assert (plain["will"], plain["helper"]) == ("off", "hosted") and (willing["will"], willing["helper"]) == ("on", "own")
+    assert (plain["helper_model"], plain["helper_tier"]) == ("gpt-6.2-astra", "ultrafast")  # nobody gets another by an update
+    small = choose(character="new", helper_model="gpt-6.2-sol", helper_tier="default")
+    assert {k for k, v in small.items() if plain[k] != v} == {"helper_model", "helper_tier"}
     assert {k: v for k, v in plain.items() if k not in ("will", "helper")} == {k: v for k, v in willing.items() if k not in ("will", "helper")}

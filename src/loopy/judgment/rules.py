@@ -50,6 +50,7 @@ BEHIND = 110.0  # degrees from where it sits facing at which a sound is behind i
 STRONG = 0.5  # pull at which something new takes the place of a second beat
 FINISH_S = 1.0  # an answer that has only just begun is finished before something no stronger
 PRIVATE_S = 14.0  # stillness between one small act of its own and the next, at least
+CLOSE_S = 2.5  # and so shortly after it they are still in the middle of it
 WITH_S = 15.0  # this long after somebody spoke, laughed or moved their head to it, they matter more than its own thoughts
 SURE = 0.85  # a reading less certain than this gets a smaller answer, by as much as it falls short
 GROWN = 0.12  # and a larger one once it has become this much larger
@@ -76,6 +77,7 @@ class Cue:
     ongoing: bool = False
     off: float = 0.0  # degrees between it and where Loopy is looking
     other: float | None = None  # where a sound may be as well, in front or behind
+    began: float = math.inf  # when the line began that somebody says, on the clock of the view. What it is for is known a second or more later
 
 
 @dataclass(frozen=True)
@@ -126,6 +128,8 @@ class Context:
     company: tuple[str, float] | None = None  # the nearest person it knows of, and where
     eyes: tuple[str, float] | None = None  # someone looking at Loopy while it looks elsewhere
     tender: tuple[str, float] | None = None  # someone who has just said something sad
+    beside: tuple[str, float] | None = None  # who else is there, in view or a moment ago
+    goes_on: bool = False  # she is in the middle of a sentence that will take her two seconds more
     astray: bool = False  # still looking at a sound, a thing or an empty place, for long enough
     aside: float = 0.0  # a direction with nobody in it
     rested: float = math.inf  # seconds since it last did anything
@@ -395,6 +399,8 @@ def odd_sound(c, x):
         return [_r("still", 0.8 if c.repeats else 0.4, phase="wait"), _r("ear_flick", 0.2 if c.repeats else 0.6, size=0.4)], ("startle",), ""
     if c.bearing is None:  # and where was that? It listens for more, with its ears apart or its head to one side
         return [_r("ear_perk", 0.5, size=0.8, hold=0.8, at=("", None)), _r("tilt", 0.5, size=0.7, hold=1.0, at=("", None))], ("startle",), ""
+    if c.repeats == 0 and with_them(x) and abs(c.bearing - x.company[1]) > OFF:  # an ear goes there, and her eyes stay with whoever has just said something to her
+        return [_r("ear_perk", 0.5, size=0.7, hold=0.6), _r("ear_flick", 0.3, size=0.6), _r("glance", 0.2, size=0.6, tempo=0.6, onset=(0.1, 0.9))], ("startle",), ""
     if c.repeats == 0:
         return [_r("inspect", 0.38, hold=1.0, onset=(0.1, 0.9)), _r("ear_perk", 0.3, size=0.6), _r("tilt", 0.25, size=0.6, hold=0.8, onset=(0.1, 0.9)),
                 _r("look", 0.2, onset=(0.1, 0.8))], ("startle",), ""
@@ -426,6 +432,8 @@ def voice_offscreen(c, x):
 def overheard(c, x):
     """People talk with each other. It enjoys the company: an ear, a look at whoever has begun, now and then, and mostly nothing."""
     never = ("greet", "nod", "agree_big", "laugh", "droop", "sulk", "bounce")
+    if x.company and c.about != x.company[0] and x.beside and x.left_alone < WITH_S:  # she is talking with somebody else here, and goes back to them by herself
+        return [_r("still", 0.45, phase="wait"), _r("glance", 0.4, size=0.5, onset=(0.3, 1.6)), _r("ear_flick", 0.15, size=0.4)], never, ""
     if c.repeats:
         return [_r("still", 0.66, phase="wait"), _r("glance", 0.16, size=0.4, onset=(0.3, 1.8)), _r("look", 0.1, "calm", 0.35, 0.35, onset=(0.4, 2.0)), _r("ear_flick", 0.08, size=0.4)], never, ""
     return [_r("still", 0.3, phase="wait"), _r("look", 0.35, "calm", 0.4, 0.4, onset=(0.3, 1.6)), _r("ear_perk", 0.35, size=0.5, onset=(0.2, 1.4))], never, ""
@@ -777,6 +785,8 @@ def own_speech(c, x):
         return MINE["question"][:1] if c.detail == "question" and gestured(x) else [_r("still", 1.0, phase="wait")], (), ""
     # Her dry lines read as sulks, as surely as the real ones. She only sulks when something has hurt her, and otherwise she's pleased with the line.
     act = c.detail if c.detail != "sulky" or x.hurt else "plain" if x.sorrow else "quote"
+    if x.beside and x.goes_on and act in ("plain", "story"):  # what she tells one of them is for the other as well. She is back before anybody else speaks
+        return [*MINE[act], _r("glance", 0.3, size=0.5, tempo=0.4, onset=(0.0, 0.5), at=x.beside)], (), ""
     return MINE.get(act, MINE["plain"]), {"sad": ("bounce", "nod"), "disagree": ("nod",), "agree": ("shake",)}.get(c.detail, ()), ""
 
 
@@ -921,7 +931,8 @@ def forgive(x, since):
 
 
 def melted(x):
-    return [_r("forgive", 0.8, "tender", 0.55, 0.3, hold=1.0, at=x.hurt_by or x.company), _r("peek", 0.2, "shy", 0.5, 0.3, at=x.hurt_by or x.company)]
+    them = x.spoken_to or x.hurt_by or x.company  # somebody else may have spoken to her meanwhile, and gets her face
+    return [_r("forgive", 0.8, "tender", 0.55, 0.3, hold=1.0, at=them), _r("peek", 0.2, "shy", 0.5, 0.3, at=them)]
 
 
 @second("glance", 30.0, "a sharp word, earlier")
@@ -952,7 +963,16 @@ def curious(x, since):
         return () if since < 0.8 else [_r("tilt", 0.6, size=0.8, tempo=0.6, hold=1.2, onset=(0.0, 1.0), at=("", None)), _r("scan", 0.4, size=0.8, tempo=0.7, onset=(0.0, 1.0))]
     weights = (0.35, 0.5, 0.15) if x.ease < SHY else (0.65, 0.15, 0.2)
     at = (source.about, source.bearing)
+    if with_them(x) and abs(source.bearing - x.company[1]) > OFF:  # she looks to them after a fright, and sees in their face whether it was bad
+        look, glance = _r("look", 1.0, "curious", 0.7, 0.8, hold=1.0, onset=(0.0, 0.6), at=x.company), _r("glance", 1.0, size=1.0, tempo=0.7, onset=(0.0, 0.6), at=at)
+        return () if since < 0.8 else [look if x.spoken_to else glance]  # there and back, if nobody is just speaking
     return () if since < 0.8 else [_r(s, w, size=1.25, tempo=0.9, hold=1.4, onset=(0.0, 1.0), at=at) for s, w in zip(("inspect", "peek", "look"), weights, strict=True)]
+
+
+def with_them(x) -> bool:
+    """Whether somebody is saying something to her or has only just, so that nothing in the room may have her eyes for longer than a glance. They
+    may be holding something out to her."""
+    return x.company is not None and not x.busy and (x.spoken_to is not None or x.left_alone < CLOSE_S)
 
 
 def frightened_by(x):

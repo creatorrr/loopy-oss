@@ -27,6 +27,7 @@ class Names(dict):
     AWAY_S = 40.  # longer than a sulk with its back to them
     MISSED_S = .8  # a tracker overlooks somebody this long without anything being the matter
     AWAIT_S, WIDER = 20., .5  # whoever Loopy waits for is known again for longer, and from twice as far off
+    EDGE_DEG = 12.  # so near the edge of the picture a face is often cut off or not found, and whoever sits there has not gone
     GONE_S = 2.  # and nobody else can have taken their place in less time than this
 
     def __init__(self):
@@ -44,7 +45,7 @@ class Names(dict):
                 self._seen(s)
         self.last = {name: row for name, row in self.last.items() if t - row[0] < self.AWAY_S}
         for row in self.last.values():
-            if t - row[0] > self.MISSED_S and abs(row[1].bearing - yaw) < HALF_VIEW:
+            if t - row[0] > self.MISSED_S and abs(row[1].bearing - yaw) < HALF_VIEW - self.EDGE_DEG:
                 row[2] += gap
         new = {s.id: s for s in sights if s.id not in self}
         self.update(one_to_one(((apart(_place(row[1]), _place(s)) * (self.WIDER if self._awaits(name) else 1),), name, s.id)

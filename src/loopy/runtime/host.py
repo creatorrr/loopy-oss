@@ -25,10 +25,12 @@ from loopy.motion.outputs import RuntimeOutputs
 from loopy.prompts import SessionCaps
 from loopy.prompts.body import gemini_tools
 from loopy.providers.history import BUDGET_TOKENS
+from loopy.runtime.one_thing import OneThing
 from loopy.runtime.runtime import Channel, Effect, Source, State, Supervisor
 from loopy.runtime.tools import runtime_tools as runtime_tools
 
 LOG = logging.getLogger("loopy.host")
+GOOD_NIGHT_S, WHOLE_S = 2., 6.  # so long she may go on being heard once somebody has sent her to bed, and so long at the most if that is her own good night. A quick helper would cut her off in the middle of it
 
 
 def _text(value, limit=128):
@@ -119,8 +121,12 @@ class LoopyHost:
         self._allow_rollover = False
         self._rollovers = deque()
         self._rollover_notice = False
-        self._deferred_sleep = False
+        self._deferred_sleep, self._sent_to_bed = False, -math.inf  # and when somebody last sent her to bed
         self.hats = None  # a ``runtime.hats.Hats``, with --hats
+        self.chest = None  # a ``runtime.chest.Chest``, with --chest
+        self.curious = None  # a ``curious.curious.Curious``, with --curious
+        self.hers = OneThing()  # what she does unasked comes one after the other
+        self.deep = None  # a ``runtime.deep_thought.DeepThought``, with --deep-thought
         self.last_notice = None
         self.local_fault = None
         self.last_cloud_fault = None
@@ -387,7 +393,7 @@ class LoopyHost:
                 "local_fault": self.local_fault, "health_fault": self.health_fault,
                 "motion_fault": self.motion_fault,
                 "movement_events": self.motion.movements.status() if hasattr(self.motion, "movements") else None,
-                "body": asdict(self.outputs.body_snapshot), **({} if self.hats is None else {"hat": self.hats.status()})}
+                "body": asdict(self.outputs.body_snapshot), **({} if self.hats is None else {"hat": self.hats.status()}), **({} if self.chest is None else {"chest": self.chest.status()}), **({} if self.curious is None else {"curious": self.curious.status()}), **({} if self.deep is None else {"deep_thought": self.deep.status()})}
 
     def status(self):
         caps = self.provider.capabilities if self.provider is not None else self.capabilities
@@ -477,6 +483,8 @@ class LoopyHost:
                 dialogue(kind, values.get("user_utterance", utterance), at, values.get("text"))
         if (lookout := getattr(self.body_policy, "lookout", None)) is not None:
             lookout.heard(kind, values.get("text"))
+        if (chest := getattr(self, "chest", None)) is not None and kind in ("user_text", "assistant_text"):
+            chest.heard(kind == "assistant_text", values.get("text") or "", not values.get("provisional"))
         if self.talk is not None and kind in ("user_text", "assistant_text") and not values.get("provisional"):
             self._write_talk(kind == "assistant_text", utterance, at, values)
         if kind == "user_text" and (words := getattr(self.body_policy, "offer_words", None)) is not None:
@@ -534,6 +542,8 @@ class LoopyHost:
         """What somebody asked to forget must not come back with the history of the next connection either, nor what is ``kept`` for one person alone."""
         if utterances and self.memory is not None and not kept:
             self.memory.withdraw(utterances)
+        if utterances and self.deep is not None and not kept:
+            self.deep.forget()
         if utterances and self.errands is not None:
             self.errands.forget()  # one of them may have come of it, and it is no loss
         if utterances and self.continuity is not None:
@@ -1247,7 +1257,7 @@ class LoopyHost:
         if name == "runtime_sleep":
             if args:
                 return self._reply(False, "invalid_sleep")
-            self._deferred_sleep = True
+            self._deferred_sleep, self._sent_to_bed = True, self.clock()
             self._allow_rollover = False
             if self.hats is not None and self.hats.holds_back():
                 return self._reply(True, "waits_for_her_hat", result=self.hats.ASK)
@@ -1460,6 +1470,13 @@ class LoopyHost:
         self.motion.hold_body()
         self._clear_input()
 
+    def _says_good_night(self):
+        """Whether she is still to be heard after somebody has sent her to bed."""
+        since = self.clock() - self._sent_to_bed
+        if since < GOOD_NIGHT_S and (self.outputs.speech_audible or self.outputs.speech_pending):
+            return True
+        return since < WHOLE_S and (night := getattr(self.provider, "good_night", None)) is not None and night()
+
     async def _maintain(self):
         try:
             while True:
@@ -1467,7 +1484,10 @@ class LoopyHost:
                     self.hats.forget_sleep()
                 if self._deferred_sleep and self.hats is not None and (waits := self.hats.holds_back()) is not False:
                     self._deferred_sleep, self._allow_rollover = waits is not None, waits is None  # None: the talk goes on after all
-                elif self._deferred_sleep:
+                    self._sent_to_bed = -math.inf  # and "hold still" while the hat comes off keeps nobody up
+                elif self._deferred_sleep and self.clock() - self._sent_to_bed < WHOLE_S and (up := getattr(self.provider, "wanted_up", None)) is not None and up():
+                    self._deferred_sleep, self._allow_rollover = False, True
+                elif self._deferred_sleep and not self._says_good_night():
                     self._deferred_sleep = False
                     self._end_history('sleep')
                     self._clear_input()

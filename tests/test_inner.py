@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from dataclasses import replace
 from types import SimpleNamespace
 
 import httpx
@@ -10,9 +11,11 @@ import pytest
 from loopy.judgment import inner as I
 from loopy.judgment import mood as M
 from loopy.judgment.decide import Quick
+from loopy.prompts.character import SCRAPS, on_her_mind
 from loopy.providers import gpt_tools
 from loopy.providers.decide import Decider
-from loopy.providers.gpt_live import GPTConfig
+from loopy.providers.gpt_context import APPEND_BYTES, encode
+from loopy.providers.gpt_live import FINE, HERS, TODAY, GPTConfig
 from loopy.providers.thinker import ThinkClient
 from tests.test_decide import Answers
 from tests.test_gemini_runtime import until
@@ -180,7 +183,7 @@ async def test_the_model_is_asked_for_a_form_and_an_answer_that_is_none_is_a_fau
 
 
 class Judging:
-    began = 0.
+    began, watches = 0., False
 
     def __init__(self, inner, feel="on"):
         self.inner, self.quick = inner, Quick(Answers(), "shadow", feel)
@@ -262,18 +265,28 @@ async def test_asked_what_she_is_thinking_she_can_tell_the_truth():
         assert peer.results[0]["mood"] == "Loopy feels hurt, because Ada was mean to her and meant it" and peer.results[0]["thought"] == HARP["to_myself"] and peer.results[0]["accepted"]
         mind.inner.wish = I.read(HARP, now - 100)
         mind.quick.mood.wake()
-        assert provider._own_mind() == dict(mood="Loopy feels fine")
+        provider.config = replace(provider.config, talk=("run", 1))  # as in Play, where a new connection finds the same on her mind
+        today = "; ".join(on_her_mind(("run", 1))[:3])
+        assert provider._own_mind() == dict(mood="Loopy feels fine", thought=today, tell="Asked how she feels, only the mood. " + TODAY)
         mind.quick.happened.note("she", "feels tender, because something sad has happened to Ada", now)
         mind.quick.happened.note("she", "feels fine", now)
-        assert provider._own_mind() == dict(mood="Loopy feels fine, and a moment ago she felt tender, because something sad has happened to Ada")
+        assert provider._own_mind() == dict(mood="Loopy feels fine, and a moment ago she felt tender, because something sad has happened to Ada", tell=HERS)  # and no daydream beside that
         mind.quick.feel, known, mind = "shadow", mind, None
-        assert provider._own_mind() == dict(thought="Nothing in particular just now.")
+        assert provider._own_mind() == dict(thought=today, tell=TODAY)  # and never "nothing in particular"
         known.inner.wish = I.read(HARP, provider.clock())  # while her body recovers nobody judges, and she still knows what she wants
-        assert provider._own_mind() == dict(thought=HARP["to_myself"])
+        assert provider._own_mind() == dict(thought=HARP["to_myself"], tell=HERS)
         provider._knew = None
-        assert provider._own_mind() == dict(thought="She can't tell just now.")
+        assert provider._own_mind() == dict(mood="She can't tell just now.", tell=HERS)
+        provider.config = replace(provider.config, own_mind="wishes")
+        assert provider._own_mind() == dict(thought=today, tell=TODAY)
     async with patient_rig() as (provider, peer, _):
         assert "own_mind" not in provider.functions.validators and "What goes on in you" not in peer.session["instructions"]
+
+
+def test_what_is_on_her_mind_fits_into_one_message_to_her():
+    """Her own helper gives it to her as it is, and GPT-Live takes 500 bytes at a time."""
+    longest = "; ".join(sorted(SCRAPS, key=lambda scrap: -len(scrap.encode()))[:3])
+    assert len(encode(dict(kind="response_opportunity", content=dict(status="found", mood=FINE, thought=longest, tell="Asked how she feels, only the mood. " + TODAY))).encode()) <= APPEND_BYTES
 
 
 async def test_she_looks_back_when_somebody_begins_to_speak_and_nobody_was_answered_by_it():

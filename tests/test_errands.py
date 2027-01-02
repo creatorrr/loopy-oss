@@ -137,7 +137,7 @@ async def test_whoever_asks_to_forget_takes_her_errands_along():
     errands = Errands()
     async with patient_rig(errands=errands) as (provider, _, _):
         errands.begin("That humming.", "look_up", dict(question="?"), hers=True)
-        host = SimpleNamespace(memory=None, continuity=None, errands=errands)
+        host = SimpleNamespace(memory=None, continuity=None, errands=errands, deep=None)
         LoopyHost.withdraw_talk(host, ())
         assert errands.open
         LoopyHost.withdraw_talk(host, {"1:0:u:1"})

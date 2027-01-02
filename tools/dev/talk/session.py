@@ -26,6 +26,7 @@ from .script import Step, step_of
 LIVE_USD = .07 / 60  # a second with the camera on
 ASTRA_USD = dict(ultrafast=(24e-6, 1.2e-6, 120e-6), priority=(16e-6, .8e-6, 80e-6), default=(8e-6, .4e-6, 40e-6))
 LUNA_USD = dict(ultrafast=(.6e-6, .06e-6, 3e-6), priority=(.4e-6, .04e-6, 2e-6), default=(.2e-6, .02e-6, 1e-6))  # read, read from the cache, written
+SOL_USD = {tier: tuple(usd / 4 for usd in each) for tier, each in ASTRA_USD.items()}
 MOVING = "move", "look_around", "body_action", "dance", "perform", "find_object"
 ANSWER_S, DONE_S = 7., 12.  # how long somebody waits for Loopy's answer before going on, and for something they asked it to do
 PATIENCE_S = 45.  # and for a moment that a script waits for
@@ -181,6 +182,7 @@ class Conversation:
             if step.who in self.telephones:
                 x = self.air.telephone(x)
             begin, end = self.air.say(x, step.who)
+            self.air.tell(begin, x, step.text)
             self.room.talks(step.who, end - begin, step.eyes == "away" or step.to not in ("", "loopy", "all") and not step.eyes)
             self.ended, self.said = end, self.said + 1
             wants = None if step.wanted is None else [str(w) for w in step.wanted]
@@ -207,6 +209,9 @@ class Conversation:
         elif step.what == "turn":
             self.room.foot += float(step.rest[0])
             self.notes.tell("noise", what=f"somebody turns Loopy {step.rest[0]} degrees to its left")
+        elif step.what == "hat":
+            self.host.hats.hat.report(self.host.clock(), step.rest[0] == "on")
+            self.notes.tell("noise", what=f"the sensor says that her hat is {step.rest[0]}")
         elif step.what == "leave":
             self.room.leave(step.rest[0])
             self.notes.tell("leaves", who=step.rest[0])
@@ -252,6 +257,8 @@ class Conversation:
         if not await self.until(lambda: self.host.provider is not None and getattr(self.host.provider, "ready", False), 40):
             raise RuntimeError("no connection to GPT-Live")
         await asyncio.sleep(3)  # it gets up
+        if self.host.hats is not None:
+            self.host.hats.hat.report(self.host.clock(), False)
         self.ended = time.monotonic()
 
     async def run(self, live=None):
@@ -344,6 +351,7 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
     from loopy.runtime.arguments import parser, validate_args
     from loopy.runtime.host import LoopyHost
     from loopy.sound import names
+    from loopy.sound import words as quick_words
 
     folder = Path(folder)
     folder.mkdir(parents=True)
@@ -360,7 +368,7 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
     room = world.Room(motors, room=talk.room, people=talk.people, things=talk.things, sources=talk.sources)
     room.foot, room.apart = talk.turned, .2 * full
     air = world.Air(room, late=world.HEARD_LATE_S if far else 0., echo_db=echo_db, hiss=talk.hiss)
-    peer = tapped(own_helper.OwnHelperPeer if helper == "own" else gpt_media.LivePeer, notes, (LUNA_USD if "luna" in thinks else ASTRA_USD)[tier])
+    peer = tapped(own_helper.OwnHelperPeer if helper == "own" else gpt_media.LivePeer, notes, (LUNA_USD if "luna" in thinks else SOL_USD if "sol" in thinks else ASTRA_USD)[tier])
     peer.names, peer.spent = {}, [0., 0]
     people = Conversation(talk, notes, room, air, motors)
     real, observe, failed = app.serve, LoopyHost.observe_provider, []
@@ -413,7 +421,7 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
                 (reachy_mini, "ReachyMini", world.mini_class(motors)), (health, "RobotHealth", world.health_class(motors)), (app, "ROOT", folder),
                 (devices, "owner_lock_path", lambda *_: sockets / "lock"), (sim_room, "SimRoomCamera", lambda *_, **__: room),
                 (sim_audio, "SimAudio", lambda _: air), (watching, "Watching", world.eyes_class(room)), (puppy_tilt, "SDKFaceDetector", faces),
-                (motion, "FaceDetector", faces), (diarization, "Worker", world.speakers_class(air)), (voice, "VoiceWorker", world.listener_class(air, talk.hears)), (names, "fetched", lambda: None),
+                (motion, "FaceDetector", faces), (diarization, "Worker", world.speakers_class(air)), (voice, "VoiceWorker", world.listener_class(air, talk.hears)), (names, "fetched", lambda: None), (quick_words, "QuickWords", world.words_class(air)),
                 (gpt_media, "LivePeer", peer), (own_helper, "OwnHelperPeer", peer), (keepsake, "gallery_names", world.gallery(room, talk.known, sure=bool(talk.book)) if talk.known or talk.book else keepsake.gallery_names),
                 (store, "Store", world.store_class(remembered, notes) if talk.book else store.Store),
                 (outside, "Outside", functools.partial(outside.Outside, transport=world.Pages(talk.pages)) if talk.pages else outside.Outside), (gpt_tools, "delegation", cheaper), (app, "serve", serve), (LoopyHost, "observe_provider", observed),
@@ -426,7 +434,8 @@ async def converse(talk, folder, *, live=False, echo_db=None, far=True, tier="ul
         embodied = getattr(people.host, "embodied", None)
         looks = float(getattr(getattr(embodied, "budget", None), "spent", 0) or 0)  # its book is in this folder, so it began at nothing
         web = getattr(getattr(getattr(people.host, "outside", None), "purse", None), "spent", 0)
-        cost = dict(web=round(web, 4), talk=round((time.monotonic() - began) * LIVE_USD, 4), backend=round(peer.spent[0], 4), thoughts=peer.spent[1], looks=round(looks, 4))
+        wonders = getattr(getattr(getattr(getattr(people.host, "curious", None), "library", None), "purse", None), "spent", 0)
+        cost = dict(web=round(web, 4), wonders=round(wonders, 4), talk=round((time.monotonic() - began) * LIVE_USD, 4), backend=round(peer.spent[0], 4), thoughts=peer.spent[1], looks=round(looks, 4), pondering=round(getattr(getattr(getattr(people.host, "deep", None), "thinker", None), "usd", 0), 4))
         ledger.settle(entry, sum(v for k, v in cost.items() if k != "thoughts"))
         end = max(time.monotonic(), notes.zero + 1)
         voices.write(folder / "loopy.wav", air.loudspeaker(notes.zero, end), world.OUT)

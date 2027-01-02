@@ -169,7 +169,7 @@ def test_nothing_is_felt_while_her_own_body_turns_and_what_was_done_meanwhile_is
 def test_the_lookout_tells_the_sensor_how_her_body_turns():
     from loopy.runtime.lookout import Lookout
     told = []
-    lookout = SimpleNamespace(policy=SimpleNamespace(read_pose=lambda: SimpleNamespace(yaw=30., z=.01, body=20.)), balance=SimpleNamespace(feel=lambda *what: told.append(what)))
+    lookout = SimpleNamespace(landed=None, policy=SimpleNamespace(read_pose=lambda: SimpleNamespace(yaw=30., z=.01, body=20.)), balance=SimpleNamespace(feel=lambda *what: told.append(what)))
     Lookout.feel(lookout, 5., "a reading")
     assert told == [(5., "a reading", 30., .01, 20.)]
 

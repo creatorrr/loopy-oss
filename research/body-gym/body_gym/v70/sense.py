@@ -402,8 +402,8 @@ class Sense:
         hush = self.listen.silent_for(p.t) > SILENT_S + DELAYS.sound
         lines = [(self._start(v.id, p.t - v.ago), False, v.words, told(v.words, v.quiet, hush)) for v in p.voices]
         lines += [(self._start("loopy", p.t - o["ago"]), True, o["words"], told(o["words"], o["ended"], o["ended"] > SILENT_S)) for o in p.own]
-        for begun, own, _, over in lines:
-            self.meanings.hear(begun, own, over, p.t)
+        for begun, own, words, over in lines:
+            self.meanings.hear(begun, own, over, p.t, words)
         if self.prompt is not None:
             self._read(p.t, lines)
 

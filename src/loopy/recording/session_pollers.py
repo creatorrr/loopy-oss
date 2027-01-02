@@ -1,7 +1,7 @@
 """Read-only pollers beside a recorded Loopy run (record-everything policy, 2026-09-27).
 
 A separate process, so HTTP and socket waits never touch the app's event loop:
-  robot_state.jsonl    GET /api/state/full at ``--state-hz`` (daemon's measured joints/pose, and the microphone array)
+  robot_state.jsonl    GET /api/state/full at ``--state-hz`` (daemon's measured joints/pose, the microphone array and the motion sensor in the head)
   daemon_status.jsonl  GET /api/daemon/status every ``--daemon-s`` (control-loop stats, errors)
   app_status.jsonl     the app's private-socket ``status`` every ``--status-s`` (never wakes it)
 Nothing here takes the owner lock, opens media or sends a command. Stop it with SIGINT/SIGTERM.
@@ -53,7 +53,7 @@ async def main_async(args) -> None:
     socket = Path(args.socket) if args.socket else default_socket()
 
     async def state():
-        return await asyncio.to_thread(_get, args.host, "/api/state/full?with_doa=true")
+        return await asyncio.to_thread(_get, args.host, "/api/state/full?with_doa=true&with_imu=true")
 
     async def daemon():
         return await asyncio.to_thread(_get, args.host, "/api/daemon/status")

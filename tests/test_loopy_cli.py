@@ -61,3 +61,12 @@ async def test_end_says_that_it_waits_for_her_hat_and_passes_on_that_her_head_is
     await cli.execute(cli.parser().parse_args(words), object())
     assert sent[0]['command'] == 'end' and sent[0].get('bare') is bare
     assert ('waits for somebody to take it off' in capsys.readouterr().err) is waits
+
+
+def test_no_command_waits_for_the_library_that_opens_pictures():
+    import subprocess
+    import sys
+    code = "import sys; from loopy.operator import cli; cli.parser().parse_args(['end']); print(*(m for m in ('cv2', 'loopy.book.album', 'loopy.perception.fusion') if m in sys.modules))"
+    assert subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout.strip() == ""
+    args = cli.parser().parse_args(["album", "--add", "hat.jpg", "--when", "2026-05-04 16:30", "--words", "hat"])
+    assert (args.add.name, args.when.hour, args.words) == ("hat.jpg", 16, ["hat"])

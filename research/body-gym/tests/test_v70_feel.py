@@ -71,7 +71,7 @@ def test_a_scolding_hurts_and_heals_by_itself_within_half_a_minute():
 @pytest.mark.parametrize("kindness", [said("praise"), said("ask"), Cue("wave", 0.0, "p1")])
 def test_a_kind_word_mends_it_sooner_but_not_at_once(kindness):
     soon = live(fresh(), 2.0, (0.5, said("scold")), (1.5, kindness))
-    assert 2 < soon.facts()["hurt"] < 5
+    assert 1 < soon.facts()["hurt"] < 5
     assert live(fresh(), 9.0, (0.5, said("scold")), (8.0, kindness)).facts()["hurt"] == 0
 
 

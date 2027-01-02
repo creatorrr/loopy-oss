@@ -1,6 +1,6 @@
 """A voice of her own is as loud in every session as the voice it took the place of, and its loud moments are turned down and not bent.
 
-    level = Level(5.)           ``gain_db`` of the voice, what it probably needs
+    level = Level(5., hills)    ``gain_db`` of the voice, what it probably needs, and its ``sound.tone``
     level(samples)              int16 at 24 kHz in any pieces, as many bytes back. Everything comes out ``AHEAD_S`` later
 
 GPT-Live makes the same voice up to 5 dB louder or softer from one session to the next. A fixed gain that fits the soft ones pressed 28 % of her loud
@@ -13,6 +13,8 @@ from __future__ import annotations
 import math
 
 import numpy as np
+
+from loopy.sound.tone import Tone
 
 RATE = 24000
 LIKE_DB = -15.  # how loud speech is, over the pieces in which there is some. The first voice had -14.8 to -15.9 in three sessions
@@ -30,7 +32,8 @@ QUIET = 10 ** (-42 / 20)  # as it comes in, softer than this is a pause or a bre
 
 
 class Level:
-    def __init__(self, gain_db=0.):
+    def __init__(self, gain_db=0., tone=()):
+        self.tone = Tone(tone)  # how loud she is gets measured before it, so that it changes nothing but the color
         self.usual = self.gain_db = self.last_db = USUAL_DB + gain_db
         self.power, self.heard = 0., 0.  # of her speech as it comes in, and seconds of it
         self.piece, self.sum = 0, 0.  # samples of the piece that is being measured, and their power
@@ -64,7 +67,7 @@ class Level:
 
     def __call__(self, samples):
         x = np.asarray(samples).reshape(-1).astype(np.float32) / 32768
-        n, x = len(x), np.concatenate((self.rest, *self._louder(x)))
+        n, x = len(x), np.concatenate((self.rest, *map(self.tone, self._louder(x))))
         whole = len(x) // STEP
         self.rest = x[whole * STEP:]
         if whole:

@@ -14,7 +14,7 @@ from loopy.runtime.app import parser, validate_args
 
 ROOT = CHECKOUT_ROOT
 NO_HOST, NO_ROBOT = 'configure-your-reachy.invalid', 'configure-your-reachy'  # until .env names one
-SPECIAL = {'run', 'seconds', 'socket', 'coordination_socket', 'coordination_database', 'room_file', 'hats_file', 'memory_folder', 'places_folder',
+SPECIAL = {'run', 'seconds', 'socket', 'coordination_socket', 'coordination_database', 'room_file', 'hats_file', 'memory_folder', 'history_folder', 'places_folder', 'chest_folder',
            'operator_config',
            'coordination_promote', 'wake_model', 'wake_manifest', 'wake_trial',
            'no_motion', 'no_camera', 'no_face_tracking'}
@@ -29,9 +29,15 @@ LABELS = {'motion': 'Motion commands', 'camera': 'Cloud camera', 'face_tracking'
           'reach_model': 'Head clearance model', 'coordination': 'Coordination mode'}
 LABELS['her_memory'] = 'What she knows from before'
 LABELS['album'] = 'Her photo album'
+LABELS['history'] = 'What was said on other days'
+LABELS['own_pictures'] = 'Takes pictures when she wants to'
+LABELS['draws'] = 'Draws on her chest'
 LABELS['places'] = 'What she knows of her home'
+LABELS['chest'] = 'The screen on her chest'
+LABELS['curious'] = 'Curious'
+LABELS['deep_thought'] = 'Goes quiet to think'
 LABELS.update({'memstore': 'Personal MemStore', 'media_resolution': 'Live video detail', 'include_thoughts': 'Live thinking summaries',
-               'live_model': 'Live voice model', 'character': 'Character', 'voice': 'Voice', 'mouth': 'Swearing', 'will': 'A will of her own', 'helper': 'Who asks the helper', 'decide': 'Quick decision about every line', 'decider': 'Who makes the quick decision', 'decider_model': 'Quick decision model', 'feel': 'How she feels', 'inner': 'What she wants', 'web': 'Web, weather and news', 'web_budget_usd': 'Web spending limit a day', 'place': 'Town',
+               'live_model': 'Live voice model', 'character': 'Character', 'voice': 'Voice', 'mouth': 'Swearing', 'will': 'A will of her own', 'helper': 'Who asks the helper', 'helper_model': 'Model of the helper', 'helper_tier': 'How fast the helper is', 'decide': 'Quick decision about every line', 'decider': 'Who makes the quick decision', 'decider_model': 'Quick decision model', 'feel': 'How she feels', 'inner': 'What she wants', 'web': 'Web, weather and news', 'web_budget_usd': 'Web spending limit a day', 'place': 'Town',
                'live_history_mode': 'Live conversation history',
                'hud_sound_direction': 'HUD sound direction (experimental)',
                'behavior_provider': 'Behavior inference', 'identity_provider': 'Face matching inference',
@@ -53,11 +59,15 @@ LABELS.update({'memstore': 'Personal MemStore', 'media_resolution': 'Live video 
                'er_only': 'Robotics ER without Gemini Live', 'er_arm': 'Robotics ER speech input', 'er_calibration': 'Robotics ER camera calibration',
                'pointer_mode': 'Visual pointing mode', 'body_motion': 'Body motion engine', 'body_fixes': 'Repairs to the planned body', 'motors_on_wake': 'Motors on at Hey Loopy',
                'motion_bank': 'Motion clips file', 'line_reader': 'Line reader model', 'line_reader_python': 'Line reader Python',
-               'quick_words': 'Quick words Python', 'quick_ears': 'Body hears sooner', 'quick_pictures': 'Pictures without waiting', 'glide': 'No creeping', 'hats': 'A hat with a sensor',
+               'quick_words': 'Quick words Python', 'quick_ears': 'Body hears sooner', 'quick_pictures': 'Pictures without waiting', 'glide': 'No creeping', 'body_sounds': 'Noises of her body', 'keeps_looking': 'Keeps looking', 'hats': 'A hat with a sensor', 'held': 'Knows when she is held', 'patience': 'Patience with pauses',
                'look_reader': 'Look reader model', 'look_reader_python': 'Look reader Python'})
 DESCRIPTIONS = {
     'voice': 'Marin is the default. Another English voice of GPT-Live by its name, or one that you have designed yourself, by the name of its file in ~/.local/share/loopy/live-voices.',
-    'glide': 'The head trembles while it creeps. Ways rests slow ways out and goes them in one go. All does that with her breath too. What is quick stays as it is.',
+    'body_sounds': 'She can be heard to sneeze, yawn, snore, hiccup, sigh, whistle and clear her throat. Seldom by herself, and whenever somebody asks for it. The sounds are not supplied, and she moves in silence without them.',
+    'held': 'From your words and the motion sensor in her head she knows that she is in your hands, until she can feel that she stands. On keeps her body still meanwhile. Log only writes it down.',
+    'patience': 'When you pause to look for words the beginning of her reply waits, and is dropped unheard if you go on. Some waits only while you speak and just after. On also listens for a sentence that is still open, up to 2.5 s. It needs the quick words, whose model is not supplied, and does nothing without them.',
+    'keeps_looking': 'What somebody asks her to look at, a thing or a view, she goes on looking at until they release her, speak of something else or have said nothing for about a minute. A thing needs Robotics ER and its object tracking, and when it is lost Robotics ER gets a picture now and then to look for it. Without them only a view or a direction counts.',
+    'glide': 'The head trembles while it creeps. Ways rests slow ways out and goes them in one go. All does that with her breath too. One never takes a long one in two goes, and Fall goes down with a slow start and a quick end besides. What is quick stays as it is.',
     'mouth': 'Clean is the default. Cheeky lets the new character swear now and then, in fun. She is told not to before children and guests, or with anybody who is sad, hurt or angry. That is no filter: nothing takes the words out.',
     'live_history_mode': 'Native keeps provider compression. Shadow prepares and measures local conversation history without switching sessions. Reconstruct uses that history for fresh-session handoffs. Shadow and Reconstruct require the coordinator. Apply through the managed restart; sleep ends the conversation.',
     'worker_model': 'OpenAI model used for background research and memory consolidation. Requires a matching verified pricing card; separate from the live voice model and local behavior.',
@@ -76,7 +86,13 @@ DESCRIPTIONS = {
     'memory': 'Save completed user transcripts and sourced notes in a local database across sessions. Review, correct or forget them in Memory; consolidation needs Autonomous work.',
     'memstore': 'Use MemStore MCP for requested notes, recall, briefings and personal rollups. Ordinary memories stay in the local notebook.',
     'her_memory': 'What Loopy knows from before today, about the people she lives with and herself. It is off until you choose it, and everybody at home should be asked. Read: it comes to her mind when she sees somebody or is asked, and with a will of her own also when she wonders herself. Then the question goes to her own store at mem.store, if LOOPY_MEMSTORE_TOKEN is set. On also keeps the talk on this computer until she sleeps. A large OpenAI model then makes a few notes of it, which costs money, and they go to that store. Begin a book with python -m loopy.book seed. It takes the place of the notebook in the conversation.',
+    'history': 'Asked for what somebody said, or about a certain day, Loopy finds the exact words of earlier talks and tells them to those who were there. It is off until you choose it, and everybody at home should be asked. Every recording of tools/robot/launch.sh is searchable then. Words, vectors and small pictures stay on this computer, and the few lines that she finds go to the voice of OpenAI, which says them. Run loopy history setup and loopy history build once. Loopy history search looks in them for you, and close and forget take something out. Needs what she knows from before.',
     'album': 'Loopy takes a picture when somebody asks for one, or says yes when she asks, once in a visit at most. It is off until you choose it, and everybody at home should be asked. The pictures lie on this computer, and loopy album shows them and takes them out. The voice of OpenAI sees each of them, as it sees her camera. While she sleeps they go to her own store too, if LOOPY_MEMSTORE_TOKEN is set, but for what was told in confidence. Needs what she knows from before.',
+    'own_pictures': 'Loopy also takes a picture when she wants one herself, four in a session at most and none of a sad or private moment, as far as she can tell. She asks nobody. She says so just before, and any no ends it. Everybody at home should be asked. The pictures go where all of her album goes. Needs the album.',
+    'curious': 'Loopy reads short true pieces while she daydreams, wonders about things and has them found out. On lets her ask you something, or tell of what she has read, once or twice in a session. The last lines of a talk go to OpenAI for it, without the names that she knows and without what was told in confidence. Her own store gets her questions, if she has one. With Gemini as quick decision Google sees the last eight lines before she asks. At most 12 cents a day, and about three more at night. Needs what she knows from before, and the web.',
+    'chest': 'A small screen on her chest shows what somebody dictates for it until they take it down, a word that she has to guess, or that she is not in while she sleeps. She may write words of her own there, too, under a heading that says so. Everybody in the room can read it, and the voice of OpenAI is told what stands there. It needs a screen and a program for that, which are not supplied. loopy chest tells the app where the screen is.',
+    'draws': 'Loopy draws small pictures on the screen on her chest, when somebody asks for one or because she likes to. For that OpenAI gets a sentence without the names that she knows, and a picture of her camera if she draws who or what is before her. About 7 cents each, and two dollars a day at most. Needs the screen.',
+    'deep_thought': 'What deserves more than a quick line she goes quiet over for some seconds, while a stronger model thinks it through for her. OpenAI gets the last seven minutes of the talk for that, up to three lines of what she knows from before, and a picture if it is about what she sees. The names that she knows stay here. About three cents each time, and a dollar until the app starts again.',
     'places': 'Where things are in the room and were on other days, and which of her places Loopy stands at. It is off until you choose it, and everybody at home should be asked. On keeps a few pictures of each visit on this computer, with everybody painted over as far as two small networks find them. Read uses those, has the ones of this visit in memory only, and writes nothing. When somebody asks her about it, and never for a wish of her own, the pictures of two or three visits go to OpenAI with the question. Forget the room deletes them. Needs python -m loopy.perception.home fetch and python -m loopy.perception.faces fetch.',
     'cognition': 'Enable a separate research worker to search the web and summarize findings. Jobs can continue while Loopy sleeps; this does not enable self-directed jobs.',
     'autonomy': 'Let Loopy start research and consolidate saved notes during quiet time or sleep, within her daily budget. Does not grant autonomous movement.',
@@ -100,7 +116,9 @@ DESCRIPTIONS = {
     'feel': 'With every line of the quick decision, which it needs: what the line does to her. Google also gets that somebody came in, that everybody has gone, that a song began or ended, and that it was quiet for a minute. Shadow writes her mood into her log and the clear ones into the moments of her life, if she keeps any. On also corrects the sulking and the sorrow of the body, and she can say how she feels.',
     'inner': 'In a pause, what she would like and does not say. The last minute of the talk goes to OpenAI for it, with the names of who said what and who is there, about a cent each time. Write only notes the wish for a minute, and she can tell it when she is asked. Look lets her look there too, at most once in two minutes. It needs the quick decision.',
     'will': 'On makes the helper behind the voice Loopy’s own. She hands it what she wants herself as well, now and then and never during a hold or while people talk with each other, and what people want they ask of her. A stop, safety, a plain question, a child and sleep never wait for that. Each wish of her own is one more paid request to OpenAI. Needs the new character and the streaming body.',
-    'helper': 'Hosted lets GPT-Live ask the model that carries out what she passes on. Own lets Loopy ask it herself, with a short question, for a small part of the money. On trial.',
+    'helper_model': 'The model at OpenAI that carries out what the voice passes on. Sol costs a quarter of Astra.',
+    'helper_tier': 'How fast that model is asked to be. Default costs a third of ultrafast, and in 2,000 made-up requests its call came a quarter of a second later. From 1 March 2027 ultrafast costs twice as much.',
+    'helper': 'Hosted lets GPT-Live ask the model that carries out what she passes on. Own lets Loopy ask it herself, for a small part of the money. OpenAI then gets the last lines of the talk for it, one picture and always the name of whoever is speaking, if she knows it. On trial.',
     'er_calibration': 'Convert image positions into gaze directions using camera calibration: sdk uses supplied values; measured uses local measurements; measured-pitch changes only vertical aim.',
     'pointer': 'Ask Perceptron to locate an object named by Robotics ER in the camera image. ER and local object tracking work with this off.',
     'pointer_mode': 'Choose whether visual pointing only compares and logs results (shadow), or can refine approved gaze targets (on). Requires Visual pointing and Robotics ER.',
@@ -372,6 +390,10 @@ def readiness(settings: dict) -> dict[str, dict]:
             block('decider_model', 'model_missing', 'Select the folder of the quick decision model or clear it')
         if settings.get('quick_words') and not Path(settings['quick_words']).expanduser().is_file():
             block('quick_words', 'model_missing', 'Select the Python that runs the quick recogniser or clear it')
+    if settings.get('body_sounds', 'off') != 'off':
+        from loopy.sound.body_sounds import Shelf
+        if lacks := (shelf := Shelf.of(settings.get('voice', 'marin'))).lacks:
+            block('body_sounds', 'recordings_missing', f'The noises of her body are not supplied, and this is missing from {shelf.folder}: {lacks}. Make them with tools/dev/body_sounds.py, or set body_sounds=off. Until then she moves in silence')
     if settings.get('identity_gallery'):
         try:
             from loopy.perception.identity import Gallery

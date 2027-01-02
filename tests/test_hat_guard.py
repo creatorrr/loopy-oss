@@ -11,7 +11,7 @@ import pytest
 from loopy.judgment.mind import LiveMind
 from loopy.motion import body_policy, gentle
 from loopy.motion.body import BodyState
-from loopy.motion.motion_stream import ACCEL, SHELL
+from loopy.motion.motion_stream import ACCEL, EARS, SHELL
 from loopy.motion.reach import CLEARANCE_MM, PITCH_DOWN_MAX, TABLE, use_model
 from loopy.operator.cli import hat_on, play_message
 from loopy.perception.hat import HANDS_S
@@ -103,6 +103,7 @@ def test_with_it_on_nothing_is_fast_or_deep_and_a_dance_is_a_sway(bank, virtual,
             assert slow[HEAD].max() <= gentle.SPEED + 1e-6 and less <= gentle.TILT + 1e-6 and push[HEAD].max() < .75 * ACCEL[0], (slow, push, less)
             assert slow[HEAD].max() < .8 * speed[HEAD].max() or tilt > less + 2., (speed, tilt)
             assert abs(p.robot.since(since)[:, 6:]).max() <= gentle.SHIFT + 1e-3 and p.body.total_failures == 0
+            assert abs(p.robot.since(since + .5)[:, EARS]).max() <= gentle.EARS + 1.  # beside the ears is the band of a cap
 
     virtual(session())
 
@@ -276,8 +277,9 @@ def test_the_limits_and_the_check_of_the_shell_agree(model):
         for yaw in range(-50, 51, 10):
             for pitch in range(-24, 25, 4):
                 for roll in range(-20, 21, 5):
-                    goals = dict(roll=float(roll), pitch=float(pitch), yaw=float(yaw), x=.01, y=0., z=-.012)
-                    gentle.calm(goals, SimpleNamespace(roll=0., pitch=0., x=0., y=0., z=0.))
+                    goals = dict(roll=float(roll), pitch=float(pitch), yaw=float(yaw), x=.01, y=0., z=-.012, right=-90., left=20.)
+                    gentle.calm(goals, SimpleNamespace(roll=0., pitch=0., x=0., y=0., z=0., right=-10., left=10.))
+                    assert goals["right"] == -gentle.EARS and goals["left"] == 20.
                     roll_, pitch_, yaw_, x, y, z = reach.pose_clamp(goals["roll"], goals["pitch"], goals["yaw"], 0., goals["x"], goals["y"], goals["z"])
                     assert reach.head_clearance(roll_, pitch_, yaw_, 0., x, y, z) >= CLEARANCE_MM - 1e-3
                     assert math.hypot(roll_, pitch_) <= gentle.TILT + 1e-6 and max(abs(x), abs(y), abs(z)) <= gentle.SHIFT + 1e-9
@@ -370,6 +372,27 @@ def test_whoever_wants_something_else_meanwhile_does_not_want_her_to_sleep_any_m
             await asyncio.sleep(ASKS_S + 5.)
             assert p.host.runtime.snapshot.state == State.ENGAGED and not p.host._deferred_sleep and not p.host.hats.hat.still(p.host.clock())
             assert p.host._allow_rollover  # the talk goes on, and a voice session that is over gets a new one again
+
+    virtual(session())
+
+
+def test_a_hold_still_while_the_hat_comes_off_does_not_keep_her_up(bank, virtual):  # noqa: F811
+    """Whoever says stop while she says good night wants her up after all. But not with her hat still on."""
+    async def session():
+        async with play(bank) as p:
+            put = wears(p)
+            put(True)
+            await asyncio.sleep(6.)
+            type(p.host.provider).wanted_up, said = lambda self: said, True
+            try:
+                p.host.on_tool("runtime_sleep", {}, "c1")
+                await asyncio.sleep(2.)
+                assert p.host._deferred_sleep
+                put(False)
+                await asyncio.sleep(12.)
+                assert p.host.runtime.snapshot.state != State.ENGAGED
+            finally:
+                del type(p.host.provider).wanted_up
 
     virtual(session())
 

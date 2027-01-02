@@ -234,6 +234,7 @@ LATE_S = 3.5  # and for a look or a nod it is too late after this
 FURTHER_DEG, FURTHER_S = 8., 2.  # "turn left", and then "ten degrees": from such a difference on, and for so long, a look that has begun is put right
 MOOD_S = 1.  # the log tells no sooner of another mood
 TURNED_S = 15.  # a turn is there to be put right for so long
+SHOWN_S = 180.  # and "turn back" means what she was asked to look at, for so long after she has left it
 STILL_S, SWAYS_DEG = .3, 6.  # so long she looks at one place before that is where she looks, and so much she sways there
 AT_ONCE = {"look": {"left", "right", "around", "voice", "back", "ahead"}, "move": {"nod", "shake", "wave", "look_up", "look_down", "tilt"}}
 IN_CHARGE = {"left", "right", "voice", "back", "ahead"}  # and this it does itself while it is on. Whoever looks round the room has to say what was there, so that is the helper's
@@ -288,6 +289,7 @@ class Quick:
         if self.second is not None:
             self.second.lines, self.second.ended = {}, {}
         self.facing, self.rest, self.turned, self.turned_at, self.moved_at = 0., 0., 0., -1e9, -1e9  # where she looks, where she last kept still, and where before that
+        self.shown, self.shown_at = None, -1e9  # and where the thing or the place is that somebody last asked her to look at, and until when, if anybody keeps count (``show``)
 
     def _look(self, t, facing, asked=False):
         if abs(facing - self.facing) > .5:
@@ -298,6 +300,10 @@ class Quick:
         self.facing = facing
         if t - self.moved_at > STILL_S and abs(facing - self.rest) > SWAYS_DEG:
             self.turned, self.rest, self.turned_at, self.for_them = self.rest, facing, t, self.asked_for
+
+    def show(self, facing):
+        """Somebody has asked her to look there, and she does just now. "Back" is that place for a while."""
+        self.shown, self.shown_at = facing, self.t
 
     def _before(self, t):
         """Where she looked before the turn that she is at or has just made, or where she looks now if there is none."""
@@ -325,7 +331,7 @@ class Quick:
                 self._line(t, ("room", began), line, listener, people, doing)
         for o in own:
             if (whole := o.get("whole")) and re.search(r"\w", whole) and o["ended"] < OLD_S:
-                self._ask(t, self._hers(t - o["ago"]), whole, True, lambda whole=whole, at=t - o["ago"]: moment(self._talk(listener, at), self._bare(whole, listener), who="Loopy"), HER_QUESTIONS)
+                self._ask(t, self._hers(t - o["ago"], whole), whole, True, lambda whole=whole, at=t - o["ago"]: moment(self._talk(listener, at), self._bare(whole, listener), who="Loopy"), HER_QUESTIONS)
         for old in (self.asked, self.known, self.told, self.done, self.since, self.ruled, self.touches):
             for key in [k for k in old if t - k[1] > 60.]:
                 del old[key]
@@ -369,9 +375,10 @@ class Quick:
             self._talk(listener, line.began), self._bare(line.words, listener), who=self._name(who), over=over, looks=line.looks, bearing=None if line.bearing is None else line.bearing - self.facing,
             hidden=line.hidden, people=people, doing=doing, ago=ago, facing=self.facing, turned=self._before(t), asked=self.for_them, lately=[(who, self._bare(what, listener)) for who, what in self.happened.lately(t)]), self.questions)
 
-    def _hers(self, began):
-        """The key of a sentence of hers. When it began is told in hundredths of a second, and not quite the same each time."""
-        return next((k for k in self.since if k[0] == "hers" and abs(k[1] - began) < .06), ("hers", round(began, 2)))
+    def _hers(self, began, whole):
+        """The key of a sentence of hers. When it began is told in hundredths of a second, and not quite the same each time. Two may begin at once, when their words come together, and
+        with one key for both each would be news after the other on every tick, and asked about again."""
+        return next((k for k in self.since if k[0] == "hers" and k[2] == whole and abs(k[1] - began) < .06), ("hers", round(began, 2), whole))
 
     def _ask(self, t, key, words, over, state, questions):
         if self.since.get(key, ("",))[0] != words:
@@ -496,6 +503,8 @@ class Quick:
         to = None
         if d.verb == "look" and what in ("left", "right", "back", "ahead"):
             before = self._before(t)
+            if what == "back" and self.shown is not None and t - self.shown_at < SHOWN_S and d.mended != "too_far" and abs(self.facing - self.shown) > SIDE_DEG:
+                before = self.shown  # she may have looked about by herself meanwhile, and they mean the thing that they asked her to watch
             now = before if key in self.done else self.facing  # they have gone on in the same breath: "left, I mean the right side"
             asked = self.asked_for if abs(self.facing - self.rest) > SWAYS_DEG else self.for_them  # nobody puts right what she did by herself. After a turn of her
             # own "the harp stands on the right" counts from where she looks now, and not from where she looked before

@@ -1,6 +1,7 @@
 """What GPT-Live is told of Loopy: who she is and what she can do, whatever happens to be there, and what her backend is told."""
 import itertools
 import re
+from dataclasses import replace
 from datetime import datetime
 
 import pytest
@@ -71,6 +72,15 @@ def test_every_function_that_is_there_is_told_of_and_no_other(who):
     assert n > 300
 
 
+@pytest.mark.parametrize("will", ["off", "on"])
+def test_everything_at_once_still_fits_into_what_the_server_takes(will):
+    """The server takes 16,384 tokens of instructions. With everything on some 500 are left."""
+    there = ALL - WEB - LOCAL - {"feedback"} | OUTSIDE | {"body_noise", "own_mind", "own_body", "think_back", "take_picture", "chest", "where_is", "deep_thought"}
+    config = GPTConfig(gemma_body=True, motion_available=True, camera_enabled=True, conversational_body=True, er_looks=True, recorded_moves=True, character="new", mouth="cheeky", own_mind="all", will=will, curious=True)
+    longest = max(len(play_instructions(replace(config, talk=("one", n)), there, functions=there, reading=True, notes=True, memory="on").encode()) for n in range(12))
+    assert longest + 1000 < 16384 * 4.27  # as many bytes make a token there, and the last thousand are how her voice sounds
+
+
 def test_each_paragraph_is_there_exactly_when_it_holds():
     """One that stands there without its function promises something, and one that is missing leaves her guessing."""
     kinds = [{f} for f in sorted(BODY | EYES)] + [LOCAL, {"memstore_recall"}, WEB, {"feedback"}, {"runtime_sleep"}]
@@ -114,6 +124,7 @@ DECIDED = dict(  # what the owners have decided or the talks have shown, in the 
          "What never waits for any of this, in whatever tone: a stop, somebody's safety, a real need, a plain question, a turn of the head.",
          "a child never owes you a please",  # one of five who shouted for a story was sent back to ask again
          "You don't tell people how they feel from the look of their face.", "When they go, let them go.", "When somebody's having a bad time, the comedy is over.",
+         "When they let you in on something of their own, you ask for one small thing they've left out, once, and then you listen.",  # she asked in 8 of 10 made-up talks, and in 3 of 7 without it
          "Nobody gets them read out.", "Whoever wants to be forgotten is forgotten.", "so it isn't for the rest of the room", "you don't ask what you can do for them", "(she/her)",
          "Most of what they say is for each other, for somebody on the telephone, or comes out of a television. Speak only when something is for you:",
          "A question that one person asks another is never yours to answer, to comment on or to delegate", "‘Stop’, ‘no’, ‘wait’ and ‘pause it’ are often said to somebody else.",

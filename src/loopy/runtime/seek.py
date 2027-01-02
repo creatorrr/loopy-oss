@@ -301,7 +301,11 @@ class Seek:
     def _follow(self, now):
         """The tracker takes it up (``Embodied._admit_track``), or cannot. Then the head just looks at it."""
         if self.er._deferred is None or now - self.since > 2.:
-            if self._turn_to(now, self.hit.yaw, self.hit.pitch, "found"):
+            if getattr(self.lookout.policy.stream, "keeps_looking", False):
+                self.er._release_held()
+                self.lookout.policy.stream.watch_there(now, self.subject, self.hit.yaw, self.hit.pitch)
+                self.found(now)
+            elif self._turn_to(now, self.hit.yaw, self.hit.pitch, "found"):
                 self.found(now)
 
     # The head.

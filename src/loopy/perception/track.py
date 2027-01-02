@@ -285,6 +285,7 @@ class TrackPolicy:
     regrounding_s: float = 3.0  # re-ground on a timer while tracking
     catchup_max_frames: int = 150
     catchup_budget_s: float = .6  # a longer catch-up is too stale to move on
+    gap_s: float = math.inf  # a camera that was silent for longer than this has lost nothing meanwhile
 
 
 class TrackSession:
@@ -296,7 +297,7 @@ class TrackSession:
         self.tracker = PatchTracker(box)
         self.seed_at, self.y, self.x = seed_at, y, x
         self.last: TrackPoint | None = None
-        self.last_ok_at = -math.inf
+        self.last_ok_at = self.last_at = -math.inf
         self.last_sequence = 0
         self.catchup_frames = 0
         self.catchup_s = 0.0
@@ -315,7 +316,7 @@ class TrackSession:
         if not self.tracker.start(gray, self.x / 1000 * width, self.y / 1000 * height):
             self.status, self.reason = "failed", "seed_outside"
             return False
-        self.last_ok_at, self.last_sequence = at, sequence
+        self.last_ok_at, self.last_at, self.last_sequence = at, at, sequence
         self.last = TrackPoint(self.y, self.x, 1.0, True, at)
         for at, sequence, gray in frames[1:self.policy.catchup_max_frames + 1]:
             self._step(at, sequence, gray)
@@ -339,6 +340,9 @@ class TrackSession:
         cx, cy = self.tracker.center
         point = TrackPoint(cy / height * 1000, cx / width * 1000, score, ok, at)
         self.last_sequence = sequence
+        if at - self.last_at > self.policy.gap_s:
+            self.last_ok_at += at - self.last_at
+        self.last_at = at
         if ok:
             self.last_ok_at = at
             self.last = point

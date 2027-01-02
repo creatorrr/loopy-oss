@@ -112,6 +112,8 @@ def gaze_reach(goal: dict, body: float, side: float) -> float:
 class BodyAssist:
     """Body-yaw offset state and its stance decisions. Angles in degrees."""
 
+    speed = SPEED
+
     def __init__(self):
         self.reset()
 
@@ -191,7 +193,7 @@ class BodyAssist:
         # The fastest speed from which steps of ACCEL * dt still stop exactly on the stance.
         dv = ACCEL * dt
         stop_speed = dv * (math.sqrt(1 + 8 * abs(remaining) / (dv * dt)) - 1) / 2
-        want_speed = math.copysign(min(SPEED, stop_speed), remaining)
+        want_speed = math.copysign(min(self.speed, stop_speed), remaining)
         v = self.velocity + max(-dv, min(dv, want_speed - self.velocity))
         step = v * dt
         if remaining * step >= 0 and abs(step) >= abs(remaining) and abs(v) <= dv + 1e-9:

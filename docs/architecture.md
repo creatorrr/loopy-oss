@@ -28,6 +28,8 @@ cognition, memory and bounded research workers. Its Pi extension is the operator
 | operator | Commands and private control socket |
 | recording | Session capture and timestamp instrumentation |
 | book | What she knows from before today: its files, her album and dreams, the night that writes them, and her store |
+| history | The words and pictures of earlier talks, searchable on this computer |
+| curious | What she reads and wonders about by herself |
 | prompts, sound | Character text and audio expression |
 
 Start with `runtime/app.py` for composition, `runtime/host.py` for ownership,
@@ -52,7 +54,9 @@ a stop the manager waits for the lock that the app has named as its first, since
 </p>
 
 `providers/gpt_tools.py` advertises the host's available functions to GPT-6.2
-Astra through GPT-Live Responses delegation. Only a completed function call
+Astra through GPT-Live Responses delegation. `--helper-model` and `--helper-tier` choose
+another model and speed, `--helper own` asks it with a short question instead of the whole
+session, always with the name of whoever is speaking if she knows it, and `live_media.helper` in the status counts what that has cost. Only a completed function call
 bound to the current speaker turn can authorize an action. The host checks
 arguments, scope and duplicate calls before dispatch. Captions supply context
 and timing. With the streaming body every call gets a result, because GPT-Live
@@ -65,7 +69,10 @@ written down yet. A second movement of the same request waits for the first. Wit
 music in the room a turn can go on for minutes, so a new wish in it counts as one of its own. Whatever is not done comes
 back with the reason, for the voice to say. A request that the voice hears and
 neither answers nor passes on, or in which the backend finds nothing, is brought
-up once more after four seconds. `app.log` has a line with the time,
+up once more after four seconds. One thing does not wait for a call, besides a stop: `Loopy, go to bed`, or `go to bed`
+after a good night with nobody else there (`judgment.orders.to_bed`). With the streaming body the app sends her to sleep by the words, 0.6 s after
+the last of them. If she has not said her own good night yet, the host waits for it, 2.5 s for its beginning and 6 s in all, whether the words or the
+helper sent her. A "stop" or "don't go" meanwhile keeps her up. `app.log` has a line with the time,
 the outcome and the reason for each call. The legacy grammar in `providers/gpt_intent.py` is offline only.
 `motion/dialogue.py` gives Gemma short conversational cues. The
 writer records starts and outcomes in `motion/movement_events.py`. The host
@@ -89,7 +96,8 @@ The voice keeps back a reply to what people say to each other before anybody hea
 tells the model which of its words that were, or it would wait for an answer to them. A
 sentence that has begun aloud is finished, unless somebody speaks to her or says stop.
 While she is shown to people (`Listener.shown`), voices out of a loudspeaker are company, and people who go back to talking with
-each other, or a "shh", end it. A voice is learnt as somebody's only from their side, so
+each other, or a "shh", end it, and so does a minute in which nobody but one person has been seen or heard. The voice is told once that it begins and once
+that it is over. A voice is learnt as somebody's only from their side, so
 a call or a film beside the only one in view is not theirs. With one person there nothing waits. In company a reply waits for the last words, 1.2 s at the
 most. A question that was plainly for Loopy and has had no answer for 3.5 s is put
 to the voice once more. A request made by a line for somebody else is not carried
@@ -190,7 +198,9 @@ a search or track.
 
 With `--body-motion stream` Loopy is with one person at a time, and her
 gaze, company and mirroring all go by that (`judgment/whom.py`). Whoever
-greets her, calls her or talks to her is that person. `follow_person` lets
+greets her, calls her or talks to her is that person, and stays it for twelve seconds after their last word to her, also while she
+looks elsewhere. What the other one says to them meanwhile, or what nobody can place while she is answering, gets a glance and no more. In a long sentence of
+her own she glances at the other as well. `follow_person` lets
 the voice choose somebody instead: whoever asked, the other one, a side, a
 face the gallery knows, whoever is talking, or each in turn. The receipt
 says whom she is with, or who is in view when nobody fits. A quiet local
@@ -211,7 +221,9 @@ or for a voice that is not in it, lines are given out by direction and lips as b
 With the streaming body, `runtime/lookout.py` ties looking around together.
 `motion/look_around.py` plans the stops. `StreamBody` plays them as it plays
 a performance, so every stop, hold and lease ends them. A direction that
-somebody only asks her to look in is such a plan as well (`Stay`). `perception/views.py`
+somebody only asks her to look in is such a plan as well (`Stay`). With `--keeps-looking on`
+it is a `Watch` (`motion/keeps_looking.py`), which also takes over from the object track as long as
+the thing stands still, and outlives that track. `perception/views.py`
 takes the pictures. `Stills` waits until two pictures in a row show a still
 head, dates the picture by its exposure and publishes it on the hub for
 everybody. `Views` keeps one picture for each direction in memory, with the
@@ -254,7 +266,10 @@ Every direction is measured from Loopy's foot. `perception/footing.py`
 notices when somebody turns or lifts her. The motion sensor in the head only
 raises a doubt, which hides every place. Then the points that a picture
 shares with those from before say by how much Loopy was turned, and all
-places turn with it. If nothing fits for a while, they are let go.
+places turn with it. If nothing fits for a while, they are let go. With
+`--held on` `perception/held.py` tells from people's words, that sensor and its
+gyroscope whether somebody has her in their hands. `StreamBody` then keeps her
+torso still for them.
 
 <p align="center">
   <a href="illustrations/README.md"><picture>
@@ -279,15 +294,56 @@ visits to a large model when somebody asks where something is or was, and never
 for a wish of her own. [The guide](operation.md#what-she-knows-of-her-home) says what stays
 where and how to delete it.
 
+With `--body-sounds` `motion/aloud.py` gives some movements their noise. The
+movement has the clock: `sound/body_sounds.py` finds in each clip where the head
+rises and sinks, and lays the pieces of a noise there. It also knows when she may
+make one unasked. The sounds are not supplied. Without them nothing of this runs, and
+neither the voice nor its helper hears of it. `runtime/own_body.py` answers how
+her body is doing, from what the app knows.
+
 `providers/outside.py` asks the world outside for the voice: a search, the
 weather, the news and the town. The backend calls a function and hears at once
 that the answer is on its way, because GPT-Live passes nothing on while a call
 is open. The answer goes to the voice by itself, in one piece of at most 500
 bytes, with a word on how to tell it. Before anything leaves, `household` gives
 the names and words that stay here, and a question with one of them goes back
-to the backend with the reason. What pages say passes through a form that
+to the backend with the reason. A public name that came up with something of
+their own, such as the circus that somebody's aunt works for, may leave when
+somebody asks about it, but not with whose aunt it was. If nothing can be
+asked, she says that she hasn't looked. What pages say passes through a form that
 GPT-6 Luna fills in. It has no functions to call, so an order on a page has
 nobody to obey it, and the voice only reads the form's few sentences.
+
+`runtime/chest.py` decides what the screen on her chest shows. It gets a few facts (`Facts`), the captions and a way to tell
+the voice something, and no host, so nothing in it can move her. `operator/chest_cards.py` draws the cards in a thread. `devices/chest_screen.py`
+hands them to `devices/chest_link.py`, a process of its own, because the screen's protocol wants other libraries than the app
+and because whatever becomes of the network then happens there. The voice hears in a quiet note what stands there, so that goes to OpenAI. Only of the
+word for the guessing game nobody tells it, and `GPTLiveProvider._snapshot` has no picture for it until that is over.
+With `--draws on` a language model writes the shapes of her drawings (`providers/draws.py`), and `operator/chest_sketch.py` reads them line by line. What is no shape is left out, so nothing that comes back can do more than look odd.
+
+A picture that she wants herself is a wish like any other: the voice says so and passes it on, and the backend calls `take_picture` with `hers`. `runtime/snaps.py` knows whether it is a moment for one, whether everybody has heard
+of it and what counts as a no. Such a call needs no turn of a person, and `runtime/album.py` takes the picture as it takes every other.
+
+`history/` has every word of the talks before today, with `--history on`. The recordings of `tools/robot/launch.sh` stay what is true.
+`history/build.py` makes a DuckDB file from them, after each of its runs and in a process of its own: lines with who said them and who was
+there, a small picture every twelve seconds, vectors of both from two small models on this computer, and the place in the sound and in a film, if somebody made one.
+Nobody writes in the file that is read. A new one takes its place, so a line that is forgotten isn't in it any more. What was closed or
+forgotten stands in `closed.json` beside it as a time, and no building brings it back. It also goes out of `turns/`, where the app itself writes down who said what. `history/find.py` looks at every vector, which takes
+some milliseconds, and needs no extension of DuckDB. It keeps the rule on who may hear a line, which is her book's: whoever
+was there, if everybody who is here now was, and whoever asks for their own words. A confidence is never told. `history/talks.py` is the app's side. `Memory.run` asks it as one more source behind `think_back`: first
+for somebody's words or a certain day, and for anything else when the book has nothing. The lines that it finds go to the voice, so to OpenAI. `history.lacks` says what of it isn't there yet, and then the app goes on without.
+
+`curious/` is what Loopy wonders about and reads. `wonder.py` is the core of both: from the end of a talk, without the names that she knows, or out of nowhere it gives things that she doesn't know and would love to, and a second
+look throws out what her memory answers. `library.py` is an `Outside` with a purse of its own: it opens the pages itself, never one inside the house, and a name or number that isn't on the page throws a piece out. It knows two papers, and `papers.json` names others. `pause.py` says
+what speaks against a pause being hers, and it says so whenever it can't tell. `reading.py` holds the bar for what stays, as a part of her night. `curious.py` ties them together in a service that gets facts, her memory and a way to
+tell the voice something, and no host, so nothing in it can move her. It only notices the daydream that she is having.
+
+With `--deep-thought on` Loopy can go quiet over a question (`runtime/deep_thought.py`). The backend's call is answered at once, and
+`providers/thoughts.py` asks GPT-6.3 Astra for a thought in shorthand, never for a speech: where she comes down, the one reason, perhaps a
+question back. It gets her account of herself, the last minutes of the talk and what her own pages have on it, without the names that she
+knows. Her body plays the daydream of her pauses and looks back at whoever speaks. A small model weighs what people say meanwhile. The thought
+goes to the voice in a gap, is kept for whoever asks if they have gone on, and is dropped if they don't want it. If something in it was told in
+confidence and somebody has come in since, it is let go. It outlives a planned new connection, and no sleep, nor a line that breaks, for then she sleeps. Unasked she does this once in ten minutes at most.
 
 Programmer feedback is a separate SQLite object kind. An explicit request
 uses the coordinator's request ledger. Optional feedback during a quiet

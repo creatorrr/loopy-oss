@@ -820,8 +820,9 @@ class MotionStream:
     return a playback factor and (8, 9) control points for a residual. ``mirror`` keeps somebody company:
     see ``loopy.motion.mirror`` for what to feed it and how to switch it. ``carriage`` may be set at any time to
     (mood, 0 to 1), how the body holds itself while it does nothing. None leaves it as its last gesture did.
-    ``glide`` is "off", "ways" or "all": whether slow ways are rested out and gone in one go, see ``loopy.motion.glide``. With "ways" her breath in a
-    pause stays as it is, and with "all" that is rested out as well. Whoever began with one of these two may change ``glides`` at any time.
+    ``glide`` is "off", "ways", "all", "one" or "fall": whether slow ways are rested out and gone in one go, see ``loopy.motion.glide``. Her breath in a
+    pause stays as it is, but with "all" that is rested out as well. With "one" a long slow way is never gone in two goes, and with "fall" she goes down
+    with a slow start and a quick end besides. Whoever began with any but "off" may change ``glides`` at any time.
 
     ``written`` is the writer's own record of what it sent, ``Motion.written``. Every stop and every new start goes by
     it, so nobody needs to say that something else has moved the body or that the loop stood still. Without one the
@@ -871,6 +872,8 @@ class MotionStream:
         self.steps = deque(maxlen=12)  # the clips that have last lent a dance their colour, none of which comes back so soon
         self.paused, self.paused_at = None, -math.inf  # a dance that lost its beat
         self.gentle = False  # whether she has a hat on: see ``loopy.motion.gentle``
+        self.leash = None  # (degrees from the torso, degrees a second) that her gaze keeps to while somebody has her in their hands
+        self.torso_dps = None  # and how fast the torso may turn at the most, if that is less than ever
         self.voiced, self.hush = False, 0.  # whether Loopy speaks, when it dances with its ears alone, and how far that has gone
         self.script, self.script_at, self.pace = (), None, 9.
         self.stance, self.home_since, self.relief = 0., None, 0.
@@ -1139,12 +1142,15 @@ class MotionStream:
         slow = (self.glides != "off" and act.stage == "rest" and not act.pinned and self.roomy and self.queued is None and now >= self.roomier_at
                 and self.flash is None and self.main.rider is None and not self._held().any())
         until = next((n for n, a in enumerate(plan.acts[i:i + len(rows)]) if a.stage != "rest"), len(rows)) if slow else 0
-        # Two of her ways are slow by design and end when they are known to: into another posture, and down again after company.
-        left = 0. if act.toward is None else act.toward[0] + CARRY_S - now
+        # Two of her ways are slow by design and end when they are known to: into another posture, and down again after company. Who is to go
+        # one in a single go has to know of it before it begins, or the breath sets her off to its beginning.
+        once = self.glides in ("one", "fall")
+        left = max((a.toward[0] + CARRY_S - now for a in (plan.acts[i:i + len(rows)] if once else (act,)) if a.toward is not None), default=0.)
         tall = self.mirror.tall if self.mirror.partner is None else 0.
         rows[:, Z] -= TALL_M * self.mirror.size() * np.minimum(ahead / TALL_S[1], tall)  # the plan does not know yet that it goes on
-        pauses = self.glides == "ways" and self.mirror.lively < QUIETLY and i + len(rows) <= END
-        return self.glide(now, rows, until, max(left, tall * TALL_S[1]), self.breath[i:i + len(rows)] if pauses else None)
+        pauses = self.glides in ("ways", "one", "fall") and self.mirror.lively < QUIETLY and i + len(rows) <= END
+        return self.glide(now, rows, until, max(left, tall * TALL_S[1]), self.breath[i:i + len(rows)] if pauses else None,
+                          once=once, falls=self.glides == "fall")
 
     def _note_the_breath(self, now):
         """For ``_gliding``: her breath as it is in this plan, and whether the shell leaves room for being a little beside it."""
@@ -1270,6 +1276,16 @@ class MotionStream:
                     seconds=getattr(act.clip, "seconds", 0.),
                     fit=self.fit, stance=self.stance,
                     held=[f for f, h in zip(FIELDS, self._held(), strict=True) if h], epoch=self.epoch, **self.stats)
+
+    def playing(self, now):
+        """(what is played at ``now``, the second of its clip, how fast that plays), for ``motion.aloud``, which goes along with it."""
+        i = self._index(now)
+        return (self.plan.acts[i], *self.plan.phase[i].tolist()) if self.plan else (_Act(), 0., 0.)
+
+    def breathes(self, now):
+        """(when she next begins to breathe in, how long that breath lasts, in and out), in a pose in which she only breathes: the torso rises and sinks."""
+        turn, at = float(_IDLE_TURN[-1]), float(self.idle_at[-1])
+        return (2 * math.pi * math.ceil((now * turn + at) / (2 * math.pi) + .25) - math.pi / 2 - at) / turn, 2 * math.pi / turn
 
     # Clocks and history.
 
@@ -1875,7 +1891,10 @@ class MotionStream:
         side = DANCE_YAW if dances and act.stage == "play" else LIMIT[YAW] if far else GAZE_YAW
         if self.gentle:
             up, down = max(up, -gentle.LOOKS), min(down, gentle.LOOKS)
-        return np.clip(path, (-side, up), (side, down)), min(side, max(-side, lasting))
+        low, high = -side, side
+        if self.leash is not None:
+            low, high = (min(side, max(-side, self.stance + by)) for by in (-self.leash[0], self.leash[0]))
+        return np.clip(path, (low, up), (high, down)), min(high, max(low, lasting))
 
     # One refresh, in order.
 
@@ -2085,7 +2104,7 @@ class MotionStream:
             plan.torso[END:] = plan.torso[END - 1, 0], 0.
             return
         turn = BodyAssist()
-        turn.stance = self.stance
+        turn.stance, turn.speed = self.stance, self.torso_dps or turn.speed
         turn.offset, turn.velocity = plan.torso[k].tolist()
         for i in range(k + 1, END):
             turn.settle(turn.advance(DT), DT)
@@ -2095,7 +2114,7 @@ class MotionStream:
     def _swings(self, plan, k):
         """Whether the torso swings after somebody who rolls about, together with the head. A dance has a swing of its own, and only turns to them."""
         rider, act, held = self.main.rider, plan.acts[k + 1], self._held()
-        return rider is not None and not (act.skill in DANCES and act.stage == "play") and rider.weight(self._time(k)) > .3 and not self.script and not act.pinned and not (held[YAW] or held[BODY])
+        return rider is not None and self.torso_dps is None and not (act.skill in DANCES and act.stage == "play") and rider.weight(self._time(k)) > .3 and not self.script and not act.pinned and not (held[YAW] or held[BODY])
 
     def _choose_stance(self, plan, k, offsets):
         """As BodyAssist.plan: move only when needed, then far enough to stay. The need includes the clip.
@@ -2196,6 +2215,7 @@ class MotionStream:
         path[:, 0] = np.clip(path[:, 0], np.minimum(low, high), np.maximum(low, high))
         for j in range(2):
             pace, top = (RIDE_PACE, max(RIDE_DPS, GAZE_SPEED[j])) if rides and j == 0 else (self.pace, GAZE_SPEED[j])
+            top = top if self.leash is None else min(top, self.leash[1])
             plan.gaze[k + 1:END, j] = _pursue(plan.gaze[k, j], path[:, j], pace, top)
         plan.gaze[END:] = plan.gaze[END - 1]
 

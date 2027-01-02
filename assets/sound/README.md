@@ -47,3 +47,29 @@ The public tree omits the synthetic shouts and hums. Dancing, stopping and
 ordinary sound effects work without them. A local collection of cleared clips
 can supply `cheers/manifest.json` with its Ogg takes, or `hum/hums.ogg` and
 `hum/hums.json` with timing and pitch marks. See `player.py` and `hum.py`.
+
+## Noises of her body
+
+With `--body-sounds on` she can be heard to sneeze, yawn, snore, hiccup, sigh,
+whistle and clear her throat. **Those sounds are not supplied**, because ours came
+out of a paid voice model. Without them she makes the same movements in silence
+and isn't told that she could make a noise. The log says what is missing.
+
+`tools/dev/body_sounds.py` makes them in the voice that she speaks with. It asks
+GPT-Live for each noise and cuts out the best. The whistles it builds itself.
+
+```sh
+PY=~/.local/share/loopy/simulator-venv/bin/python
+$PY tools/dev/body_sounds.py record marin ~/noises      # four short sessions with OPENAI_API_KEY from the environment, about 60 cents
+$PY tools/dev/body_sounds.py make marin ~/noises        # writes noises.ogg and noises.json
+$PY tools/dev/body_sounds.py heard ~/noises ~/listen    # one WAV for each noise
+mkdir -p assets/sound/body/marin
+cp ~/noises/noises.ogg ~/noises/noises.json assets/sound/body/marin/
+```
+
+Instead of `marin` name any voice that `--voice` takes, and the folder after it.
+A voice without a folder uses that of `marin`. A folder counts only if all seven
+noises are in it, and `make` says which it could not find. Record more sessions
+then, or choose and cut takes yourself with `--picks`. Do listen to them first:
+nobody has chosen the best ones for your voice by ear. Keep the folder out of
+what you publish until you have read the terms of the voice.

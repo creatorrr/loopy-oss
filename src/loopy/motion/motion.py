@@ -1325,6 +1325,8 @@ class Motion:
         # An admitted embodied look supersedes local face tracking and search
         # for its lease; tracking then resumes from the held pose, eased.
         embodied = self.embodied_gaze(now)
+        if embodied and self._tracking_object and getattr(self.body_policy, "streaming", False) and self.body_policy.stream.watches(now, self._track_target):
+            embodied = False  # what she is to watch stands still, so her body looks there by itself and lives on
         seeking = False
         gaze_face = None if embodied else self.face
         idle_body_gaze = (self.body_policy is not None and self.tracking
@@ -1472,6 +1474,8 @@ class Motion:
                           right=self.pose.right, left=self.pose.left)
             if not self._tracking_object and getattr(self.body_policy, "streaming", False):
                 target = self.body_policy.lend(now, self.pose, self.expression.gaze_destination)
+            elif getattr(self.body_policy, "streaming", False) and self.body_policy.stream.keeps_looking:
+                self.body_policy.stream.goes_on_judging(now)  # it moves, and she hears what they say meanwhile
         elif self.body_policy is not None and self.take is None:
             target = self.body_policy.sample(now, self.pose)
             if (getattr(self.body_policy, "movement", None) is not None and self.body_policy.active()

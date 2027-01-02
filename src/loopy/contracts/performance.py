@@ -50,6 +50,8 @@ STARTS = ("now", "after", "word", "beat", *EVENTS)
 KEEP = dict(gaze=("pitch", "yaw"), tilt=("roll",), torso=("body",), lean=("x", "y", "z"),
             antennas=("right", "left"))
 
+NOISES = ("sneeze", "yawn", "snore", "hiccup", "ahem", "whistle", "sigh")  # what her body can be heard to do, see ``sound.body_sounds``
+
 FREEZES = frozenset({"freeze", "hold", "still"})  # stop where the body is, not in a posture
 MAX_STEPS, MAX_RULES, MAX_COUNT = 8, 4, 16
 MAX_SECONDS = 300
@@ -115,12 +117,14 @@ class Step:
     who: str = ""  # whose event, for when and until
     for_s: float | None = None
     until: str = ""  # "stop" or an event
+    noise: str = ""  # one of her body's own, if somebody asked for that and the skill does not say so
 
     def __post_init__(self):
         _require(self.skill in SKILLS, "unknown skill")
         _require(self.target in ("", *TARGETS), "unknown target")
         _require(self.size in SIZES and self.speed in SPEEDS, "unknown size or speed")
         _require(self.when in STARTS, "unknown when")
+        _require(self.noise in ("", *NOISES), "unknown noise")
         _require(self.until in ("", "stop", *EVENTS), "unknown until")
         _require(_text(self.name, 60) and _text(self.who, 60) and _text(self.word, 40),
                  "name, who and word must be short plain text")

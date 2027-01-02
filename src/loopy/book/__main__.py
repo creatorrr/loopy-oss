@@ -2,6 +2,7 @@
 
     python -m loopy.book show [WHOSE]       what she knows, and what is on its way. What somebody told her alone is only counted
     python -m loopy.book morning [--mine]   the page of the morning: what she kept last night, what she left out and why, her dream, what waits. Strike any line of it by its number
+    python -m loopy.book reads              what she has read by herself, what stays of it, and what she has wondered about
     python -m loopy.book night [--every]    make cards of the last visits, send them and her pictures to her store, write her pages anew. --every: also those of today
     python -m loopy.book strike CARD...     that is no memory: take a card out, also where it has gone
     python -m loopy.book erase              "forget me" was a lot. Ask her store for all of it now
@@ -148,6 +149,7 @@ def main():
     sub = p.add_subparsers(dest="what", required=True)
     sub.add_parser("show").add_argument("whose", nargs="?", default="")
     sub.add_parser("morning").add_argument("--mine", action="store_true")
+    sub.add_parser("reads")
     sub.add_parser("night").add_argument("--every", action="store_true")
     sub.add_parser("strike").add_argument("cards", nargs="+")
     sub.add_parser("erase")
@@ -161,6 +163,9 @@ def main():
     shelf = Shelf(args.folder)
     if args.what == "show":
         return show(shelf, args.whose)
+    if args.what == "reads":
+        from loopy.curious.reading import shown
+        return print("\n".join(shown(shelf)))
     if args.what == "morning":
         return read_morning(shelf, args.mine)
     if args.what == "night":
@@ -171,7 +176,7 @@ def main():
             print("LOOPY_MEMSTORE_TOKEN is the key of a service account and not her own, so it is not used")
             mine = ""
         helper = Helper(openai) if openai else None
-        fine = asyncio.run(night(shelf, helper, (lambda thread: Store(mine, thread)) if mine else None, wiki=(lambda thread: Store(wiki, thread)) if wiki else None, every=args.every))
+        fine = asyncio.run(night(shelf, helper, (lambda thread: Store(mine, thread)) if mine else None, wiki=(lambda thread: Store(wiki, thread)) if wiki and shelf.book.get("wiki", True) else None, every=args.every))
         print(f"The helper has cost ${helper.usd if helper else 0.:.2f}")
         return 0 if fine else 1
     with shelf.awake() as free:

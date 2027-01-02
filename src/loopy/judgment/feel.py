@@ -19,7 +19,8 @@ from loopy.judgment.rules import EASE, SONG, SURE, Show, Then, leads_to
 BACK_S = (20.0, 10.0, 15.0)  # valence, arousal and exploration need about this long to settle again
 HURT_S, LEAST_HURT_S = 26.0, 5.0  # a sulk ends by itself, or sooner for a kind word or when they simply talk on, but not at once
 HUFF_S = 8.0  # told to get lost, or after a curt goodbye of her own, she turns away for so long at the most
-LEAST_LOST_S = 19.0  # and after a lost game it is played out to beyond the stolen glance, whatever they say
+LEAST_LOST_S = 19.0  # and after a lost game it is played out to beyond the stolen glance, whatever they talk about
+MELTS_S = 3.0  # but whoever turns to her with something nice, or wants something of her, has her back at once. A sharp word is felt for so long all the same
 GRIEF_S = 18.0  # somebody's bad news is still in the room this long after they last spoke of it
 RESERVE = 0.5  # share of the usual ease that somebody new starts with
 WARM, WARM_S = 0.07, 0.003  # ease gained by one kind act, and by a second of quiet company
@@ -30,6 +31,7 @@ CATCHING_S = 10.0  # somebody's mood is catching: Loopy goes with it by about tw
 BEFORE = dict(smarting=(10.0, 0.0), tender=(0.0, 10.0))  # what a scene opens with, by its setting: seconds of hurt, of somebody's sadness
 KIND_COMPANY = frozenset({"wave", "laugh", "clap", "pet", "tilt_head", "dance", "ride"})
 KIND_WORDS = frozenset({"praise", "good_news", "excited", "sorry", "hello", "play"})
+TO_HER = frozenset({"praise", "sorry", "hello", "play", "ask", "call", "command", "pet", "wave"})  # what nobody should get a shoulder for. Whoever cheers or laughs may have won
 SPOKEN = frozenset({"speech", "overlap", "quoted", "correction"})
 CHILD = re.compile(r"\b(child|children|kid|kids|toddler|little one|(she|he)('s| is) (three|four|five|six|seven|eight|nine))\b", re.I)
 
@@ -145,10 +147,19 @@ class Feelings:
             pass
         elif what in KIND_COMPANY | KIND_WORDS or what in ("ask", "call") and self.hurt_until > self.t:  # being spoken to nicely mends it too
             self._warm(who, WARM / (1 + c.repeats))
-            self.least = LEAST_HURT_S if what == "play" else self.least  # nobody sulks through the next game
+            self._gives_way(what, c.began)
             self._mends()
             if what in ("laugh", "good_news", "excited"):
                 self.grief_until = min(self.grief_until, self.t)
+        elif what in TO_HER and self.hurt_until > self.t and not self.scolded:  # an order right after a sharp word is no kindness
+            self._gives_way(what, c.began)
+            self._mends()
+
+    def _gives_way(self, what, began):
+        """Her head must not hang over a game while somebody turns to her with something nice or wants something of her.
+        What they had begun to say before it hurt is not about that."""
+        if what in TO_HER and began > self.hurt_at and (not self.scolded or what in KIND_WORDS):
+            self.least = min(self.least, MELTS_S if self.scolded else 0.0)
 
     def grieves(self, who):
         self.grief_until, self.grief_of, self.grief_at = self.t + GRIEF_S, who, self.t

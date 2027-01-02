@@ -19,7 +19,15 @@ import pytest
 
 from loopy.contracts.performance import KEEP, Seen
 from loopy.judgment.mind import LiveMind
-from loopy.judgment.orders import Orders, begun, explained, found, mentions
+from loopy.judgment.orders import (
+    Orders,
+    begun,
+    explained,
+    found,
+    lasts,
+    mentions,
+    stills,
+)
 from loopy.motion.bank import Bank
 from loopy.motion.body import BodyState
 from loopy.motion.expression import FIELDS
@@ -53,7 +61,7 @@ MOVES = ("nod", "shake", "wiggle", "look_left", "look_right", "look_up", "look_d
 SHORT = ("nod", "shake", "tilt", "startle", "giggle", "bounce", "look", "glance", "double_take", "side_eye", "lean_in", "droop", "sneeze", "ear_perk")
 LONG = ("groove", "sway", "headbang", "antenna_dance", "listen", "think", "daydream", "sulk")
 MOODS = ("calm", "curious", "delighted", "playful", "sad", "tender", "suspicious")
-HOLDS = ("Hold still.", "Loopy, freeze!", "Okay, don't move", "please stay completely still for a second")
+HOLDS = ("Hold still.", "Loopy, freeze!", "Okay, don't move", "please stay completely still for a second", "Stop.", "Please halt for a while", "Would you not budge an inch?")
 WAITS = ("Stop.", "stop", "No, wait", "That's enough, thank you.", "Loopy, stop dancing", "Hold on a second", "Stop! You're making me dizzy.")
 
 
@@ -491,7 +499,13 @@ def test_what_once_broke_a_rule_stays_mended(bank, seed, races):  # noqa: F811
     # Nobody tells it to stop here.
     ("Stop by the shop later.", []), ("Don't stop!", []), ("Should I stop?", []), ("Hold this for me.", []), ("Don't move the cup.", []), ("I can't wait.", []), ("Wait for it...", []), ("I told you to stop smoking.", []),
     ("She said, \"Stop!\"", []), ("When the music stops, freeze.", []), ("Freeze when I clap.", []), ("Dance for ten seconds, then freeze.", ["dance"]),
-    ("Nod twice and stop.", []), ("Look left and hold still.", []), ("The red one, wait, no, the blue one.", []), ("You have to hold still to be a statue.", [])])
+    ("Nod twice and stop.", []), ("Look left and hold still.", []), ("The red one, wait, no, the blue one.", []), ("You have to hold still to be a statue.", []),
+    # Nobody paused long enough for a full stop, or the quick recogniser wrote none.
+    ("I am setting you on the ledgeWould you not budge an inch", ["hold"]), ("I am setting you on the ledgeWould you not budge an inchPlease halt for a while", ["hold", "stop"]),
+    ("The goose is on the roofCan you please not budgeJust freeze", ["hold", "hold"]), ("the goose is on the roof could you please not move", ["hold"]), ("the kettle sings can you please not budge", ["hold"]),
+    ("i am setting you on the ledge would you not budge an inch", ["hold"]), ("Could you please not move?", ["hold"]), ("Try not to budge.", ["hold"]), ("I told you not to move.", ["hold"]),
+    ("Hold still for 10 seconds", ["hold"]), ("don't move for 2 minutes", ["hold"]),
+    ("Why can you not move?", []), ("She asked can you not move", []), ("Can you not move the anchor?", []), ("He will not move.", [])])
 def test_only_what_is_plainly_an_order_to_be_still_is_one(words, orders):
     assert found(words)[0] == orders
 
@@ -505,6 +519,23 @@ def test_only_what_is_plainly_an_order_to_be_still_is_one(words, orders):
 def test_a_stop_is_understood_in_both_languages_of_the_house_and_so_is_what_is_none(lines, orders):
     for line in lines.split("|"):
         assert {"stop", "hold"} & set(found(line)[0]) == orders, line
+
+
+@pytest.mark.parametrize("lines,plain", [
+    ("stop|Stop!|okay, stop|Loopy. Stop.|no, wait, stop|stop stop stop|Please halt for a while.|can you stop for half a moment|stop there|I said stop|Stop, I need to tie the boat|Stop! You're making the geese dizzy.|stop what you're knitting|"
+     "stop moving|freeze|hold still|don't move|stay still|just halt there, please|halt for half a second|can you please just not move|don't budge for half a second|would you not budge for a minute|That's the harbour Please halt for a while|Stop, that's enough", True),
+    # Said to sad news, in fun, of something else or to somebody else. Nor does "carry on" stop anything.
+    ("Alright, carry on|wait, wait, wait, wait|wait|hold on|that's enough|Stop it, you silly turnip.|stop it|stop you're one hilarious walrus|Stop, that joke is killing the goose|Stop! What an adorable trumpet.|Stop! The funny goose is back.|don't stop|the bus stop|I can't stop laughing|stop laughing|"
+     "Stop! No way!|Stop, no way|Bruno, stop!|Stop, Bruno!|stop bruno|you can please just halt now|let's stop here|stop and think|we should stop|she yelled stop|when I say stop|why would the tuba stop", False)])
+def test_a_plain_wish_for_stillness_is_told_from_every_other_stop(lines, plain):
+    for line in lines.split("|"):
+        assert stills(line) == plain, line
+
+
+@pytest.mark.parametrize("line,seconds", [("Hold still for two minutes", 120), ("don't move for 45 seconds", 45), ("Stop for half a minute.", 30), ("Would you not budge for a minute", 0), ("please halt for a minute", 0), ("Wait here for two minutes. Now freeze!", 0), ("", 0),
+                                          ("don't twitch for sixty seconds", 60), ("freeze for fifty-five seconds", 55), ("hold still for four minutes", 240)])
+def test_only_a_time_that_somebody_counts_is_one(line, seconds):
+    assert lasts(line) == seconds
 
 
 def test_an_order_is_told_once_and_taken_back_when_the_line_goes_on_to_mean_something_else():
@@ -668,11 +699,11 @@ def test_a_routine_that_was_asked_for_before_a_stop_does_not_begin_after_it(bank
     virtual(session())
 
 
-def test_stop_is_for_what_was_asked_and_its_own_judgment_answers_it_otherwise(bank, virtual):  # noqa: F811
+def test_stop_is_for_what_was_asked_and_its_own_judgment_answers_what_may_be_meant_for_anybody_otherwise(bank, virtual):  # noqa: F811
     async def session():
         async with play(bank) as p:
             await asyncio.sleep(1.)
-            tell(p, "Stop.")
+            tell(p, "That's enough.")
             assert not p.policy.spoken_hold
             assert p.perform(dict(skill="nod"))["status"] == "rejected"  # it had been asked for before that
             await asyncio.sleep(4.1)
@@ -684,6 +715,131 @@ def test_stop_is_for_what_was_asked_and_its_own_judgment_answers_it_otherwise(ba
                 assert (run.outcome == "told to stop") == stops == p.policy.spoken_hold
                 tell(p, "You can move again.")
                 assert not p.policy.spoken_hold
+
+    virtual(session())
+
+
+async def by_herself(p):
+    """She only moves of her own accord, and nobody has asked her for anything for a while."""
+    await asyncio.sleep(4.)
+    await p.until(lambda: p.host.clock() - p.body.shown_at > 5.1, limit=60)
+    p.body.react(p.host.clock(), Reaction("start", "listen", "", 0., "curious", .8, .5))
+    await asyncio.sleep(.6)
+
+
+@pytest.mark.parametrize("quick", [True, False])
+@pytest.mark.parametrize("words", ["Stop.", "Please halt for a while", "Would you not budge an inch?", "Freeze!", "Don't move", "stay still", "I am setting you on the ledgeWould you not budge an inchPlease halt for a while"])
+def test_a_plain_wish_for_stillness_holds_her_also_when_she_only_moves_by_herself(bank, virtual, words, quick):  # noqa: F811
+    """Whoever asks for it has her in their hands, maybe. Then it isn't enough that she understands. Ears and head have to be still as well."""
+    async def session():
+        async with play(bank, eyes=Eyes(np.random.default_rng(2)), mind=LiveMind()) as p:
+            await by_herself(p)
+            at = p.host.clock()
+            tell(p, words, quick)
+            await asyncio.sleep(.7)
+            assert p.policy.spoken_hold and p.body.doubt is None and p.policy.hold_until - at == pytest.approx(20., abs=.7)
+            await asyncio.sleep(15.)
+            assert rests(p, at) <= 12
+            await asyncio.sleep(6.)
+            assert not p.policy.hold_until and not p.policy.spoken_hold  # and it ends by itself
+            tell(p, words, quick)
+            await asyncio.sleep(1.)
+            assert p.policy.spoken_hold
+            tell(p, "Alright, carry on")
+            assert not p.policy.spoken_hold
+
+    virtual(session())
+
+
+@pytest.mark.parametrize("words", ["Alright, carry on", "wait, wait, wait, wait", "Stop it, you silly turnip", "stop you're too silly for words", "Don't stop", "the bus stop", "I can't stop laughing", "Stop by the harbour", "Bruno, stop!"])
+@pytest.mark.parametrize("every", [.1, .9])  # so long after each other its words are written down. She rests for a moment at the first, or even stands
+def test_what_is_no_wish_for_stillness_does_not_freeze_her(bank, virtual, words, every):  # noqa: F811
+    async def session():
+        async with play(bank, eyes=Eyes(np.random.default_rng(2)), mind=LiveMind()) as p:
+            await by_herself(p)
+            for i in range(len(words.split())):
+                p.policy.offer_words("u", " ".join(words.split()[:i + 1]), p.host.clock())
+                await asyncio.sleep(every)
+            await asyncio.sleep(.7)
+            assert not p.policy.spoken_hold and not p.policy.hold_until and p.body.doubt is None
+            before = p.host.clock()
+            await asyncio.sleep(6.)
+            assert np.ptp(p.robot.since(before), axis=0).max() > 1.  # and moves
+
+    virtual(session())
+
+
+@pytest.mark.parametrize("line,holds", [(("stop", "stop st", "stop", "stop stop"), True), (("halt", "halt still"), True), (("stop", "stop l", "stop loopy"), True), (("can you stop", "can you stop the", "can you stop the music"), False), (("stop", "stop it", "stop it you", "stop it you silly turnip"), False)])
+@pytest.mark.parametrize("every", [.1, .8])
+def test_a_plain_stop_that_is_still_being_written_down_is_held_or_let_go_when_it_is_known(bank, virtual, line, holds, every):  # noqa: F811
+    async def session():
+        async with play(bank, eyes=Eyes(np.random.default_rng(2)), mind=LiveMind()) as p:
+            p.body.senses = (*p.body.senses[:2], Words(), p.body.senses[3])
+            p.body.words = p.body.senses[2]
+            await by_herself(p)
+            await written(p, line, every)
+            await asyncio.sleep(1.)
+            assert p.policy.spoken_hold == holds and p.body.doubt is None
+
+    virtual(session())
+
+
+@pytest.mark.parametrize("ours", [True, False])
+def test_a_stop_that_is_plainly_for_somebody_else_does_not_hold_her_when_she_only_moves_by_herself(bank, virtual, ours):  # noqa: F811
+    async def session():
+        async with play(bank, eyes=Eyes(np.random.default_rng(2)), mind=LiveMind()) as p:
+            await by_herself(p)
+            p.body.mind.ours = lambda begin, end: ours
+            tell(p, "Stop!")
+            await asyncio.sleep(.2)
+            assert p.body.doubt is not None  # she rests first, and understands afterwards
+            await asyncio.sleep(.6)
+            assert p.body.doubt is None and p.policy.spoken_hold == ours
+
+    virtual(session())
+
+
+@pytest.mark.parametrize("said,later,seconds", [("Don't move", "Don't move for two minutes", 120), ("Stop", "Stop for thirty seconds", 30), ("Halt", "Halt for a second", 20), ("Hold still for 40 seconds. I have to feed the geese.", "", 40)])
+def test_a_hold_lasts_longer_if_somebody_names_a_time(bank, virtual, said, later, seconds):  # noqa: F811
+    async def session():
+        for wait in (.2, 1.) if later else (.2,):
+            async with play(bank) as p:
+                await asyncio.sleep(6.)
+                at = p.host.clock()
+                for words in filter(None, (said, later)):
+                    p.policy.offer_words("u", words, p.host.clock())
+                    await asyncio.sleep(wait)
+                await asyncio.sleep(1.)
+                assert p.policy.spoken_hold and p.policy.hold_until - at == pytest.approx(seconds, abs=.8)
+
+    virtual(session())
+
+
+@pytest.mark.parametrize("words,lasts_s", [("Don't twitch for one minute", 60.), ("Please halt for a while", 21.)])
+def test_a_hold_that_system_2_asks_for_as_well_is_still_theirs(bank, virtual, words, lasts_s):  # noqa: F811
+    """It understands the same a second later, and says so with its own hold of 20 s. That must not make 21 s of the minute, and "carry on" has to end it all the same."""
+    async def session():
+        async with play(bank) as p:
+            await asyncio.sleep(6.)
+            at = p.host.clock()
+            tell(p, words, quick=False)
+            await asyncio.sleep(1.)
+            assert p.stop()["status"] == "accepted"
+            await asyncio.sleep(lasts_s - 1.5)
+            assert rests(p, at) <= 12 and p.policy.spoken_hold
+            tell(p, "And don't move", quick=False)  # which wants no less than before
+            assert p.policy.hold_until >= at + lasts_s - .1
+            await asyncio.sleep(21.)
+            assert not p.policy.hold_until and not p.policy.spoken_hold
+            tell(p, words, quick=False)
+            await asyncio.sleep(1.)
+            p.stop()
+            await asyncio.sleep(1.)
+            tell(p, "Alright, carry on", quick=False)
+            assert not p.policy.hold_until and not p.policy.spoken_hold
+            at = p.host.clock()
+            await asyncio.sleep(3.)
+            assert np.ptp(p.robot.since(at), axis=0).max() > .2
 
     virtual(session())
 
@@ -727,6 +883,10 @@ def test_a_request_from_before_a_stop_comes_too_late_and_one_from_after_it_does_
             assert p.perform(dict(skill="freeze", for_s=3))["status"] == "accepted" and not p.policy.spoken_hold  # System 2 has understood the same
             tell(p, "Hold still.")
             assert p.stop()["status"] == "accepted" and p.policy.hold_until > p.host.clock() + 15
+            tell(p, "You can move again.")
+            assert not p.policy.hold_until and not p.policy.spoken_hold  # System 2 had only said the same once more, and the hold was still theirs
+            await asyncio.sleep(4.1)
+            assert p.stop()["status"] == "accepted"
             tell(p, "You can move again.")
             assert p.policy.hold_until and not p.policy.spoken_hold  # this hold is System 2's, and so is the end of it
             tell(p, "Dance for me!")
@@ -1672,7 +1832,7 @@ def test_a_stop_that_only_the_ear_had_ends_when_the_conversation_says_that_it_wa
 
 
 @pytest.mark.parametrize("word", ["stop", "freeze"])
-def test_at_rest_she_waits_for_the_conversation_only_after_a_word_that_counts_there(bank, virtual, word):  # noqa: F811
+def test_at_rest_she_waits_for_the_conversation_only_after_a_word_that_counts_there_and_the_conversation_counts(bank, virtual, word):  # noqa: F811
     async def session():
         async with play(bank, eyes=Eyes(np.random.default_rng(2)), mind=LiveMind(), ears=Ears(np.random.default_rng(3))) as p:
             await asyncio.sleep(4.)
@@ -1686,7 +1846,7 @@ def test_at_rest_she_waits_for_the_conversation_only_after_a_word_that_counts_th
             assert (p.body.doubt is not None) == (word == "freeze")
             tell(p, word.capitalize() + "!", quick=False)
             await asyncio.sleep(3.)
-            assert p.policy.spoken_hold == (word == "freeze") and (rests(p, at) <= 12) == (word == "freeze")
+            assert p.policy.spoken_hold and (rests(p, at) <= 12) == (word == "freeze")
 
     virtual(session())
 

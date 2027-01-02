@@ -481,6 +481,35 @@ def bare(k, **policy):
     return Lookout(SimpleNamespace(clock=time.monotonic, hub=SimpleNamespace()), SimpleNamespace(**dict(dict(exposure=None, stream=None), **policy)), k)
 
 
+@pytest.mark.parametrize("by, what", [(None, "Somebody has moved you"), (-65., "Somebody has turned you about 65 degrees to your right")])
+def test_whoever_was_moved_in_her_sleep_is_told_since_when(by, what, monkeypatch):
+    """Those who are there now need not have done it, so such a move is told with its time. One that she felt herself is news."""
+    k, told, now = Keepsake(), [], [MORNING]
+    monkeypatch.setattr("loopy.runtime.lookout.wall", lambda: now[0])
+    k.room = looked(Room())  # 8:02 on Saturday morning
+    lookout = bare(k, read_pose=lambda: SimpleNamespace(yaw=0., z=0., body=0.))
+    lookout.host.runtime = SimpleNamespace(snapshot=SimpleNamespace(scope=None))
+    lookout.balance = SimpleNamespace(feel=lambda *_: True)
+    lookout.tell = lambda content, *_, **__: told.append(content["what"].removeprefix(what))
+
+    def finds(after, woke=None):
+        now[0] = MORNING + after * S
+        if woke is not None:
+            lookout.host.runtime.woke_at = MORNING + woke * S
+        lookout._stands(by, 0.)
+        return told[-1]
+    slept = " since 8:02 AM, Saturday, most likely while you were asleep."
+    assert finds(10) == "." and finds(20, woke=-3600) == "."
+    assert finds(3620, woke=3600) == slept
+    assert finds(3700) == "."  # and again, before the room was the same once
+    now[0] = MORNING + 7205 * S
+    lookout.feel(0., "a jolt")  # she has felt it soon after waking, and the pictures of the room only tell later
+    assert finds(7235, woke=7200) == "."
+    assert finds(10820, woke=10800) == slept
+    lookout.room.confirm(MORNING + 14410 * S)
+    assert finds(14500, woke=14400) == "."
+
+
 @pytest.mark.parametrize("who, looked_at, fault, wide", [
     (None, .1, None, HFOV),
     ("seen", .1, None, 42.),  # bent down four seconds ago, and the eyes see nobody since

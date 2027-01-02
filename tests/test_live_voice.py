@@ -8,6 +8,7 @@ from loopy.providers.gpt_live import GPTConfig
 from loopy.providers.live_voice import LiveVoice, chosen
 from loopy.runtime.arguments import parser
 from loopy.sound.level import AHEAD_S, CEILING, LIKE_DB, RATE, Level
+from loopy.sound.tone import Tone
 
 
 def test_marin_stays_as_she_was(tmp_path):
@@ -26,7 +27,9 @@ def test_a_designed_voice_is_asked_for_by_its_id(tmp_path):
 
 @pytest.mark.parametrize("name, text", [("nobody", None), ("../marin", None), ("Marin", None), ("a", "{"), ("b", "[]"), ("c", '{"id": "voice_abc123"}'),
                                         ("d", '{"id": "marin", "prompt": "x"}'), ("e", '{"id": "voice_abc123", "prompt": "x", "gain_db": 40}'),
-                                        ("f", '{"id": "voice_abc123", "prompt": "x", "gain_db": NaN}'), ("g", '{"id": "voice_abc123", "prompt": 3}')])
+                                        ("f", '{"id": "voice_abc123", "prompt": "x", "gain_db": NaN}'), ("g", '{"id": "voice_abc123", "prompt": 3}'),
+                                        ("h", '{"id": "voice_abc123", "prompt": "x", "tone": [[2600, 0.9, -40]]}'), ("i", '{"id": "voice_abc123", "prompt": "x", "tone": [2600]}'),
+                                        ("j", '{"id": "voice_abc123", "prompt": "x", "tone": [[2600, 0.9, NaN]]}')])
 def test_a_voice_that_is_none_is_refused_before_she_should_speak(tmp_path, name, text):
     if text is not None:
         (tmp_path / f"{name}.json").write_text(text)
@@ -81,3 +84,41 @@ def test_the_level_does_not_care_how_the_sound_is_cut_and_leaves_silence_alone()
 def test_only_a_voice_of_her_own_goes_through_it():
     from loopy.providers.gpt_media import LivePeer
     assert LivePeer.level is None
+
+
+HILLS = ((2600, .9, -4), (250, .7, 3))
+
+
+def db_at(hz, tone):
+    t = np.arange(RATE) / RATE
+    x = np.sin(2 * np.pi * hz * t).astype(np.float32)
+    y = tone(x)
+    return 20 * np.log10(y[RATE // 2:].std() / x[RATE // 2:].std())
+
+
+def test_a_tone_turns_down_what_it_should_and_leaves_the_rest(tmp_path):
+    (tmp_path / "foghorn.json").write_text(json.dumps(dict(id="voice_abc123", prompt="A voice.", gain_db=5, tone=HILLS)))
+    assert chosen("foghorn", tmp_path).tone == HILLS and chosen("marin", tmp_path).tone == ()
+    for hz, db in ((2600, -4.), (250, 3.), (4000, -2.2), (1000, -.4), (9000, -.1)):  # 4000 tells how narrow it is
+        assert abs(db_at(hz, Tone(HILLS)) - db) < .5, hz
+
+
+def test_a_tone_comes_at_once_in_any_pieces_and_no_tone_changes_no_bit():
+    rng, x = np.random.default_rng(3), words(4, .2)
+    whole, tone, parts, at = Tone(HILLS)(x.astype(np.float32)), Tone(HILLS), [], 0
+    while at < len(x):
+        n = int(rng.integers(1, 700))
+        parts.append(tone(x[at:at + n].astype(np.float32)))
+        at += n
+    assert np.abs(np.concatenate(parts) - whole).max() < .1  # of 32768
+    click = np.zeros(2000, np.float32)
+    click[1000] = 1.
+    assert not Tone(HILLS)(click)[:1000].any() and Tone(HILLS)(click)[1000] > .5
+    said = words(6, .25, 2.)
+    assert (through(Level(5.), said) == through(Level(5., ()), said)).all()
+
+
+def test_the_tone_does_not_change_how_loud_she_is_taken_to_be_nor_the_ceiling():
+    said, plain, hers = words(20, .3, 2.5), Level(5.), Level(5., HILLS)
+    through(plain, said)
+    assert np.abs(through(hers, said)).max() <= CEILING + .001 and hers.gain_db == plain.gain_db

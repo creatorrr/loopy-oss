@@ -86,6 +86,7 @@ RESCUE_WAIT_S = 2.5  # how long a re-aim may wait for a quiet frame after ER's l
 # inside the tracker's box, or within this many degrees of its point.
 POINTER_AGREE_DEG = 5.0
 STANDS_DEG = 4.  # what has not moved farther than this since ER has pointed at it needs no other look from there
+BLIND_S = .9  # the camera brings two pictures a second here, so without one for longer than this it is silent
 STATES = ("closed", "opening", "idle", "listening", "reasoning", "executing", "awaiting_result", "interrupted")
 
 
@@ -862,6 +863,7 @@ class Embodied:
         self._sought: str | None = None  # what was last looked for, for "find it again"
         self._kept = None  # the ``keepsake.Thing`` that is being followed
         self._glancing: asyncio.Task | None = None  # ER looks at the followed thing once more
+        self._pictured_at = self._sees_since = -math.inf  # when the last picture came, and since when they come without a gap
         self._held: Effect | None = None  # a finished track's lease, holding its settle
         self._seeds: dict[str, _Seed] = {}  # ER call id -> seed
         self._seed_calls: dict[int, str] = {}  # tracker id -> ER call id
@@ -1594,6 +1596,42 @@ class Embodied:
         return yaw, pitch, box and (.6 * (box[2] - box[0]), .6 * (box[3] - box[1]))  # and a little more
 
     @property
+    def _watch(self):
+        """What her body goes on watching for somebody (``motion.keeps_looking.Watch``), or None, as ever without --keeps-looking."""
+        return getattr(getattr(getattr(self.motion, "body_policy", None), "stream", None), "watch", None)
+
+    def _look_again(self, now):
+        """The tracker has let go of the thing that somebody wants her to watch, and she goes on looking at its place. Robotics ER is asked whether it sees it
+        there. If so it is followed again, and if not she stays as she is."""
+        watch = self._watch
+        if watch is None or not watch.thing:
+            return
+        if self._track is not None:
+            if now - self._track.admitted > 5.:
+                watch.asks = 0
+            return
+        if (now < watch.ask_at or self._search is not None or self._deferred is not None or self.lookout is None or self.glances is None or self.budget.exhausted
+                or self._glancing is not None and not self._glancing.done() or (view := self.lookout.latest()) is None or not view.shows(*watch.place, 8.)):
+            return
+        watch.asked(now)
+        self._glancing = asyncio.get_running_loop().create_task(self._glance_again(watch, view))
+
+    async def _glance_again(self, watch, view):
+        try:
+            spot = await self.glances.where(watch.thing, view.jpeg)
+        except Unanswered:
+            return
+        if not self.running or self._track is not None or self._search is not None or self._watch is not watch:
+            return
+        near = False
+        if spot is not None and spot.exact:
+            yaw, pitch = self.calibration.settle(view.pose, *self.calibration.gaze(view.pose, 1000 * spot.y, 1000 * spot.x))
+            near = max(abs(yaw - watch.place[0]), abs(pitch - watch.place[1])) < 25.  # another one like it is another thing
+        self.trace.emit("watch_again", label=watch.thing, asks=watch.asks, found=near)
+        if near:
+            self.point_at(watch.thing, view, spot.x, spot.y)
+
+    @property
     def seeking(self):
         return self._search is not None and not isinstance(self._search, Search)
 
@@ -1720,6 +1758,8 @@ class Embodied:
                 return True
             if request.kind == 'regrounding' and self._search:
                 return self._live_decided_for_search()
+            if request.kind == 'regrounding' and self._watch is not None:
+                return True  # it was asked for long ago, and her eyes are there already
         live = None if request.utterance is None else next(
             (ident for ident, (canonical, _) in self._live_map.items() if canonical == request.utterance), "")
         return self.config.standalone or self.live_decided(live)
@@ -2039,7 +2079,8 @@ class Embodied:
         if self._glancing is not None and not self._glancing.done():
             self._glancing.cancel()
         if (self._object and track.effect and self.runtime.permits(track.effect)
-                and reason in ('lost', 'er_ack', 'reground_lost') and self._object.seen >= track.admitted):
+                and reason in ('lost', 'er_ack', 'reground_lost') and self._object.seen >= track.admitted
+                and ((watch := self._watch) is None or watch.moves(self.clock()))):  # where it stood still she stays, see ``_look_again``
             now = self.clock()
             self._search = Search(track.effect.scope, now, now + .8, deque([0, 16, -16]))
         if hold and track.effect is not None:
@@ -2078,7 +2119,12 @@ class Embodied:
                 self._on_point(values["point"], now)
             elif kind == "ended" and self._track is not None and self._track.tid == tid:
                 self._finish_track(str(values.get("reason", "ended")))
-        track = self._track
+        track, blind = self._track, False
+        if self._watch is not None and (frame := self.rings.latest("frame")) is not None:
+            if frame.received_at - self._pictured_at > BLIND_S:
+                self._sees_since = frame.received_at
+            self._pictured_at = frame.received_at
+            blind = now - self._pictured_at > BLIND_S or now - self._sees_since < 1.
         if track is not None:
             if now - track.admitted >= self.config.track_cap_s:
                 # The writer's lease ends even when every re-ground succeeds.
@@ -2089,8 +2135,9 @@ class Embodied:
                 self._finish_track("revoked" if gone else "not_applied", hold=False)
             elif now - track.grounded > self.config.track_s and not self._asking(track, now):
                 self._finish_track("unconfirmed")
-            elif now - track.admitted > 1.5 and now - track.last_point > 1.0:
+            elif now - track.admitted > 1.5 and now - track.last_point > 1.0 and not blind:
                 self._finish_track("stale")
+        self._look_again(now)
         if now - self._lag_fit_at >= 5.0:
             self._lag_fit_at = now
             times, _roll, pitch, yaw = self.poses.arrays()
@@ -2286,6 +2333,8 @@ class Embodied:
         kept = self._search.found(now) if self.seeking else None
         self._track = _Track(seed.tid, effect, label, request.id, now, now, now, revision=self._next_revision(),
                              er_grounded=now)
+        if effect and (stream := getattr(getattr(self.motion, "body_policy", None), "stream", None)) is not None:
+            stream.follows = label
         if effect:
             self._remember_target(request, label, args, geometry, now)
             self._kept = kept
@@ -2923,6 +2972,8 @@ class Embodied:
                 return Outcome("rejected", "lost_while_waiting")
             else:
                 seed = None  # lost while catching up, or dropped: the one-shot look, quiet gate and all
+                if request.kind == "regrounding" and self._watch is not None:
+                    return Outcome("rejected", "looks_there_already")  # and lives there, which a one-shot look would end
         if seed is None:
             # ER's looks are admitted as pinned EMBODIED looks (Motion.look_at), a sustained
             # gaze the body assist turns for. Reach is from the live body at this admission

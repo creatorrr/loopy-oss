@@ -94,13 +94,17 @@ These are the project's own estimates, on your accounts. Check the current price
 
 | What | About | Limit for a day |
 |---|---|---|
-| The conversation, for every minute awake, spoken or silent | 7 cents and more, so 4 dollars or more for an hour | None. **Play never goes to sleep by itself** |
+| The conversation, for every minute awake, spoken or silent | 7 cents for her voice, so 4 dollars for an hour | None. **Play never goes to sleep by itself** |
+| Whatever she does or looks up for somebody in it | 75 cents each time, so a minute with requests comes to about a dollar. A quarter of that with `--helper-model gpt-6.2-sol`, a third with `--helper-tier default`, and 5 cents with `--helper own`, which is on trial. From March 1, 2027 the default speed costs twice as much | None. `live_media.helper` in `loopy --json status` counts it |
 | Background research, which the first-run profile lets Loopy start by herself in quiet time and in her sleep | Depends on the task | 20 dollars. `--set autonomy=false` leaves research to your requests |
 | Object search, only with `LOOPY_ER_PAID_TIER=1` | Half a cent for finding a thing | 100 dollars. Lower it with `--set er_budget_usd=5` |
 | The quick decision about every line, only with `--decide` | 30 cents an hour | None. It stops at 2 dollars until the app starts again |
 | What she wants and doesn't say, only with `--inner` | A cent each time, in pauses | None. It stops at 1 dollar until the app starts again |
 | What she wants and does by herself, only with `--will on` | 75 cents each time, up to a dozen times in a quiet hour. 5 cents each with `--helper own` | None |
 | A question about her home, only with `--places` | 16 cents | 3 dollars |
+| A question that she goes quiet over, only with `--deep-thought on` | 3 cents | None. It stops at 1 dollar until the app starts again |
+| A drawing on the screen on her chest, only with `--draws on` | 7 cents | 2 dollars |
+| What she reads and wonders about, only with `--curious` | 12 cents a day, and 3 more at night | 12 cents, and the night |
 | A night with her book, only after `--her-memory on` | 15 cents, and 5 to 10 for each session. Her store has its own price | None |
 | Web lookups (`--web`) | A little over a cent for one | 1 dollar (`web_budget_usd`) |
 | Notes of the talk (`--talk-notes`) | A third of a cent in ten minutes | None |

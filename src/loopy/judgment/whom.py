@@ -33,23 +33,35 @@ CORRECTS = re.compile(
     r"\W*(?:(?:oh|ah|um|uh|well|okay|ok|wait|sorry|hey|actually|loopy)\W+)*(?:"
     r"no\W+(?:(?:no|oh|wait|sorry|actually|loopy)\W+)*(?:(?:the )?(?!you)\w+(?: is| was| are| were|['’](?:s|re))\b|i (?:said|asked)\b)"
     r"|(?:no\W+)*(?:not (?:that|this)\b.*\b(?:other|want\w*|meant?)\b|i(?: was|['’]m| am)?(?: just| only)? (?:asking|talking|kidding|joking|wondering|meant?|want(?:ed)?)\b))", re.I)
-SHARP = re.compile(r"\b(?:bad|naughty|stupid|dumb|useless|terrible|awful|horrible|rude|annoying|disappoint\w*|hate|enough|told you|never|again|always|supposed|ruin\w*|"
-                   r"br[eo]ke?n?|fault|disaster|mess|listening|don['’]?t|shut up|stop|ridiculous|not (?:okay|ok|cool|nice|funny|fair|acceptable)|"
-                   r"nasty|gross|cruel|careless|disgusting|pathetic|rubbish|unacceptable|unbelievable|uncalled|shame\w*|behave|wrong of|(?:is|was|so|very|really|['’]s) mean|"
-                   r"said (?:no|quiet)|ask(?:ed|ing) you (?:to|not)|talking (?:here|to you))\b", re.I)
+INSULTS = (r"bad|naughty|stupid|dumb|useless|terrible|awful|horrible|rude|annoying|disappoint\w*|hate|ruin\w*|br[eo]ke?n?|fault|disaster|mess|shut up|ridiculous|not (?:okay|ok|cool|nice|funny|fair|acceptable)|"
+           r"nasty|gross|cruel|careless|disgusting|pathetic|rubbish|unacceptable|unbelievable|uncalled|shame\w*|behave|wrong of|(?:is|was|so|very|really|['’]s) mean")
+SHARP = re.compile(rf"\b(?:{INSULTS}|enough|told you|never|again|always|supposed|listening|don['’]?t|stop|said (?:no|quiet)|ask(?:ed|ing) you (?:to|not)|talking (?:here|to you))\b", re.I)
+# Whoever has her in their hands says what they do with her: "I am setting you on the ledge", "I am turning you over". The reader may hear a scolding in the one
+# and teasing in the other, and she must not flinch or sulk while somebody sets her down. "I'll put you in the blender" and "I'm turning you into a teapot" stay what they are.
+_CARRY = r"(?:lift|pick|mov|carr[iy]|hold|held|turn|rotat|put|set|plac|tak|took|bring|brought|shift|slid|tilt|lower|rais)"
+CARRIES = re.compile(
+    r"(?:\b(?:i|i['’]?(?:m|ll|ve|d)|we|we['’]?(?:re|ll|ve|d)|let me|lemme|let['’]?s|let us|gonna|going to|(?:he|she|they)(?:['’](?:s|re|ll))?)\b(?:\W+(?!not\b)\w+){0,4}?\W*\b"
+    rf"{_CARRY}\w*|(?:^|[^\w\s'’]|\b(?:okay|ok|now|just|and|so)\b)\s*{_CARRY}\w*ing(?: \w+)?)\W+(?:you|her|loopy)\b"
+    r"(?!\W+(?:(?:back|right|straight|all|up|down|over)\W+)*(?:off|out|away|into|apart|through|seriously|responsible|accountable|for (?:granted|a fool)|"
+    r"(?:in|on|to|with|under|at) (?:(?:the|a|that|my|your) )?(?:\w+ )?(?:bin|trash|garbage|rubbish|dump|dustbin|drawer|closet|cupboard|box|basement|oven|sale|ebay|shop|store|toaster|blender|scrap\w*|recycl\w*)))"
+    r"|\byou(?:['’]?re| are) going back (?:down|up|over|on)\b|\b(?:back|down|up) (?:you go|on (?:the|your) \w+ with you)\b", re.I)
+MOCKS = re.compile(rf"\b(?:{INSULTS}|idiot|moron|loser|ugly|fat|heavy|lazy|haha\w*|silly|clumsy|toaster)\b", re.I)
 # Told to get lost she is told off, whatever tone the reader hears in that. Not if they tell of somebody who did, nor with "don't" before it.
 TOLD_OFF = re.compile(r"(?:^|[.!?,;:…—–-]|\b(?:loopy|robot|and)\b)[\s.,!]*(?:(?:loopy|robot|just|oh|ah|okay|ok|well|now|so|no|hey|please|and|then|yeah|you can|why don['’]t you|(?:can|could|will|would) you)\b[\s.,!]*)*"
                       r"(?:(?:fuck|piss|bugger|sod|buzz|naff|eff) off|get lost(?! in\b)|"
                       r"go away|go to hell|(?:fuck|screw) you|leave me alone|get out of (?:here|my (?:face|sight|way)))\b", re.I)
 UNWANTED = re.compile(r"\b(?:don't|do not|stop|quit|not|never|no need to|why)\b", re.I)
+MISSED = re.compile(r"\bwhy (?:(?:aren|don|won|can|didn|haven)['’]?t you|are you not|do you not|did you not|do you never|have you not)\b(?![^.!?]*\b(?:stop|quit)\b)[^.!?]*$", re.I)  # but this misses her eyes, and "why are you talking to me" does not
 
 
 def plainly(words, act) -> str:
     """What a line is for when its words leave no doubt, or else ``act``. Somebody who misses Loopy's face does not scold, however it
-    sounds, nor does "No, I was asking something else", and "Hi, Loopy" is a greeting and not only its name."""
+    sounds, nor does "No, I was asking something else" or whoever says that they lift, move or put her down, and "Hi, Loopy" is a greeting and not only its name."""
     found = WANTED.search(words)
-    if found and act != "stop" and not UNWANTED.search(words[:found.start()]):
+    if found and act != "stop" and (MISSED.search(words[:found.start()]) or not UNWANTED.search(words[:found.start()])):
         return "call"
+    if act in ("scold", "tease") and CARRIES.search(words) and not MOCKS.search(words):
+        return "chat"
     if act == "scold" and CORRECTS.match(words) and not SHARP.search(words):
         return "correction"
     return "hello" if act in ("", "chat", "call") and GREETING.match(words) else act
@@ -132,6 +144,10 @@ class Whom:
     FAR_S = 40.0  # or this long, if they are somewhere it does not look, chosen or not: it only has a look round the room
     LATE_S = 2.5  # what was said longer ago than this is no reason to turn to anybody now
     LINE_S, ASKED_S = 20.0, 12.0
+    WITH_S = 12.0  # whoever has said something to her is who she talks with for so long, and what others say to each other meanwhile does not take her away
+    ANSWERS_S = 15.0  # counted from her answer, if that came so soon
+    WEIGHED_S = 1.5  # nor what nobody can place, before its words are there
+    TURNED_S = 8.0  # and for so long she does not give them up because she cannot find them: she may have turned aside herself
 
     def __init__(self):
         self.who, self.since = "", -math.inf
@@ -140,6 +156,9 @@ class Whom:
         self.moved = {}  # which line has made it go over to whom. Each does so once, or again when it turns out to be somebody else's
         self.spoke_at = -math.inf  # when Loopy itself last spoke
         self.seen, self.missing = -math.inf, False  # when ``who`` was last seen, and whether Loopy looks for whoever was chosen in vain
+        self.came = None  # (the line that took her to ``who``, whom she was with before, and when that one had last said something to her)
+        self.said_at = -math.inf  # when ``who`` last said something that was for Loopy
+        self.returned = None, False  # the line because of which she went back, and whether she has gone over for it once more since
         self.busy = frozenset()  # everybody here who has eyes and words for something else just now
 
     @property
@@ -147,12 +166,17 @@ class Whom:
         """The name of whoever it has been asked to stay with just now, or "" while it goes by itself."""
         return self.who if self.asked and self.asked.kind != "talking" else ""
 
+    def talks(self, t):
+        """Whether whoever she is with has said something to her lately, or she to them."""
+        return t - (self.spoke_at if self.said_at < self.spoke_at < self.said_at + self.ANSWERS_S else self.said_at) < self.WITH_S
+
     def go(self, who, t):
         if who != self.who:
-            self.who, self.since, self.seen, self.missing = who, t, t, False
+            self.who, self.since, self.seen, self.missing, self.said_at = who, t, t, False, -math.inf
 
     def joined(self, new, old):
         """Whoever seemed new is somebody known."""
+        self.came = self.came and (self.came[0], old if self.came[1] == new else self.came[1], self.came[2])
         self.who, self.moved = old if self.who == new else self.who, {line: old if who == new else who for line, who in self.moved.items()}
         for row in self.lines.values():
             row[0] = old if row[0] == new else row[0]
@@ -178,29 +202,44 @@ class Whom:
             return
         looked, self.seen = vain(self.who), max(self.seen, t - here.get(self.who, math.inf))
         self.missing = bool(self.chosen) and looked > self.GONE_S
-        if looked > (self.WAIT_S if self.chosen else self.GONE_S) or t - self.seen > self.FAR_S:
+        if looked > (self.WAIT_S if self.chosen else self.TURNED_S if self.talks(t) else self.GONE_S) or t - self.seen > self.FAR_S:
             self.asked = None if self.chosen else self.asked
             self.who, self.missing = "", False
 
-    def hears(self, t, line, who, *, quiet, act="", words="", called=False, facing=True, aside=False, meant=""):
+    def hears(self, t, line, who, *, quiet, act="", words="", called=False, facing=True, aside=False, meant="", hers=True):
         """Take in what somebody in view says, as often as it is looked at. Returns whether it is for Loopy, or so strong that it
         is answered all the same. Whoever greets it, calls it or speaks to it is who it is with from then on.
 
-        ``aside`` is for words that are plainly for nobody here, such as into a telephone, and ``meant`` whom they are for, by ``meant.weigh``."""
+        ``aside`` is for words that are plainly for nobody here, such as into a telephone, ``meant`` whom they are for, by ``meant.weigh``, and ``hers`` is
+        False if the quick decision says that they are not for her, though nobody can say for whom. One of two may ask her something,
+        and the other tells that one what they think of it. Her answer still belongs to whoever has asked."""
         self.lines = {k: row for k, row in self.lines.items() if t - row[1] < self.LINE_S}
         self.lines[line] = [who, t - quiet, words, aside]
+        if not hers and self.came and self.came[0] == line and self.who == who and t - self.came[2] < self.WITH_S and not self.asked and self.returned[0] != line:
+            _, before, said_at = self.came  # it was not for her after all, so she goes back to whom she was talking with
+            self.go(before, t)
+            self.said_at, self.came, self.returned = said_at, None, (line, False)
+        meant = meant if words else ""  # a voice is heard before its words, and without them nobody knows that it is for her
         calls = act == "call" or facing and (act == "hello" or called)
         theirs = meant in NOT_OURS or meant != LOOPY and any(w != who and not alone and began < line and max(line - self.TALK_S, self.spoke_at) < last for began, (w, last, _, alone) in self.lines.items())
+        if self.who not in ("", who) and self.talks(t) and (not hers or meant != LOOPY and (t - self.spoke_at < self.STAY_S or t - line < self.WEIGHED_S)):
+            theirs = True
         if self.chosen:
             return who == self.chosen or calls or act in ("bad_news", "stop")
         new, long, wrong = quiet < self.LATE_S and self.moved.get(line) != who, t - line >= self.SPEAK_S, line in self.moved
+        new |= quiet < self.LATE_S and self.returned == (line, False) and meant == LOOPY and hers and self.who != who  # and with all of its words it is for her
         if self.asked:  # whoever is talking
             over = long
         else:
             over = calls or wrong or not self.who or long and not (aside or theirs or not facing) and t - self.since >= self.STAY_S
         if new and over:
-            self.moved[line] = who
+            self.moved[line], self.returned = who, (line, True) if self.returned[0] == line else self.returned
+            self.came = (line, self.who, self.said_at) if self.who not in ("", who) else None
             self.go(who, t)
+        if who == self.who and (meant == LOOPY or calls):
+            self.said_at = max(self.said_at, t - quiet)
+        if act == "scold" and hers and meant not in NOT_OURS and t - line >= self.WEIGHED_S:  # a sharp word is felt from whomever it comes, though she stays with whom she talks with
+            return True
         return who == self.who or act in ("bad_news", "good_news", "punchline", "stop")
 
     def greets(self, who, t):

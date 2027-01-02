@@ -442,7 +442,11 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
                       gemma_body=getattr(args, "body_controller", "classic") == "gemma",
                       conversational_body=getattr(getattr(host, "body_policy", None), "conversation", False))
         if gpt:
-            config = config_class(**shared, eagerness=args.speech_eagerness, character=args.character, mouth=args.mouth, will=args.will, decide=args.decide, own_mind="all" if args.feel == "on" else "wishes" if args.inner != "off" else "", voice=live_voice.chosen(args.voice),
+            config = config_class(**shared, eagerness=args.speech_eagerness, character=args.character, mouth=args.mouth, will=args.will, helper=(args.helper_model, args.helper_tier), decide=args.decide, own_mind="all" if args.feel == "on" else "wishes" if args.inner != "off" else "", voice=live_voice.chosen(args.voice),
+                                  body_sounds=getattr(getattr(getattr(host, "body_policy", None), "stream", None), "aloud", None) is not None,  # she is told of them only if they are there
+                                  curious=args.curious != "off", own_pictures=args.own_pictures == "on", draws=args.draws == "on",
+                                  patience=args.patience if args.quick_words else "off",  # by the sound of a voice alone it would hold back what answers somebody
+                                  reserve_s=args.playback_reserve_ms / 1000,
                                   talk=(run, host.wakes),
                                   er_looks=args.er == "on" and args.er_track == "on", cards=getattr(args, "keepsake", "on") == "on",
                                   recorded_moves=bool(getattr(getattr(host, 'motion', None), 'libraries', None)))
@@ -484,7 +488,7 @@ def provider_factory(args, key: str, *, memstore_token=None, workspace_token=Non
                                  judging=lambda: getattr(getattr(host, "body_policy", None), "judging", None),
                                  memstore=store_client(memstore_token, workspace_token) if memstore_token else None,
                                  reader=text_reader, keepsake=getattr(host, "keepsake", None), talk=getattr(host, "talk", None), outside=getattr(host, "outside", None), memory=getattr(host, "memory", None), errands=getattr(host, "errands", None),
-                                 album=getattr(host, "album", None), places=getattr(host, "places", None),
+                                 album=getattr(host, "album", None), places=getattr(host, "places", None), own_body=getattr(host, "own_body", None), chest=getattr(host, "chest", None), deep=getattr(host, "deep", None), tune=getattr(host, "tune", None), hers=getattr(host, "hers", None),
                                  research_enabled="autonomy" in args.coordination_promote,
                                  coordination_ready=lambda: host.coordination is None or host.coordination.policy.healthy,
                                  history_required=lambda: host.history_required())
@@ -646,7 +650,7 @@ def keep_moments(memory, mind):
         quick.kept = Kept(lambda **parts: moments.add(Moment(**parts)).id, moments.learn, lambda work: memory.todo.append(lambda: write(work)), around, lambda: mind.began + time.time() - memory.clock(), bare)
 
 
-def her_album(host, body_policy):
+def her_album(host, body_policy, own=False):
     """Who takes the pictures for her album, or None. As with her memory: whatever has happened to those files, she wakes up."""
     from loopy.book.album import Album
     from loopy.runtime.album import Photographer
@@ -662,7 +666,7 @@ def her_album(host, body_policy):
     except Exception as wrong:
         LOG.warning("She wakes up without her album (%s)", type(wrong).__name__)
         return None
-    return Photographer(host, album, exposure=body_policy.exposure, known=lambda: known_by_name(host))
+    return Photographer(host, album, exposure=body_policy.exposure, known=lambda: known_by_name(host), own=own)
 
 
 def er_transport(key: str):
@@ -1176,9 +1180,9 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
             if args.er != "off":
                 calibration = room_calibration if simulator else camera_calibration(mini, args.er_calibration)
                 if args.er_track == "on":
-                    from loopy.perception.track import ObjectTracker
+                    from loopy.perception.track import ObjectTracker, TrackPolicy
 
-                    tracker = ObjectTracker()
+                    tracker = ObjectTracker(policy=TrackPolicy(gap_s=.4) if args.keeps_looking == "on" else None)
                 if args.pointer != "off":
                     pointer = pointer_client(args, credential)
                     LOG.info("Pointer %s, %s; providers %s; trace %s", args.pointer, args.pointer_mode,
@@ -1259,10 +1263,20 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                             args.decider_model.expanduser(), args.line_reader_python.expanduser())),
                         feel=args.feel, inner=(args.inner, key) if args.inner != "off" else None))
                     body_policy.stream = StreamBody(body_policy, motion, await asyncio.to_thread(Bank, bank.expanduser()), **senses,
-                                                      wants_a_please=args.character == "new", glide=args.glide)
+                                                      wants_a_please=args.character == "new", glide=args.glide, body_sounds=args.voice if args.body_sounds == "on" else "",
+                                                      keeps_looking=args.keeps_looking == "on")
+                    if args.patience != "off" and not args.quick_words:
+                        LOG.warning("Her patience does nothing: it goes by the quick words, and --quick-words names none. Their model is not supplied")
+                    elif args.patience == "on":
+                        from loopy.sound.turns import Turns, fetched
+                        host.tune = Turns(place) if (place := await asyncio.to_thread(fetched)) else None
+                        LOG.info("Her patience has %s", "an ear for the tune of a sentence" if host.tune else "the words alone: run python -m loopy.sound.turns fetch")
                     if not args.no_camera:
                         from loopy.runtime.lookout import Lookout
                         body_policy.lookout = Lookout(host, body_policy)
+                        if args.held != "off":
+                            from loopy.perception.held import Held
+                            body_policy.stream.hands = Held(args.held)
                         if host.embodied is not None:
                             host.embodied.lookout = body_policy.lookout
                     if (quick := getattr(senses.get("mind"), "quick", None)) is not None:
@@ -1310,6 +1324,9 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
             if args.hats != "off":
                 from loopy.runtime import hats
                 services["hats"] = hats.wear(host, motion, body_policy.stream, script=args.hats_file if args.hats == "replay" else None)
+            if args.chest != "off":
+                from loopy.runtime import chest
+                services["chest"] = chest.wear(host, body_policy, args.chest_folder, simulated=simulator, draws=(credential("OPENAI_API_KEY"), lambda: known_by_name(host)) if args.draws == "on" else None)
             if args.body_stub_voice:
                 from loopy.perception.stub_voice import StubVoice
                 host.stub_voice = StubVoice(host)
@@ -1342,15 +1359,31 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                 from loopy.providers.errands import Errands
                 from loopy.providers.errands import private_place as errands_place
                 host.errands = Errands(None if args.mode == "simulator" else errands_place())
+                from loopy.runtime.own_body import OwnBody
+                host.own_body = OwnBody(host.status, None if simulator else health.get, lambda: host.runtime.woke_at)
             if args.her_memory != "off" and (memory := her_memory(args, credential, voice, lambda: getattr(body_policy, "judging", None))) is not None:
                 host.memory, services["memory"] = memory, memory.attend
+                if args.history == "on":
+                    from loopy.history import lacks, place
+                    from loopy.history.talks import Talks
+                    if why := lacks(folder := args.history_folder or place()):
+                        LOG.warning("She can't find the words of other days: %s", why)
+                    else:
+                        memory.talks = Talks(folder, memory)
+                        services["history"] = memory.talks.attend
                 owned.enter_context(memory.shelf.awake())
                 if args.feel != "off" and memory.keeps:
                     keep_moments(memory, getattr(getattr(body_policy, "stream", None), "mind", None))
-            from loopy.providers.outside import Saved, private_place
+            from loopy.providers.outside import Saved, household, private_place
             if args.web in ("on", "search"):
                 host.outside = world_outside(args, host, key)
                 owned.push_async_callback(host.outside.close)
+            if args.deep_thought != "off":
+                from loopy.providers.talk_notes import SmallModel
+                from loopy.providers.thoughts import Thinker
+                from loopy.runtime.deep_thought import DeepThought
+                host.deep = DeepThought(Thinker(key), SmallModel(key, timeout=5.), memory=getattr(host, "memory", None), names=lambda: household(getattr(host, "keepsake", None), host.talk, known_by_name(host), places=True)[0])
+                owned.push_async_callback(host.deep.close)
             streaming_voice = args.body_motion == "stream" and args.live_model == GPT_LIVE_MODEL and not args.no_camera
             if args.hud != 'off':
                 from loopy.perception.hud import HudCalibration
@@ -1435,8 +1468,12 @@ async def _run_owned(args, owned, gesture_worker, body_worker):
                         host.keepsake, attention, motion, lambda: host.runtime.snapshot.state in ("opening", "engaged"),
                         names=lambda seen: seen_by_memory(host, faces.of(seen) if faces is not None else gallery_names(perception, seen.candidates)),
                         found=lambda: None if lookout else getattr(host.embodied, "_object", None))  # a search with a lookout tells the keepsake itself
+            if args.curious != "off":
+                from loopy.curious import curious
+                if (wonders := curious.wear(host, body_policy, key, args.curious, known=lambda: known_by_name(host), decide_key=er_key if args.decide != "off" and args.decider == "gemini" else None)) is not None:
+                    services["curious"] = wonders
             album = None
-            if args.album == "on" and (album := her_album(host, body_policy)) is not None:
+            if args.album == "on" and (album := her_album(host, body_policy, args.own_pictures == "on")) is not None:
                 host.album, services["album"] = album, album.attend
             if (embodied is not None or perception is not None or (body_worker and body_worker.uses_direction)) and not args.no_er_direction:
                 sim_read = None

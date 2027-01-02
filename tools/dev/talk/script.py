@@ -37,6 +37,7 @@ WHEN  quiet S      S seconds after the last sound of Loopy or of anybody. Loopy 
 WHAT  VOICE: words    noise cough|laugh|clap|bang|...    music N, music off    walk VOICE degrees metres seconds    leave VOICE    wait
       eyes VOICE away|on (from then on their head points to her, and their eyes look elsewhere or into hers, as they do by default)
       drop (the connection to GPT-Live is lost)    wake (whoever fell asleep, without waiting until it hears)    turn 40 (somebody turns Loopy)
+      hat on, hat off (the sensor in her hat says so, for --hats on)
       VOICE to WHOM: words    to loopy, to somebody there, to all, a phone or nobody. "about loopy" after it if they talk about it to somebody
                    else. Whoever talks to a person looks at them and not at Loopy, or says so: ", eyes on loopy" or ", eyes away"
       scene NAME   what follows is judged by itself. "sources echo 65 2.5" beside "people" is a television, "echo -20 .8 telephone" a call on loudspeaker
@@ -174,7 +175,7 @@ def step_of(line):
     else:
         step.what, *rest = what.split()
         step.rest = tuple(rest)
-        if step.what not in ("noise", "music", "walk", "leave", "wait", "drop", "wake", "scene", "turn", "eyes"):
+        if step.what not in ("noise", "music", "walk", "leave", "wait", "drop", "wake", "scene", "turn", "eyes", "hat"):
             raise ValueError(f"nobody can tell what {what!r} is")
     if arrow:
         step.wanted, step.within = wanted_of(wants.strip())

@@ -24,6 +24,7 @@ import cv2
 import httpx
 import numpy as np
 
+from loopy.providers.gpt_context import encode
 from loopy.providers.gpt_media import LivePeer
 
 LOG = logging.getLogger("loopy.helper")
@@ -33,7 +34,9 @@ ALONE_S, HER_WORDS_S = 4., 2.5  # nobody has spoken for so long, so it's somethi
 ROUNDS = 3  # so often it may try again when the app says no
 ANSWERS_S = 60.
 PENDING_S = 15.  # by then an answer from outside has come, or word that there is none
+SPEAKS = " speaking now, by the voice"  # as ``judgment.mind`` tells whose voice it is, each time that it is somebody else's
 LOOKING = "You're looking, and it comes to you by itself."
+PONDERS = "You're thinking it over, and what you come to comes to you by itself. Nothing of it is there yet. Stay quiet."
 EFFORT = "low"
 FORM = """
 
@@ -47,8 +50,10 @@ class OwnHelperPeer(LivePeer):
         super().__init__(key, **kwargs)
         self.http = http or httpx.AsyncClient(timeout=20., headers={"Authorization": "Bearer " + key})
         self.lines, self.picture, self.heard_at, self.said_at = deque(maxlen=200), None, 0., 0.  # [when, who, words, when the last of them came, whether more may come]
+        self.speaks = None  # the line that says who is speaking. It may be minutes old, and out of the last lines
         self.brief, self.began, self.waiting, self.own = None, time.monotonic(), {}, deque(maxlen=256)
         self.asked_at = self.looking = -float("inf")  # when it last thought, and until when an answer is on its way that goes to her by itself
+        self.pending = LOOKING  # and what she is told of it meanwhile
         self.turn, self.tasks, self.used = asyncio.Lock(), set(), dict(calls=0, input=0, cached=0, output=0)
 
     async def start(self, session, pull, snapshot, on_frame):
@@ -111,13 +116,20 @@ class OwnHelperPeer(LivePeer):
             return
         if event["type"].endswith(".append") and event.get("content"):
             self._line("APP", event["content"][:600], new=True)
+            if SPEAKS in event["content"]:
+                self.speaks = self.lines[-1]
         super().send_event(event)
+
+    def with_one(self):
+        """Only one person has been about for long. Whoever spoke last may have left, and is not who speaks now."""
+        self.speaks = None
 
     def forget(self):
         """Somebody wants something forgotten, so nothing before their last words is read again. Else it would go out once more with each wish of the next minutes."""
         last = next((n for n in reversed(range(len(self.lines))) if self.lines[n][1] == "HEARD"), len(self.lines))
         for _ in range(last):
             self.lines.popleft()
+        self.speaks = None
 
     def _tell(self, ident, words, aloud=False):
         event = uuid4().hex
@@ -127,16 +139,18 @@ class OwnHelperPeer(LivePeer):
     def _emit(self, ident, **event):
         self.events.put_nowait(json.dumps(dict(type="response.event", event_id=uuid4().hex, delegation_id=ident, event=event)))
 
-    def _over(self, ident, words):
+    def _over(self, ident, words, aloud=False):
         self._emit(ident, type="response.completed", response=dict(id="own-" + ident))
         self._emit(ident, type="response.output_item.done", item=dict(type="message", content=[dict(type="output_text", text=words)]))
-        self._tell(ident, words, aloud=words.endswith("?"))
+        self._tell(ident, words, aloud=aloud or words.endswith("?"))
 
     # What it thinks.
 
     def _talk(self, came):
         now = time.monotonic()
         rows = [row for row in self.lines if now - row[3] < BACK_S or row[1] == "HEARD"][-LINES:]
+        if self.speaks is not None and not any(row is self.speaks for row in rows):  # or it can't tell whose words "what did I say?" is about
+            rows.insert(0, self.speaks)
         return "\n".join([*(f"[{at - self.began:.0f}] {who}: {' '.join(words.split())}" for at, who, words, *_ in rows), f"[{came - self.began:.0f}] Loopy wants something of you."])
 
     def _seen(self):
@@ -167,13 +181,13 @@ class OwnHelperPeer(LivePeer):
 
     async def _help(self, ident):
         came = time.monotonic()
-        last = ""
+        last, aloud = "", False
         try:
             self._tell(ident, "")  # or she says "one moment" of her own accord
             async with self.turn:
                 await self._words(came)
                 if self.heard_at < self.asked_at and time.monotonic() < self.looking:  # nobody has said a word, and she only wonders where it is
-                    self._over(ident, LOOKING)
+                    self._over(ident, self.pending)
                     return
                 self.asked_at = time.monotonic()
                 input = [dict(role="user", content=[dict(type="input_text", text=self._talk(came)), *await asyncio.to_thread(self._seen)])]
@@ -196,10 +210,14 @@ class OwnHelperPeer(LivePeer):
                     if all(one.get("accepted") for one in told):
                         last = "Nothing is open. Stay quiet."
                         if any(one.get("status") == "pending" for one in told):
-                            last, self.looking = LOOKING, time.monotonic() + PENDING_S
+                            last = self.pending = PONDERS if any(call["name"] == "deep_thought" for call in calls) else LOOKING
+                            self.looking = time.monotonic() + PENDING_S
+                        for one in told:  # what goes on in her comes at once, for nobody else brings it to her and she would have nothing to say
+                            if one.get("status") == "found" and "tell" in one:
+                                last, aloud = encode(dict(kind="response_opportunity", content={k: v for k, v in one.items() if k not in ("action", "accepted")})), True
                         break
                     input += [*reply["output"], *(dict(type="function_call_output", call_id=call, output=result) for call, result in results.items())]
-                self._over(ident, last or "Nothing is open. Stay quiet.")
+                self._over(ident, last or "Nothing is open. Stay quiet.", aloud)
         except asyncio.CancelledError:
             raise
         except Exception as wrong:

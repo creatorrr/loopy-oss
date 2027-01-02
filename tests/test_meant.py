@@ -853,6 +853,17 @@ def test_a_voice_that_is_counted_anew_is_no_second_person():
     assert "alone" not in ears.hear(2, 6., 7., "Mine is not.", voice="D2-S4").why
 
 
+def test_it_is_known_when_nobody_else_can_have_been_meant():
+    """"Go to bed" without her name counts only then."""
+    ears = Listener()
+    ears.hear(0, 0., 1., "Good night, Loopy.", voice="D1-S1", who="p1")
+    ears.hear(1, 4., 5., "Now go to bed.", voice="D1-S1", who="p1")
+    assert ears.alone(3.7, 5.3) and ears.alone(0., 5.3) and not ears.alone(8., 9.)
+    ears.hear(2, 7., 8., "After this song.", voice="D1-S2", who="p2")
+    ears.hear(3, 9., 10., "No, go to bed.", voice="D1-S1", who="p1")
+    assert ears.alone(3.7, 5.3) and not ears.alone(8.7, 10.3)
+
+
 def test_her_name_and_nothing_else_is_a_call():
     assert all(only_calls(words) for words in ("Hey Loopy", "Loopy?", "Loopy, Loopy!", "Oh, hey, Loopy.", "Hey Loopy, over here!", "अरे लूपी"))
     assert not any(only_calls(words) for words in ("Loopy, sail on", "Loopy stop", "Loopy, what do you see?", "Hey", "This is Loopy", ""))

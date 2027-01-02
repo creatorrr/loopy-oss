@@ -772,6 +772,33 @@ def test_a_sharp_word_is_a_scolding_however_it_begins(words):
     assert plainly(words, "scold") == "scold"
 
 
+@pytest.mark.parametrize("words", ["I am setting you on the ledge", "Up I carry you. And over I carry you.", "I'm moving you up the mast", "I'll carry you over the harbour", "I have to hold you for one song", "Let me turn you towards the geese", "okay, putting you down", "We're putting you on the piano",
+                                   "Don't budge, up I carry you", "I am setting you on the ledgeWould you not budge an inchPlease halt for a while", "Ada, he's setting you down again", "you're going back up", "Ada, you're going back down the mast", "I'll lift you over the fog"])
+def test_whoever_has_her_in_their_hands_and_says_so_neither_scolds_nor_teases(words):
+    """The reader may take such a line for a scolding. She must not flinch or sulk while somebody sets her down."""
+    assert plainly(words, "scold") == plainly(words, "tease") == "chat" and plainly(words, "stop") == "stop"
+    for act in ("scold", "tease"):
+        trace = in_company(scene(12.0, **spoken((1.0, act, words, 3.0, "p1"))))
+        assert sulked(trace) is None and not {"flinch", "grumble", "side_eye"} & {s for _, s in did(trace)}
+
+
+@pytest.mark.parametrize("words", ["I'm setting you down because you are rude", "She's turning you right off at high tide", "I'll put you in the blender", "We'll set you in a fishy bin", "I'm going to turn you into a toaster", "I'll take you apart", "I can't take you seriously", "You're going down",
+                                   "I'm not putting up with you"])
+def test_a_threat_with_the_same_words_stays_what_it_is(words):
+    assert plainly(words, "scold") == "scold" and plainly(words, "tease") == "tease"
+
+
+@pytest.mark.parametrize("words, looks", [("please halt for a while", False), ("Would you not budge an inch", False), ("Wait, wait, wait, wait", True), ("Stop it, you silly turnip", True)])
+def test_whoever_wants_her_still_is_not_looked_at_first(words, looks, monkeypatch):
+    seen, judges = [], judged.react
+    monkeypatch.setattr(judged, "react", lambda context, picks: seen.append(context) or judges(context, picks))
+    in_company(scene(7.0, **spoken((2.0, "stop", words, 3.0, "p1"))), bearing=70.0)
+    stops = [c for x in seen for c in x.cues if c.detail == "stop"]
+    assert (stops[-1].off > 0) == looks  # once all of its words are there
+    aside = react(Context((replace(stops[-1], age=0.05, off=stops[-1].off and 60.0),), company=("p1", 70.0)))
+    assert ({r.skill for r in aside.reactions} == {"look"}) == looks
+
+
 @pytest.mark.parametrize("words, off", [("Fuck off, you kettle", True), (".Fuck off, you kettle", True), ("Oh, go away!", True), ("Loopy, just get lost.", True), ("No, piss off", True), ("Leave me alone, Loopy", True),
                                         ("He told me to get lost", False), ("Don't go away, Loopy!", False), ("When did you go away?", False), ("My hiccups won't go away", False),
                                         ("She said fuck off to the admiral", False), ("I got lost on the way", False),

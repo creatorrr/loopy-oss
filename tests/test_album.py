@@ -23,7 +23,8 @@ from loopy.providers.gpt_keepsake import Reminder
 from loopy.providers.outside import message
 from loopy.providers.talk_notes import LOOPY, TalkNotes
 from loopy.runtime import album as taking
-from loopy.runtime.album import Photographer, line_of, mounted
+from loopy.runtime.album import HAT_S, Photographer, line_of, mounted
+from loopy.runtime.one_thing import OneThing
 from loopy.runtime.runtime import State
 
 ADA, BRUNO, GUEST = Room(frozenset({"Ada"})), Room(frozenset({"Bruno"})), Room(frozenset({"Ada"}), True)
@@ -341,8 +342,8 @@ def there(album, monkeypatch):
         return dict(status="nothing", text="Nothing has come back.")
     memory.run = thinks
     feel = SimpleNamespace(began={}, t=0.)
-    mind = SimpleNamespace(began=-1e9, downcast=False, judge=SimpleNamespace(read=SimpleNamespace(watcher=SimpleNamespace(feel=feel))))
-    host = SimpleNamespace(clock=time.monotonic, talk=talk, keepsake=keepsake, memory=memory, hats=None, provider=Voice(talk), body_policy=SimpleNamespace(judging=mind, hold_until=0., stream=None),
+    mind = SimpleNamespace(began=-1e9, downcast=False, carried=False, judge=SimpleNamespace(read=SimpleNamespace(watcher=SimpleNamespace(feel=feel))))
+    host = SimpleNamespace(hers=OneThing(), clock=time.monotonic, talk=talk, keepsake=keepsake, memory=memory, hats=None, provider=Voice(talk), body_policy=SimpleNamespace(judging=mind, hold_until=0., stream=None),
                            runtime=SimpleNamespace(snapshot=SimpleNamespace(state=State.ENGAGED, scope=SimpleNamespace(epoch=1))))
 
     class Finder:
@@ -916,13 +917,13 @@ def test_a_game_she_has_won_is_worth_a_picture(there, turns, asks):
     assert worth(there, *turns) is asks
 
 
-@pytest.mark.parametrize("wrong", ["sad", "quarrel", "secret", "talking", "asleep", "nobody", "early", "forgotten one", "a sad evening", "after a secret"])
+@pytest.mark.parametrize("wrong", ["sad", "quarrel", "secret", "talking", "asleep", "nobody", "early", "forgotten one", "a sad evening", "after a secret", "in their hands"])
 def test_she_never_asks_at_a_bad_moment(there, wrong):
     now = time.monotonic()
     dict(sad=lambda: setattr(there.mind, "downcast", True), quarrel=lambda: there.feel.began.update({("speech", "argue", ""): -30.}), secret=lambda: setattr(there.memory, "secret", (math.inf, "Ada")),
          talking=lambda: setattr(there.host.provider, "silent", False), asleep=lambda: setattr(there.host.runtime.snapshot, "state", State.ASLEEP), nobody=there.keepsake.people.clear,
          early=lambda: setattr(there.mind, "began", now), **{"a sad evening": lambda: there.feel.began.update({("speech", "bad_news", ""): -600.}), "after a secret": lambda: setattr(there.memory, "secret", (now - 400, "Ada")),
-         "forgotten one": lambda: setattr(there.ada, "unkept", True)})[wrong]()
+         "forgotten one": lambda: setattr(there.ada, "unkept", True), "in their hands": lambda: setattr(there.mind, "carried", True)})[wrong]()
     assert not worth(there, ("Ada", "You win."))
 
 
@@ -930,8 +931,12 @@ def test_somebody_new_and_a_first_hat_are_worth_one_and_a_second_hat_is_not(ther
     there.keepsake.people.append(SimpleNamespace(name="Carla", by="said", seen=math.inf, unkept=False, met=True, own=True))
     assert worth(there) and there.photographer.worth[0] == "You've just met Carla."
     there.keepsake.people.pop()
-    there.host.hats, there.photographer.worth = SimpleNamespace(hat=SimpleNamespace(on=True)), None
+    there.host.hats, there.photographer.worth = SimpleNamespace(hat=SimpleNamespace(on=True, since=time.monotonic() - 1.)), None
+    assert not worth(there)  # first she says what she makes of it. A question right before that would get no answer
+    there.host.hats.hat.since -= HAT_S
     assert worth(there) and "first hat" in there.photographer.worth[0]
+    there.host.hats.hat.since = there.photographer.worth = None  # it was on her head already when she woke
+    assert worth(there)
     there.album.keep(JPEG, began=time.time(), words=["hat"])
     there.photographer.worth = None
     assert not worth(there)

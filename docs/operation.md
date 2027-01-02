@@ -194,6 +194,8 @@ While you show her to people, and for three minutes after, she also looks for sm
 
 A stop said in a dance waits here until the conversation, or the quick words, have written it down. The new body can have an ear of its own for "stop", "freeze", "hold still", "wait", "halt", "ruko" and "bas", which brakes at once during a dance, a game or a performance and lets it go on if the words turn out to have been no order. Its two files, `assets/sound/stop.npz` and `stop_look.npz`, are [not in this repository](../assets/sound/README.md). With them it also needs the encoder that names sounds. `loopy --json status` counts under `body.stream.stops` what it heard, what was obeyed and what was taken back.
 
+A plain wish for stillness holds her also when nobody has asked her for anything and she only moves by herself: "stop", "halt for a while", "freeze", "don't move", "could you please not move". She keeps still for 20 seconds, or longer if you count ("for two minutes"), or until you say that she may move again. "Wait", "stop it", "stop, you're too silly for words" and a stop that is plainly for somebody else don't do that. Then she rests for a moment at most and goes on.
+
 On the wireless robot the ears of the new body, the quick words, the names of sounds and the look reader's sound do not wait the 0.2 s for late packets that the conversation needs (`--quick-ears auto`, the default). What gets lost on that way they take from the conversation's sound, and all of it if the quick way breaks off. `loopy --json status` tells under `runtime.audio.body_sound` which way is heard, why, how late it is and when each sense knew. The conversation gets the same sound as before. `--quick-ears off` lets the body hear with the conversation. `--quick-pictures`, off by default, does the same for pictures, for everybody who looks at them. How late they then are has not been measured.
 
 For a quick comparison, ask Loopy to perform a line with joy, then act
@@ -317,10 +319,25 @@ During Play, GPT-Live handles conversation and uses [Responses delegation](https
 for actions. Your OpenAI project needs GPT-6.2 Astra with Ultrafast service.
 The delegate uses medium reasoning effort. Check `live_media` for the negotiated
 `tool_model`, `tool_reasoning` and `tool_service_tier`, then `last_tool` and
-`last_tool_status`. Backend usage is billed separately. A caption or a spoken
-promise alone cannot trigger sleep, movement, search or a memory operation.
+`last_tool_status`. Backend usage is billed separately, and it is most of what
+she costs. A caption or a spoken promise alone cannot trigger movement, search or
+a memory operation, nor sleep, but for the one order below.
 If a spoken sleep request fails, `loopy sleep` still works locally. “Hey Loopy”
 uses the local detector while the cloud session is closed.
+
+`--helper-model gpt-6.2-sol` asks a smaller model for actions, at a quarter of the
+price. `--helper-tier priority` or `default` asks it at a lower speed, for two thirds or a third.
+In 2,000 made-up requests the call of `default` came a quarter of a second later.
+Nobody gets either without choosing it: `gpt-6.2-astra` and `ultrafast` stay the
+defaults. Those shares are from OpenAI's price list of December 30, 2026. From
+March 1, 2027 Ultrafast costs twice as much. `live_media.helper` in the status counts
+the requests, what they have read and written and what that has cost at the
+prices of December, and `app.log` has the sum at the end of a session.
+
+With the streaming body “Loopy, go to bed” works without the delegate. She goes by the
+words alone, 0.6 s after the last of them. Without her name that takes a good night as
+well, and nobody else there. Whatever is less plain still goes to the delegate. She says good
+night before she sleeps, and “stop”, “not yet” or “don't go” meanwhile keeps her up.
 
 Try “Search the web for the latest news about Mars exploration.” Chord runs
 GPT-6.2 Astra at high reasoning effort and Ultrafast speed in the background.
@@ -345,8 +362,13 @@ The next day Loopy names that town with its weather, and drops it if the clock o
 another one than the town's. `--place Lisbon` sets it
 at the start. With `--place auto` and no word from anybody, GeoJS is asked once per wake which
 town the network's address belongs to, and only when something needs it, so Loopy says “I think”.
-`--place off` never asks. Names of people Loopy knows, and what they told her, are kept out of
-every question. The weather is Open-Meteo's, which is free for homes and not for businesses.
+`--place off` never asks. Names of people Loopy knows are kept out of every question. What they
+told her stays here as well, unless somebody asks about it in so many words. Then a name out of it may
+go along, such as that of the circus where somebody's aunt works, also if they only point at it
+right after (“is it far from here?”). A question that says whose aunt that is gets refused. The name
+of somebody at whose place it was, and where somebody's doctor is, stay here. If nothing can be
+asked, she's told to own up that she hasn't looked. All of this goes by certain words and can
+miss some. The weather is Open-Meteo's, which is free for homes and not for businesses.
 
 Try “Read the text on my screen.” High detail keeps up to 1920 pixels on
 the long side of each frame. The [measured wireless stream](../research/measurements/play-feedback-2026-12-21.md#physical-checks-with-the-mac-partner)
@@ -467,7 +489,8 @@ account of your `OPENAI_API_KEY`. Then save the id that OpenAI gives it, and the
 ```
 
 Start her with `--voice foghorn`. A name has small letters, digits and dashes. The description also goes into her instructions. `gain_db` is how much louder than Marin she probably has to be played to sound as loud, 16 at most, and you can
-leave it out. She only starts there, because GPT-Live makes the same voice up to 5 dB louder or softer from one session to the next. While she speaks, her loudness is measured and evened out, by 12 dB down or 6 dB up at most.
+leave it out. An optional `"tone": [[2600, 0.9, -4]]` turns a part of her spectrum up or down: Hz, how narrow, and dB, four of them at most.
+`gain_db` is only where she starts, because GPT-Live makes the same voice up to 5 dB louder or softer from one session to the next. While she speaks, her loudness is measured and evened out, by 12 dB down or 6 dB up at most.
 If there's no voice of that name, or its file is broken, Play says so and doesn't start. Put the file right, or choose another voice with `loopy apply --revision N --set voice=marin`.
 
 `--mouth cheeky` (or `--set mouth=cheeky`) lets the new character swear now and then, the way a small child does who's proud of the word. `clean` is the default everywhere, also for `tools/robot/launch.sh`.
@@ -485,8 +508,11 @@ What she set out to find or see and couldn't is kept for three days in `~/.local
 at most, and then lets it go with a word. "Forget that" empties the list. Striking a card with `tools/robot/book.sh` doesn't, so say it to her as well if one of these may have come of it. If an answer that you wait for is lost with the connection, she asks for it once more by herself.
 
 **Each of those wishes is one more paid request to OpenAI**, with the talk and the picture as for any request of yours, and a question that she looks up goes to the web without anybody having asked, six times an hour at most. If she thinks back by herself and no page of her book has the answer, her store at mem.store gets the question, with the names of whoever is there. With GPT-Live asking the model, a request comes to about 75 cents, by our own
-estimate of December 2026, and a quiet hour can have a dozen. `--helper own` makes that about 5 cents: Loopy then asks the model herself, and not GPT-Live with everything it was ever told. One picture goes along, and the last lines of the talk, 24 at most: what she said, was told and did in the last minute and a half, and what people said, **also if that was long before**. OpenAI is asked not to store it. It is on trial, and all
+estimate of December 2026, and a quiet hour can have a dozen. `--helper own` makes that about 5 cents: Loopy then asks the model herself, and not GPT-Live with everything it was ever told. One picture goes along, and the last lines of the talk, 24 at most: what she said, was told and did in the last minute and a half, and what people said, **also if that was long before**. The line that says who is speaking always goes along, with their name if she knows it, until only one person has been about for two minutes. OpenAI is asked not to store it. It is on trial, and all
 made-up talks that were held to try `--will on` ran with it. `--helper hosted` is the default.
+
+With `--will on` you can also ask her how her own body is doing: how long she's been awake, how warm she is inside, how quick the Wi-Fi to her body is and how often it was lost, her motors, eyes, ears and hat. The app knows most of that anyway. For the warmth, the Wi-Fi and the pace of the motors
+it asks the robot, once for each such question. What it finds goes to her voice at OpenAI, like everything else that she's told. **She can't read her battery**, or whether she's plugged in, because Reachy Mini tells no program. She says so, and that somebody has to look at the light.
 
 With GPT-Live and the streaming body, a quick decision can be asked for about every line that is said near Loopy and about every sentence of her own: whom it is for, and which look or small
 movement it asks for. `--decide shadow` (or `--set decide=shadow`) only writes the answer into the log (`loopy.decide`, without the words), beside what the rules made of the line, and changes nothing.
@@ -548,7 +574,8 @@ have said yes and whom you [put in](#gestures-while-loopy-talks). With anybody e
 
 The night costs about 15 cents for the pages and 5 to 10 for each session, by our own estimate. Fifty weekly questions add about 6 cents. MemStore has its own price. `OPENAI_API_KEY` is the one that GPT-Live uses. `LOOPY_MEMSTORE_TOKEN` in `.env` opens her
 store. Make an account at mem.store for her alone. It is the same key as for [MemStore and rollups](#memstore-and-rollups), so if you have put your own there, her cards go into **your** store. A key that begins with
-`msa_` belongs to everybody in an organization and is not used for her book. `LOOPY_WIKI_TOKEN` is for the wiki of such an organization, and you don't need it.
+`msa_` belongs to everybody in an organization and is not used for her book. `LOOPY_WIKI_TOKEN` is for the wiki of such an organization, and you don't need it. With it the night also copies those pages that rest on her memories alone and are about nobody. `"wiki": false` in
+`~/loopy-data/her-book/book.json` leaves them out. Copies that she has already stay in `pages.json`, as `wiki: ...`, until you delete them there.
 
 **If something is missing she says so in the log and goes on.** Without a book, or with one that can't be read, she wakes up without a memory. Without the key for her store nothing goes there: the
 cards and pictures stay on this computer and come to her mind from there, but no page is written anew. Without `OPENAI_API_KEY` the words of a session wait in `days/`. Without a net, or when the store's money for the day is used up, the rest waits for the next night.
@@ -571,7 +598,7 @@ took 3.8 to 6.1 s in our trials on 28 December 2026. If nothing comes back she s
 a second time if it never arrived. Then her pages are written anew from there.
 
 Beside the talk the night sees her moments. What moved her is kept more often, and a card gives its moment the words. If neither the talk nor the log tells what happened, the moment stays without words. A week later the strong ones
-are looked at once more, and some stay close for good. What is over, such as a regatta that has been rowed, only comes back when somebody asks. A line with a weekday in it says when it was told, and whether that day has passed.
+are looked at once more, and some stay close for good. A joke or an opinion that no page takes up stays beside its page, the newest three to a page, until it says them. What she likes best herself joins "Loopy's taste", if `pages.json` has a page of that name, and no night writes that page anew. What is over, such as a regatta that has been rowed, only comes back when somebody asks. A line with a weekday in it says when it was told, and whether that day has passed.
 
 `tools/robot/book.sh morning` is a page for whoever can read in her store: what she kept last night, what she left out and why, her dream, and what still waits. It asks for the number of any line that you want struck. What somebody
 else told her alone is only counted there. So is what you told her in confidence, until you add `--mine`.
@@ -598,7 +625,7 @@ session is another copy of the talk. It's in its own folder, and nothing of this
 With `--album on` beside `--her-memory` (`--album on --memory on` for `tools/robot/launch.sh`) Loopy takes pictures for an album of her own. **Off is the default. Ask everybody at home first**, and whoever comes by while it's on.
 Pictures of people are the most private thing she makes.
 
-**She takes none without a yes.** "Take a picture of us" is one, and so is a clear yes when she asks. She may ask by herself once in a visit, for a first hat, somebody new or a game that she has won. She doesn't while somebody is sad or cross,
+**She takes none without a yes**, unless you let her take [those that she wants herself](#pictures-that-she-wants-herself). "Take a picture of us" is one, and so is a clear yes when she asks. She may ask by herself once in a visit, for a first hat, somebody new or a game that she has won. She doesn't while somebody is sad or cross,
 nor for a quarter of an hour after that or after something told in confidence. Silence and "not now" are a no. One person's yes is enough for her, so settle it among yourselves. "Wait", "not me" and "no, thanks" call it off, also
 when they are written down only after the picture was taken, and then she asks nobody any more in that visit. "Hold still!" and "stop laughing!" are for whoever is in it. A no that falls right on her counting may never be written down. So say
 it again, or say "not that one". If somebody in view has asked to be forgotten, she takes none.
@@ -641,6 +668,21 @@ seconds in the camera's place, with a strip that says from which day it is.
 What is taken out is gone for good: the file at once, with its line, its moment and the page `album.html`, and the next night asks her store to erase its copy. A card about the same event stays until you strike that as well. Nothing takes back what OpenAI has seen. "Forget that" is about what was said, and not about a picture. She
 has to be asleep for every `loopy album` that changes something. If `album.json` or `moments.json` can't be read, she wakes up without her album and the log says so.
 
+#### Pictures that she wants herself
+
+With `--own-pictures on` beside `--album on` **she asks nobody any more**. Off is the default, and everybody at home has to know of it before you switch it on. When something is worth a picture to her, a hat, a visitor or a thing that somebody holds up, she says so in a few
+words, "Hold on. I want this one", and takes it.
+
+**Nobody has to say yes, and a no has to come quickly.** After her words there is a little more than a second before the one begins in which the pictures count, or two and a half if she sees somebody whom she has never met. Any "no", "not now", "don't" or "wait" until the
+shutter ends it, whomever it was said to, and so does a hand before a face. Then she takes none of her own for a quarter of an hour. A "not now" or "not that one" within 25 seconds after the shutter takes the picture out again. She goes by certain words for
+this, and can miss them. If nobody has heard her say that she takes one, there is none. Somebody whom she has never met has to hear that it is a picture.
+
+She takes four in a session at the most, four minutes apart, and none of a thing that she has already from it. She takes none while somebody is sad or cross, on the telephone, getting changed or telling her something in confidence, as far as she can tell. "No
+pictures tonight" holds for the rest of the session, until somebody asks for one. In good moments, such as a new hat or "look at this", the app tells her that this may be one, four times in a session at most. If she says aloud that she takes one and nobody passes it on, the app
+does ([how](../src/loopy/runtime/snaps.py)).
+
+They go wherever all pictures of her album go: on this computer, to OpenAI, and to her store if she has a key for one.
+
 ### What she knows of her home
 
 With `--places on` (or `--set places=on`, and `--places on` for `tools/robot/launch.sh`) Loopy can tell where a thing is, where it was on another day and what has changed. **Off is the default. Ask everybody at home first**, and whoever comes
@@ -678,14 +720,209 @@ doesn't know. The pictures hold about six in ten of the directions in which she 
 
 Asked who was here, how many or when, or where a present is, she is told to say that she doesn't tell on anybody. That is an instruction to the model and no lock.
 
+### What was said on other days
+
+With `--history on` beside `--her-memory` (`--history on --memory read` for `tools/robot/launch.sh`) Loopy finds the exact words of earlier talks when somebody asks what was said, by whom, or on a certain day. What she knows of people and of herself still comes
+from [her book](#her-book-a-memory-from-before-today).
+
+**Off is the default. This makes what people have said near her searchable, word for word. Ask everybody at home first**, also about the talks that are recorded already, and tell whoever comes by while it's on. If one of you would rather not, leave it off.
+
+It needs GPT-Live, the streaming body, her book and some 550 MB that you fetch once, with [uv](https://docs.astral.sh/uv/) and curl:
+
+```sh
+loopy history setup    # DuckDB from PyPI, and two small models from Hugging Face
+loopy history build    # takes in the recordings that are there
+```
+
+Nothing of that is supplied. If a part is missing, Loopy says in the log which one, goes on without and writes nothing down for it.
+
+**What is indexed.** Every recording of `tools/robot/launch.sh` in `~/loopy-data/sessions/`, **also those from before you switched this on**. After each run with `--history on` the new one is taken in by itself. What `loopy play` records isn't: there she can
+look back, but that talk never becomes searchable.
+
+| What lies there | File in `~/loopy-data/history/` |
+| --- | --- |
+| Every line that was written down, yours and hers, with who said it, who was there and when, and the place in the sound. Also what was told in confidence, with a mark | `history.duckdb` |
+| Numbers that stand for the meaning of each line and picture | The same |
+| A small picture of her camera every twelve seconds, and wherever somebody speaks of something to be seen. People are in them | `stills/` |
+| The words of each talk that was held with the switch on, as the app knew them, with names | `turns/` |
+| When something was closed or forgotten, as times and without a word of it | `closed.json` |
+| What you have asked to be forgotten, in your words, until the next `build`. A talk that only comes in then may have it, too | `wanted/` |
+
+It is for your user alone, and it stays until you delete it. Nothing goes because it's old.
+
+**What goes out.** Building asks nobody: both models run on this computer, and after the setup nothing of it uses the net.
+
+| What | To whom | When |
+| --- | --- | --- |
+| The line that she has found and a little of what was said around it, some 300 bytes, with names | OpenAI: GPT-Live, which says it | When somebody asks her, and it may be told |
+| What she then says of it | Wherever the new talk goes: OpenAI, Google with some switches, and with `--memory on` the night of her book and her store | As with all that she says |
+
+No picture and no sound of other days goes out.
+
+**Who can ask about whom.** She tells a line only while everybody who is there now was also there when it was said. So you can ask her what Bruno said if you were with him then, and the other way round. What was said when one person was there alone she tells only
+them, and only while she sees their face. Whoever asks for their own words gets them in company, too. With a face or a voice in the room that she doesn't know she tells nothing, and never anything from a talk in which nobody could tell who was there. A program on this computer
+keeps that rule, and no model. But it can only go by whom she takes you for. If she mixes two people up, one may hear what was for the other. `there.json` in that folder can say who was there in recordings from before she knew faces or voices, and then it's on you.
+
+**Whoever uses your account on this computer can search all of it**, also what others said while you weren't there:
+
+```sh
+loopy history search "the evening with the walrus hat"    # the lines, and where the picture and the sound are
+loopy history search "raft" --who Ada --when "last week"  # --open shows the pictures, on a Mac
+loopy history status                                      # how much there is
+```
+
+**What was told in confidence she never repeats**, not even to whoever told her. She knows it by certain words, such as "don't tell him" or "between us", as her book does, and can miss one. The search on the computer only counts it, and `--mine` shows what the first name in `--reads` of
+her book has told her so. It still lies in the database. To keep it out of there altogether, close it.
+
+| To | Use |
+| --- | --- |
+| take out the line that she has just told | Say "forget that" |
+| take out whatever has to do with a thing | Say "forget the raft", or use `loopy history forget "the raft"`. With more than 40 lines that asks for `--all` |
+| take out all that you've said, what she answered and every picture of you | Say "forget me" while she sees you, and nobody else is there |
+| delete a talk, or a part of it, from this index | `loopy history close 20260504T193000Z`, by when its recording began, as its folder is called. With `325 365` after it only those seconds go, and whatever is said or seen close to them. Do that before the first `build` for what should never come in. Delete the recording itself by hand |
+| delete all of it | `loopy end`, then delete `~/loopy-data/history`. After a new `setup` a `build` makes it anew from the recordings that are left, and then what was closed or forgotten is back. So leave the switch off, and delete the recordings in `~/loopy-data/sessions/` that should be gone as well |
+
+What goes is gone from the database and from `turns/`, with its numbers and pictures, and no building brings it back. **The recording is another copy, and nothing of this touches it.** What her book and her store have of a talk stays there, too, if you use `close` or `forget` at the
+computer. [Strike that](#her-book-a-memory-from-before-today) as well. "Forget everything" doesn't reach this index, nor does anything that you say to her while `--history`
+is off. Use the command then. Nothing takes back what OpenAI has heard. `tools/robot/history.sh` does the same as `loopy history` from a tree that isn't installed.
+
+### What she reads and wonders about
+
+Off by default. `--curious on` (or `--set curious=on`) needs `--her-memory` and the web (`--web`, as it is by itself). Some minutes into a talk a model gets its last lines and gives one or two things that Loopy doesn't know and would love to. Her own memory is asked first. What the world
+knows is looked up. What only you can tell she asks you, in a pause that is really one: eighteen seconds without a sound, somebody she knows and nobody else, who has eyes for her, no telephone, music, sad news or goodbye, and no last line that trails off or was a question. That is twice in a
+session at most, eight minutes apart, three times a day, and never the same question twice. One that nobody answers was the last of the day. The answer goes the way of everything you tell her: with `--her-memory on` her night makes a card of it.
+
+When she daydreams, or it has been quiet for a minute and a half, she reads: up to three short pieces a day, with the paper's name and the day. Names and numbers that are not on the page throw a piece out. Her body shows the daydream that she would have had anyway. Then she may
+bring one up, once, with where she has it from. At night at most one of a day's pieces goes to her store, marked as read, and only if it beats the nine before it twice (`curious/reading.py`), so nothing does before she has read ten. `--curious reads` leaves out the asking, and she never
+begins with any of it by herself.
+
+| What goes out | To whom |
+| --- | --- |
+| The last lines of the talk, 30 at most, some of what she likes and the names of things in the room | OpenAI, GPT-6.2 Astra, and GPT-6 Luna for a second look |
+| Her questions | Her store at mem.store, with names, if no page of her book answers. Then OpenAI with what her memory said, and for a search the web |
+| What she reads, and what she thought of it | OpenAI, the same two. Each page is fetched by this computer, so its makers see your network's address, as with any reader |
+| The last eight lines before she asks something | Google's Gemini Decision 2, only with `--decide` and `--decider gemini` |
+
+What was told in confidence stays out of all of these, as far as she has noticed it. The names of people she knows become P1 and P2, but for her own store. Every other name goes along as it was heard. OpenAI is asked not to store any of it. Together that costs at most 12 cents
+a day, and some three cents at night.
+
+**She reads two papers**, [Global Voices](https://globalvoices.org/) and [NASA](https://www.nasa.gov/), which let anybody pass on what they print if their name goes with it. For others write `papers.json` into the folder of her book. It takes the place of both, and each address is that of
+an RSS or Atom feed:
+
+```json
+{"Global Voices": "https://globalvoices.org/feed/", "The Paper": "https://paper.example.org/feed/"}
+```
+
+Look at the terms of a paper first. Some allow only personal reading, and she gives what she reads to a paid model and tells it on.
+
+`tools/robot/book.sh reads` shows what she has read and wondered about, and the page of the morning has what stays, with a number to strike it. With `--her-memory on` all that is in `reads.json` and `wonders.json` in the folder of her book, without names in her questions. With `read` nothing of it is kept.
+"Forget that" takes along every question of that session.
+
+### Going quiet to think
+
+Off by default. With `--deep-thought on` (or `--set deep_thought=on`), GPT-Live and the streaming body, Loopy can go quiet over what deserves more than a quick line: a riddle, a hard choice, "what do you think, honestly?". A stronger model thinks it through for her, in about six seconds and 25 at
+most, and her body looks away meanwhile. After ten seconds she gives a small sign of life. Then she says in her own words where she comes down. If you've gone on to something else, she keeps it until you ask. "Never mind" ends it. Without being asked she does this once in ten minutes at most.
+
+| What goes out | To whom |
+| --- | --- |
+| The question, the last seven minutes of the talk, 30 lines at most, and up to three lines of what she knows from before. A picture of her camera, if it's about what she sees | OpenAI, GPT-6.3 Astra |
+| The question, and what was said since | OpenAI, GPT-6 Luna, which tells whether you still want it |
+
+OpenAI is asked not to store that. The names of people she knows become "person 1" and so on, and every other name goes along as it was heard. With `--her-memory` earlier lines that were told in confidence stay out, but the question itself goes, also if it is one. Without it she knows of no confidence, and
+all of those minutes go. If somebody has come in since something in it was told in confidence, she lets the thought go and says nothing of it. It costs about three cents each time, and stops at a dollar until the app starts again.
+
+### The noises of her body
+
+**The sounds are not supplied**, and this is off by default. Ours came out of a paid voice model. `tools/dev/body_sounds.py` makes
+them in any of GPT-Live's voices or in your own, with your key and for about 60 cents ([how](../assets/sound/README.md#noises-of-her-body)).
+Without them she moves in silence. She isn't told that she could make such a noise, and `loopy doctor`, `launch.sh` and the log say what is missing.
+
+With the sounds, `--body-sounds on` (or `--set body_sounds=on`), the streaming body and `--sounds`, some of her movements
+can be heard: a sneeze, a yawn, a snore as she dozes, a hiccup, a sigh, a few whistled notes as she looks up and away, and an
+"ahem" for somebody beside her who has not looked at her for ten minutes or did not come to see what she has found. The movement
+has the clock: the sneeze bursts as the head goes down, the yawn opens as it goes up, and the snore goes in and out with her
+breath. By herself she makes one no oftener than every four minutes, which came to seven to nine in an hour in which nobody
+needs her (90 simulated hours), and at most two of the throat until she sleeps. None comes while anybody speaks or right after, into
+a song, within a minute of a stop, in a sad hour, at night, or for half an hour after somebody has asked for quiet. Then she
+moves in silence, as she does with the switch off. Whoever asks for one ("sneeze!", "can you whistle?") gets it with its noise
+at any hour, as soon as nobody speaks. A stop ends movement and noise together. Nobody has heard them on the robot yet.
+
+### What somebody asks her to watch
+
+Off by default. With `--keeps-looking on` (or `--set keeps_looking=on`) and the streaming body she goes on looking at a
+thing or a view that somebody has asked her to look at: "look at the lighthouse", "keep looking at the kite", "what a
+view". **For a thing she also needs the object search by Robotics ER**, which is off until you set `GEMINI_API_KEY` and
+`LOOPY_ER_PAID_TIER=1` ([setup](start.md#first-install)), or in a saved profile `er=on`, `er_track=on` and `er_paid_tier=true`.
+Without it she can't look for a thing or follow it, and only stays with a view or a direction that she has turned to for somebody.
+
+When the tracker loses a thing that stood still she stays with its place, breathing and with her judgment awake,
+and Robotics ER is asked in the background, ever more seldom, whether it is there. **Each time one picture of the room goes to
+Google for it**, every 30 seconds at most after the first few. A camera that is silent for a moment
+has lost nothing. It ends with "look at me", "you may look away", any other wish, a stop or sleep, and with her name,
+unless that comes with a question about what she looks at ("Loopy, which one is yours?") from whoever shows it to her.
+By herself she comes back after about a minute without a word (two at a view, and one more while something changes there),
+when people have spoken of other things for about 20 seconds (45 at a view, and 30 more after "keep looking"), and
+15 seconds into a song, to which she would dance, and after five minutes in any case. Whoever begins to speak or comes
+into view gets a short glance, every 14 to 26 seconds at most. From a plain "turn to your right" she still comes back by
+herself after 8 to 12 quiet seconds, or after 20, but not in a sentence of her own nor while anybody speaks of what is
+there. "Turn back" means the last thing or place that somebody asked for. Take it as a trial.
+
 ### Slow ways of the head
 
 The head trembles a little while it creeps, because the legs under it rub
 ([measured](../research/measurements/creeping-2026-12-29.md)). With `--glide ways` (or `--set glide=ways`) and the
 streaming body she rests while a way is that slow, and then goes it in one go of .8 s. Her breath in a pause stays as it is.
-`--glide all` rests that out too. Gestures, looks, dances and stops are not touched. Off is the default, and nobody has
-seen it on the robot yet. `tools/robot/ladder.py --slow` tries it there: six slow ways, each twice in a row, as planned
-and with `all`. Only its report tells which was which, so somebody who looks on can say first which was calmer.
+`--glide all` rests that out too. Gestures, looks, dances and stops are not touched. Off is the default, and it
+has had only a short trial on one robot. `tools/robot/ladder.py` tries it on yours, as planned and with `all`. Only its
+report tells which was which, so somebody who looks on can say first which was calmer.
+
+| Option | What she does |
+| --- | --- |
+| `--slow` | Six slow ways, each twice in a row |
+| `--long` | Three rounds of two long slow stretches. Her ears spread once before the first and twice before the second |
+| `--downs --ask FOLDER` | Her face sinks slowly, six times twice, which is where she trembles most. A page shows a big A or B and then asks which was calmer. Start it first with `python tools/robot/downs.py FOLDER` and open `http://localhost:8791`. It's for this computer alone, and the answers stand in the report |
+
+Two more choices go further. `one` is `ways`, but a long slow way is never gone in two goes, up or down. `fall` is `one`, and she goes
+down in a second with a slow start and a quick end, because the face still shakes two to three times as much on the way down as on
+the way up. Nobody has seen these two on the robot. `tools/robot/ladder.py --downs --against ways:one` (or `ways:fall`, or any
+two) compares them there in six blind pairs, four of them the longest way down.
+
+### Patience with pauses
+
+Off by default. GPT-Live takes a pause of about a second and a half for an end, and its answer is here half a second later.
+Whoever was only looking for words has often gone on by then, so she begins, notices and breaks off. With `--patience some` or
+`on` (or `--set patience=on`) the first words of a reply wait between the wire and the loudspeaker
+([how](../src/loopy/providers/first_words.py)). That goes by `--quick-words`, the body's own ears for words, **whose model is not supplied**.
+Without them it does nothing, and the log says so. A reply that comes sooner after somebody's last word than an answer can
+waits until 1.2 s of quiet have passed. If they go on it is dropped, and the voice is told that nobody has heard it, also when the
+loudspeaker has it and hasn't sounded it yet. An answer to a finished sentence never waits, because it takes longer by itself. Nor
+does what the app asked for, an "mm", or anything while a song plays.
+
+`on` knows more. By the words ([which](../src/loopy/judgment/patience.py)) and by their tune it can tell "so, for example" from an end,
+and then waits until 2.8 s have passed, 2.5 s more than without it at the most. After a plain end .8 s are enough. Once in four
+minutes at the most she tells somebody who is stuck to take their time, instead of the answer to half a sentence. The tune needs a
+small model: `python -m loopy.sound.turns fetch`, 8.7 MB. Without it the words have to do, and the log says so. It hears eight
+seconds of the microphone on this computer, and nothing leaves for it.
+
+GPT-Live's own setting for this, `--speech-eagerness`, holds for a whole session and makes every answer later. The status has the
+counts under `live_media.patience`.
+
+### In somebody's hands
+
+Off by default. With `--held on` (or `--set held=on`), the streaming body and a camera, she knows that somebody has her in
+their hands. It begins with words about it ("may I pick you up", "I'm carrying you over") within a minute and an alarm of the
+motion sensor in her head, and never while a dance or a song runs. Until she stands again her torso stays as it is. She breathes,
+her ears live, her head looks 15 degrees aside at most by herself and 40 when somebody asks, and she neither dances nor dreams.
+"I'm setting you down" makes her still until she stands. Her voice at OpenAI is told once that she is held and once that she stands,
+with the turn that was left over. **A lift without a word isn't noticed**, and words that it doesn't know don't count.
+
+It ends when she can feel that she stands. For that all of her rests for a moment every ten seconds, since her own breath shakes
+the sensor far more than calm hands do ([how](../src/loopy/perception/held.py)). When neither hands nor a desk were felt for 150
+seconds she lets go of it too, and the log says so. What she watches for somebody goes on through these rests and after she
+stands. "I'm setting you down" ends it. Hands at her hat are not taken for this, unless somebody has just spoken of holding her. `--held log` only writes down what she would have known. Then she does not
+rest for it, so it says little about the end. The thresholds come from a robot on a desk and, for hands, only from pictures. No sensor has
+recorded hands yet, so take it as a trial and keep hold of her. Whatever the switch says, a recorded run on the robot now
+keeps all readings of that sensor in `motion_sensor.jsonl`, on this computer, if it has a camera and the streaming body.
 
 ### A hat with a sensor
 
@@ -709,6 +946,66 @@ the sensor is wrong, look at her head and run `loopy end --bare`.
 
 The sensor only knows whether its magnet is near. A hat that sits a little off can read as bare, so look before
 she lies down.
+
+### The screen on her chest
+
+Off by default, and **you need the screen for it**. Ours is a Seeed reTerminal Sticky, a small e-paper screen with a battery, Wi-Fi and
+480 by 800 dots. It's held on her chest by thin Velcro dots and has no cable to the robot. With `--chest on` (or `--set chest=on`),
+GPT-Live and `--body-motion stream` it shows one thing at a time, by rank:
+
+| | |
+| --- | --- |
+| “Put ‘soup at eight’ on your chest.” “Take it down.” | What somebody dictates, in their words, with the day and the time. It stays until somebody takes it down, also while she sleeps and after Play has ended. |
+| “Write something on your screen.” | Words of her own, whatever she likes, under “Loopy says:”. She may also do it unasked. They step aside for a game and while she sleeps, and go when Play ends. With the next Play they come back. |
+| “Draw me.” “Draw something.” | With `--draws on`, a small picture of her own with a title in her hand, some 10 to 15 seconds later. She may also draw unasked. It stands until something else is wanted there, a game begins or she sleeps, and is kept nowhere. |
+| “Let's play the chest game.” | A word that everybody can read and she can't. She asks yes-or-no questions. The card goes when she says the word, gives up, or somebody says “that's it”. |
+| “Go to sleep.” | “Not in.” in her own hand, and that “Hey Loopy” counts as knocking, if the wake phrase is on. |
+| otherwise | Her lighthouse. |
+
+**Everybody in the room can read what stands there**, guests too, and whoever sees her in a video call. She's told to say so when a message goes up, and it stays there while
+nobody is with her. So dictate nothing that is for one person alone.
+
+**She may write there herself, and nobody checks what.** Words of her own, and those that her helper makes up for her, stand under “Loopy says:”. So does a message if people here haven't said most of its words, and every figure in it, in the last five
+minutes. Her helper knows more than everybody may read, such as what she remembers. She's told to keep what somebody told her to herself, but that is an instruction to the model and no lock. The app compares words only for that heading, and it can be wrong. What
+was said in another script, such as Hindi, it can't compare, and then it takes the message for yours.
+
+What you dictate goes wherever the rest of the talk goes, which is OpenAI and, with some switches, Google. Her voice at OpenAI is also told what stands on her chest, again with each new connection, for as long as it stands there. A message is
+kept in `~/.local/share/loopy/chest/chest.json`, for your user alone, until somebody has it taken down. The screen itself needs no service on the internet.
+
+**With `--draws on` she draws there**, when somebody asks her to or because she likes to. Off is the default. For each drawing GPT-6.2 Astra at OpenAI gets one sentence of what is to be seen, without the names that she knows, and writes flat shapes that the app draws
+(`src/loopy/providers/draws.py`, `operator/chest_sketch.py`). If it is somebody or something before her, **the newest picture of her camera goes along**, with everybody who is in it. None goes once somebody whom she has seen in this session has asked to be forgotten.
+OpenAI is asked not to store any of it. Nothing of that photo is in the drawing. A drawing took 6 to 14 seconds in our trials and costs about 7 cents, and after two dollars in a day her pencils are blunt. What
+somebody has dictated steps aside for a drawing only if they say that it may.
+
+She proposes the game once in a visit at most. By itself nothing changes while somebody is on the telephone or in a video call, as far as
+she can tell from what is said. The word for the game stands in no log, no status and no answer of a function until the
+game is over, and until then the voice gets no camera picture, because there may be a mirror.
+
+On its battery and 15 minutes without the app our screen sleeps. It looks for the app every quarter of an hour, or every hour after a day, and its top button wakes it at once.
+If the router has given it another address, the app finds it as `chest.local`, if it has a key and calls itself `chest`.
+
+The screen fetches its pictures from the Mac over plain HTTP in your own network, so whoever can listen in there could read them. Only the address of the screen gets one. It is told to fetch
+them by ESPHome's own protocol, which is encrypted if you give it a key. That is
+the business of a process of its own in `~/.local/share/loopy/chest-venv`, a Python with `aioesphomeapi`
+(`uv venv ~/.local/share/loopy/chest-venv`, then `uv pip install --python ~/.local/share/loopy/chest-venv/bin/python aioesphomeapi`).
+Once, `loopy chest --at ADDRESS` tells the app where the screen is. It asks for the key of its API, shows it to nobody and keeps it in `~/.local/share/loopy/chest/screen.json` for your user alone. `loopy chest`
+puts a card up without Play and tells where somebody touches it. Without the screen Play goes on as if there were none, and `loopy status`
+has the reason and its battery. `tools/robot/launch.sh --chest on` leaves the switch off, and says so, if the Mac knows of no screen or has no `chest-venv`:
+she would offer to wear something that nobody can read. Without a word from the app for 15 minutes ours takes everything down but a message.
+
+In the simulator the pictures are written into `~/.local/share/loopy/chest/simulator/pictures`, or below `--chest-folder`.
+`operator/chest_cards.py` draws the cards. On a real screen they have had only a first short trial.
+
+**The program on the screen is not supplied.** Ours is made with [ESPHome](https://esphome.io). Yours has to do this in ESPHome's native API:
+
+| It offers or sends | What that is |
+| --- | --- |
+| the action `show` with `url` and `id` (string), `grey` and `keep` (bool) | It fetches the PNG from `url` and puts it up. That lies on its side, 800 by 480 dots, in black and white or in four greys. `grey` asks for the slow way with greys, and `keep` says that this is a message that stays up without the app. If it shows that `id` already it only says so |
+| the event `esphome.shown`, `esphome.failed` or `esphome.busy`, with the `id` | How that went. A picture of its own has the `id` `resting` or `blank` |
+| the event `esphome.touched`, with `x` and `y` | Where somebody has touched it. Only `loopy chest` tells you, and she makes nothing of it yet |
+| a sensor of the class `battery` | How full it is, in percent |
+
+Without a screen, or without `chest-venv`, leave the switch off. If it's on all the same, Play goes on, she says that her screen doesn't answer, and the log says what is missing.
 
 ### MemStore and rollups
 

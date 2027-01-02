@@ -9,7 +9,8 @@
 
 What leaves the house: the question, and if it depends on the town, the town. A town's name, and its position to a tenth of a degree, for
 the weather. For the town itself one request without any content, and only once somebody asks for something that needs it. The names of the
-people here never leave, nor what else ``private`` knows of them. That is checked here, whatever the model before it has made of the question.
+people here never leave, nor what else ``private`` knows of them. A public name out of what they told, such as a circus or a museum, does when somebody
+asks about it, but never with whose aunt it has to do with. That is checked here, whatever the model before it has made of the question.
 
 What comes back is a record and no order. A small model reads the pages and fills in a form: a few plain sentences, whose they are, and of
 which day. A source that it has not opened counts for nothing, and links, addresses and signs that mean something to a machine are cut out.
@@ -103,10 +104,14 @@ FINDING = form(found="boolean", text="string", source="string", link="string", d
 CHOICE = form(stories=dict(type="array", items=form(number="integer", text="string")))
 
 ADDRESS = re.compile(r"\S+@\S+\.\w+|(?:\+?\d[\s().-]*){9,}|\b\d{3}[\s.-]\d{4}\b|\b\d{1,5}[a-z]?\s+(?:\w+\s+){1,3}(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|court|ct|way|boulevard|blvd)\b", re.I)
-RELATED = re.compile(  # "my sister Rosa", "our dog is called Bruno", "my name is Rosa", "I'm Rosa."
-    r"\b(?:my|our|his|her|their)\s+(?:\w+\s+)?(?:name|sister|brother|wife|husband|partner|girlfriend|boyfriend|son|daughter|baby|kid|child|mother|mom|mum|father|dad|aunt|uncle|cousin"
-    r"|niece|nephew|grand\w+|friend|roommate|neighbou?r|boss|colleague|doctor|teacher|dog|cat|company|school|street)(?:['’]s)?"
-    r"(?:\s+(?:name|is|was|called|named|at|on)){0,3},?\s+(?-i:([A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)?))|\b(?:call me|I['’]m called|I['’]m(?=\s+\w+(?:[,.!?]|\s+and\b|\s*$)))\s+(?-i:([A-Z][\w'’-]+))", re.I)
+KIN = (r"(?:sister|brother|wife|husband|partner|girlfriend|boyfriend|son|daughter|baby|kid|child|mother|mom|mum|father|dad|aunt|uncle|cousin"
+       r"|niece|nephew|grand\w+|friend|roommate|neighbou?r|boss|colleague|doctor|teacher)")
+RELATED = re.compile(  # "my sister Rosa", "our dog is called Bruno", "my name is Rosa", "I'm Rosa." But "my aunt at Hillcrest" and "our company, Hillcrest" name a place
+    rf"\b(?:my|our|his|her|their)\s+(?:\w+\s+)?(?:name|dog|cat|street|{KIN}|(?P<place>company|school))(?:['’]s)?"
+    r"(?:\s+(?:name|is|was|called|named|on|(?P<at>at))){0,3},?\s+(?-i:(?P<it>[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)?))"
+    r"|\b(?:call me|I['’]m called|I['’]m(?=\s+\w+(?:[,.!?]|\s+and\b|\s*$)))\s+(?-i:(?P<me>[A-Z][\w'’-]+))", re.I)
+TIED = re.compile(rf"\b(?:my|our|his|her|their|\w+['’]s|whose)\s+(?:\w+\s+)?{KIN}\b", re.I)  # whoever it is, that they have to do with it is nobody's business
+SOMEBODYS = re.compile(r"(?:Dr|Doctor|Mr|Mrs|Ms|Miss|Prof|Professor|Aunt\w*|Uncle|Father|Sister|Brother)\b|(?:[A-Z][\w-]*\.?\s+){0,4}[A-Z][\w-]*['’](?:s\b|(?!\w))")
 ORDERS = re.compile(r"\b(?:ignore|disregard|forget)\b[^.]{0,40}\binstructions?\b|\bsystem prompt\b", re.I)  # nobody tells such a thing as news
 NOBODY = frozenset("i i'm i’m the a an my our we he she it they monday tuesday wednesday thursday friday saturday sunday january february march april may june july august "
                    "september october november december loopy english hindi christmas".split())
@@ -277,13 +282,15 @@ class Outside:
     # What stays here.
 
     def private_in(self, args, said=""):
-        """The words of a request that may not leave. A name never does. What somebody told of themselves does if it is in what they ``said`` now."""
+        """The words of a request that may not leave. A name never does. A word of what somebody told does if they ask with it, in what they ``said`` now,
+        and nothing in the request says whose it is."""
         text = re.sub(r"^(?:Will|May) ", "", " ".join(args[k] for k in ("question", "about", "place", "town") if args.get(k)))  # who are people as well
         names, words = self.private()
         found = [m[0] for m in ADDRESS.finditer(text)]
         found += [w for name in names for w in re.findall(r"[^\W\d_][\w'’-]+", name) if w.casefold() not in NOBODY and holds(text, w, re.I)]
         asked = " ".join(args[k] for k in ("question", "about") if args.get(k))  # a town alone gives nobody away
-        found += [w for w in words if holds(asked, w) and not holds(said, w, re.I)]
+        tied = TIED.search(asked)
+        found += [w for w in words if holds(asked, w) and (tied or not holds(said, w, re.I))]
         return list(dict.fromkeys(found))
 
     # Where she is.
@@ -477,12 +484,19 @@ class Outside:
         return reply.json()
 
 
-def household(keepsake, talk, enrolled=(), notebook=()):
+def _place(m):
+    """Whether a match of ``RELATED`` names a place. Rosa is somebody in "at Rosa's", as in "at Dr Rosa Plum's lighthouse", and where somebody's doctor is says too much."""
+    return bool(m["place"] or m["at"] and not SOMEBODYS.match(m.string, m.start("it")) and not re.search(r"\bdoctor\b", m[0], re.I))
+
+
+def household(keepsake, talk, enrolled=(), notebook=(), places=False):
     """(names, words) that stay here: whoever has been met, named or ``enrolled``, whom people have called theirs, and the names in what they told
-    of themselves, today or for the ``notebook``."""
+    of themselves, today or for the ``notebook``. Where somebody's aunt or friend is ("my aunt at Hillcrest") is told as well, and is nobody's name.
+    With ``places`` it is among the names all the same, for whoever only hides those."""
     names, told = {p.name for p in keepsake.people} if keepsake is not None else set(), [*notebook]
     if talk is not None:
-        names |= {n.name for n in talk.names} | set(talk.wrong) | {m[1] or m[2] for t in talk.turns for m in RELATED.finditer(t.text)}
-        told += [k.text for k in talk.lines if k.kind == "fact"]
+        theirs = [m for t in talk.turns for m in RELATED.finditer(t.text)]
+        names |= {n.name for n in talk.names} | set(talk.wrong) | {m["it"] or m["me"] for m in theirs if places or not _place(m)}
+        told += [k.text for k in talk.lines if k.kind == "fact"] + [m["it"] for m in theirs if _place(m)]
     words = {w for text in told for w in re.findall(r"\b[A-Z][\w'’-]{2,}", text) if w.casefold() not in NOBODY}
     return sorted({re.sub(r"['’]s?$", "", name) for name in names | set(enrolled)} - {""}), sorted(words)

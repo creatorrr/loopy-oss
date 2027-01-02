@@ -521,16 +521,17 @@ def test_after_a_stop_said_while_it_was_gone_the_same_song_is_not_danced_to_agai
     virtual(lost(bank, story))
 
 
-def test_a_stop_that_was_for_nobody_is_not_for_her(bank, virtual):  # noqa: F811
+@pytest.mark.parametrize("words,holds", [("That's enough!", False), ("Stop!", True)])
+def test_a_stop_that_was_for_nobody_is_not_for_her_and_a_plain_one_is(bank, virtual, words, holds):  # noqa: F811
     """She only sat there when the link went."""
     async def story(p):
         await asyncio.sleep(SHOWN_S)
         p.link.down = True
         await asyncio.sleep(2.)
-        tell(p, "Stop!")
+        tell(p, words)
         await lose(p, 1.)
         await recovered(p)
-        assert not p.policy.spoken_hold
+        assert p.policy.spoken_hold == holds
 
     virtual(lost(bank, story, song=False))
 

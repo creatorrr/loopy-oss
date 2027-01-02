@@ -122,6 +122,16 @@ async def test_nobody_thinks_twice_about_what_is_on_its_way(monkeypatch):
         assert len(r.asked) == 2
 
 
+async def test_what_goes_on_in_her_is_given_to_her_at_once(monkeypatch):
+    """Nobody else brings it to her, and without it she would have nothing to say when she is asked what she is thinking."""
+    async with Rig(monkeypatch, [("own_mind", {})]) as r:
+        r.says = lambda item: dict(action="own_mind", accepted=True, status="found", thought="I want another look at that harp.", tell="Hers.")
+        r.delegates("one")
+        await until(lambda: r.told("one"), timeout=3)
+        [(how, what)] = r.told("one")
+        assert how == "session.commentary.append" and json.loads(what) == dict(kind="response_opportunity", content=dict(status="found", thought="I want another look at that harp.", tell="Hers."))
+
+
 @pytest.mark.parametrize("wrong", [500, 429])
 async def test_she_hears_it_when_the_helper_is_not_there_and_the_talk_goes_on(monkeypatch, wrong):
     async with Rig(monkeypatch, wrong, [("move", dict(movement="nod"))]) as r:
@@ -177,6 +187,31 @@ async def test_what_people_said_is_read_for_longer_than_what_she_said(monkeypatc
         assert [line.split("] ")[1] for line in r.peer._talk(now).splitlines()[:-1]] == ["HEARD: heard 1500", "HEARD: heard 300", "HEARD: heard 60", "LOOPY: loopy 60", "APP: app 60", "DONE: done 60"]
         r.peer.lines.extend([now - 50, "HEARD", f"Goose {n}.", now - 50, False] for n in range(40))
         assert len(r.peer._talk(now).splitlines()) == own_helper.LINES + 1
+
+
+async def test_who_is_speaking_is_known_however_long_ago_the_app_has_told_it(monkeypatch):
+    """The app tells it only when it is somebody else, and in company its other quiet lines soon fill what the helper reads. Without that line it can't tell who asks "what did I say?"."""
+    async with Rig(monkeypatch, "Nothing.", "Nothing.", "Nothing.") as rig:
+        def tells(text):
+            rig.peer.send_event(dict(type="session.thinking.append", event_id="x", delegation_id=None, content=text))
+        tells("[APP NOTES] That is Bruno speaking now, by the voice.")
+        tells("[APP NOTES] That is Ada speaking now, by the voice, out of your view, to your right.")
+        for n in range(own_helper.LINES + 200):
+            tells(f"Her body nods {n}.")
+        rig.hears("input_transcript.delta", delta="What did I say about the windmill?", start_ms=0, end_ms=900)
+        await until(lambda: rig.got)
+        for n, ident in enumerate(("d1", "d2")):
+            rig.delegates(ident)
+            await until(lambda n=n: len(rig.asked) > n, timeout=4)
+        for asked in rig.asked:
+            read = asked["input"][0]["content"][0]["text"]
+            assert read.count("Ada speaking now") == 1 and "Bruno" not in read and read.index("Ada") < read.index("windmill")
+        rig.peer.with_one()  # Ada has long gone, and nobody tells it that the one who is left speaks now
+        assert rig.peer.speaks is None
+        rig.peer.forget()  # of whom, only a new line of the app can say
+        rig.delegates("d3")
+        await until(lambda: len(rig.asked) > 2, timeout=4)
+        assert "Ada" not in json.dumps(rig.asked[2]["input"])
 
 
 async def test_what_is_to_be_forgotten_goes_out_no_more(monkeypatch):

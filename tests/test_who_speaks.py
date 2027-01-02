@@ -115,6 +115,7 @@ def test_a_call_from_out_of_view_is_looked_for_though_somebody_else_is_there(ban
         await says(p, v, "The walrus has slept since the regatta", BEA, 13., seconds=2.)
         await asyncio.sleep(1.5)
         assert v.mind.speaker(p.host.clock()) == "That is Bea speaking now, by the voice."
+        assert v.mind.in_company(p.host.clock()) and not v.mind.in_company(p.host.clock() + 130.)  # as far as anybody knows
         lines = v.mind.judge.read.watcher.listener.lines
         lines[max(lines)].meant = replace(lines[max(lines)].meant, kind=OTHERS)
         assert not v.mind.speaker(p.host.clock())  # she need not know who says what they say to each other
@@ -472,6 +473,8 @@ def test_a_face_that_was_lost_for_a_moment_is_still_theirs_where_they_were(beari
 
 def test_she_looks_where_somebody_was_last_and_not_only_past_the_edge_on_that_side():
     watcher = Reader(SimpleNamespace(persona="at_home", modes=MODES, speech=(), events=(), seed=0), None, lambda *a: ("", 0., 0.)).watcher
+    cues, voices = [], watcher._voices
+    watcher._voices = lambda *args: cues.append(voices(*args)) or cues[-1]
     for t in np.arange(1., 14., .08):
         near = Sight("p1", "person", "person", -9., 20., .7, "middle", t, .1, .9, "medium", moves=dict(facing=1.))
         gone = Sight("p2", "person", "person", -52., 20., .7, "right", t, .1 if t < 3. else t - 3., .9, "medium", moves=dict(facing=1.))
@@ -479,7 +482,7 @@ def test_she_looks_where_somebody_was_last_and_not_only_past_the_edge_on_that_si
         watcher.see(Perceived(round(float(t), 2), "at_home", MODES, AHEAD, [near, gone], [], said, [], [], None, False, 0.), Log())
         for i, called in ("p1", "Bea"), ("p2", "Ada"):
             watcher.names.recognise(i, called)
-    assert watcher.unseen["p2"][1] == pytest.approx(-52., abs=2.)
+    assert [c.bearing for c in cues[-1]] == [pytest.approx(-52., abs=2.)]
 
 
 def test_nobody_votes_without_the_gallery_of_voices_or_on_a_singer():

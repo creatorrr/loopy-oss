@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 import uuid
+from datetime import datetime
 from pathlib import Path
 
 from loopy.operator.sidechannel import private_directory, request  # noqa: E402
@@ -30,6 +31,22 @@ from loopy.runtime.session import (  # noqa: E402
     runtime_status,
     serve_manager,
 )
+
+
+def _album_arguments(p):
+    """Here and not beside the page: that loads the pictures' library, for which neither ``loopy end`` nor any other command should wait."""
+    p.add_argument("--strike", nargs="+", default=[], metavar="ID", help="Take pictures out for good, also from her store")
+    p.add_argument("--hide", nargs="+", default=[], metavar="ID", help="Put pictures away. The files stay")
+    p.add_argument("--show", nargs="+", default=[], metavar="ID", help="Bring back what was put away")
+    p.add_argument("--all", action="store_true", help="Also those that were put away")
+    p.add_argument("--add", type=Path, metavar="FILE", help="Put in a picture that she has not taken herself")
+    p.add_argument("--line", default="", help="What stands under it")
+    p.add_argument("--words", nargs="+", default=[], help="Words by which she finds it again: hat, frog")
+    p.add_argument("--who", nargs="+", default=[], help="Who is in it")
+    p.add_argument("--when", type=datetime.fromisoformat, help="When it was taken, as 2026-05-04 16:30. Now by default")
+    p.add_argument("--no-open", action="store_true", help="Only write the page")
+    p.add_argument("--yes", action="store_true", help="Strike without being asked")
+    p.add_argument("--folder", type=Path, help="Another book than hers")
 
 
 def parser():
@@ -52,8 +69,14 @@ def parser():
     sub.add_parser('status', help='Show progress and anything that needs attention')
     hats = sub.add_parser('hats', help='Show in big letters whether her hat is on, and learn its sensor. Moves nothing')
     hats.add_argument('--forget', action='store_true', help='Learn another sensor')
-    from loopy.operator import album
-    album.arguments(sub.add_parser('album', help='Open Loopy’s photo album, strike a picture out of it or put one away'))
+    history = sub.add_parser('history', help='Search what was said and seen on other days, on this computer alone: search, build, close, forget, status, setup', add_help=False)
+    history.add_argument('words', nargs=argparse.REMAINDER)
+    chest = sub.add_parser('chest', help='Tell the app where the screen on her chest is, and try it. Moves nothing')
+    chest.add_argument('--at', metavar='ADDRESS', help='Its address in the home network')
+    for name, what in (('--show', 'These words, as a message'), ('--word', 'This word, as in the guessing game')):
+        chest.add_argument(name, help=what)
+    chest.add_argument('--asleep', action='store_true', help='What it shows while she sleeps')
+    _album_arguments(sub.add_parser('album', help='Open Loopy’s photo album, strike a picture out of it or put one away'))
     feedback = sub.add_parser('feedback', help='Read private notes for Loopy’s programmers')
     feedback.add_argument('--limit', type=int, default=20)
     for command in ('start', 'snapshot', 'config', 'wake', 'sleep', 'interrupt', 'tui', 'manager', 'ensure-manager', 'logs', 'autonomy-pause', 'autonomy-resume'):
@@ -315,6 +338,9 @@ def play_message(command, result):
         if hat := runtime.get('hat'):
             text += f"\nHer hat is {'on' if hat['state'] == 'on' else 'off' if hat['state'] == 'off' else 'nobody knows where'}."
             text += ''.join(f' {hat[key]}.'.replace('..', '.') for key in ('stays_up', 'why') if hat.get(key))
+        if chest := runtime.get('chest'):
+            text += f"\nThe screen on her chest {'is there' if chest['screen'] else 'does not answer'}" + (f", {chest['battery']} percent left" if chest.get('battery') is not None else '') + '.'
+            text += f" {chest['why']}.".replace('..', '.') if chest.get('why') else ''
     for row in result.get('features', []):
         if row['state'] in ('Blocked', 'Fault'):
             text += f"\n{row['label']} is {row['state'].lower()} ({row['reason']})."
@@ -331,6 +357,9 @@ def doctor_message(result):
 
 
 def main():
+    if sys.argv[1:2] == ['history']:  # it has words and switches of its own, --help too, which the parser here would refuse
+        from loopy.history.__main__ import main as history
+        return history(sys.argv[2:] or ['--help'])
     args = parser().parse_args()
     if args.command in ('demo', 'sim', 'models'):
         from loopy.operator.lab import run_lab
@@ -341,6 +370,12 @@ def main():
     if args.command == 'album':
         from loopy.operator.album import main as open_album
         return open_album(args)
+    if args.command == 'history':
+        from loopy.history.__main__ import main as history
+        return history(args.words or ['--help'])
+    if args.command == 'chest':
+        from loopy.operator.chest import main as try_chest
+        return try_chest(args)
     if args.command == 'hats':
         from loopy.operator.hats import main as show_hats
         show_hats(forget=args.forget)

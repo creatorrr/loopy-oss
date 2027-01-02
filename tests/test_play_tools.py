@@ -28,7 +28,7 @@ from loopy.runtime.app import play_memstore_token
 from loopy.runtime.arguments import GPT_LIVE_MODEL
 from loopy.runtime.tools import runtime_tools
 from tests.test_gemini_runtime import until
-from tests.test_gpt_live import rig
+from tests.test_gpt_live import late_call, rig
 from tests.test_performance import random_plan
 
 
@@ -459,6 +459,49 @@ async def test_a_correction_replaces_the_running_performance():
         peer.function("perform", 400, steps=[dict(skill="sneeze")], correction=True)
         await until(lambda: calls, timeout=2)
         assert calls[0][0].scope != before and "correction" not in calls[0][1]
+
+
+@pytest.mark.parametrize("steps,seconds", [([dict(skill="still", for_s=1)], None), ([dict(skill="freeze")], None), ([dict(skill="still", for_s=1), dict(skill="hold", hold_s=1)], None),
+                                           ([dict(skill="freeze", for_s=10)], 10), ([dict(skill="freeze", until="music_start")], 0)])
+async def test_a_still_of_the_voice_is_a_hold_and_to_say_it_once_more_takes_nothing_back(steps, seconds):
+    """The voice may ask for a still of one second only. When people say the same once more, that must not take it back, or she would go on moving."""
+    async with rig(capabilities=composing(cues=("word", "arrive", "music_start", "music_stop"))) as (provider, peer, outputs):
+        calls = record_body(outputs)
+        peer.user("I am setting you on the ledge. Would you not budge an inch", 100, 2000)
+        peer.delegate("one", 2000)
+        peer.user("Please halt for a while", 3700, 4500)
+        late_call(peer, "one", "perform", steps=steps)
+        await until(lambda: peer.results and calls, timeout=2)
+        assert len(calls) == 1
+        effect, asked, *_ = calls[0]
+        assert peer.results[0]["accepted"] and valid_body_args("direct_body", asked)
+        assert ("perform" in asked) == (seconds is not None) != asked.get("hold_across_interruptions", False)
+        assert seconds is not None or effect.expires_at - provider.clock() == pytest.approx(20, abs=1)
+        assert not seconds or asked["perform"]["steps"][0]["for_s"] == seconds  # whoever counts gets what they have counted
+
+
+@pytest.mark.parametrize("name,args", [("perform", dict(steps=[dict(skill="still", for_s=1)])), ("body_action", dict(action="stop"))])
+async def test_a_second_of_stillness_is_only_that_when_they_have_told_her_to_carry_on_meanwhile(name, args):
+    """The voice asks two to six seconds after the words. Its stop is one whenever it comes."""
+    async with rig(capabilities=composing()) as (provider, peer, outputs):
+        calls = record_body(outputs)
+        peer.user("Would you not budge an inch?", 100, 2000)
+        peer.delegate("one", 2000)
+        peer.user("Alright, carry on.", 3700, 4500)
+        late_call(peer, "one", name, **args)
+        await until(lambda: peer.results and calls, timeout=2)
+        assert calls[0][1].get("hold_across_interruptions", False) == (name == "body_action")
+
+
+async def test_a_still_that_follows_something_else_in_one_request_waits_for_that():
+    async with rig(capabilities=composing(), body_context=lambda _: dict(body="performing")) as (provider, peer, outputs):
+        calls = record_body(outputs)
+        peer.user("Look left, and then be still for a second.", 100, 2000)
+        peer.delegate("one", 2000)
+        late_call(peer, "one", "move", movement="look_left")
+        late_call(peer, "one", "perform", call_id="second", steps=[dict(skill="still", for_s=1)])
+        await until(lambda: len(peer.results) == 2, timeout=2)
+        assert len(calls) == 1 and "follows as soon as" in peer.results[1]["result"]
 
 
 def test_an_unknown_second_voice_cannot_start_a_performance():
