@@ -68,13 +68,13 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--body-sounds", choices=("off", "on"), default="off",
                    help="She can be heard to sneeze, yawn, snore, hiccup, sigh, whistle to herself and clear her throat, with the movement, seldom, and when "
                         "somebody asks for it. For --body-motion stream with --sounds. The sounds are not supplied (assets/sound/README.md), and without them she moves in silence")
-    p.add_argument("--held", choices=("off", "log", "on"), default="off",
+    p.add_argument("--held", choices=("auto", "off", "log", "on"), default="auto",
                    help="She knows that she is in somebody's hands, by their words and the motion sensor in her head, until she can feel that she stands. On: her body keeps "
-                        "still, her head looks about a little, and she doesn't dance or dream. log only writes down what she would have known. For --body-motion stream and a camera")
-    p.add_argument("--keeps-looking", choices=("off", "on"), default="off",
+                        "still, her head looks about a little, and she doesn't dance or dream. log only writes down what she would have known. auto is on with --body-motion stream and a camera, which it needs")
+    p.add_argument("--keeps-looking", choices=("auto", "off", "on"), default="auto",
                    help="What somebody asks her to look at, a thing or a view, she goes on looking at until they release her, also when the tracker loses it. She "
-                        "lives meanwhile, and glances at whoever speaks now and then. Robotics ER then gets a picture now and then to look for it. For --body-motion stream, and "
-                        "for a thing also --er on. Without that only a view or a direction counts")
+                        "lives meanwhile, and glances at whoever speaks now and then. auto is on with --body-motion stream, which it needs. For a thing it also needs --er on, and Robotics ER then gets "
+                        "a picture now and then to look for it. Without that only a view or a direction counts, and nothing is sent for it")
     p.add_argument("--patience", choices=("off", "some", "on"), default="off",
                    help="The beginning of a reply waits until whoever speaks has finished, and is dropped unheard if they go on. some waits only while "
                         "they speak and for as long as no real answer comes sooner. on also hears by the words and their tune that a sentence is still open, waits up to 2.5 s for it, and is sooner "
@@ -94,7 +94,7 @@ def parser() -> argparse.ArgumentParser:
                         "gets her questions. At most 12 cents a day, and about three more at night. Needs --her-memory and --web")
     p.add_argument("--deep-thought", choices=("off", "on"), default="off",
                    help="What deserves more than a quick line she goes quiet over, while a stronger model thinks it through for her. OpenAI gets the last seven minutes of the talk for it, up to three lines of what she "
-                        "knows from before, and a picture if it is about what she sees. The names that she knows stay here. About three cents each time, and a dollar until the app starts again. For GPT-Live or Gemini Live 1 with --body-motion stream")
+                        "knows from before, and a picture if it is about what she sees. The names that she knows stay here. About three cents each time, and ten dollars at most until the app starts again. For GPT-Live or Gemini Live 1 with --body-motion stream")
     p.add_argument("--draws", choices=("off", "on"), default="off",
                    help="She draws on that screen, when somebody asks her to or because she likes to. OpenAI gets one sentence of what, without the names that she knows, and the newest picture of her "
                         "camera if it is somebody or something before her. About 7 cents each, and two dollars a day at the most. For --chest")
@@ -159,9 +159,10 @@ def parser() -> argparse.ArgumentParser:
                    help="Which model that is. Sol costs a quarter of Astra")
     p.add_argument("--helper-tier", choices=("ultrafast", "priority", "default"), default="ultrafast",
                    help="How fast it is asked to be. priority costs two thirds of ultrafast and default a third, by the price list of 30 December 2026. From 1 March 2027 ultrafast costs twice as much")
-    p.add_argument("--decide", choices=("off", "shadow", "on"), default="off",
+    p.add_argument("--decide", choices=("auto", "off", "shadow", "on"), default="off",
                    help="A quick decision about every line near Loopy: whom it is for, and which look or small movement it asks for. shadow only "
-                        "writes it down beside the rules, on gives it a word in whom a line is for and begins plain looks. --decider says who makes it")
+                        "writes it down beside the rules, on gives it a word in whom a line is for and begins plain looks. With gemini it also tells from any words that somebody lifts her, shows her something or has had "
+                        "enough of a game on her chest. --decider says who makes it. auto, which older profiles have, is the same as off: nobody's words go to Google for it before somebody has chosen that")
     p.add_argument("--decider", choices=("gemini", "own"), default="gemini",
                    help="Who makes the quick decision. gemini: Gemini Decision 2. The words of the last lines go to Google for it, with how many people are in view, "
                         "where the voice comes from and whether whoever speaks looks at her. The names of people she knows become letters, also of those who aren't there. "
@@ -353,9 +354,23 @@ def asks_openai(args: argparse.Namespace) -> list[str]:
                                          for name in ("deep_thought", "inner", "curious", "draws", "places"))) if there]
 
 
+def _settle(args: argparse.Namespace, saved: bool) -> None:
+    """What "auto" comes to. With the new body it is on where that asks no service which somebody has not chosen. It means nothing to the old one."""
+    stream, sees = args.body_motion == "stream", not args.no_camera
+    if args.held == "auto":
+        args.held = "on" if stream and sees else "off"
+    if args.keeps_looking == "auto":
+        args.keeps_looking = "on" if stream else "off"
+    if args.decide == "auto":  # the last lines of the talk go to Google with it, so somebody has to choose it
+        args.decide = "off"
+        if saved:  # ``config.readiness`` says so, and ``config.effective`` leaves out what hangs on it
+            args.feel = args.inner = "off"
+
+
 def validate_args(args: argparse.Namespace, *, saved: bool = False) -> None:
     """``saved``: they come from a profile that was accepted once. Then a voice whose file has gone since is for ``config.readiness`` to tell, or no command could mend it."""
     from urllib.parse import urlparse
+    _settle(args, saved)
     if urlparse(args.hud_fibo_url).hostname not in ('localhost', '127.0.0.1', '::1'):
         raise ValueError('HUD FIBO must use a local service')
     if args.body_checkpoint is not None and args.body_controller != "gemma":
@@ -396,7 +411,8 @@ def validate_args(args: argparse.Namespace, *, saved: bool = False) -> None:
     if args.feel != "off" and args.decider == "own":
         raise ValueError("--feel needs --decider gemini: the small model has not learned how anything feels to her")
     if args.decide == "off" and (args.feel != "off" or args.inner != "off"):
-        raise ValueError("--feel and --inner need --decide shadow or on, which reads the lines and keeps the log")
+        raise ValueError("--feel and --inner need --decide shadow or on, which reads the lines and keeps the log. auto, which older profiles have, means off. "
+                         "Choose shadow or on, or set --feel off and --inner off as well")
     if args.will == "on" and (args.live_model not in PLAY_MODELS or args.body_motion != "stream" or args.character != "new"):
         raise ValueError("--will needs GPT-Live or Gemini Live 1, --body-motion stream and --character new")
     if args.her_memory != "off" and (args.live_model not in PLAY_MODELS or args.body_motion != "stream" or args.talk_notes != "on" or args.keepsake == "off"):

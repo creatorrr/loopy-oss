@@ -4,10 +4,10 @@ import json
 
 import pytest
 
-from loopy.providers.gpt_intent import local_request
 from loopy.providers.memstore import MemStore, NoIssue, UnknownThread
 from loopy.providers.rollups import RollupChange
 from loopy.runtime.tools import runtime_tools
+from tests.old_requests import local_request
 from tests.test_gemini_runtime import until
 from tests.test_gpt_live import rig
 
@@ -190,10 +190,3 @@ async def test_live_rollup_confirmation_is_one_shot_in_the_same_conversation(cas
         peer.function("memstore_rollups", 1900, action="confirm")
         await asyncio.sleep(.01)
         assert len(store.calls) == (4 if case == "confirmed" else 2)
-
-
-@pytest.mark.parametrize("text", ["Don't cancel the Rockets digest", "Pause my rollup", "He said confirm rollup",
-                                  "Create a rollup on gardens at 7", "Create a rollup on food daily at 19 AM",
-                                  "Preview my books and movies rollup", "If I cancel the team rollup"])
-def test_ambiguous_or_incomplete_changes_are_never_actions(text):
-    assert local_request(text) is None

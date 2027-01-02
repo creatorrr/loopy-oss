@@ -356,6 +356,20 @@ def test_asleep_does_not_mean_disabled_and_stale_does_not_mean_active():
     assert next(r for r in stale if r['key'] == 'motion')['state'] == 'Unknown'
 
 
+@pytest.mark.parametrize('more', [{}, {'body_motion': 'stream'}, {'body_motion': 'stream', 'live_model': 'gemini-3.8-flash-live-preview'}, {'body_motion': 'stream', 'held': 'off', 'web': 'off'},
+                                  {'held': 'off', 'keeps_looking': 'off', 'web': 'off'}], ids=['plans', 'stream', 'another voice', 'stream, two off', 'plans, all off'])
+def test_what_is_on_auto_is_listed_as_the_app_has_it(more):
+    from loopy.runtime.arguments import validate_args
+    settings = config.play_defaults() | more
+    validate_args(args := config.namespace(settings))
+    rows = {r['key']: r for r in config.feature_rows(settings, settings, {'state': 'engaged'})}
+    switches = [r['key'] for r in config.catalog() if r['choices'] and {'auto', 'off'} <= set(r['choices']) and r['key'] != 'quick_ears']
+    assert {'held', 'keeps_looking', 'web', 'decide'} <= set(switches)
+    assert {key: rows[key]['state'] for key in switches} == {key: 'Off' if getattr(args, key) == 'off' else 'Active' for key in switches}
+    assert all(rows[key]['applied'] == settings[key] for key in switches)  # what was chosen stays to be read
+    assert rows['quick_ears']['state'] == ('Active' if settings['body_motion'] == 'stream' else 'Off')  # the app looks at the body when it opens them
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize('broken', [None, '{', '{"id": "marin", "prompt": "x"}'])
 async def test_a_saved_voice_that_is_gone_stops_play_with_its_reason_and_no_other_command(paths, tmp_path, monkeypatch, broken):

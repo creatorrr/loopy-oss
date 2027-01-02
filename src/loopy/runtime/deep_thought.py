@@ -29,7 +29,7 @@ from loopy.providers.gpt_context import APPEND_BYTES, excerpt
 from loopy.providers.thoughts import LONGEST_S, Names
 
 LOG = logging.getLogger("loopy.thought")
-APART_S = 600.  # nobody has asked her to think, so it is no more often than this
+APART_S = 600.  # what she wants to think over herself, since nobody has asked, is no more often than this
 PAUSE_S = 4.  # sooner than this no thought comes, however quick it was. Her body has only just looked away
 AWAY_S = 6.  # and once she has, she stays there for so long, unless somebody speaks: her head needs three seconds to get there
 SIGN_S = 10.  # nobody has heard from her for so long
@@ -40,12 +40,8 @@ WEIGHS_S = 4.  # by then the small model has said whether they still wait
 REMEMBERS_S, FITS, AT_MOST = 1.5, .45, 3
 POSE_S = 24.
 RIPE_S = 900.
-USD = 1.  # in one run of the app, which is some thirty thoughts. A television that asks what she thinks would never come to an end
-BEFORE_S = 25.  # what people said so shortly before belongs to what they want from her now
+USD = 10.  # in one run of the app, which is some three hundred thoughts. Any words may start one, so a television that goes on asking has to come to an end
 MARK = "[YOUR THOUGHT]"
-ASKED = re.compile(  # whoever says one of these wants her to think, or asks for more than a quick line
-    r"(?<!\w)(?:think (?:about|over|hard|again|of (?:it|this|that)|(?:it|this|that) (?:over|through))|have a (?:real |proper |good )?think|(?:real|proper|deep) thought|ponder|mull|chew on|sleep on it|take your time|no rush|honest(?:ly)?|truthfully"
-    r"|what do you (?:really |actually )?(?:think|make of)|do you (?:really )?think|your (?:opinion|view|take|advice)|riddle|puzzle|brain ?teaser|(?:should|shall) (?:i|we|he|she|they)|would you rather|what would you do|you decide|figure (?:it|this|that)? ?out)(?!\w)", re.I)
 LEAVE = re.compile(  # as a sentence of its own. "It doesn't matter to the anchor" and "I'd never forget that foghorn" add something to the question, and those the small model weighs
     r"(?:^|[.!?,;–—])\s*(?:(?:oh|ah|no|nah|well|actually|okay|ok|hey|loopy|just|please|you know what|it)\W+)*(?:(?:be quiet|shut up|hush|(?:stop|enough) thinking)(?!\w)"
     r"|(?:never ?mind|forget (?:it|about it|that)|don['’]?t (?:bother|worry about it)|(?:doesn['’]?t|does not) matter|leave it|drop it)(?:\W+(?:loopy|then|now|any ?more|anyway|please|okay|ok|after all|thanks?|thank you))*\s*(?:$|[.!?,;–—]))", re.I)
@@ -118,12 +114,11 @@ class DeepThought:
         now, asked = p.clock(), " ".join(question.split())
         if self.now is not None and (self.now.cap is cap or same(asked, self.now.asked)):
             return dict(accepted=True, status="pending", result=UNDER_WAY)
-        wants = " ".join(c.text for c in p.functions.turns if c.hers is None and c is not cap and 0 <= cap.at - c.at < BEFORE_S) + f" {cap.text}"  # people's own words. Her helper writes "should she" by itself
-        spent = getattr(self.thinker, "usd", 0.) >= USD
-        if spent or cap.hers is not None or not ASKED.search(wants):
-            if spent or now - self.unasked_at < APART_S or self.now is not None:
-                self.counts["refused"] += 1
-                return dict(accepted=False, status="not_now", result=ENOUGH)
+        herself = cap.hers is not None  # what somebody else has said is worth a thought whenever her helper thinks so, whatever words it had
+        if getattr(self.thinker, "usd", 0.) >= USD or herself and (now - self.unasked_at < APART_S or self.now is not None):
+            self.counts["refused"] += 1
+            return dict(accepted=False, status="not_now", result=ENOUGH)
+        if herself:
             self.unasked_at = now
             self.counts["herself"] += 1
         if self.now is not None:

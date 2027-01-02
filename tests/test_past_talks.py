@@ -721,14 +721,20 @@ def test_which_question_goes_where(question, first):
     assert Talks.first(None, dict(question=question)) is first and Talks.first(None, dict(question="Who won?", when="Monday"))
 
 
+@pytest.mark.parametrize("question", ["What was that thing with the ferry?", "What did Ada say about the windmill?"])
+def test_her_helper_says_which_question_goes_where_whatever_its_words(question):
+    assert Talks.first(None, dict(question=question, exact=True)) and not Talks.first(None, dict(question=question, exact=False))
+    assert Talks.first(None, dict(question=question, exact=False, said_by="Ada"))
+
+
 def test_without_the_switch_her_helper_hears_nothing_of_it():
     from loopy.providers import gpt_tools
     from loopy.providers.gpt_live import GPTConfig
     config = GPTConfig(gemma_body=True, conversational_body=True)
     one = lambda **more: next(t for t in gpt_tools.catalog(config, {"runtime_sleep"}, composes=True, memory=True, **more) if t["name"] == "think_back")  # noqa: E731
     assert list(one()["parameters"]["properties"]) == ["question"] and one()["strict"] and one()["description"] == gpt_tools.THINK_BACK
-    assert list(one(talks=True)["parameters"]["properties"]) == ["question", "said_by", "when"] and one(talks=True)["parameters"]["required"] == ["question"]
-    assert len(json.dumps(one(talks=True))) - len(json.dumps(one())) < 90 * 4.3
+    assert list(one(talks=True)["parameters"]["properties"]) == ["question", "said_by", "when", "exact"] and one(talks=True)["parameters"]["required"] == ["question"]
+    assert len(json.dumps(one(talks=True))) - len(json.dumps(one())) < 140 * 4.3
 
 
 async def test_with_the_switch_she_asks_herself_first_and_sends_nobody_to_the_one_who_said_it(memory):

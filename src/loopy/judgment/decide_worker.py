@@ -88,9 +88,9 @@ class Decision:
         return row
 
 
-def main():
+def main(decision=Decision):
     os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", TOKENIZERS_PARALLELISM="false")
-    decide = Decision(sys.argv[1])
+    decide = decision(sys.argv[1])
     for length in LENGTHS * 2:  # the first pass of each length is slow
         decide(dict(talk=["person 1: Hello"], last_line=dict(who="person 1", words="how are you", finished=True), now={}), length=length)
     print(json.dumps({"names": [(name, option) for name, options in NAMES.items() for option in options], "device": decide.device}), flush=True)

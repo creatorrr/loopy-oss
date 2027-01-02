@@ -96,7 +96,7 @@ def quick_with(table, feel="shadow", mode="shadow"):
 def test_off_asks_what_it_always_asked():
     quick, ears = Quick(Answers({"Hello": {}}), "shadow"), room("Hello")
     goes(quick, ears, 2.1, 2.7)
-    assert quick.questions is QUESTIONS and quick.mood.at(3.).word == "fine" and not quick.happened.notes and quick.second is None and "feel" not in quick.status()
+    assert quick.questions == QUESTIONS and quick.mood.at(3.).word == "fine" and not quick.happened.notes and quick.second is None and "feel" not in quick.status()
 
 
 def test_the_log_knows_her_mood_and_whose_it_is_and_no_name_leaves_the_house():

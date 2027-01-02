@@ -136,7 +136,7 @@ def copy_tree(tree: Path, place: Path, keep_s=6 * 3600.) -> Path:
 # The settings and one run -------------------------------------------------------------------------
 
 
-def choose(motion="stream", *, fake=False, live_model="gpt-live-1.2", thinking_level="MINIMAL", proactive_video="off", vad_silence_ms=None, character="classic", place="auto", reserve_ms=800, hats="off", asleep=False, decide="off", decider="gemini", mouth="clean", voice="marin", will="off", helper="hosted", helper_model="gpt-6.2-astra", helper_tier="ultrafast", feel="off", inner="off", glide="off", body_sounds="off", keeps_looking="off", held="off", patience="off"):
+def choose(motion="stream", *, fake=False, live_model="gpt-live-1.2", thinking_level="MINIMAL", proactive_video="off", vad_silence_ms=None, character="classic", place="auto", reserve_ms=800, hats="off", asleep=False, decide="off", decider="gemini", mouth="clean", voice="marin", will="off", helper="hosted", helper_model="gpt-6.2-astra", helper_tier="ultrafast", feel="off", inner="off", glide="off", body_sounds="off", keeps_looking="auto", held="auto", patience="off"):
     """This tree's own defaults for the Mac with everything new switched on, never what the owner has saved."""
     from loopy.perception import faces
     from loopy.runtime.config import play_defaults, validate
@@ -777,7 +777,7 @@ def digest(folder: Path):
 
 def pinned(settings):
     """The models of this run, each with its folder and the digest that was tried."""
-    return PINNED | dict([DECIDES] if settings.get("decide", "off") != "off" and settings.get("decider") == "own" else [])
+    return PINNED | dict([DECIDES] if settings.get("decide", "off") in ("shadow", "on") and settings.get("decider") == "own" else [])
 
 
 def installed():
@@ -1695,10 +1695,11 @@ def arguments():
                    "Everybody in the room can read it, and her voice at OpenAI is told. You need the screen for it (docs/operation.md), and loopy chest --at learns where it is")
     p.add_argument("--draws", choices=("off", "on"), default="off", help="she draws on that screen, when somebody asks her to or because she likes to. OpenAI gets a sentence for it, and a picture of her camera if it is somebody or something before her. "
                    "About 7 cents each. With --chest")
-    p.add_argument("--keeps-looking", choices=("off", "on"), default="off", help="what somebody asks her to look at she goes on looking at until they release her. Robotics ER gets a picture now and then to look for what is lost. Without LOOPY_ER_PAID_TIER=1 only a view or a direction counts")
-    p.add_argument("--deep-thought", choices=("off", "on"), default="off", help="what deserves more than a quick line she goes quiet over, and a stronger model at OpenAI thinks it through for her, with the last minutes of the talk. About three cents each time")
+    p.add_argument("--keeps-looking", choices=("auto", "off", "on"), default="auto", help="what somebody asks her to look at she goes on looking at until they release her. auto: on with her new body, off with --plans. "
+                   "Robotics ER gets a picture now and then to look for what is lost. Without LOOPY_ER_PAID_TIER=1 only a view or a direction counts, and nothing is sent")
+    p.add_argument("--deep-thought", choices=("off", "on"), default="off", help="what deserves more than a quick line she goes quiet over, and a stronger model at OpenAI thinks it through for her, with the last minutes of the talk. About three cents each time, and ten dollars at most in one run")
     p.add_argument("--patience", choices=("off", "some", "on"), default="off", help="the beginning of a reply waits until they have finished, and is dropped unheard if they go on. on also hears a sentence that is still open. Without the quick words' model it does nothing")
-    p.add_argument("--held", choices=("off", "log", "on"), default="off", help="she knows by their words and the motion sensor in her head that somebody has her in their hands, and keeps her body still for them until she stands. "
+    p.add_argument("--held", choices=("auto", "off", "log", "on"), default="auto", help="she knows by their words and the motion sensor in her head that somebody has her in their hands, and keeps her body still for them until she stands. auto: on with her new body, off with --plans. "
                    "log only writes down what she would have known")
     p.add_argument("--glide", choices=("off", "ways", "all", "one", "fall"), default="off", help="no creeping: slow ways of the head are rested out and gone in one go. all: her breath too. one: a long way never in two goes. fall: and down with a slow start and a quick end")
     p.add_argument("--feel", choices=("off", "shadow", "on"), default="off", help="with --decide: how she feels and why. shadow is only written down, on corrects the sulking of the body as well. "
@@ -1710,7 +1711,7 @@ def arguments():
     p.add_argument("--helper-model", choices=("gpt-6.2-astra", "gpt-6.2-sol"), default="gpt-6.2-astra", help="who that model is. Sol costs a quarter of Astra")
     p.add_argument("--helper-tier", choices=("ultrafast", "priority", "default"), default="ultrafast", help="how fast it is asked to be. default costs a third, and its call comes a quarter of a second later. From 1 March 2027 ultrafast costs twice as much")
     p.add_argument("--decide", choices=("off", "shadow", "on"), default="off", help="shadow: a quick decision about every line is asked for and only written down. "
-                   "on: it has a word in whom a line is for, and she looks at once where somebody plainly asks her to.")
+                   "on: it has a word in whom a line is for, and she looks at once where somebody plainly asks her to. With gemini any words will also do for lifting her, for showing her something and for ending the chest game. Off until you choose it, also with a paid key")
     p.add_argument("--decider", choices=("gemini", "own"), default="gemini", help="who decides. With gemini the last lines of the talk go to Google, with how many people are in view, where the voice comes from and "
                    "whether whoever speaks looks at her. The names of people she knows become letters, also of those who aren't there, and every other name goes along. It needs LOOPY_ER_PAID_TIER=1 and GEMINI_API_KEY. "
                    "Ask everybody in the room first. own is a small model in decide/own beside the line reader, which is not supplied. With it nothing leaves the Mac for that")

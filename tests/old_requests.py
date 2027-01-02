@@ -1,4 +1,4 @@
-"""Legacy grammar for offline comparisons. Play never imports this module."""
+"""What the app once made of plain requests by their words alone. Loopy hasn't got it any more, and some tests still write their requests with it."""
 import re
 
 from loopy.contracts.embodiment import PERFORMANCES

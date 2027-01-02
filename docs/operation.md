@@ -156,10 +156,10 @@ and simulator accept `--speech-gestures auto|playful|checkpoint`.
 
 | Option | What it adds | Good to know |
 |---|---|---|
-| `--line-reader DIR` | What a line is for, such as a joke or bad news | Needs Python with torch and transformers, `--line-reader-python` |
-| `--look-reader DIR` | What only pictures show, such as being petted, a thing held up or a pointing hand | Mac only, about 3 GB, `--look-reader-python` with mlx-vlm. It sometimes takes lifting a mug for reaching out to Loopy |
+| `--line-reader DIR` | What a line is for, such as a joke or bad news | Needs Python with torch and transformers, `--line-reader-python`, or [less for a converted one](#models-without-pytorch) |
+| `--look-reader DIR` | What only pictures show, such as being petted, a thing held up or a pointing hand | On a Mac about 3 GB, `--look-reader-python` with mlx-vlm. On Linux and Windows a folder of GGUF files, [read by llama.cpp](#the-look-reader-on-linux-and-windows). It sometimes takes lifting a mug for reaching out to Loopy |
 | `--decide shadow --decider own --decider-model DIR` | Whom each line is for, and which look or small movement it asks for | **Not supplied**, and neither is the code that taught ours. Without one she says what is missing, and the rules judge alone. Nothing leaves the computer for it. `shadow` only writes it down, `on` lets it judge. Needs the Python of `--line-reader-python`. `--decider gemini`, the default, [asks Google](#conversation-settings) instead |
-| `--quick-words PYTHON` | What people say, about a second before the conversation has it | Python with mlx-audio, its model in `models` beside that environment. Only the body uses these words |
+| `--quick-words PYTHON` | What people say, about a second before the conversation has it | Python with mlx-audio, its model in `models` beside that environment, or [files for onnxruntime](#models-without-pytorch). Only the body uses these words |
 
 Loopy can tell when somebody looks into her eyes. Her camera sits between them. Run `~/.local/share/loopy/simulator-venv/bin/python -m loopy.perception.contact fetch` once on the Mac (11 MB). Without it she goes by the way a head points, as before. It works up to about a metre and a half. A screen that stands just above her head can pass for her eyes.
 
@@ -203,6 +203,31 @@ heartbroken using the same words. Try a calm reading too. Playful takes
 these directions for one reply. Normal conversation resumes afterward.
 The [desk trials](../research/measurements/stage-c-physical-2026-12-21.md)
 describe what to look for.
+
+#### The look reader on Linux and Windows
+
+`--look-reader` also takes a folder with `model.gguf`, `mmproj.gguf`, `heads.npz` and `reader.json`. **None of these files is supplied**, as no look reader is. The Python for it needs numpy and Pillow and nothing else.
+
+Unpack [llama.cpp's official release b13837](https://github.com/ggml-org/llama.cpp/releases/tag/b13837) into `llama.cpp` in that folder, or into `~/.local/share/loopy/llama.cpp`. Take the Vulkan one for any graphics card, or the CUDA one for NVIDIA with its `cudart` archive in the same place (CUDA 13.5 did not run with driver 580). It has to be this very release, because the worker calls its library directly. On Linux it needs `libgomp1`, and the Vulkan one `libvulkan1` too, which a small installation lacks.
+
+The 8-bit files were as good as the full ones and took 1.7 GB of the card. Without a graphics card an answer takes about two seconds on eight cores. That is too late to be of use, so leave the look reader out then.
+
+#### Models without PyTorch
+
+`LOOPY_BACKEND` lets converted files answer for the line reader, her own quick decision and the quick words, on Linux, Windows and Macs. Without it nothing changes. **No converted file is supplied.** [`tools/dev/onnx`](../tools/dev/onnx/README.md) makes the ONNX ones from models that you have. Nothing here makes the GGUF ones.
+
+| `LOOPY_BACKEND` | What it takes from the model's folder | What the Python needs |
+|---|---|---|
+| `onnx`, line reader and quick decision | `model.onnx`, beside the model's `tokenizer.json`, `config.json` and `reader.json` or `about.json` | onnxruntime, tokenizers and numpy, in `--line-reader-python`. The app's own lacks only tokenizers |
+| `onnx`, quick words | `encoder.onnx`, `pieces.onnx` and `tokens.txt`, in the folder where the Mac's model lies: `models/animaslabs_nemotron-speech-streaming-en-0.6b-mlx-8bit` beside the environment of `--quick-words` | onnxruntime and numpy, in that environment |
+| `gguf`, line reader and quick decision | `model.gguf` and `head.npz`, beside the same small files, and the llama.cpp above | tokenizers and numpy, for a graphics card of any maker |
+| `auto` | Whatever is there, ONNX first. A Mac with Apple silicon stays as it is | As above |
+
+Without a graphics card give `gguf` the 8-bit file under that name, since the 16-bit one takes several times as long. Where there is nothing converted, the log says so and the usual worker tries.
+
+Set it in the environment that starts Loopy, because `.env` doesn't count for it. `loopy play` leaves a manager in the background, which keeps the environment of its first start, also after `loopy end`. So after a change put her away with `loopy end`, end the manager with `pkill -f 'loopy.operator.cli manager'`, and only then say `loopy play`.
+
+`runtime/backends.py` is the one place that decides this. If the log says again and again that a reader stopped, start its worker yourself and read what is missing: `PYTHON -I -u src/loopy/judgment/onnx_worker.py FOLDER`.
 
 #### Try the learned speech and mirroring models
 
@@ -518,10 +543,16 @@ it asks the robot, once for each such question. What it finds goes to her voice 
 
 With GPT-Live and the streaming body, a quick decision can be asked for about every line that is said near Loopy and about every sentence of her own: whom it is for, and which look or small
 movement it asks for. `--decide shadow` (or `--set decide=shadow`) only writes the answer into the log (`loopy.decide`, without the words), beside what the rules made of the line, and changes nothing.
-With `--decide on` it has a word in one thing, whom a line is for. Her voice is never held back from a line that it finds rather for her than not, and a plain no keeps her quiet. Between the two the rules
+With `--decide on` it has a word in whom a line is for. Her voice is never held back from a line that it finds rather for her than not, and a plain no keeps her quiet. Between the two the rules
 go on. A look that somebody asked her for is dropped as said to others only if both say so. She also begins a plain look sooner, to a side or to whoever speaks. In talks with the real voice that took about 1.7 s
 after the last word, and 3.6 s with the backend. The backend keeps all its tools, and whichever of the two is first looks. While music plays only "look at me" is begun like that, since a turn ends a dance
-and may be sung. Movements and her own words are only written down. If there is no answer, the rules and the backend do it all as before. `--decide off` is the default.
+and may be sung. Movements and her own words are only written down. If there is no answer, the rules and the backend do it all as before.
+
+From Gemini she also learns with `--decide on` that somebody [takes her in their hands](#in-somebodys-hands) or sets her down, that her eyes are to [stay on something](#what-somebody-asks-her-to-watch) or may leave it, and that somebody has had enough of the
+[game on her chest](#the-screen-on-her-chest). Any words will do for these three. Without it only certain words count. They are asked with the same lines, so nothing more is sent for them.
+
+`--decide off` is the default everywhere, also with a paid key, because the words of everybody near Loopy go to Google with it. `auto` in an older profile means off as well. The profile still loads, `loopy status` says that nobody has chosen it yet, and `--feel` and `--inner` wait with it.
+If one of those two is on in it, `loopy apply` refuses every other change until you choose: `--set decide=on`, or all of `--set decide=off --set feel=off --set inner=off`.
 
 Who decides is `--decider`. `gemini` is the default. `--decider own --decider-model DIR` asks a small model on this computer instead, and nothing leaves it for that. It needs no Google project and costs nothing, and `--feel` doesn't work with it. **Such a model is not supplied.** If it's missing, Loopy
 says so and the rules go on alone, as with `--decide off`: a plain look then takes two seconds or more. `loopy play` leaves `--inner` off then as well. `tools/robot/launch.sh` names what is missing and doesn't start.
@@ -795,7 +826,7 @@ Asked who was here, how many or when, or where a present is, she is told to say 
 
 ### What was said on other days
 
-With `--history on` beside `--her-memory` (`--history on --memory read` for `tools/robot/launch.sh`) Loopy finds the exact words of earlier talks when somebody asks what was said, by whom, or on a certain day. What she knows of people and of herself still comes
+With `--history on` beside `--her-memory` (`--history on --memory read` for `tools/robot/launch.sh`) Loopy finds the exact words of earlier talks when somebody asks what was said, by whom, or on a certain day. Her helper decides which questions are for them, however they are asked. What she knows of people and of herself still comes
 from [her book](#her-book-a-memory-from-before-today).
 
 **Off is the default. This makes what people have said near her searchable, word for word. Ask everybody at home first**, also about the talks that are recorded already, and tell whoever comes by while it's on. If one of you would rather not, leave it off.
@@ -894,7 +925,7 @@ Look at the terms of a paper first. Some allow only personal reading, and she gi
 ### Going quiet to think
 
 Off by default. With `--deep-thought on` (or `--set deep_thought=on`), GPT-Live and the streaming body, Loopy can go quiet over what deserves more than a quick line: a riddle, a hard choice, "what do you think, honestly?". A stronger model thinks it through for her, in about six seconds and 25 at
-most, and her body looks away meanwhile. After ten seconds she gives a small sign of life. Then she says in her own words where she comes down. If you've gone on to something else, she keeps it until you ask. "Never mind" ends it. Without being asked she does this once in ten minutes at most.
+most, and her body looks away meanwhile. After ten seconds she gives a small sign of life. Then she says in her own words where she comes down. If you've gone on to something else, she keeps it until you ask. "Never mind" ends it. Her helper decides what is worth it, whatever the words were. What she wants to think over herself comes once in ten minutes at most.
 
 | What goes out | To whom |
 | --- | --- |
@@ -902,7 +933,7 @@ most, and her body looks away meanwhile. After ten seconds she gives a small sig
 | The question, and what was said since | OpenAI, GPT-6 Luna, which tells whether you still want it |
 
 OpenAI is asked not to store that. The names of people she knows become "person 1" and so on, and every other name goes along as it was heard. With `--her-memory` earlier lines that were told in confidence stay out, but the question itself goes, also if it is one. Without it she knows of no confidence, and
-all of those minutes go. If somebody has come in since something in it was told in confidence, she lets the thought go and says nothing of it. It costs about three cents each time, and stops at a dollar until the app starts again.
+all of those minutes go. If somebody has come in since something in it was told in confidence, she lets the thought go and says nothing of it. It costs about three cents each time, and stops at ten dollars until the app starts again.
 
 ### The noises of her body
 
@@ -922,17 +953,23 @@ at any hour, as soon as nobody speaks. A stop ends movement and noise together. 
 
 ### What somebody asks her to watch
 
-Off by default. With `--keeps-looking on` (or `--set keeps_looking=on`) and the streaming body she goes on looking at a
+On by itself with the streaming body, unless you say `--keeps-looking off` (or `--set keeps_looking=off`). She goes on looking at a
 thing or a view that somebody has asked her to look at: "look at the lighthouse", "keep looking at the kite", "what a
 view". **For a thing she also needs the object search by Robotics ER**, which is off until you set `GEMINI_API_KEY` and
 `LOOPY_ER_PAID_TIER=1` ([setup](start.md#first-install)), or in a saved profile `er=on`, `er_track=on` and `er_paid_tier=true`.
 Without it she can't look for a thing or follow it, and only stays with a view or a direction that she has turned to for somebody.
+**Then no picture goes anywhere for this.**
 
 When the tracker loses a thing that stood still she stays with its place, breathing and with her judgment awake,
 and Robotics ER is asked in the background, ever more seldom, whether it is there. **Each time one picture of the room goes to
 Google for it**, every 30 seconds at most after the first few. A camera that is silent for a moment
 has lost nothing. It ends with "look at me", "you may look away", any other wish, a stop or sleep, and with her name,
 unless that comes with a question about what she looks at ("Loopy, which one is yours?") from whoever shows it to her.
+With `--decide on` by Gemini other words do as well: "see what I have carved", and "that's enough scenery" ends it.
+A profile that was saved while this was off by default keeps its `off` until you set `keeps_looking=auto`. One from before the switch
+existed says nothing about it, so with the streaming body it's on after the update, and with the object search the pictures go to Google
+as above. Set `keeps_looking=off` if you don't want that.
+
 By herself she comes back after about a minute without a word (two at a view, and one more while something changes there),
 when people have spoken of other things for about 20 seconds (45 at a view, and 30 more after "keep looking"), and
 15 seconds into a song, to which she would dance, and after five minutes in any case. Whoever begins to speak or comes
@@ -982,12 +1019,15 @@ counts under `live_media.patience`.
 
 ### In somebody's hands
 
-Off by default. With `--held on` (or `--set held=on`), the streaming body and a camera, she knows that somebody has her in
+On by itself with the streaming body and a camera, unless you say `--held off` (or `--set held=off`). She knows that somebody has her in
 their hands. It begins with words about it ("may I pick you up", "I'm carrying you over") within a minute and an alarm of the
-motion sensor in her head, and never while a dance or a song runs. Until she stands again her torso stays as it is. She breathes,
+motion sensor in her head, and never while a dance or a song runs. That is judged on this computer. Where you have chosen `--decide on`
+with Gemini, she also understands it in other words ("up you go"). Until she stands again her torso stays as it is. She breathes,
 her ears live, her head looks 15 degrees aside at most by herself and 40 when somebody asks, and she neither dances nor dreams.
 "I'm setting you down" makes her still until she stands. Her voice at OpenAI is told once that she is held and once that she stands,
-with the turn that was left over. **A lift without a word isn't noticed**, and words that it doesn't know don't count.
+with the turn that was left over. **A lift without a word isn't noticed**, and without that decision words that it doesn't know don't count.
+A profile that was saved while this was off by default keeps its `off` until you set `held=auto`. One from before the switch existed
+says nothing about it, so with the streaming body and a camera it's on after the update. Set `held=off` if you don't want that.
 
 It ends when she can feel that she stands. For that all of her rests for a moment every ten seconds, since her own breath shakes
 the sensor far more than calm hands do ([how](../src/loopy/perception/held.py)). When neither hands nor a desk were felt for 150
@@ -1031,7 +1071,7 @@ GPT-Live and `--body-motion stream` it shows one thing at a time, by rank:
 | “Put ‘soup at eight’ on your chest.” “Take it down.” | What somebody dictates, in their words, with the day and the time. It stays until somebody takes it down, also while she sleeps and after Play has ended. |
 | “Write something on your screen.” | Words of her own, whatever she likes, under “Loopy says:”. She may also do it unasked. They step aside for a game and while she sleeps, and go when Play ends. With the next Play they come back. |
 | “Draw me.” “Draw something.” | With `--draws on`, a small picture of her own with a title in her hand, some 10 to 15 seconds later. She may also draw unasked. It stands until something else is wanted there, a game begins or she sleeps, and is kept nowhere. |
-| “Let's play the chest game.” | A word that everybody can read and she can't. She asks yes-or-no questions. The card goes when she says the word, gives up, or somebody says “that's it”. |
+| “Let's play the chest game.” | A word that everybody can read and she can't. She asks yes-or-no questions. The card goes when she says the word, gives up, or somebody says “that's it”. With `--decide on` by Gemini it also goes once somebody has had enough, however they say so. |
 | “Go to sleep.” | “Not in.” in her own hand, and that “Hey Loopy” counts as knocking, if the wake phrase is on. |
 | otherwise | Her lighthouse. |
 
@@ -1050,7 +1090,7 @@ kept in `~/.local/share/loopy/chest/chest.json`, for your user alone, until some
 OpenAI is asked not to store any of it. Nothing of that photo is in the drawing. A drawing took 6 to 14 seconds in our trials and costs about 7 cents, and after two dollars in a day her pencils are blunt. What
 somebody has dictated steps aside for a drawing only if they say that it may.
 
-She proposes the game once in a visit at most. By itself nothing changes while somebody is on the telephone or in a video call, as far as
+She offers the game now and then, ten to seventeen minutes apart, and stops once nobody has taken up two offers in a row. By itself nothing changes while somebody is on the telephone or in a video call, as far as
 she can tell from what is said. The word for the game stands in no log, no status and no answer of a function until the
 game is over, and until then the voice gets no camera picture, because there may be a mirror.
 

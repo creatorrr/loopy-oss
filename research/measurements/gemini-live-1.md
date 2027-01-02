@@ -89,6 +89,13 @@ GPT-Live had misses of its own in the same scripts. It spoke three times while p
 moved twice without being asked there, got three of eleven corrected stories wrong, and once said that it couldn't tell
 the town just before it named it.
 
+## Why GPT-Live stays the choice
+
+Loopy stands among people who also talk with each other. OpenAI made [a comparison](https://openai.com/index/introducing-gpt-live-1-2/) with side
+conversations and background speech in it. There 94 % of them went well with GPT-Live 1.2 and 38 % with Gemini Live 1, though OpenAI judged its own model. Artificial Analysis, [who measured both](https://artificialanalysis.ai/speech-to-speech),
+had Gemini far ahead in the time to a first sound when we looked on 30 December 2026, and GPT-Live ahead in tasks with tools and in going on through a listener's "yeah". GPT-Live also takes
+[quiet facts from the app](https://developers.openai.com/api/docs/guides/live-conversations) in the middle of a talk, such as what the motors really did, and for Gemini Live 1 we found no documented way to do that. None of these tests has a body in it.
+
 ## A picture in an answer
 
 Gemini sees a photo of her album reliably only if it comes inside the answer of the function that looked

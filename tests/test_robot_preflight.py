@@ -21,6 +21,8 @@ import numpy as np
 import pytest
 
 from loopy.devices.devices import owner_lock_path
+from loopy.runtime.arguments import validate_args
+from loopy.runtime.config import namespace
 from tools.robot import preflight as day
 
 ENGAGED = dict(state="engaged", body=dict(state="awake"))
@@ -245,7 +247,7 @@ def test_the_run_has_everything_new_and_nothing_that_the_owner_saved(monkeypatch
     assert day.remembering(day.choose(), "off", curious="on")["curious"] == "off"
     up = "--robot", TEST_HOST, "--yes-the-robot-is-clear", time.strftime("%H:%M")
     assert all(f"{what} " in day.refused(args(*up, what, "on")) for what in ("--curious", "--history"))  # which both ask her memory
-    assert (chosen["held"], args().held, *(day.choose(motion, held="on")["held"] for motion in ("stream", "plans", "none"))) == ("off", "off", "on", "off", "off")
+    assert (chosen["held"], args().held, *(day.choose(motion, held="on")["held"] for motion in ("stream", "plans", "none"))) == ("auto", "auto", "on", "auto", "auto")  # which is on with the new body alone
     assert (chosen["own_pictures"], chosen["draws"], args().own_pictures, args().draws) == ("off",) * 4
     assert all("need --album on" in day.refused(args(*up, what, "on")) for what in ("--draws", "--own-pictures"))
     # What is said near her goes to Google only when asked for and with paid billing, and never from a rehearsal or with the old body
@@ -255,8 +257,11 @@ def test_the_run_has_everything_new_and_nothing_that_the_owner_saved(monkeypatch
             day.choose(decide=how)
     monkeypatch.setenv("LOOPY_ER_PAID_TIER", "1")
     for how in ("shadow", "on"):
-        assert (chosen["decide"], day.choose(decide=how)["decide"], day.choose(decide=how, fake=True)["decide"]) == ("off", how, "off")
+        assert (chosen["decide"], day.choose(decide=how)["decide"], day.choose(decide=how, fake=True)["decide"], day.choose(fake=True)["decide"]) == ("off", how, "off", "off")
         assert (day.choose("plans", decide=how)["decide"], day.choose("none", decide=how)["decide"]) == ("off", "off")
+    for settings, comes_to in ((day.choose(), "on"), (day.choose("plans"), "off"), (day.choose("none"), "off")):  # here with paid billing, which alone chooses no quick decision
+        validate_args(starts := namespace(settings))
+        assert (starts.decide, starts.held, starts.keeps_looking) == ("off", comes_to, comes_to)
     felt = [(c["feel"], c["inner"]) for c in (chosen, day.choose(decide="on", feel="on", inner="look"), day.choose(decide="on", feel="on", inner="look", fake=True), day.choose("plans", feel="on", inner="look"))]
     assert felt == [("off", "off"), ("on", "look"), ("off", "off"), ("off", "off")] and (args().feel, args().inner) == ("off", "off")
     assert [day.rehearsed(m) for m in ("off", "read", "on")] == ["off", "read", "read"]  # and nothing that a rehearsal says is kept

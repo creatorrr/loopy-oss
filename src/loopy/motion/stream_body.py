@@ -714,13 +714,35 @@ class StreamBody:
         if run is not None and shows_it(text, new, run.thing) and (not self.music or now - self.talked_at < LATE_ASK_S):  # and no words of a song
             run.is_shown(now)
         if watch_this(text, new):
-            self.told_to_watch = now
-            if run is not None:
-                run.is_shown(now, keep=True)
-                if not run.lasting:
-                    run.last("view")
+            self._keeps_to_it(now, now)
         elif run is not None and look_away(text, new) and (self.judging is None or self.mind.ours(now - LATE_ASK_S, now)):
             self.look_away(now)
+
+    def _keeps_to_it(self, now, at):
+        """Somebody has asked her ``at`` that time to go on looking there."""
+        self.told_to_watch = max(self.told_to_watch, at)
+        if isinstance(run := self.run, Watch):
+            run.is_shown(now, keep=True)
+            if not run.lasting:
+                run.last("view")
+
+    def _signs(self, now):
+        """What the quick decision has found in a line of theirs about hands, eyes and the game on her chest. The plain words have had their say by then, at once and also when it doesn't answer."""
+        quick = self.mind.quick
+        while quick is not None and quick.signs:
+            sign = quick.signs.popleft()
+            at = now - max(0., quick.t - sign.ended)
+            if quick.mode != "on":
+                continue
+            if sign.of == "hands" and self.hands is not None:
+                self.hands.meant(now, sign.what, at)
+            elif sign.of == "eyes" and self.keeps_looking and sign.loopy >= .5:
+                if sign.what == "stay":
+                    self._keeps_to_it(now, at)
+                elif (watch := self.watch) is not None and at > (watch.began or now) and at > self.told_to_watch:
+                    self.look_away(now)
+            elif sign.of == "game" and (chest := getattr(self.policy.host, "chest", None)) is not None:
+                chest.enough(at)
 
     def leave(self):
         """She need not look there any more, and turns back from there without a stop."""
@@ -1631,6 +1653,10 @@ class StreamBody:
             self.mind.judge.read.watcher.answers = self.motion.expression.env.is_speaking(now + SOON_S)
             said = self.mind.step(now, self.stream, facing=(self.motion.pose.yaw, self.motion.pose.pitch),
                                   modes=self.policy.conversational_state(now)[2], held=held, asked=asked, about=self.about)
+        try:
+            self._signs(now)
+        except Exception as exc:  # each of them is taken off the list before it is looked at, so this one is gone
+            LOG.error("Nothing comes of what a line said about hands, eyes or a game (%s)", type(exc).__name__)
         if self.look_by is None and (self.thought is None or self.stream.stopped):
             self.look_by = now + FIND_S
         self.thought, self.thought_at = said, now

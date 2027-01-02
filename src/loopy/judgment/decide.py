@@ -6,6 +6,7 @@
     quick = Quick(decider, "shadow")    keeps up with the lines of a ``meant.Listener`` and writes down what it would have made of them
     Quick(decider, "on")                also has a word in ``meant``, and has ``deeds``: looks for the body, at once
     Quick(decider, .., feel="shadow")   asks with every line what it does to her, see ``mood``, and also after something that no line tells (``event``)
+    quick.signs                         whether a line tells that somebody takes her in their hands, what her eyes are to stay on, or that a game is over, whatever words it had. For the body
 
 It says what a line means and never moves anything itself. ``providers.decide.Decider`` does the asking. Where no answer comes in time, or
 none that is sure enough, ``meant`` and the voice's own helper judge as before.
@@ -94,6 +95,21 @@ QUESTIONS = {
     "wrong_name": dict(type="noul", instructions="The speaker says that Loopy has called somebody by a wrong name or taken them for somebody else. "
                        "'Not me' or 'not her' about where she should look is not that, nor is a thing she took for another."),
 }
+# Asked along with those of Gemini alone, since the small model has not learned them. ``Quick.signs`` passes on what comes of it, and nothing else hangs on it
+ALSO = {
+    "hands": dict(type="choice", instructions="Loopy is a thing that people can pick up and carry about. Does the speaker say in the last line that they, or somebody, take hold of Loopy herself or set her down, just now or in a moment?", criteria={
+        "no": "no, as in most lines: nobody touches her, she is to hold still, turn or dance by herself, it is about another thing or person, about her hat or her head alone, about another day, or only a manner of speaking",
+        "takes": "somebody is about to lift, hold, carry, move, shift or turn all of her, does it now, or asks her whether they may",
+        "puts_down": "somebody sets her down, or is about to: there you go, back on your desk"}),
+    "eyes": dict(type="choice", instructions="What does the last line want of Loopy's eyes?", criteria={
+        "no": "nothing, or no more than a turn of the head: look left, look at me, look at her, look around, look it up",
+        "stay": "that she looks at a thing, a picture, a screen or a view and goes on looking: they show her something, want her to watch it, or ask what she thinks of it as she looks",
+        "release": "that she need no longer look at what she was shown: that was all, you may look away now, look at me again"}),
+    "game": dict(type="choice", instructions="Loopy plays a guessing game with people: she asks yes-or-no questions to find a word that they can see and she can't. What does the last line do to that game?", criteria={
+        "goes_on": "it goes on, or the line is about something else: an answer to a question of hers, a hint, a laugh, not yet, almost, try again",
+        "over": "they end it: she has found the word or is close enough, or they have had enough, give up on her or want to do something else"}),
+}
+NOTHING = {"hands": "no", "eyes": "no", "game": "goes_on"}  # what most lines are
 HER_QUESTIONS = {
     "verb": dict(type="choice", instructions="The last line is Loopy's own. Does she say in it that she does something now, or will at once, that needs more than words? A manner of speaking, "
                  "a joke, what she did before, what she cannot do and an offer that waits for a yes are none.", criteria=VERBS | {
@@ -330,6 +346,15 @@ class Deed:
     relative: float | None = None  # a fresh left/right turn, in degrees, before it reaches the writer
 
 
+@dataclass(frozen=True)
+class Sign:
+    """What one of the questions of ``ALSO`` has found in a line that is over."""
+    of: str  # "hands", "eyes" or "game"
+    what: str
+    ended: float  # when the line was over, on the clock of the listener
+    loopy: float  # how likely it was for her
+
+
 @dataclass
 class _Asked:
     words: str
@@ -356,7 +381,7 @@ class Quick:
     def __init__(self, decider, mode="shadow", feel="off"):
         self.decider, self.mode, self.feel, self.mood = decider, mode, feel, mood.Mood()
         self.second = mood.Second(self.mood) if feel == "on" else None  # for ``feel.Feelings``
-        self.questions = QUESTIONS if feel == "off" else QUESTIONS | mood.QUESTIONS
+        self.questions = QUESTIONS | (ALSO if getattr(decider, "ANYTHING", False) else {}) | ({} if feel == "off" else mood.QUESTIONS)
         self.private = tuple  # called for more names that stay in this house: whoever she remembers may be spoken of without being here
         self.kept = None  # a ``mood.Kept``, if she has a book for the moments of her life
         self.heard = lambda at: True  # whether everybody who is here now was here then, too
@@ -366,6 +391,7 @@ class Quick:
     def wake(self):
         self.asked, self.known, self.told, self.done, self.since, self.ruled, self.waiting, self.names = {}, {}, {}, {}, {}, {}, deque(maxlen=8), []
         self.happened, self.counts = Happened(), dict(lines=0, same=0, hers=0, deeds=0)
+        self.signs, self.signed = deque(maxlen=8), {}  # what a line says of hands and eyes, and which lines have said so
         self.held = self.for_them = self.song = False  # whether somebody wants her to stay as she is, whether her last turn was asked for, and whether music plays
         self.voices, self.helped = {}, -math.inf  # whose face goes with a voice, and until when what was said has been answered with a look by the helper
         self.t, self.lines, self.asked_for = 0., {}, False
@@ -407,8 +433,11 @@ class Quick:
             if key[0] == "event":
                 self._touched(t, key, answers)
             elif (asked := self.asked.get(key)) is not None:
+                if key[0] == "room":
+                    self._sign(key, words, answers, asked.over)
+                    every, answers = answers, {k: a for k, a in answers.items() if k in QUESTIONS}
                 if self.feel != "off" and key[0] == "room":
-                    self.touches[key], answers = answers, {k: answers[k] for k in QUESTIONS}
+                    self.touches[key] = every
                     if self.second is not None and (line := listener.lines.get(key[1])) is not None:
                         self.second.judged(line, answers | self.touches[key], asked.at, asked.over)
                 decision = read(answers, words) if key[0] == "room" else read_hers(answers)
@@ -420,13 +449,24 @@ class Quick:
         for o in own:
             if (whole := o.get("whole")) and re.search(r"\w", whole) and o["ended"] < OLD_S:
                 self._ask(t, self._hers(t - o["ago"], whole), whole, True, lambda whole=whole, at=t - o["ago"]: moment(self._talk(listener, at), self._bare(whole, listener), who="Loopy"), HER_QUESTIONS)
-        for old in (self.asked, self.known, self.told, self.done, self.since, self.ruled, self.touches):
+        for old in (self.asked, self.known, self.told, self.done, self.since, self.ruled, self.touches, self.signed):
             for key in [k for k in old if t - k[1] > 60.]:
                 del old[key]
         for key in tuple(self.known):
             self._made_of(t, key, listener)
         if self.feel != "off":
             self._tell_mood(t)
+
+    def _sign(self, key, words, answers, over):
+        """Once for each line that is over: "let me get you" is about her hands, and "let me get you a ladder" is not."""
+        if not over or (line := self.lines.get(key[1])) is None or self.signed.get(key) == words:
+            return
+        for of in ALSO:
+            p = answers[of]["probabilities"] if of in answers else {NOTHING[of]: 1.}
+            if (what := max(p, key=p.get)) != NOTHING[of] and p[what] >= SURE:
+                self.signed[key] = words
+                self.signs.append(Sign(of, what, line.ended, answers["for_whom"]["probabilities"]["loopy"]))
+                LOG.info("A line at %.1f, %s: %s %.2f", key[1], of, what, p[what])
 
     def event(self, t, what):
         """Something has happened that no line tells: a song ends, somebody comes in. What that does to her is asked by itself."""

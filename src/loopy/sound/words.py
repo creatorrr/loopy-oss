@@ -17,7 +17,6 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import os
 import time
 from collections import deque
 from pathlib import Path
@@ -25,6 +24,7 @@ from typing import NamedTuple
 
 import numpy as np
 
+from loopy.runtime import backends
 from loopy.sound.room_worker import LOOP_S, MIC_LATE_S
 from loopy.sound.words_worker import FORGET, HEADER, OWN, QUIET, VOICE
 
@@ -57,7 +57,7 @@ class QuickWords:
         ``late_s`` and ``loop_s`` are those of ``RoomEars``.
         """
         model = model or Path(python).parent.parent.parent / "models" / MODEL
-        self.command = command or [str(python), "-I", "-u", str(WORKER), str(model)]
+        self.command = command or backends.command("words", python, WORKER, model)
         self.speaking, self.over_me, self.late_s, self.loop_s = speaking, over_me and speaking is not None, late_s, loop_s
         self.process = self.task = None  # the worker while it listens, and the task that keeps one
         self.why, self.lost, self.asked, self.since, self.run = "it has not started yet", 0, 0, -np.inf, 0
@@ -134,7 +134,7 @@ class QuickWords:
         return True
 
     async def _open(self):
-        env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG") if k in os.environ}  # nobody's keys
+        env = backends.around()
         process = await asyncio.create_subprocess_exec(*self.command, env=env, stdin=asyncio.subprocess.PIPE,
                                                        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
         try:

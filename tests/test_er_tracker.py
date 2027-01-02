@@ -364,7 +364,7 @@ async def test_primary_motion_preempts_an_object_track():
 async def test_spoken_stop_releases_the_tracking_writer_and_rejects_late_points(words, focus):
     from loopy.contracts.embodiment import valid_body_args
     from loopy.motion.body_policy import BodyPolicy
-    from loopy.providers.gpt_intent import local_request
+    from tests.old_requests import local_request
 
     async with output_rig() as (runtime, outputs, _audio, motion, _media):
         er = await embodied_track(runtime, outputs, motion)

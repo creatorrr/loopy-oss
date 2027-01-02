@@ -1,6 +1,7 @@
 """Whether somebody has her in their hands, from what people say, the alarms of the motion sensor and how the head sways. Nothing here decides what she does about it.
 
     held.hear(now, line, text)      all that somebody has said in this line so far, again with every new word
+    held.meant(now, what, at)       what the quick decision has understood of a line that ended ``at``, whatever its words were: "up you go"
     held.alarm(now, free, at_hat)   ``footing.Balance`` has felt that she was moved. ``free`` unless a dance or a song runs, whose shaking passes for that, and ``at_hat``
                                     while somebody puts her hat on or takes it off, which shakes her too
     held.feel(now, reading)         every reading of the sensor
@@ -112,6 +113,15 @@ class Held:
         if new[1] > before[1]:
             self.put_at = now
         if (new[0] > before[0] or new[1] > before[1]) and now - self.alarm_at < AFTER_S:
+            self._begin(now)
+
+    def meant(self, now, what, at):
+        """``what`` is "takes" or "puts_down". It comes about a second after the words, and counts from when they were said. Without an alarm it means nothing here either."""
+        if what == "takes":
+            self.carry_at = max(self.carry_at, at)
+        else:
+            self.put_at = max(self.put_at, at)
+        if at - self.alarm_at < AFTER_S and at > self.ended_at:
             self._begin(now)
 
     def alarm(self, now, free=True, at_hat=False):

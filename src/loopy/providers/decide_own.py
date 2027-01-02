@@ -18,14 +18,19 @@ from pathlib import Path
 from loopy.judgment import decide_worker
 from loopy.judgment.lines import LineReader
 from loopy.providers.decide import normalize
+from loopy.runtime import backends
 
 LOG = logging.getLogger("loopy.decide")
 
 
 def lacking(model, python):
-    """What is not there of her small model and of the Python that runs it, in words."""
+    """What is not there of her small model and of the Python that runs it, in words. A converted one (``runtime.backends``) has other files."""
     folder = Path(model or "nowhere").expanduser()
-    return [f"{name} in {folder}" for name in ("about.json", "model.safetensors") if not (folder / name).is_file()] + (
+    try:
+        files = {"onnx": ["model.onnx"], "gguf": ["model.gguf", "head.npz"]}.get(backends.chosen("decide", folder), ["model.safetensors"])
+    except ValueError as why:  # LOOPY_BACKEND names nobody
+        return [str(why)]
+    return [f"{name} in {folder}" for name in ("about.json", *files) if not (folder / name).is_file()] + (
         [] if python and shutil.which(Path(python).expanduser()) else [f"the Python {python}"])
 
 
@@ -39,7 +44,7 @@ class OwnDecider(LineReader):
     FOR_HER = .85
 
     def __init__(self, model, python, *, command=None):
-        super().__init__(model, python, command=command or [str(python), "-I", "-u", str(Path(decide_worker.__file__)), str(model)])
+        super().__init__(model, python, command=command or backends.command("decide", python, decide_worker.__file__, model))
         self.lacks = [] if command else lacking(model, python)
         self.asked = self.faults = 0
 

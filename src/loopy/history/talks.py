@@ -160,8 +160,8 @@ class Talks:
     # What comes back.
 
     def first(self, args):
-        """Whether this is a question for the talks before it is one for her book."""
-        return bool(args.get("said_by") or args.get("when") or WORDS.search(args["question"]))
+        """Whether this is a question for the talks before it is one for her book. Her helper knows, from whatever words, and says so with ``exact``."""
+        return bool(args.get("said_by") or args.get("when") or (args["exact"] if "exact" in args else WORDS.search(args["question"])))
 
     async def look(self, args, room, asker=""):
         self.counts["asked"] += 1

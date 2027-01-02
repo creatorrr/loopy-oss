@@ -211,6 +211,36 @@ def test_the_log_has_the_answer_the_rules_and_what_came_of_both(caplog):
     assert f"for her 0.05 (rules {rules.kind} {rules.points:.1f}, both unclear -1.5), none" in rows[0] and f"(rules {rules.kind} {rules.points:.1f}), none" in rows[1]
 
 
+class Anything(Answers):
+    """One that can be asked whatever one likes."""
+    ANYTHING = True
+
+
+UP = "Alright, up you go."
+
+
+@pytest.mark.parametrize("feel", ["off", "shadow"])
+def test_a_line_tells_the_body_of_hands_and_eyes_whatever_its_words(feel):
+    quick = Quick(Anything({UP: dict(hands="takes"), "Isn't that something?": dict(eyes="stay", for_whom=("others", .9)), "Hm.": dict(eyes=("release", .5)), "Enough riddles, the kettle sings.": dict(game="over")}), "on", feel)
+    ears = room(UP)
+    goes(quick, ears, 2.1)
+    assert not quick.signs  # it may go on: "let me get you a ladder"
+    goes(quick, ears, 3., 3.1, 3.2)
+    [sign] = quick.signs
+    assert (sign.of, sign.what, sign.ended) == ("hands", "takes", 2.) and sign.loopy > .9
+    goes(quick, room("Isn't that something?", ears=ears, began=4., ended=5.), 6., 6.1)
+    goes(quick, room("Hm.", ears=ears, began=7., ended=8.), 9., 9.1)
+    goes(quick, room("Enough riddles, the kettle sings.", ears=ears, began=10., ended=11.), 12., 12.1)
+    assert [(s.of, s.what, s.loopy > .5) for s in quick.signs] == [("hands", "takes", True), ("eyes", "stay", False), ("game", "over", True)]
+    assert quick.known["room", 1.][0].kind == LOOPY  # and all the rest is known as ever
+
+
+def test_who_has_only_learned_the_old_questions_is_asked_no_others():
+    quick = Quick(Answers({UP: {}}), "on")
+    goes(quick, room(UP), 3., 3.1)
+    assert quick.questions == QUESTIONS and not quick.signs and quick.known
+
+
 def test_a_doubt_keeps_her_voice_back_and_drops_nothing_that_was_asked():
     """A wish for a look may get next to nothing of the decision while the rules have it open. Then the look must not be dropped as said to others."""
     for kind, points in ((UNCLEAR, 0.), (UNCLEAR, 1.2), (LOOPY, 2.9)):
@@ -703,7 +733,52 @@ def test_everybody_reads_what_is_new_to_them_and_the_time_is_only_for_the_backen
 # In the app
 
 
-def test_it_is_off_unless_somebody_asks_for_it():
+PAID = ["--er", "on", "--er-paid-tier"]
+
+
+@pytest.mark.parametrize("more, comes_to", [
+    (["--body-motion", "stream", *PAID], ("off", "on", "on")),  # a paid key alone sends nobody's words to Google
+    (["--body-motion", "stream", *PAID, "--decide", "on"], ("on", "on", "on")), (["--body-motion", "plans", *PAID], ("off", "off", "off")), ([], ("off", "off", "off")),
+    (["--body-motion", "stream"], ("off", "on", "on")), (["--body-motion", "stream", *PAID, "--decide", "auto"], ("off", "on", "on")),
+    (["--body-motion", "stream", *PAID, "--decide", "off", "--held", "off", "--keeps-looking", "off"], ("off", "off", "off")),
+    (["--body-motion", "stream", *PAID, "--decide", "shadow", "--held", "log"], ("shadow", "log", "on"))])
+def test_with_the_new_body_hands_and_eyes_are_on_by_themselves_and_the_quick_decision_waits_to_be_chosen(more, comes_to):
+    args = parser().parse_args(["--live-model", GPT_LIVE_MODEL, "--host", "127.0.0.2", "--behavior", "off", "--body-controller", "gemma", "--body-checkpoint", "/nowhere", *more])
+    validate_args(args)
+    assert (args.decide, args.held, args.keeps_looking) == comes_to
+
+
+@pytest.mark.parametrize("feel", ["off", "on"])
+def test_a_profile_that_says_auto_still_loads_and_says_that_nobody_has_chosen_it(monkeypatch, tmp_path, feel):
+    """Older profiles have all three on auto, and what hangs on the quick decision may be on."""
+    from loopy.runtime import config
+    monkeypatch.setattr(config, "ROOT", tmp_path)
+    monkeypatch.setenv("LOOPY_ER_PAID_TIER", "1")
+    monkeypatch.setenv("GEMINI_API_KEY", "a pretended one")
+    old = config.play_defaults() | dict(body_motion="stream", decide="auto", held="auto", keeps_looking="auto", feel=feel, inner="write" if feel == "on" else "off")
+    profile = config.validate(old, saved=True)
+    assert all(profile[key] == old[key] for key in ("decide", "held", "keeps_looking", "feel", "inner"))
+    missing = config.readiness(profile)
+    assert missing["decide"]["reason"] == "not_chosen" and "decide=on" in missing["decide"]["remedy"]
+    starts = config.validate(config.effective(profile, missing))
+    assert (starts["decide"], starts["feel"], starts["inner"], starts["held"], starts["keeps_looking"]) == ("off", "off", "off", "auto", "auto")
+    chosen = config.validate(profile | dict(decide="on"))  # and with one word everything is as it was
+    assert "decide" not in config.readiness(chosen) and chosen["feel"] == feel
+    if feel == "on":
+        with pytest.raises(ValueError, match="need --decide shadow or on.* auto, .* means off"):  # whoever changes something else now is told why
+            config.validate(profile | dict(mouth="clean"))
+        config.validate(profile | dict(decide="off", feel="off", inner="off"))
+
+
+@pytest.mark.parametrize("had, comes_to", [({}, ("on", "on", "off")), (dict(held="off", keeps_looking="off"), ("off", "off", "off"))])
+def test_a_profile_from_before_these_switches_has_what_is_on_by_itself_and_an_off_in_it_stays(had, comes_to):
+    from loopy.runtime import config
+    older = {key: value for key, value in config.play_defaults().items() if key not in ("held", "keeps_looking", "decide", "feel", "inner")} | dict(body_motion="stream") | had
+    validate_args(args := config.namespace(config.validate(older, saved=True)))
+    assert (args.held, args.keeps_looking, args.decide) == comes_to
+
+
+def test_it_is_refused_where_it_cannot_be():
     base = ["--live-model", GPT_LIVE_MODEL, "--host", "127.0.0.2", "--behavior", "off", "--er", "on", "--body-controller", "gemma", "--body-motion", "stream"]
     assert parser().parse_args(base).decide == "off"
     with pytest.raises(ValueError, match="^--decide needs --er-paid-tier. .*LOOPY_ER_PAID_TIER=1"):  # all that is missing, and how to set it
